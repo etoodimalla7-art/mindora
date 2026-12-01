@@ -1,0 +1,755 @@
+import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  CheckCircle2,
+  Download,
+  Globe,
+  Menu,
+  MessageCircle,
+  Star,
+  X,
+} from "lucide-react";
+import { useMindora } from "../store/MindoraContext";
+import { AppLanguage } from "../types/mindora";
+import { siteStrings } from "../i18n/site";
+import { MindoraLogo } from "../components/MindoraComponents";
+import { trackEvent } from "../utils/analytics";
+
+export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay = false }) => {
+  const { state, navigate, setLanguage, currentPath } = useMindora();
+  const copy = siteStrings(state.language);
+  const [scrolled, setScrolled] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const isTransparent = heroOverlay && !scrolled && !mobileOpen;
+
+  const navLinks = [
+    { path: "/features", label: copy.nav.features },
+    { path: "/pricing", label: copy.nav.pricing },
+    { path: "/help", label: copy.nav.help },
+    { path: "/about", label: copy.nav.about },
+    { path: "/contact", label: copy.nav.contact },
+  ];
+
+  const handleNav = (path: string) => {
+    setMobileOpen(false);
+    navigate(path);
+  };
+
+  return (
+    <header
+      className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
+        isTransparent
+          ? "border-b border-white/10 bg-indigo-950/30 text-white backdrop-blur-md"
+          : "border-b border-slate-200 bg-white/95 text-slate-900 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 dark:text-slate-100"
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+        {/* Zone 1: Brand wordmark only */}
+        <button
+          type="button"
+          onClick={() => handleNav("/")}
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg"
+          aria-label="MINDORA Home"
+        >
+          <MindoraLogo size="sm" lightText={isTransparent} />
+        </button>
+
+        {/* Zone 2: 5 concise single-line nav links */}
+        <nav
+          aria-label="Primary"
+          className="hidden items-center gap-7 lg:flex"
+        >
+          {navLinks.map((link) => {
+            const active = currentPath.split("?")[0] === link.path;
+            return (
+              <button
+                key={link.path}
+                type="button"
+                onClick={() => handleNav(link.path)}
+                className={`whitespace-nowrap shrink-0 text-sm font-medium transition-colors hover:underline underline-offset-4 ${
+                  isTransparent
+                    ? active
+                      ? "text-white underline"
+                      : "text-indigo-100 hover:text-white"
+                    : active
+                      ? "text-indigo-600 underline dark:text-indigo-400"
+                      : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                }`}
+              >
+                {link.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: Language toggle + Primary Download CTA */}
+        <div className="flex shrink-0 items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() =>
+              setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
+            }
+            aria-label={state.language === AppLanguage.FR ? "Switch to English" : "Passer en français"}
+            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition ${
+              isTransparent
+                ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            }`}
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span>{state.language === AppLanguage.FR ? "FR" : "EN"}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleNav("/login")}
+            className={`hidden h-10 items-center px-3 text-xs font-semibold whitespace-nowrap shrink-0 sm:inline-flex ${
+              isTransparent
+                ? "text-indigo-100 hover:text-white"
+                : "text-slate-700 hover:text-indigo-600 dark:text-slate-200"
+            }`}
+          >
+            {copy.nav.signIn}
+          </button>
+
+          <a
+            href="/app-release.apk"
+            download="mindora-app-release.apk"
+            onClick={() => trackEvent("apk_download_click", { source: "navbar" })}
+            className={`hidden h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap shrink-0 transition sm:inline-flex ${
+              isTransparent
+                ? "bg-white text-indigo-700 hover:bg-indigo-50"
+                : "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
+            }`}
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>{copy.nav.download}</span>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label={mobileOpen ? copy.nav.closeMenu : copy.nav.openMenu}
+            aria-expanded={mobileOpen}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-current/15 lg:hidden"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.16 }}
+            className="border-t border-slate-200 bg-white px-4 py-4 text-slate-900 shadow-lg dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 lg:hidden"
+          >
+            <div className="flex flex-col gap-1">
+              {navLinks.map((link) => (
+                <button
+                  key={link.path}
+                  type="button"
+                  onClick={() => handleNav(link.path)}
+                  className="flex h-11 items-center rounded-xl px-3 text-left text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-900"
+                >
+                  {link.label}
+                </button>
+              ))}
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => handleNav("/login")}
+                  className="h-11 rounded-xl border border-slate-300 text-xs font-semibold dark:border-slate-700"
+                >
+                  {copy.nav.signIn}
+                </button>
+                <a
+                  href="/app-release.apk"
+                  download="mindora-app-release.apk"
+                  onClick={() => trackEvent("apk_download_click", { source: "mobile_nav" })}
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#4F46E5] text-xs font-semibold text-white"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{copy.nav.download}</span>
+                </a>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </header>
+  );
+};
+
+export const PublicFooter: React.FC = () => {
+  const { state, navigate, setLanguage, subscribeNewsletter } = useMindora();
+  const copy = siteStrings(state.language);
+  const about = state.aboutMetadata;
+  const primaryContact = state.supportContacts[0];
+  const whatsappUrl =
+    about?.socialLinks.whatsapp ||
+    (primaryContact?.whatsapp ? `https://wa.me/${primaryContact.whatsapp.replace(/\D/g, "")}` : "https://wa.me/237655001122");
+
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [statusErr, setStatusErr] = useState<string | null>(null);
+
+  const handleNewsletter = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || submitting) return;
+    setSubmitting(true);
+    setStatusMsg(null);
+    setStatusErr(null);
+    const res = await subscribeNewsletter(email.trim(), "footer");
+    setSubmitting(false);
+    if (res.ok) {
+      trackEvent("newsletter_signup", { source: "footer" });
+      setEmail("");
+      setStatusMsg(res.alreadySubscribed ? copy.footer.newsletterExists : copy.footer.newsletterSuccess);
+    } else {
+      setStatusErr(res.error || "Error");
+    }
+  };
+
+  const socialItems = [
+    {
+      name: "WhatsApp",
+      href: whatsappUrl,
+      hoverClass: "hover:text-emerald-400 hover:border-emerald-400/40",
+      svg: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38c1.45.79 3.08 1.21 4.79 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2zm5.78 14.12c-.24.68-1.4 1.3-1.94 1.38-.49.08-1.12.11-1.81-.11-.42-.13-.96-.31-1.64-.61-2.89-1.25-4.78-4.16-4.92-4.35-.14-.19-1.18-1.57-1.18-3 0-1.43.75-2.13 1.02-2.42.27-.29.59-.36.79-.36h.57c.18 0 .42-.07.66.5.24.58.82 2 .89 2.15.07.15.12.32.02.52-.1.2-.15.32-.29.49-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.75 1.24 1.61 2.01 1.11.99 2.04 1.29 2.34 1.44.3.15.47.12.64-.07.17-.19.74-.86.94-1.16.2-.29.4-.24.67-.14.27.1 1.73.81 2.03.96.3.15.49.22.56.34.07.12.07.7-.17 1.38z" />
+        </svg>
+      ),
+    },
+    {
+      name: "Instagram",
+      href: about?.socialLinks.instagram || "https://instagram.com/mindora.cm",
+      hoverClass: "hover:text-pink-400 hover:border-pink-400/40",
+      svg: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+          <path d="M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" />
+        </svg>
+      ),
+    },
+    {
+      name: "YouTube",
+      href: about?.socialLinks.youtube || "https://youtube.com/@mindora_cm",
+      hoverClass: "hover:text-red-400 hover:border-red-400/40",
+      svg: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+          <path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z" />
+        </svg>
+      ),
+    },
+    {
+      name: "Facebook",
+      href: about?.socialLinks.facebook || "https://facebook.com/mindora.cm",
+      hoverClass: "hover:text-blue-400 hover:border-blue-400/40",
+      svg: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+          <path d="M13.5 22v-8.8h2.9l.4-3.4h-3.3V7.6c0-1 .3-1.7 1.7-1.7h1.8V2.8c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.7v2.4H7v3.4h2.8V22h3.7z" />
+        </svg>
+      ),
+    },
+    {
+      name: "TikTok",
+      href: about?.socialLinks.tiktok || "https://tiktok.com/@mindora.cm",
+      hoverClass: "hover:text-cyan-400 hover:border-cyan-400/40",
+      svg: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.34 0 .66.06.96.16V8.96a6.33 6.33 0 0 0-.96-.08 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.81a8.26 8.26 0 0 0 4.81 1.54V6.9c-.35 0-.69-.07-1.04-.21z" />
+        </svg>
+      ),
+    },
+    {
+      name: "X",
+      href: "https://x.com/mindora_cm",
+      hoverClass: "hover:text-white hover:border-white/40",
+      svg: (
+        <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      ),
+    },
+  ];
+
+  return (
+    <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
+      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+        {/* Top row: Brand + Tagline + Social Icons */}
+        <div className="flex flex-col justify-between gap-8 border-b border-slate-800 pb-12 lg:flex-row lg:items-center">
+          <div className="max-w-md space-y-3">
+            <MindoraLogo size="md" lightText />
+            <p className="text-sm leading-relaxed text-slate-400">{copy.footer.tagline}</p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            {socialItems.map((item) => (
+              <a
+                key={item.name}
+                href={item.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={item.name}
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400 transition ${item.hoverClass}`}
+              >
+                {item.svg}
+              </a>
+            ))}
+          </div>
+        </div>
+
+        {/* Middle row: 4 columns + Newsletter */}
+        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-6">
+          {/* Col 1: Product */}
+          <div className="space-y-3">
+            <h3 className="font-display text-sm font-semibold text-white">
+              {copy.footer.columns.product}
+            </h3>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>
+                <button type="button" onClick={() => navigate("/features")} className="hover:text-white">
+                  {copy.footer.links.features}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/pricing")} className="hover:text-white">
+                  {copy.footer.links.pricing}
+                </button>
+              </li>
+              <li>
+                <a
+                  href="/app-release.apk"
+                  download="mindora-app-release.apk"
+                  className="hover:text-white"
+                >
+                  {copy.footer.links.download}
+                </a>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/about")} className="hover:text-white">
+                  {copy.footer.links.roadmap}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/about")} className="hover:text-white">
+                  {copy.footer.links.changelog}
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 2: Resources */}
+          <div className="space-y-3">
+            <h3 className="font-display text-sm font-semibold text-white">
+              {copy.footer.columns.resources}
+            </h3>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>
+                <button type="button" onClick={() => navigate("/help")} className="hover:text-white">
+                  {copy.footer.links.help}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/help")} className="hover:text-white">
+                  {copy.footer.links.faq}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/features")} className="hover:text-white">
+                  {copy.footer.links.documentation}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/login")} className="hover:text-white">
+                  {copy.nav.signIn}
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 3: Legal */}
+          <div className="space-y-3">
+            <h3 className="font-display text-sm font-semibold text-white">
+              {copy.footer.columns.legal}
+            </h3>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>
+                <button type="button" onClick={() => navigate("/privacy")} className="hover:text-white">
+                  {copy.footer.links.privacy}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/terms")} className="hover:text-white">
+                  {copy.footer.links.terms}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/cookies")} className="hover:text-white">
+                  {copy.footer.links.cookies}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/about")} className="hover:text-white">
+                  {copy.footer.links.legalNotice}
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          {/* Col 4: Contact */}
+          <div className="space-y-3">
+            <h3 className="font-display text-sm font-semibold text-white">
+              {copy.footer.columns.contact}
+            </h3>
+            <ul className="space-y-2.5 text-sm text-slate-400">
+              <li>
+                <button type="button" onClick={() => navigate("/contact")} className="hover:text-white">
+                  {copy.footer.links.contactPage}
+                </button>
+              </li>
+              <li>
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-emerald-400 hover:text-emerald-300"
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  <span>{copy.footer.links.whatsappSupport}</span>
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${primaryContact?.email || "support@mindora.cm"}`}
+                  className="hover:text-white"
+                >
+                  {primaryContact?.email || "support@mindora.cm"}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={`tel:${(primaryContact?.phone || "+237655001122").replace(/\s+/g, "")}`}
+                  className="hover:text-white"
+                >
+                  {primaryContact?.phone || "+237 655 00 11 22"}
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          {/* Cols 5-6: Newsletter + Store Badges */}
+          <div className="space-y-4 sm:col-span-2">
+            <h3 className="font-display text-sm font-semibold text-white">
+              {copy.footer.newsletterTitle}
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-400">{copy.footer.newsletterDesc}</p>
+            <form onSubmit={handleNewsletter} className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={copy.footer.newsletterPlaceholder}
+                aria-label={copy.footer.newsletterPlaceholder}
+                className="h-11 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="h-11 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-[#4338CA] disabled:opacity-60"
+              >
+                {copy.footer.newsletterSubmit}
+              </button>
+            </form>
+            {statusMsg && (
+              <p className="flex items-center gap-1.5 text-xs text-emerald-400">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{statusMsg}</span>
+              </p>
+            )}
+            {statusErr && <p className="text-xs text-rose-400">{statusErr}</p>}
+
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <a
+                href="/app-release.apk"
+                download="mindora-app-release.apk"
+                className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-left transition hover:border-indigo-500/60"
+              >
+                <span className="block text-[11px] font-semibold text-white">
+                  {copy.footer.storePlayLabel}
+                </span>
+                <span className="block text-[10px] text-slate-400">{copy.footer.storePlaySub}</span>
+              </a>
+              <div className="rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-left opacity-75">
+                <span className="block text-[11px] font-semibold text-slate-200">
+                  {copy.footer.storeIosLabel}
+                </span>
+                <span className="block text-[10px] text-slate-500">{copy.footer.storeIosSub}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Bottom bar */}
+        <div className="flex flex-col items-start justify-between gap-4 border-t border-slate-800 pt-8 text-xs text-slate-400 sm:flex-row sm:items-center">
+          <p>{copy.footer.copyright}</p>
+          <button
+            type="button"
+            onClick={() =>
+              setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
+            }
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:border-slate-700"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span>{state.language === AppLanguage.FR ? "Français · Switch to English" : "English · Passer en Français"}</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+  );
+};
+
+export const IosNotifyModal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+}> = ({ open, onClose }) => {
+  const { state, subscribeNewsletter } = useMindora();
+  const copy = siteStrings(state.language);
+  const [email, setEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [done, setDone] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  if (!open) return null;
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!email.trim() || submitting) return;
+    setSubmitting(true);
+    setErr(null);
+    const res = await subscribeNewsletter(email.trim(), "ios-waitlist");
+    setSubmitting(false);
+    if (res.ok) {
+      trackEvent("newsletter_signup", { source: "ios_waitlist" });
+      setDone(true);
+    } else {
+      setErr(res.error || "Error");
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-start justify-between gap-4">
+          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            {copy.download.iosModalTitle}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={copy.nav.closeMenu}
+            className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{copy.download.iosModalDesc}</p>
+        {done ? (
+          <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+            {copy.download.iosSuccess}
+          </div>
+        ) : (
+          <form onSubmit={submit} className="mt-5 space-y-4">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={copy.download.iosEmailPlaceholder}
+              className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+            {err && <p className="text-xs text-rose-600">{err}</p>}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-10 rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {copy.reviews.cancelCta}
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="h-10 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA] disabled:opacity-50"
+              >
+                {copy.download.iosSubmitCta}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export const ReviewModal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+}> = ({ open, onClose }) => {
+  const { state, navigate, submitReview, showToast } = useMindora();
+  const copy = siteStrings(state.language);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  if (!open) return null;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!state.isAuthenticated) {
+      onClose();
+      navigate("/login");
+      return;
+    }
+    if (submitting) return;
+    setSubmitting(true);
+    setErr(null);
+    const res = await submitReview(rating, comment);
+    setSubmitting(false);
+    if (res.ok) {
+      showToast(copy.reviews.submittedNotice, "success");
+      setComment("");
+      onClose();
+    } else {
+      setErr(res.error || copy.reviews.errorNotice);
+    }
+  };
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            {copy.reviews.modalTitle}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={copy.nav.closeMenu}
+            className="rounded-lg p-1 text-slate-400 hover:text-slate-700"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        {!state.isAuthenticated ? (
+          <div className="mt-4 space-y-4">
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              {copy.reviews.signInToReview}
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-10 rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {copy.reviews.cancelCta}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  navigate("/login");
+                }}
+                className="h-10 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA]"
+              >
+                {copy.nav.signIn}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {copy.reviews.ratingLabel}
+              </label>
+              <div className="mt-2 flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((star) => (
+                  <button
+                    key={star}
+                    type="button"
+                    onClick={() => setRating(star)}
+                    aria-label={`${star} stars`}
+                    className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  >
+                    <Star
+                      className={`h-6 w-6 ${
+                        star <= rating ? "fill-amber-400 text-amber-400" : "text-slate-300"
+                      }`}
+                    />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {copy.reviews.commentLabel}
+              </label>
+              <textarea
+                rows={4}
+                required
+                minLength={10}
+                maxLength={500}
+                value={comment}
+                onChange={(e) => setComment(e.target.value)}
+                placeholder={copy.reviews.commentPlaceholder}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            {err && <p className="text-xs text-rose-600">{err}</p>}
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="h-10 rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
+              >
+                {copy.reviews.cancelCta}
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="h-10 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA] disabled:opacity-50"
+              >
+                {copy.reviews.submitCta}
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+};

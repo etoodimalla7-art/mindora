@@ -18,10 +18,10 @@ import {
 import { tStrings } from "../i18n/translations";
 import {
   EmptyState,
-  LoadingSkeleton,
   MindoraCard,
   PageHeader,
 } from "../components/MindoraComponents";
+import { ChatSkeleton, DmSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
 
 function mapDirectMessages(messages: DirectMessage[], myUserId: string): UnifiedChatMessage[] {
@@ -113,7 +113,7 @@ export const MessagesHubView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/groups")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
             >
               <Users className="h-3.5 w-3.5" />
               <span>{s.learn.studyGroups}</span>
@@ -123,14 +123,14 @@ export const MessagesHubView: React.FC = () => {
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#2D3748] dark:bg-[#131824]">
           <button
             type="button"
             onClick={() => setTab("chats")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               tab === "chats"
-                ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white"
+                : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white"
             }`}
           >
             {isFr ? "Discussions" : "Chats"}
@@ -138,17 +138,17 @@ export const MessagesHubView: React.FC = () => {
           <button
             type="button"
             onClick={() => setTab("peers")}
-            className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+            className={`min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
               tab === "peers"
-                ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200"
+                ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white"
+                : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white"
             }`}
           >
             {s.social.findPeers}
           </button>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-[#94A3B8]">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>
             {isFr
@@ -161,14 +161,14 @@ export const MessagesHubView: React.FC = () => {
       {tab === "chats" ? (
         state.directConversations.length === 0 ? (
           <EmptyState
-            icon={<MessageCircle className="h-6 w-6" />}
+            illustration="dm"
             title={s.social.noConversations}
             description={s.social.noConversationsSub}
             action={
               <button
                 type="button"
                 onClick={() => setTab("peers")}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
               >
                 {s.social.findPeers}
               </button>
@@ -183,21 +183,39 @@ export const MessagesHubView: React.FC = () => {
                 className="flex items-center justify-between gap-4"
               >
                 <div className="flex min-w-0 items-center gap-3.5">
-                  {conv.peer.avatarUrl ? (
-                    <img
-                      src={conv.peer.avatarUrl}
-                      alt={conv.peer.name}
-                      className="h-11 w-11 shrink-0 rounded-2xl object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-600 text-sm font-bold text-white">
-                      {conv.peer.initials}
-                    </div>
-                  )}
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/users/${conv.peer.id}`);
+                    }}
+                    className="shrink-0 rounded-2xl focus:outline-none"
+                    title={isFr ? "Voir le profil" : "View profile"}
+                  >
+                    {conv.peer.avatarUrl ? (
+                      <img
+                        src={conv.peer.avatarUrl}
+                        alt={conv.peer.name}
+                        referrerPolicy="no-referrer"
+                        className="h-11 w-11 rounded-2xl object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-sm font-bold text-white">
+                        {conv.peer.initials}
+                      </div>
+                    )}
+                  </button>
                   <div className="min-w-0">
-                    <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/users/${conv.peer.id}`);
+                      }}
+                      className="block max-w-full truncate text-left font-display text-sm font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400"
+                    >
                       {conv.peer.name}
-                    </p>
+                    </button>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
                       {conv.peer.level} · {conv.peer.educationSystem}
                     </p>
@@ -245,10 +263,10 @@ export const MessagesHubView: React.FC = () => {
           </div>
 
           {loadingPeers ? (
-            <LoadingSkeleton cards={3} />
+            <DmSkeleton />
           ) : peers.length === 0 ? (
             <EmptyState
-              icon={<Users className="h-6 w-6" />}
+              illustration="groups"
               title={isFr ? "Aucun pair trouvé" : "No classmates found"}
               description={
                 isFr
@@ -260,11 +278,16 @@ export const MessagesHubView: React.FC = () => {
             <div className="grid gap-4 md:grid-cols-2">
               {peers.map((peer) => (
                 <MindoraCard key={peer.id} className="flex flex-col justify-between gap-4">
-                  <div className="flex items-start gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/users/${peer.id}`)}
+                    className="flex items-start gap-3 text-left"
+                  >
                     {peer.avatarUrl ? (
                       <img
                         src={peer.avatarUrl}
                         alt={peer.name}
+                        referrerPolicy="no-referrer"
                         className="h-11 w-11 shrink-0 rounded-2xl object-cover"
                       />
                     ) : (
@@ -273,7 +296,7 @@ export const MessagesHubView: React.FC = () => {
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <h3 className="truncate font-display text-base font-bold text-slate-900 dark:text-white">
+                      <h3 className="truncate font-display text-base font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400">
                         {peer.name}
                       </h3>
                       <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
@@ -285,7 +308,7 @@ export const MessagesHubView: React.FC = () => {
                         </p>
                       )}
                     </div>
-                  </div>
+                  </button>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                     <button
@@ -438,7 +461,7 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
     };
   }, [conversationId, markDmConversationRead, state.user.id]);
 
-  if (loading) return <LoadingSkeleton cards={3} />;
+  if (loading) return <ChatSkeleton />;
   if (!conversation) {
     return (
       <PageHeader
@@ -469,18 +492,27 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
         subtitle={`${conversation.peer.level} · ${conversation.peer.educationSystem} · ${conversation.peer.country}`}
         onBack={goBack}
         actions={
-          <button
-            type="button"
-            onClick={handleChallenge}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-          >
-            <Swords className="h-3.5 w-3.5" />
-            <span>{isFr ? "Défier au Quiz" : "Quiz Battle"}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate(`/users/${conversation.peer.id}`)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              <span>{isFr ? "Profil" : "Profile"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleChallenge}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+            >
+              <Swords className="h-3.5 w-3.5" />
+              <span>{isFr ? "Défier au Quiz" : "Quiz Battle"}</span>
+            </button>
+          </div>
         }
       />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]">
         <ChatMessageList
           messages={unified}
           language={state.language}

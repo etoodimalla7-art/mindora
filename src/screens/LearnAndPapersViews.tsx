@@ -15,9 +15,16 @@ import {
   X,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage, PastPaper } from "../types/mindora";
+import { AppLanguage, DocumentRecord, PastPaper } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
-import { EmptyState, MindoraCard, PageHeader } from "../components/MindoraComponents";
+import {
+  EmptyState,
+  MindoraCard,
+  ModalContainer,
+  PageHeader,
+} from "../components/MindoraComponents";
+import { CardListSkeleton } from "../components/Skeletons";
+import { triggerConfetti } from "../utils/feedback";
 
 export const LearnHubView: React.FC = () => {
   const { state, navigate, totalDueFlashcards } = useMindora();
@@ -181,7 +188,7 @@ export const PastPapersView: React.FC = () => {
 
       {filtered.length === 0 ? (
         <EmptyState
-          icon={<FileText className="h-6 w-6" />}
+          illustration="past_papers"
           title={isFr ? "Aucun sujet trouvé" : "No past papers found"}
           description={
             isFr
@@ -249,12 +256,17 @@ export const PastPapersView: React.FC = () => {
       )}
 
       {/* Past Paper Interactive Preview Modal */}
-      {previewPaper && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="flex max-h-[88vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-start justify-between border-b border-slate-100 p-5 dark:border-slate-800">
+      <ModalContainer
+        open={Boolean(previewPaper)}
+        onClose={() => setPreviewPaper(null)}
+        title={previewPaper?.title || (isFr ? "Sujet d'examen" : "Past Paper")}
+        maxWidthClass="max-w-2xl"
+      >
+        {previewPaper && (
+          <div className="flex max-h-[82vh] flex-col">
+            <div className="flex items-start justify-between border-b border-slate-100 pb-4 dark:border-[#2D3748]">
               <div>
-                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                <p className="text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
                   {previewPaper.subject} · {previewPaper.session} {previewPaper.year} ·{" "}
                   {previewPaper.durationMinutes} min
                 </p>
@@ -264,23 +276,24 @@ export const PastPapersView: React.FC = () => {
               </div>
               <button
                 type="button"
+                aria-label={isFr ? "Fermer" : "Close"}
                 onClick={() => setPreviewPaper(null)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-700"
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto p-5 text-sm">
+            <div className="flex-1 space-y-5 overflow-y-auto pt-4 text-sm">
               <div>
-                <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500">
+                <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]">
                   {isFr ? "Questions extraites" : "Official Paper Questions"}
                 </h4>
                 <div className="mt-2.5 space-y-3">
                   {previewPaper.sampleQuestions.map((q, idx) => (
                     <div
                       key={idx}
-                      className="rounded-xl bg-slate-50 p-3.5 text-slate-800 dark:bg-slate-800/60 dark:text-slate-200"
+                      className="rounded-xl bg-slate-50 p-3.5 text-slate-800 dark:bg-[#1E2433] dark:text-[#E2E8F0]"
                     >
                       {q}
                     </div>
@@ -293,7 +306,7 @@ export const PastPapersView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setShowMarkScheme((v) => !v)}
-                    className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                    className="btn-interactive min-h-[44px] rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-[#818CF8]"
                   >
                     {showMarkScheme
                       ? isFr
@@ -317,8 +330,8 @@ export const PastPapersView: React.FC = () => {
               )}
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </ModalContainer>
     </div>
   );
 };
@@ -337,47 +350,59 @@ export const DocumentsView: React.FC = () => {
         actions={
           <button
             type="button"
-            onClick={() => navigate("/documents/contribute")}
+            onClick={() => navigate("/contribute")}
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
           >
             <FolderUp className="h-4 w-4" />
-            <span>{isFr ? "Ajouter un document" : "Contribute Document"}</span>
+            <span>{isFr ? "Contribuer un document" : "Contribute Document"}</span>
           </button>
         }
       />
 
       {state.documents.length === 0 ? (
         <EmptyState
-          icon={<FolderUp className="h-6 w-6" />}
+          illustration="documents"
           title={isFr ? "Aucun document indexé" : "No indexed documents yet"}
           description={s.learn.documentsDesc}
           action={
             <button
               type="button"
-              onClick={() => navigate("/documents/contribute")}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              onClick={() => navigate("/contribute")}
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
-              {isFr ? "Ajouter un document" : "Contribute Document"}
+              {isFr ? "Contribuer un document" : "Contribute Document"}
             </button>
           }
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {state.documents.map((doc) => (
-            <MindoraCard key={doc.id} className="space-y-2.5">
+            <MindoraCard
+              key={doc.id}
+              onClick={() => navigate(`/contribute/${doc.id}`)}
+              className="space-y-2.5"
+            >
               <div className="flex items-start justify-between gap-2">
                 <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
                   {doc.subject} · {doc.fileType} · {doc.fileSizeKb} KB
                 </p>
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                  {doc.status} (+{doc.creditsAwarded} cr)
+                <span
+                  className={`text-xs font-semibold ${
+                    doc.status === "REJECTED"
+                      ? "text-rose-600 dark:text-rose-400"
+                      : doc.status === "PENDING"
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                  }`}
+                >
+                  {doc.status} (+{doc.creditsAwarded || doc.creditsPotential || 0} cr)
                 </span>
               </div>
               <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
                 {doc.title}
               </h3>
               <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                {doc.excerpt}
+                {doc.excerpt || doc.description}
               </p>
               <p className="text-[11px] text-slate-400">
                 {doc.level} · {doc.country} · {doc.uploadedAt}
@@ -390,184 +415,689 @@ export const DocumentsView: React.FC = () => {
   );
 };
 
-export const ContributeDocumentView: React.FC = () => {
-  const { state, goBack, navigate, contributeDocument } = useMindora();
+export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resubmitId }) => {
+  const {
+    state,
+    goBack,
+    navigate,
+    uploadContribution,
+    fetchMyContributions,
+    fetchContributionDetail,
+    showToast,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
+  const [contributions, setContributions] = useState<DocumentRecord[]>(
+    state.documents
+  );
+  const [loadingList, setLoadingList] = useState(true);
+  const [showModal, setShowModal] = useState(Boolean(resubmitId));
+
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string>("");
+  const [txtPreview, setTxtPreview] = useState<string>("");
+  const [dragOver, setDragOver] = useState(false);
+
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [subject, setSubject] = useState(
     state.user.subjects[0] || state.settings.mergedSubjects[0] || "Mathematics"
   );
   const [country, setCountry] = useState(state.user.country || "Cameroon");
   const [level, setLevel] = useState(state.user.level || "Upper Sixth");
-  const [fileType, setFileType] = useState("PDF");
-  const [fileSizeKb, setFileSizeKb] = useState(250);
+  const [tagInput, setTagInput] = useState("");
+  const [tags, setTags] = useState<string[]>([]);
   const [excerpt, setExcerpt] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+  React.useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoadingList(true);
+      const list = await fetchMyContributions();
+      if (active) {
+        setContributions(list);
+        setLoadingList(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchMyContributions]);
+
+  React.useEffect(() => {
+    if (!resubmitId) return;
+    let active = true;
+    (async () => {
+      const prev = await fetchContributionDetail(resubmitId);
+      if (active && prev) {
+        setTitle(prev.title);
+        setDescription(prev.description || "");
+        setSubject(prev.subject);
+        setLevel(prev.level);
+        setCountry(prev.country);
+        setTags(prev.tags || []);
+        setExcerpt(prev.excerpt || "");
+        setShowModal(true);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchContributionDetail, resubmitId]);
+
+  React.useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const handleSelectFile = (file: File | null | undefined) => {
     if (!file) return;
+    const allowed = [
+      "application/pdf",
+      "image/png",
+      "image/jpeg",
+      "text/plain",
+    ];
+    if (!allowed.includes(file.type) && !/\.(pdf|png|jpe?g|txt)$/i.test(file.name)) {
+      showToast(
+        isFr
+          ? "Format non supporté (PDF, PNG, JPG, TXT uniquement)."
+          : "Unsupported format (PDF, PNG, JPG, TXT only).",
+        "error"
+      );
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showToast(
+        isFr ? "Fichier trop volumineux (10 Mo maximum)." : "File too large (10 MB max).",
+        "error"
+      );
+      return;
+    }
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    setSelectedFile(file);
     setTitle((prev) => prev || file.name.replace(/\.[^.]+$/, ""));
-    setFileSizeKb(Math.max(12, Math.round(file.size / 1024)));
-    const ext = file.name.split(".").pop()?.toUpperCase() || "DOC";
-    setFileType(ext);
-    if (file.type.startsWith("text/") || file.name.endsWith(".md") || file.name.endsWith(".txt")) {
+    if (file.type === "text/plain" || file.name.toLowerCase().endsWith(".txt")) {
+      setPreviewUrl("");
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result === "string") {
-          setExcerpt(reader.result.slice(0, 1200));
+          const text = reader.result.slice(0, 1200);
+          setTxtPreview(text);
+          setExcerpt((prev) => prev || text);
         }
       };
       reader.readAsText(file);
+    } else {
+      setTxtPreview("");
+      setPreviewUrl(URL.createObjectURL(file));
     }
+  };
+
+  const estimatedCredits = useMemo(() => {
+    if (!selectedFile) return 3;
+    if (selectedFile.type.startsWith("image/")) return 2;
+    if (selectedFile.type === "application/pdf" || selectedFile.name.toLowerCase().endsWith(".pdf")) {
+      if (selectedFile.size >= 1_500_000) return 10;
+      if (selectedFile.size >= 300_000) return 5;
+      return 3;
+    }
+    return 3;
+  }, [selectedFile]);
+
+  const addTag = (raw: string) => {
+    const clean = raw.replace(/,/g, "").trim();
+    if (!clean || tags.includes(clean) || tags.length >= 6) return;
+    setTags([...tags, clean]);
+    setTagInput("");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !excerpt.trim() || submitting) return;
+    if (!selectedFile) {
+      showToast(
+        isFr ? "Veuillez joindre un fichier (PDF, PNG, JPG ou TXT)." : "Please attach a file (PDF, PNG, JPG, or TXT).",
+        "error"
+      );
+      return;
+    }
+    if (!title.trim() || submitting) return;
+
+    const fd = new FormData();
+    fd.append("file", selectedFile);
+    fd.append("title", title.trim());
+    fd.append("description", description.trim());
+    fd.append("subject", subject);
+    fd.append("level", level.trim() || state.user.level);
+    fd.append("country", country);
+    fd.append("tags", JSON.stringify(tags));
+    if (excerpt.trim()) fd.append("excerpt", excerpt.trim());
+
     setSubmitting(true);
-    const ok = await contributeDocument({
-      title,
-      subject,
-      level,
-      country,
-      year: new Date().getFullYear(),
-      fileType,
-      fileSizeKb,
-      excerpt,
-    });
+    const created = await uploadContribution(fd);
     setSubmitting(false);
-    if (ok) {
-      navigate("/documents");
+    if (created) {
+      setShowModal(false);
+      setSelectedFile(null);
+      setTitle("");
+      setDescription("");
+      setExcerpt("");
+      setTags([]);
+      navigate(`/contribute/${created.id}?celebrate=1`);
     }
   };
 
+  const statusPill = (status: string) => {
+    if (status === "PENDING") {
+      return (
+        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+          {s.contribute.pending}
+        </span>
+      );
+    }
+    if (status === "REJECTED") {
+      return (
+        <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+          {s.contribute.rejected}
+        </span>
+      );
+    }
+    return (
+      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+        {status === "APPROVED" ? s.contribute.approved : s.contribute.indexed}
+      </span>
+    );
+  };
+
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
-        title={isFr ? "Contribuer un cours (+15 crédits)" : "Contribute Study Document (+15 credits)"}
-        subtitle={
-          isFr
-            ? "Les résumés indexés alimentent directement le Tuteur IA RAG."
-            : "Indexed summaries directly power your AI Tutor RAG citations."
+        title={s.contribute.title}
+        subtitle={s.contribute.subtitle}
+        onBack={goBack}
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+          >
+            <FolderUp className="h-4 w-4" />
+            <span>{s.contribute.uploadButton}</span>
+          </button>
         }
+      />
+
+      <MindoraCard className="grid gap-3 bg-indigo-50/50 p-4 text-xs dark:bg-indigo-950/20 sm:grid-cols-3">
+        <div>
+          <p className="font-bold text-indigo-700 dark:text-indigo-300">
+            {isFr ? "Image / Fiche (+2 cr)" : "Image / Note (+2 cr)"}
+          </p>
+          <p className="text-slate-600 dark:text-slate-400">
+            {isFr ? "PNG ou JPG lisible" : "Clear PNG or JPG scan"}
+          </p>
+        </div>
+        <div>
+          <p className="font-bold text-indigo-700 dark:text-indigo-300">
+            {isFr ? "Cours / Annale (+3 à +5 cr)" : "Course / Paper (+3 to +5 cr)"}
+          </p>
+          <p className="text-slate-600 dark:text-slate-400">
+            {isFr ? "PDF 1–14 pages ou TXT" : "PDF 1–14 pages or TXT"}
+          </p>
+        </div>
+        <div>
+          <p className="font-bold text-indigo-700 dark:text-indigo-300">
+            {isFr ? "Polycopié complet (+10 cr)" : "Full Pack (+10 cr)"}
+          </p>
+          <p className="text-slate-600 dark:text-slate-400">
+            {isFr ? "PDF structuré 15+ pages" : "Structured PDF 15+ pages"}
+          </p>
+        </div>
+      </MindoraCard>
+
+      <div className="space-y-3">
+        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+          {s.contribute.myContributions}
+        </h2>
+        {loadingList ? (
+          <CardListSkeleton cards={3} />
+        ) : contributions.length === 0 ? (
+          <EmptyState
+            illustration="documents"
+            title={isFr ? "Aucune contribution envoyée" : "No contributions uploaded yet"}
+            description={
+              isFr
+                ? "Partagez votre premier cours ou sujet d'examen pour gagner des crédits IA après validation."
+                : "Upload your first study notes or past paper to earn AI credits once approved."
+            }
+            action={
+              <button
+                type="button"
+                onClick={() => setShowModal(true)}
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                {s.contribute.uploadButton}
+              </button>
+            }
+          />
+        ) : (
+          <div className="space-y-3">
+            {contributions.map((doc) => (
+              <MindoraCard
+                key={doc.id}
+                onClick={() => navigate(`/contribute/${doc.id}`)}
+                className="space-y-2"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    {statusPill(doc.status)}
+                    <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                      {doc.subject} · {doc.fileType} · {doc.fileSizeKb} KB
+                    </span>
+                  </div>
+                  <span className="font-mono text-xs font-bold text-amber-600 tabular-nums dark:text-amber-400">
+                    {doc.status === "REJECTED"
+                      ? "0 cr"
+                      : `+${doc.creditsAwarded || doc.creditsPotential || 3} cr`}
+                  </span>
+                </div>
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  {doc.title}
+                </h3>
+                {doc.description && (
+                  <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-400">
+                    {doc.description}
+                  </p>
+                )}
+                {doc.rejectionReason && (
+                  <p className="rounded-lg bg-rose-50 px-3 py-1.5 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                    {doc.rejectionReason}
+                  </p>
+                )}
+              </MindoraCard>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <ModalContainer
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={s.contribute.uploadButton}
+        maxWidthClass="max-w-2xl"
+      >
+        <div className="max-h-[82vh] overflow-y-auto pr-1">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {s.contribute.uploadButton}
+              </h3>
+              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-[#FBBF24]">
+                +{estimatedCredits} {s.common.credits}
+              </span>
+            </div>
+            <button
+              type="button"
+              aria-label={isFr ? "Fermer" : "Close"}
+              onClick={() => setShowModal(false)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+
+            <form onSubmit={handleSubmit} className="mt-4 space-y-4">
+              {/* Drag and Drop Zone */}
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setDragOver(true);
+                }}
+                onDragLeave={() => setDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setDragOver(false);
+                  handleSelectFile(e.dataTransfer.files?.[0]);
+                }}
+                className={`rounded-2xl border-2 border-dashed p-5 text-center transition ${
+                  dragOver
+                    ? "border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/30"
+                    : "border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-slate-950/50"
+                }`}
+              >
+                <FolderUp className="mx-auto h-7 w-7 text-indigo-600 dark:text-indigo-400" />
+                <p className="mt-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {selectedFile
+                    ? `${selectedFile.name} (${Math.max(1, Math.round(selectedFile.size / 1024))} KB)`
+                    : isFr
+                      ? "Glissez-déposez un fichier ici (PDF, JPG, PNG, TXT — 10 Mo max)"
+                      : "Drag and drop a file here (PDF, JPG, PNG, TXT — 10 MB max)"}
+                </p>
+                <label className="mt-3 inline-block cursor-pointer rounded-xl bg-white px-4 py-1.5 text-xs font-semibold text-indigo-600 shadow-xs hover:bg-indigo-50 dark:bg-slate-800 dark:text-indigo-300">
+                  <span>{isFr ? "Parcourir les fichiers" : "Browse Files"}</span>
+                  <input
+                    type="file"
+                    accept=".pdf,image/png,image/jpeg,.txt"
+                    onChange={(e) => handleSelectFile(e.target.files?.[0])}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {/* Live Preview */}
+              {previewUrl && selectedFile?.type.startsWith("image/") && (
+                <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800">
+                  <img
+                    src={previewUrl}
+                    alt="Preview"
+                    className="max-h-56 w-full object-contain"
+                  />
+                </div>
+              )}
+              {previewUrl && selectedFile?.type === "application/pdf" && (
+                <iframe
+                  src={previewUrl}
+                  title="PDF Preview"
+                  className="h-56 w-full rounded-xl border border-slate-200 dark:border-slate-800"
+                />
+              )}
+              {txtPreview && (
+                <pre className="max-h-40 overflow-y-auto whitespace-pre-wrap rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300">
+                  {txtPreview}
+                </pre>
+              )}
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {isFr ? "Titre du document" : "Document Title"}
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Chimie Organique — Synthèse Terminale C"
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Description
+                </label>
+                <textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={
+                    isFr
+                      ? "Chapitres couverts, année ou établissement d'origine..."
+                      : "Chapters covered, session year, or school source..."
+                  }
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {isFr ? "Matière" : "Subject"}
+                  </label>
+                  <select
+                    value={subject}
+                    onChange={(e) => setSubject(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  >
+                    {state.settings.mergedSubjects.map((sub) => (
+                      <option key={sub} value={sub}>
+                        {sub}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {isFr ? "Pays" : "Country"}
+                  </label>
+                  <select
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  >
+                    {state.settings.countries.map((c) => (
+                      <option key={c.code} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                    {isFr ? "Niveau" : "Level"}
+                  </label>
+                  <input
+                    type="text"
+                    value={level}
+                    onChange={(e) => setLevel(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Tags
+                </label>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {tags.map((tg) => (
+                    <span
+                      key={tg}
+                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                    >
+                      <span>#{tg}</span>
+                      <button
+                        type="button"
+                        aria-label={isFr ? `Retirer ${tg}` : `Remove ${tg}`}
+                        onClick={() => setTags(tags.filter((x) => x !== tg))}
+                        className="text-indigo-500 hover:text-rose-500"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    type="text"
+                    value={tagInput}
+                    onChange={(e) => setTagInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === ",") {
+                        e.preventDefault();
+                        addTag(tagInput);
+                      }
+                    }}
+                    placeholder={isFr ? "Ajouter un tag + Entrée" : "Add tag + Enter"}
+                    className="min-w-[140px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {isFr ? "Notes / Résumé pour le RAG IA (optionnel)" : "Key Summary for AI RAG (optional)"}
+                </label>
+                <textarea
+                  rows={3}
+                  value={excerpt}
+                  onChange={(e) => setExcerpt(e.target.value)}
+                  placeholder={
+                    isFr
+                      ? "Formules clés, définitions ou résumé facilitant la validation..."
+                      : "Key formulas, definitions, or summary to speed up review..."
+                  }
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
+                >
+                  {s.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting || !selectedFile}
+                  className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                >
+                  {submitting
+                    ? s.common.loading
+                    : isFr
+                      ? `Soumettre (+${estimatedCredits} cr potentiels)`
+                      : `Submit (+${estimatedCredits} potential cr)`}
+                </button>
+              </div>
+            </form>
+          </div>
+      </ModalContainer>
+    </div>
+  );
+};
+
+export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boolean }> = ({
+  docId,
+  celebrate,
+}) => {
+  const { state, goBack, navigate, fetchContributionDetail } = useMindora();
+  const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
+
+  const [doc, setDoc] = useState<DocumentRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  React.useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      const found = await fetchContributionDetail(docId);
+      if (active) {
+        setDoc(found);
+        setLoading(false);
+        if (found && celebrate) {
+          triggerConfetti();
+        }
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [celebrate, docId, fetchContributionDetail]);
+
+  if (loading) {
+    return <CardListSkeleton cards={2} />;
+  }
+  if (!doc) {
+    return (
+      <PageHeader title={isFr ? "Contribution introuvable" : "Contribution not found"} onBack={goBack} />
+    );
+  }
+
+  const isImage = doc.mimeType?.startsWith("image/") || ["PNG", "JPG", "JPEG"].includes(doc.fileType);
+  const isPdf = doc.mimeType === "application/pdf" || doc.fileType === "PDF";
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title={doc.title}
+        subtitle={`${doc.subject} · ${doc.level} · ${doc.fileType} · ${doc.fileSizeKb} KB`}
         onBack={goBack}
       />
 
-      <MindoraCard>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {isFr ? "Importer un fichier (.txt, .md, .pdf)" : "Attach file (optional)"}
-            </label>
-            <input
-              type="file"
-              onChange={handleFileUpload}
-              className="mt-1.5 block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-indigo-50 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-300 dark:file:bg-indigo-950 dark:file:text-indigo-300"
-            />
-          </div>
+      {doc.status === "REJECTED" && (
+        <MindoraCard className="space-y-3 border-rose-300 bg-rose-50/70 p-4 dark:border-rose-900 dark:bg-rose-950/30">
+          <p className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">
+            {isFr ? "Contribution refusée" : "Contribution Rejected"}
+          </p>
+          <p className="text-sm text-rose-900 dark:text-rose-200">
+            {doc.rejectionReason || (isFr ? "Merci d'envoyer une version plus lisible." : "Please upload a clearer version.")}
+          </p>
+          <button
+            type="button"
+            onClick={() => navigate(`/contribute?resubmit=${doc.id}`)}
+            className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+          >
+            {s.contribute.fixResubmit}
+          </button>
+        </MindoraCard>
+      )}
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {isFr ? "Titre du document" : "Document Title"}
-            </label>
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Organic Reaction Mechanisms Cheat Sheet"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-          </div>
+      <MindoraCard className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span
+            className={`rounded-full px-3 py-1 text-xs font-bold ${
+              doc.status === "PENDING"
+                ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                : doc.status === "REJECTED"
+                  ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                  : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+            }`}
+          >
+            {doc.status}
+          </span>
+          <span className="font-mono text-sm font-bold text-amber-600 tabular-nums dark:text-amber-400">
+            {doc.status === "APPROVED" || doc.status === "INDEXED"
+              ? `+${doc.creditsAwarded} ${s.contribute.creditsAwarded}`
+              : `+${doc.creditsPotential || 3} ${s.contribute.creditsPotential}`}
+          </span>
+        </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Matière" : "Subject"}
-              </label>
-              <select
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+        {doc.description && (
+          <p className="text-sm text-slate-700 dark:text-slate-200">{doc.description}</p>
+        )}
+
+        {doc.tags && doc.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {doc.tags.map((tg) => (
+              <span
+                key={tg}
+                className="rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300"
               >
-                {state.settings.mergedSubjects.map((sub) => (
-                  <option key={sub} value={sub}>
-                    {sub}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Pays" : "Country"}
-              </label>
-              <select
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                {state.settings.countries.map((c) => (
-                  <option key={c.code} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Niveau" : "Level"}
-              </label>
-              <input
-                type="text"
-                value={level}
-                onChange={(e) => setLevel(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
-            </div>
+                #{tg}
+              </span>
+            ))}
           </div>
+        )}
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              {isFr ? "Contenu clé / Résumé (indexé pour l'IA)" : "Key Study Content / Summary (indexed for RAG)"}
-            </label>
-            <textarea
-              rows={5}
-              required
-              value={excerpt}
-              onChange={(e) => setExcerpt(e.target.value)}
-              placeholder={
-                isFr
-                  ? "Collez les définitions, formules et points clés du chapitre..."
-                  : "Paste formulas, definitions, theorems, or notes to ground the AI Tutor..."
-              }
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+        {doc.fileUrl && isImage && (
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
+            <img
+              src={doc.fileUrl}
+              alt={doc.title}
+              referrerPolicy="no-referrer"
+              className="max-h-[420px] w-full object-contain"
             />
           </div>
+        )}
 
-          <div className="flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={goBack}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300"
-            >
-              {s.common.cancel}
-            </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {submitting
-                ? s.common.loading
-                : isFr
-                  ? "Indexer et recevoir +15 crédits"
-                  : "Index & Claim +15 Credits"}
-            </button>
+        {doc.fileUrl && isPdf && (
+          <iframe
+            src={doc.fileUrl}
+            title={doc.title}
+            className="h-[460px] w-full rounded-xl border border-slate-200 dark:border-slate-800"
+          />
+        )}
+
+        {doc.excerpt && (
+          <div className="rounded-xl bg-slate-50 p-4 text-xs leading-relaxed text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+            <p className="mb-1 font-bold text-slate-900 dark:text-white">
+              {isFr ? "Résumé / Contenu extrait" : "Summary / Extracted Excerpt"}
+            </p>
+            <pre className="whitespace-pre-wrap font-sans">{doc.excerpt}</pre>
           </div>
-        </form>
+        )}
       </MindoraCard>
     </div>
   );

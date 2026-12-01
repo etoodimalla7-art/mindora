@@ -65,7 +65,13 @@ export interface UserProfile {
   bio: string;
   dateOfBirth: string;
   city: string;
+  school?: string;
+  fieldOfStudy?: string;
   avatarUrl?: string;
+  coverUrl?: string;
+  publicProfile?: boolean;
+  followersCount?: number;
+  followingCount?: number;
   role?: UserRole;
   friendIds?: string[];
   emailVerified: boolean;
@@ -89,6 +95,87 @@ export interface UserProfile {
   totalMinutesStudied: number;
   xp?: number;
   battlesWon?: number;
+}
+
+export interface FollowerSummary {
+  id: string;
+  name: string;
+  initials: string;
+  avatarUrl?: string;
+  level: string;
+  school?: string;
+  city?: string;
+  isFollowing?: boolean;
+  followedAt?: string;
+}
+
+export interface UserActivityItem {
+  id: string;
+  type: "session" | "exam" | "achievement" | "document" | "battle";
+  title: string;
+  titleFr: string;
+  subtitle: string;
+  date: string;
+  targetRoute?: string;
+}
+
+export interface PublicUserStats {
+  streak: number;
+  readiness: number;
+  achievements_count: number;
+  battles_won: number;
+  groups_count: number;
+  documents_count: number;
+  xp: number;
+  followers_count: number;
+  following_count: number;
+}
+
+export interface PublicUserProfile {
+  id: string;
+  name: string;
+  initials: string;
+  avatarUrl?: string;
+  coverUrl?: string;
+  bio: string;
+  city: string;
+  country: string;
+  school?: string;
+  fieldOfStudy?: string;
+  educationSystem: string;
+  level: string;
+  specialty: string;
+  subjects: string[];
+  targetExamDate?: string;
+  publicProfile: boolean;
+  followersCount: number;
+  followingCount: number;
+  xp: number;
+  battlesWon: number;
+  streakDays: number;
+  role?: UserRole;
+  email?: string;
+  phone?: string;
+  dateOfBirth?: string;
+}
+
+export interface PublicProfilePayload {
+  profile: PublicUserProfile;
+  isOwner: boolean;
+  isFollowing: boolean;
+  stats: PublicUserStats;
+  activities: UserActivityItem[];
+  achievements: Array<AchievementCatalogItem & { unlockedAt: string }>;
+  battles: BattleRecord[];
+  groups: Array<{
+    id: string;
+    name: string;
+    subject: string;
+    level: string;
+    memberCount: number;
+    coverImageUrl?: string;
+    isOfficial?: boolean;
+  }>;
 }
 
 export interface CustomSubject {
@@ -145,6 +232,7 @@ export interface PublicSettingsCatalog {
   studyGoals: Array<{ id: string; en: string; fr: string }>;
   aiStyles: Array<{ id: string; en: string; fr: string }>;
   subscriptionPlans: SubscriptionPlan[];
+  cameroonCities?: string[];
 }
 
 export interface StudySession {
@@ -189,19 +277,41 @@ export interface PastPaper {
   markSchemeHighlights: string[];
 }
 
+export type DocumentContributionStatus =
+  | "INDEXED"
+  | "PROCESSING"
+  | "PENDING"
+  | "APPROVED"
+  | "REJECTED";
+
 export interface DocumentRecord {
   id: string;
   title: string;
+  description?: string;
   subject: string;
   level: string;
   country: string;
   year?: number;
+  tags?: string[];
   fileType: string;
   fileSizeKb: number;
-  status: "INDEXED" | "PROCESSING" | "APPROVED";
+  fileUrl?: string;
+  mimeType?: string;
+  pageCount?: number;
+  status: DocumentContributionStatus;
+  creditsPotential?: number;
   creditsAwarded: number;
+  rejectionReason?: string;
+  reviewedBy?: string;
+  reviewedAt?: string;
+  authorId?: string;
+  authorName?: string;
   excerpt: string;
   uploadedAt: string;
+}
+
+export interface AdminContributionItem extends DocumentRecord {
+  authorEmail?: string;
 }
 
 export interface Flashcard {
@@ -368,9 +478,12 @@ export interface PeerProfileSummary {
   avatarUrl?: string;
   bio: string;
   level: string;
+  school?: string;
   educationSystem: string;
   country: string;
+  followersCount?: number;
   isFriend?: boolean;
+  isFollowing?: boolean;
 }
 
 export interface DirectMessage {
@@ -545,6 +658,104 @@ export interface MaintenanceState {
   enabled: boolean;
   messageEn: string;
   messageFr: string;
+}
+
+export interface SupportContact {
+  id: string;
+  name: string;
+  role: string;
+  roleFr: string;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  isActive: boolean;
+  displayOrder: number;
+}
+
+export type FaqCategory = "Account" | "AI" | "Payments" | "Technical";
+
+export interface FaqEntry {
+  id: string;
+  questionFr: string;
+  questionEn: string;
+  answerFr: string;
+  answerEn: string;
+  category: FaqCategory;
+  displayOrder: number;
+  isPublished: boolean;
+}
+
+export interface AboutTeamMember {
+  id: string;
+  name: string;
+  roleEn: string;
+  roleFr: string;
+  location: string;
+}
+
+export interface AboutChangelogEntry {
+  version: string;
+  date: string;
+  notesEn: string[];
+  notesFr: string[];
+}
+
+export interface AboutMetadata {
+  appName: string;
+  version: string;
+  taglineEn: string;
+  taglineFr: string;
+  madeWithLoveFr: string;
+  madeWithLoveEn: string;
+  team: AboutTeamMember[];
+  changelog: AboutChangelogEntry[];
+  socialLinks: {
+    whatsapp: string;
+    instagram: string;
+    youtube: string;
+    facebook: string;
+    tiktok: string;
+  };
+  legal: {
+    privacyPolicyEn: string;
+    privacyPolicyFr: string;
+    termsOfServiceEn: string;
+    termsOfServiceFr: string;
+    cookiesNoticeEn: string;
+    cookiesNoticeFr: string;
+  };
+}
+
+export interface PublicReviewRecord {
+  id: string;
+  userId: string;
+  userName: string;
+  userInitials: string;
+  userAvatarUrl?: string;
+  school: string;
+  city: string;
+  level: string;
+  rating: number;
+  comment: string;
+  status: "pending" | "approved" | "rejected";
+  createdAt: string;
+}
+
+export interface ContactSubmission {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  createdAt: string;
+}
+
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  language: AppLanguage;
+  source: string;
+  createdAt: string;
 }
 
 export interface SubjectReadiness {

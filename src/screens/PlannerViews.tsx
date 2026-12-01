@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import {
-  Calendar,
   Check,
   CheckCircle2,
   Clock,
@@ -28,7 +27,7 @@ export const PlannerListView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate("/planner/create")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             <Plus className="h-4 w-4" />
             <span>{s.planner.newPlan}</span>
@@ -38,14 +37,14 @@ export const PlannerListView: React.FC = () => {
 
       {state.studyPlans.length === 0 ? (
         <EmptyState
-          icon={<Calendar className="h-6 w-6" />}
+          illustration="planner"
           title={s.planner.title}
           description={s.planner.subtitle}
           action={
             <button
               type="button"
               onClick={() => navigate("/planner/create")}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               {s.planner.newPlan}
             </button>
@@ -235,14 +234,14 @@ export const PlannerCreateView: React.FC = () => {
             <button
               type="button"
               onClick={goBack}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300"
+              className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]"
             >
               {s.common.cancel}
             </button>
             <button
               type="submit"
               disabled={submitting || selectedSubjects.length === 0}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               {submitting ? s.common.loading : s.planner.generatePlan}
             </button>
@@ -361,8 +360,9 @@ export const PlannerDetailView: React.FC<{ planId: string }> = ({ planId }) => {
                     <button
                       type="button"
                       title={s.planner.missed}
+                      aria-label={s.planner.missed}
                       onClick={() => markSessionStatus(session.id, SessionStatus.MISSED)}
-                      className="rounded-xl p-1.5 text-slate-400 hover:text-rose-500"
+                      className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl p-1.5 text-slate-400 hover:text-rose-500"
                     >
                       <XCircle className="h-4 w-4" />
                     </button>

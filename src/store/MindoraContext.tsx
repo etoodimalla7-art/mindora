@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import {
+  AboutMetadata,
   AchievementCatalogItem,
+  AdminContributionItem,
   AiConversation,
   AiMessage,
   AiTutorMode,
@@ -13,7 +15,9 @@ import {
   DirectMessage,
   DocumentRecord,
   ExamStatus,
+  FaqEntry,
   FlashcardDeck,
+  FollowerSummary,
   GroupMessage,
   LeaderboardEntry,
   MaintenanceState,
@@ -22,6 +26,8 @@ import {
   PastPaper,
   PeerProfileSummary,
   ProgressSummary,
+  PublicProfilePayload,
+  PublicReviewRecord,
   PublicSettingsCatalog,
   SessionStatus,
   SharedChatSnapshot,
@@ -30,6 +36,8 @@ import {
   StudyPlan,
   StudySession,
   SubjectReadiness,
+  SubscriptionPlan,
+  SupportContact,
   SupportTicket,
   UserAchievement,
   UserProfile,
@@ -79,6 +87,11 @@ interface MindoraState {
   notifications: AppNotification[];
   notificationPrefs: NotificationPrefs;
   supportTickets: SupportTicket[];
+  supportContacts: SupportContact[];
+  faqEntries: FaqEntry[];
+  aboutMetadata: AboutMetadata | null;
+  publicReviews: PublicReviewRecord[];
+  publicPlans: SubscriptionPlan[];
   maintenance: MaintenanceState;
 }
 
@@ -90,6 +103,11 @@ const EMPTY_USER: UserProfile = {
   bio: "",
   dateOfBirth: "",
   city: "",
+  school: "",
+  fieldOfStudy: "",
+  publicProfile: true,
+  followersCount: 0,
+  followingCount: 0,
   emailVerified: false,
   country: "Cameroon",
   educationSystem: "Anglophone",
@@ -111,6 +129,10 @@ const EMPTY_USER: UserProfile = {
   subscriptionTier: "Starter",
   streakDays: 0,
   totalMinutesStudied: 0,
+  role: "student",
+  friendIds: [],
+  xp: 0,
+  battlesWon: 0,
 };
 
 const EMPTY_PROGRESS: ProgressSummary = {
@@ -125,10 +147,18 @@ const EMPTY_PROGRESS: ProgressSummary = {
   subjectReadinessList: [],
 };
 
+function detectBrowserLanguage(): AppLanguage {
+  if (typeof navigator !== "undefined") {
+    const lang = (navigator.language || "").toLowerCase();
+    if (lang.startsWith("fr")) return AppLanguage.FR;
+  }
+  return AppLanguage.EN;
+}
+
 function loadUiPrefs(): { language: AppLanguage; theme: AppTheme } {
   try {
     const raw = localStorage.getItem(UI_PREF_KEY);
-    if (!raw) return { language: AppLanguage.EN, theme: AppTheme.SYSTEM };
+    if (!raw) return { language: detectBrowserLanguage(), theme: AppTheme.SYSTEM };
     const parsed = JSON.parse(raw) as Partial<{ language: AppLanguage; theme: AppTheme }>;
     return {
       language: parsed.language === AppLanguage.FR ? AppLanguage.FR : AppLanguage.EN,
@@ -138,7 +168,7 @@ function loadUiPrefs(): { language: AppLanguage; theme: AppTheme } {
           : AppTheme.SYSTEM,
     };
   } catch {
-    return { language: AppLanguage.EN, theme: AppTheme.SYSTEM };
+    return { language: detectBrowserLanguage(), theme: AppTheme.SYSTEM };
   }
 }
 
@@ -173,6 +203,11 @@ function buildEmptyState(): MindoraState {
       productUpdates: false,
     },
     supportTickets: [],
+    supportContacts: [],
+    faqEntries: [],
+    aboutMetadata: null,
+    publicReviews: [],
+    publicPlans: [],
     maintenance: {
       enabled: false,
       messageEn: "MINDORA is undergoing scheduled maintenance.",
@@ -183,7 +218,12 @@ function buildEmptyState(): MindoraState {
 
 function getHashRoute(): string {
   const hash = window.location.hash.replace(/^#/, "");
-  return hash || "/welcome";
+  if (hash) return hash;
+  const pathname = window.location.pathname || "/";
+  if (pathname !== "/") {
+    return `${pathname}${window.location.search || ""}`;
+  }
+  return "/";
 }
 
 function currentTimeHHMM(): string {
@@ -200,9 +240,52 @@ async function apiFetch<T = unknown>(
   if (options.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
+  const method = (options.method || "GET").toUpperCase();
+  const maxAttempts = method === "GET" ? 3 : 1;
+
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      const resp = await fetch(url, {
+        ...options,
+        headers,
+        credentials: "include",
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok) {
+        const err = new Error((data as { error?: string }).error || `HTTP ${resp.status}`) as Error & {
+          status?: number;
+          data?: Record<string, unknown>;
+        };
+        err.status = resp.status;
+        err.data = data as Record<string, unknown>;
+        // Retry 502/503/504 on GET only
+        if (method === "GET" && resp.status >= 502 && attempt < maxAttempts - 1) {
+          lastErr = err;
+          await new Promise((r) => setTimeout(r, 250 * Math.pow(2, attempt)));
+          continue;
+        }
+        throw err;
+      }
+      return data as T;
+    } catch (err) {
+      const typed = err as { status?: number };
+      if (method === "GET" && !typed.status && attempt < maxAttempts - 1) {
+        lastErr = err;
+        await new Promise((r) => setTimeout(r, 250 * Math.pow(2, attempt)));
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
+async function apiFormFetch<T = unknown>(url: string, formData: FormData): Promise<T> {
   const resp = await fetch(url, {
-    ...options,
-    headers,
+    method: "POST",
+    body: formData,
+    headers: { "X-Requested-With": "mindora-web" },
     credentials: "include",
   });
   const data = await resp.json().catch(() => ({}));
@@ -236,6 +319,9 @@ interface WorkspacePayload {
   notifications: AppNotification[];
   notificationPrefs: NotificationPrefs;
   supportTickets: SupportTicket[];
+  supportContacts?: SupportContact[];
+  faqEntries?: FaqEntry[];
+  aboutMetadata?: AboutMetadata;
   maintenance: MaintenanceState;
 }
 
@@ -418,6 +504,57 @@ interface MindoraContextValue {
     message: string
   ) => Promise<string | null>;
   replySupportTicket: (ticketId: string, message: string) => Promise<void>;
+
+  // R1 — Enriched Profile, Avatar/Cover Upload & Followers Graph
+  uploadAvatarFile: (file: File) => Promise<string | null>;
+  uploadCoverFile: (file: File) => Promise<string | null>;
+  fetchPublicUserProfile: (userId: string) => Promise<PublicProfilePayload | null>;
+  followUser: (userId: string) => Promise<{ following: boolean; followersCount: number } | null>;
+  unfollowUser: (userId: string) => Promise<boolean>;
+  fetchFollowers: (
+    userId: string,
+    page?: number
+  ) => Promise<{ items: FollowerSummary[]; total: number; page: number; totalPages: number }>;
+  fetchFollowing: (
+    userId: string,
+    page?: number
+  ) => Promise<{ items: FollowerSummary[]; total: number; page: number; totalPages: number }>;
+
+  // R2 — Help & Support Contacts, FAQ & About (+ Admin CRUD)
+  refreshSupportPublic: (category?: string, q?: string) => Promise<void>;
+  adminFetchSupportContacts: () => Promise<SupportContact[]>;
+  adminCreateSupportContact: (input: Partial<SupportContact>) => Promise<SupportContact | null>;
+  adminUpdateSupportContact: (id: string, patch: Partial<SupportContact>) => Promise<SupportContact | null>;
+  adminDeleteSupportContact: (id: string) => Promise<boolean>;
+  adminReorderSupportContacts: (orderedIds: string[]) => Promise<SupportContact[]>;
+  adminFetchFaqs: () => Promise<FaqEntry[]>;
+  adminCreateFaq: (input: Partial<FaqEntry>) => Promise<FaqEntry | null>;
+  adminUpdateFaq: (id: string, patch: Partial<FaqEntry>) => Promise<FaqEntry | null>;
+  adminDeleteFaq: (id: string) => Promise<boolean>;
+  adminBulkPublishFaq: (ids: string[], isPublished: boolean) => Promise<FaqEntry[]>;
+  adminUpdateAbout: (patch: Partial<AboutMetadata>) => Promise<AboutMetadata | null>;
+
+  // R3 — Moderated Document Contributions (+ Admin Moderation)
+  uploadContribution: (formData: FormData) => Promise<DocumentRecord | null>;
+  fetchMyContributions: () => Promise<DocumentRecord[]>;
+  fetchContributionDetail: (id: string) => Promise<DocumentRecord | null>;
+  adminFetchContributions: (status?: string) => Promise<AdminContributionItem[]>;
+  adminApproveContribution: (id: string, creditsOverride?: number) => Promise<DocumentRecord | null>;
+  adminRejectContribution: (id: string, rejectionReason: string) => Promise<DocumentRecord | null>;
+
+  // Phase S — Public Website Reviews, Pricing, Contact & Newsletter
+  refreshPublicSiteData: () => Promise<void>;
+  submitReview: (rating: number, comment: string) => Promise<{ ok: boolean; error?: string }>;
+  submitContactMessage: (input: {
+    name: string;
+    email: string;
+    subject: string;
+    message: string;
+  }) => Promise<{ ok: boolean; error?: string }>;
+  subscribeNewsletter: (
+    email: string,
+    source?: string
+  ) => Promise<{ ok: boolean; alreadySubscribed?: boolean; error?: string }>;
 }
 
 const MindoraContext = createContext<MindoraContextValue | null>(null);
@@ -461,6 +598,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         notifications: payload.notifications,
         notificationPrefs: payload.notificationPrefs,
         supportTickets: payload.supportTickets,
+        supportContacts: payload.supportContacts || prev.supportContacts,
+        faqEntries: payload.faqEntries || prev.faqEntries,
+        aboutMetadata: payload.aboutMetadata || prev.aboutMetadata,
         maintenance: payload.maintenance,
       };
     });
@@ -470,8 +610,25 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsLoadingWorkspace(true);
     setWorkspaceError(null);
     try {
-      const publicSettings = await apiFetch<PublicSettingsCatalog>("/api/settings/public");
-      setState((prev) => ({ ...prev, settings: publicSettings }));
+      const [publicSettings, contactsRes, faqRes, aboutRes, reviewsRes, plansRes] = await Promise.all([
+        apiFetch<PublicSettingsCatalog>("/api/settings/public"),
+        apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts").catch(() => ({ contacts: [] })),
+        apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq").catch(() => ({ faqs: [] })),
+        apiFetch<{ about: AboutMetadata }>("/api/about").catch(() => ({ about: null as AboutMetadata | null })),
+        apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public").catch(() => ({ reviews: [] })),
+        apiFetch<{ plans: SubscriptionPlan[] }>("/api/subscriptions/plans/public").catch(() => ({
+          plans: [],
+        })),
+      ]);
+      setState((prev) => ({
+        ...prev,
+        settings: publicSettings,
+        supportContacts: contactsRes.contacts || prev.supportContacts,
+        faqEntries: faqRes.faqs || prev.faqEntries,
+        aboutMetadata: aboutRes.about || prev.aboutMetadata,
+        publicReviews: reviewsRes.reviews || prev.publicReviews,
+        publicPlans: plansRes.plans && plansRes.plans.length > 0 ? plansRes.plans : publicSettings.subscriptionPlans,
+      }));
 
       try {
         const ws = await apiFetch<WorkspacePayload>("/api/workspace");
@@ -493,6 +650,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             language: prev.language,
             theme: prev.theme,
             settings: publicSettings,
+            supportContacts: contactsRes.contacts || [],
+            faqEntries: faqRes.faqs || [],
+            aboutMetadata: aboutRes.about || null,
+            publicReviews: reviewsRes.reviews || [],
+            publicPlans:
+              plansRes.plans && plansRes.plans.length > 0
+                ? plansRes.plans
+                : publicSettings.subscriptionPlans,
           }));
         } else {
           setWorkspaceError(err instanceof Error ? err.message : "Failed to load workspace.");
@@ -552,12 +717,24 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     window.location.hash = `#${currentPath}`;
   }, [currentPath]);
 
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = getHashRoute();
+      setHistoryStack((prev) => {
+        if (prev[prev.length - 1] === next) return prev;
+        return [...prev.slice(-25), next];
+      });
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
   const showToast = useCallback((message: string, variant: ToastItem["variant"] = "info") => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     setToasts((prev) => [...prev.slice(-2), { id, message, variant }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4200);
+    }, 5000);
   }, []);
 
   const dismissToast = useCallback((id: string) => {
@@ -770,6 +947,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       });
       setState((prev) => ({ ...prev, user: res.user }));
       await refreshWorkspace();
+      triggerConfetti("grand");
+      triggerHaptic([20, 40, 20]);
       navigate("/home");
       showToast(
         state.language === AppLanguage.FR
@@ -973,6 +1152,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           method: "PATCH",
           body: JSON.stringify({ status: SessionStatus.COMPLETED, notes }),
         });
+        const wasFirstSession = state.progress.completedSessions === 0;
+        const streakIncreased = res.user.streakDays > state.user.streakDays;
+        const isStreakMilestone =
+          streakIncreased && [7, 30, 100].includes(res.user.streakDays);
+
         setState((prev) => ({
           ...prev,
           user: res.user,
@@ -988,18 +1172,32 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             };
           }),
         }));
+        if (wasFirstSession || isStreakMilestone) {
+          triggerConfetti(isStreakMilestone ? "grand" : "standard");
+          triggerHaptic([20, 40, 20]);
+        }
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
         showToast(
-          state.language === AppLanguage.FR
-            ? "Séance marquée comme terminée !"
-            : "Study session completed!",
+          isStreakMilestone
+            ? state.language === AppLanguage.FR
+              ? `Incroyable ! Série de ${res.user.streakDays} jours atteinte !`
+              : `Milestone unlocked! ${res.user.streakDays}-day study streak!`
+            : state.language === AppLanguage.FR
+              ? "Séance marquée comme terminée !"
+              : "Study session completed!",
           "success"
         );
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to complete session.", "error");
       }
     },
-    [handleAchievementRewards, showToast, state.language]
+    [
+      handleAchievementRewards,
+      showToast,
+      state.language,
+      state.progress.completedSessions,
+      state.user.streakDays,
+    ]
   );
 
   const markSessionStatus = useCallback(
@@ -1331,11 +1529,16 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           progress: res.progress,
           mockExams: prev.mockExams.map((e) => (e.id === examId ? res.exam : e)),
         }));
+        const score = res.exam.scorePercent ?? 0;
+        if (score >= 70) {
+          triggerConfetti(score >= 90 ? "grand" : "standard");
+          triggerHaptic([20, 40, 20]);
+        }
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
         showToast(
           state.language === AppLanguage.FR
-            ? `Épreuve soumise — Score : ${res.exam.scorePercent ?? 0}%`
-            : `Mock exam graded — Score: ${res.exam.scorePercent ?? 0}%`,
+            ? `Épreuve soumise — Score : ${score}%`
+            : `Mock exam graded — Score: ${score}%`,
           "success"
         );
       } catch (err) {
@@ -2520,6 +2723,463 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast]
   );
 
+  // R1 — Enriched Profile, Avatar/Cover Upload & Followers Graph
+  const uploadAvatarFile = useCallback(
+    async (file: File) => {
+      try {
+        const fd = new FormData();
+        fd.append("avatar", file);
+        const res = await apiFormFetch<{ url: string; user: UserProfile }>("/api/users/me/avatar", fd);
+        setState((prev) => ({ ...prev, user: res.user }));
+        showToast(
+          state.language === AppLanguage.FR ? "Photo de profil mise à jour" : "Profile photo updated",
+          "success"
+        );
+        return res.url;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to upload avatar.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const uploadCoverFile = useCallback(
+    async (file: File) => {
+      try {
+        const fd = new FormData();
+        fd.append("cover", file);
+        const res = await apiFormFetch<{ url: string; user: UserProfile }>("/api/users/me/cover", fd);
+        setState((prev) => ({ ...prev, user: res.user }));
+        showToast(
+          state.language === AppLanguage.FR ? "Photo de couverture mise à jour" : "Cover photo updated",
+          "success"
+        );
+        return res.url;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to upload cover photo.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const fetchPublicUserProfile = useCallback(
+    async (userId: string) => {
+      try {
+        return await apiFetch<PublicProfilePayload>(`/api/users/${userId}`);
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Profile not found.", "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+
+  const followUser = useCallback(
+    async (userId: string) => {
+      try {
+        const res = await apiFetch<{
+          following: boolean;
+          followersCount: number;
+          user: UserProfile;
+        }>(`/api/users/${userId}/follow`, { method: "POST" });
+        setState((prev) => ({ ...prev, user: res.user }));
+        return { following: res.following, followersCount: res.followersCount };
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to follow user.", "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+
+  const unfollowUser = useCallback(
+    async (userId: string) => {
+      try {
+        const resp = await fetch(`/api/users/${userId}/follow`, {
+          method: "DELETE",
+          headers: { "X-Requested-With": "mindora-web" },
+          credentials: "include",
+        });
+        if (!resp.ok) throw new Error("Failed to unfollow user.");
+        setState((prev) => ({
+          ...prev,
+          user: {
+            ...prev.user,
+            followingCount: Math.max(0, (prev.user.followingCount || 0) - 1),
+          },
+        }));
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to unfollow user.", "error");
+        return false;
+      }
+    },
+    [showToast]
+  );
+
+  const fetchFollowers = useCallback(async (userId: string, page: number = 1) => {
+    try {
+      return await apiFetch<{
+        items: FollowerSummary[];
+        total: number;
+        page: number;
+        totalPages: number;
+      }>(`/api/users/${userId}/followers?page=${page}&limit=20`);
+    } catch {
+      return { items: [], total: 0, page: 1, totalPages: 1 };
+    }
+  }, []);
+
+  const fetchFollowing = useCallback(async (userId: string, page: number = 1) => {
+    try {
+      return await apiFetch<{
+        items: FollowerSummary[];
+        total: number;
+        page: number;
+        totalPages: number;
+      }>(`/api/users/${userId}/following?page=${page}&limit=20`);
+    } catch {
+      return { items: [], total: 0, page: 1, totalPages: 1 };
+    }
+  }, []);
+
+  // R2 — Help & Support Contacts, FAQ & About (+ Admin CRUD)
+  const refreshSupportPublic = useCallback(async (category?: string, q?: string) => {
+    try {
+      const faqParams = new URLSearchParams();
+      if (category && category !== "All") faqParams.set("category", category);
+      if (q && q.trim()) faqParams.set("q", q.trim());
+      const [contactsRes, faqRes, aboutRes] = await Promise.all([
+        apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts"),
+        apiFetch<{ faqs: FaqEntry[] }>(
+          `/api/support/faq${faqParams.toString() ? `?${faqParams.toString()}` : ""}`
+        ),
+        apiFetch<{ about: AboutMetadata }>("/api/about"),
+      ]);
+      setState((prev) => ({
+        ...prev,
+        supportContacts: contactsRes.contacts || [],
+        faqEntries: faqRes.faqs || [],
+        aboutMetadata: aboutRes.about || prev.aboutMetadata,
+      }));
+    } catch {
+      // Keep current cached state on transient failure
+    }
+  }, []);
+
+  const adminFetchSupportContacts = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ contacts: SupportContact[] }>("/api/admin/support/contacts");
+      return res.contacts;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminCreateSupportContact = useCallback(
+    async (input: Partial<SupportContact>) => {
+      try {
+        const res = await apiFetch<{ contact: SupportContact }>("/api/admin/support/contacts", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        await refreshSupportPublic();
+        showToast(state.language === AppLanguage.FR ? "Contact ajouté" : "Support contact added", "success");
+        return res.contact;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to create contact.", "error");
+        return null;
+      }
+    },
+    [refreshSupportPublic, showToast, state.language]
+  );
+
+  const adminUpdateSupportContact = useCallback(
+    async (id: string, patch: Partial<SupportContact>) => {
+      try {
+        const res = await apiFetch<{ contact: SupportContact }>(`/api/admin/support/contacts/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(patch),
+        });
+        await refreshSupportPublic();
+        showToast(state.language === AppLanguage.FR ? "Contact mis à jour" : "Contact updated", "success");
+        return res.contact;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update contact.", "error");
+        return null;
+      }
+    },
+    [refreshSupportPublic, showToast, state.language]
+  );
+
+  const adminDeleteSupportContact = useCallback(
+    async (id: string) => {
+      try {
+        const resp = await fetch(`/api/admin/support/contacts/${id}`, {
+          method: "DELETE",
+          headers: { "X-Requested-With": "mindora-web" },
+          credentials: "include",
+        });
+        if (!resp.ok) throw new Error("Failed to delete contact.");
+        await refreshSupportPublic();
+        showToast(state.language === AppLanguage.FR ? "Contact supprimé" : "Contact deleted", "info");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete contact.", "error");
+        return false;
+      }
+    },
+    [refreshSupportPublic, showToast, state.language]
+  );
+
+  const adminReorderSupportContacts = useCallback(
+    async (orderedIds: string[]) => {
+      try {
+        const res = await apiFetch<{ contacts: SupportContact[] }>(
+          "/api/admin/support/contacts/reorder",
+          {
+            method: "POST",
+            body: JSON.stringify({ orderedIds }),
+          }
+        );
+        await refreshSupportPublic();
+        return res.contacts;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to reorder contacts.", "error");
+        return [];
+      }
+    },
+    [refreshSupportPublic, showToast]
+  );
+
+  const adminFetchFaqs = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ faqs: FaqEntry[] }>("/api/admin/faq");
+      return res.faqs;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminCreateFaq = useCallback(
+    async (input: Partial<FaqEntry>) => {
+      try {
+        const res = await apiFetch<{ faq: FaqEntry }>("/api/admin/faq", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        await refreshSupportPublic();
+        showToast(state.language === AppLanguage.FR ? "FAQ ajoutée" : "FAQ created", "success");
+        return res.faq;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to create FAQ.", "error");
+        return null;
+      }
+    },
+    [refreshSupportPublic, showToast, state.language]
+  );
+
+  const adminUpdateFaq = useCallback(
+    async (id: string, patch: Partial<FaqEntry>) => {
+      try {
+        const res = await apiFetch<{ faq: FaqEntry }>(`/api/admin/faq/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(patch),
+        });
+        await refreshSupportPublic();
+        showToast(state.language === AppLanguage.FR ? "FAQ mise à jour" : "FAQ updated", "success");
+        return res.faq;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update FAQ.", "error");
+        return null;
+      }
+    },
+    [refreshSupportPublic, showToast, state.language]
+  );
+
+  const adminDeleteFaq = useCallback(
+    async (id: string) => {
+      try {
+        const resp = await fetch(`/api/admin/faq/${id}`, {
+          method: "DELETE",
+          headers: { "X-Requested-With": "mindora-web" },
+          credentials: "include",
+        });
+        if (!resp.ok) throw new Error("Failed to delete FAQ.");
+        await refreshSupportPublic();
+        showToast(state.language === AppLanguage.FR ? "FAQ supprimée" : "FAQ deleted", "info");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete FAQ.", "error");
+        return false;
+      }
+    },
+    [refreshSupportPublic, showToast, state.language]
+  );
+
+  const adminBulkPublishFaq = useCallback(
+    async (ids: string[], isPublished: boolean) => {
+      try {
+        const res = await apiFetch<{ faqs: FaqEntry[] }>("/api/admin/faq/bulk-publish", {
+          method: "POST",
+          body: JSON.stringify({ ids, isPublished }),
+        });
+        await refreshSupportPublic();
+        showToast(
+          state.language === AppLanguage.FR ? "Statut FAQ mis à jour" : "FAQ visibility updated",
+          "success"
+        );
+        return res.faqs;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update FAQ visibility.", "error");
+        return [];
+      }
+    },
+    [refreshSupportPublic, showToast, state.language]
+  );
+
+  const adminUpdateAbout = useCallback(
+    async (patch: Partial<AboutMetadata>) => {
+      try {
+        const res = await apiFetch<{ about: AboutMetadata }>("/api/admin/about", {
+          method: "PATCH",
+          body: JSON.stringify(patch),
+        });
+        setState((prev) => ({ ...prev, aboutMetadata: res.about }));
+        showToast(state.language === AppLanguage.FR ? "À propos mis à jour" : "About info saved", "success");
+        return res.about;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update About info.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  // R3 — Moderated Document Contributions (+ Admin Moderation)
+  const uploadContribution = useCallback(
+    async (formData: FormData) => {
+      try {
+        const res = await apiFormFetch<{
+          id: string;
+          status: string;
+          credits_potential: number;
+          document: DocumentRecord;
+        }>("/api/contribute/upload", formData);
+        setState((prev) => ({
+          ...prev,
+          documents: [res.document, ...prev.documents],
+        }));
+        showToast(
+          state.language === AppLanguage.FR
+            ? `Document envoyé (+${res.credits_potential} crédits potentiels après validation)`
+            : `Document submitted (+${res.credits_potential} potential credits upon review)`,
+          "success"
+        );
+        return res.document;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to upload contribution.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const fetchMyContributions = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ documents: DocumentRecord[] }>("/api/contribute/my-contributions");
+      setState((prev) => ({ ...prev, documents: res.documents }));
+      return res.documents;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const fetchContributionDetail = useCallback(async (id: string) => {
+    try {
+      const res = await apiFetch<{ document: DocumentRecord }>(`/api/contribute/${id}`);
+      return res.document;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminFetchContributions = useCallback(async (status?: string) => {
+    try {
+      const qs = status && status !== "ALL" ? `?status=${encodeURIComponent(status)}` : "";
+      const res = await apiFetch<{ documents: AdminContributionItem[] }>(
+        `/api/admin/contributions${qs}`
+      );
+      return res.documents;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminApproveContribution = useCallback(
+    async (id: string, creditsOverride?: number) => {
+      try {
+        const res = await apiFetch<{
+          document: DocumentRecord;
+          credits_awarded: number;
+          user?: UserProfile;
+        }>(`/api/admin/contributions/${id}/approve`, {
+          method: "PATCH",
+          body: JSON.stringify(
+            typeof creditsOverride === "number" ? { creditsOverride } : {}
+          ),
+        });
+        setState((prev) => ({
+          ...prev,
+          user: res.user && res.user.id === prev.user.id ? res.user : prev.user,
+          documents: prev.documents.map((d) => (d.id === id ? res.document : d)),
+        }));
+        triggerConfetti();
+        triggerHaptic([20, 40, 20]);
+        showToast(
+          state.language === AppLanguage.FR
+            ? `Contribution approuvée (+${res.credits_awarded} crédits attribués)`
+            : `Contribution approved (+${res.credits_awarded} credits awarded)`,
+          "success"
+        );
+        return res.document;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to approve contribution.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminRejectContribution = useCallback(
+    async (id: string, rejectionReason: string) => {
+      try {
+        const res = await apiFetch<{ document: DocumentRecord }>(
+          `/api/admin/contributions/${id}/reject`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ rejectionReason }),
+          }
+        );
+        setState((prev) => ({
+          ...prev,
+          documents: prev.documents.map((d) => (d.id === id ? res.document : d)),
+        }));
+        showToast(
+          state.language === AppLanguage.FR ? "Contribution refusée" : "Contribution rejected",
+          "info"
+        );
+        return res.document;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to reject contribution.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
   // Derived analytics (from real server-loaded state ONLY — zero fabricated floors!)
   const unreadNotificationCount = useMemo(
     () => state.notifications.filter((n) => !n.read).length,
@@ -2604,6 +3264,83 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const diff = Math.ceil((target - Date.now()) / (24 * 60 * 60 * 1000));
     return Math.max(0, diff);
   }, [state.user.targetExamDate]);
+
+  const refreshPublicSiteData = useCallback(async () => {
+    const [reviewsRes, plansRes, contactsRes, faqRes, aboutRes] = await Promise.all([
+      apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public").catch(() => ({ reviews: [] })),
+      apiFetch<{ plans: SubscriptionPlan[] }>("/api/subscriptions/plans/public").catch(() => ({
+        plans: [],
+      })),
+      apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts").catch(() => ({ contacts: [] })),
+      apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq").catch(() => ({ faqs: [] })),
+      apiFetch<{ about: AboutMetadata }>("/api/about").catch(() => ({ about: null as AboutMetadata | null })),
+    ]);
+    setState((prev) => ({
+      ...prev,
+      publicReviews: reviewsRes.reviews || prev.publicReviews,
+      publicPlans: plansRes.plans && plansRes.plans.length > 0 ? plansRes.plans : prev.publicPlans,
+      supportContacts: contactsRes.contacts.length > 0 ? contactsRes.contacts : prev.supportContacts,
+      faqEntries: faqRes.faqs.length > 0 ? faqRes.faqs : prev.faqEntries,
+      aboutMetadata: aboutRes.about || prev.aboutMetadata,
+    }));
+  }, []);
+
+  const submitReview = useCallback(
+    async (rating: number, comment: string) => {
+      try {
+        await apiFetch("/api/reviews", {
+          method: "POST",
+          body: JSON.stringify({ rating, comment }),
+        });
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : "Failed to submit review.",
+        };
+      }
+    },
+    []
+  );
+
+  const submitContactMessage = useCallback(
+    async (input: { name: string; email: string; subject: string; message: string }) => {
+      try {
+        await apiFetch("/api/contact", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        return { ok: true };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : "Failed to send message.",
+        };
+      }
+    },
+    []
+  );
+
+  const subscribeNewsletter = useCallback(
+    async (email: string, source: string = "footer") => {
+      try {
+        const res = await apiFetch<{ ok: boolean; alreadySubscribed?: boolean }>(
+          "/api/newsletter",
+          {
+            method: "POST",
+            body: JSON.stringify({ email, language: state.language, source }),
+          }
+        );
+        return { ok: true, alreadySubscribed: Boolean(res.alreadySubscribed) };
+      } catch (err) {
+        return {
+          ok: false,
+          error: err instanceof Error ? err.message : "Subscription failed.",
+        };
+      }
+    },
+    [state.language]
+  );
 
   const value: MindoraContextValue = {
     state,
@@ -2700,6 +3437,35 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     updateNotificationPrefs,
     createSupportTicket,
     replySupportTicket,
+    uploadAvatarFile,
+    uploadCoverFile,
+    fetchPublicUserProfile,
+    followUser,
+    unfollowUser,
+    fetchFollowers,
+    fetchFollowing,
+    refreshSupportPublic,
+    adminFetchSupportContacts,
+    adminCreateSupportContact,
+    adminUpdateSupportContact,
+    adminDeleteSupportContact,
+    adminReorderSupportContacts,
+    adminFetchFaqs,
+    adminCreateFaq,
+    adminUpdateFaq,
+    adminDeleteFaq,
+    adminBulkPublishFaq,
+    adminUpdateAbout,
+    uploadContribution,
+    fetchMyContributions,
+    fetchContributionDetail,
+    adminFetchContributions,
+    adminApproveContribution,
+    adminRejectContribution,
+    refreshPublicSiteData,
+    submitReview,
+    submitContactMessage,
+    subscribeNewsletter,
   };
 
   return <MindoraContext.Provider value={value}>{children}</MindoraContext.Provider>;

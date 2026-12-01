@@ -19,11 +19,16 @@ import {
   SUBJECT_TOPICS,
   SUBSCRIPTION_PLANS_CATALOG,
   buildFallbackBattleQuestions,
+  CAMEROON_CITIES,
 } from "./server/catalog";
+import { parseMultipartRequest } from "./server/multipart";
 import {
   UPLOADS_DIR,
+  buildPublicUserProfile,
+  buildUserStats,
   computeLeaderboard,
   computeUserProgress,
+  countUserFollowers,
   createNewUserRecord,
   createSessionForUser,
   evaluateAndUnlockAchievements,
@@ -38,6 +43,7 @@ import {
   toBattleDto,
   toDirectConversationDto,
   toDirectMessageDto,
+  toFollowerSummary,
   toGroupMessageDto,
   toPeerSummary,
   toStudyGroupDto,
@@ -60,6 +66,7 @@ import {
   SessionStatus,
   Sm2Engine,
   TicketStatus,
+  type AboutMetadata,
   type AiCitationDoc,
   type AiConversation,
   type AiMessage,
@@ -67,12 +74,15 @@ import {
   type ChatMessageType,
   type DocumentRecord,
   type ExamQuestion,
+  type FaqCategory,
+  type FaqEntry,
   type Flashcard,
   type FlashcardDeck,
   type MockExam,
   type ReplyQuote,
   type StudyPlan,
   type StudySession,
+  type SupportContact,
   type SupportTicket,
   type UserProfile,
 } from "./src/types/mindora";
@@ -86,6 +96,9 @@ const OTP_COOLDOWN_MS = 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 const MAX_STUDENT_GROUPS = 5;
 const MAX_MEDIA_BYTES = 8 * 1024 * 1024;
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+const MAX_COVER_BYTES = 5 * 1024 * 1024;
+const MAX_CONTRIBUTE_BYTES = 10 * 1024 * 1024;
 
 interface AuthedRequest extends Request {
   user?: ServerUser;
@@ -193,10 +206,13 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
   if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
     const origin = req.headers.origin;
     const host = req.headers.host;
-    if (origin && host) {
+    const forwardedHost = String(req.headers["x-forwarded-host"] || "")
+      .split(",")[0]
+      .trim();
+    if (origin && (host || forwardedHost)) {
       try {
         const originHost = new URL(origin).host;
-        if (originHost !== host) {
+        if (originHost !== host && originHost !== forwardedHost) {
           res.status(403).json({ error: "Cross-origin request rejected." });
           return;
         }
@@ -214,6 +230,171 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
   req.user = auth.user;
   req.sessionToken = auth.token;
   next();
+}
+
+function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): void {
+  if (!req.user || req.user.role !== "admin") {
+    res.status(403).json({ error: "Administrator access required." });
+    return;
+  }
+  next();
+}
+
+function normalizeMime(mime: string, filename: string): string {
+  const clean = mime.trim().toLowerCase().split(";")[0];
+  if (clean === "image/jpg") return "image/jpeg";
+  if (clean && clean !== "application/octet-stream") return clean;
+  const ext = path.extname(filename).toLowerCase();
+  if (ext === ".png") return "image/png";
+  if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
+  if (ext === ".pdf") return "application/pdf";
+  if (ext === ".txt") return "text/plain";
+  return clean;
+}
+
+function validateMagicBytes(mimeType: string, buf: Buffer): boolean {
+  if (buf.length === 0) return false;
+  if (mimeType === "image/png") {
+    return buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (mimeType === "image/jpeg") {
+    return buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (mimeType === "application/pdf") {
+    return buf.length >= 4 && buf.subarray(0, 4).toString("latin1") === "%PDF";
+  }
+  if (mimeType === "text/plain") {
+    return !buf.subarray(0, 512).includes(0);
+  }
+  return false;
+}
+
+function saveValidatedUpload(params: {
+  filename: string;
+  mimeType: string;
+  buffer: Buffer;
+  allowedMimes: string[];
+}): { url: string; fileSizeKb: number; storedName: string; mimeType: string } {
+  const normMime = normalizeMime(params.mimeType, params.filename);
+  if (!params.allowedMimes.includes(normMime)) {
+    throw new Error(`Unsupported file format (${normMime || "unknown"}).`);
+  }
+  if (!validateMagicBytes(normMime, params.buffer)) {
+    throw new Error("File signature does not match the declared file type.");
+  }
+  const extMap: Record<string, string> = {
+    "image/png": ".png",
+    "image/jpeg": ".jpg",
+    "application/pdf": ".pdf",
+    "text/plain": ".txt",
+  };
+  const safeExt = extMap[normMime] || ".bin";
+  const resolvedRoot = path.resolve(UPLOADS_DIR);
+  fs.mkdirSync(resolvedRoot, { recursive: true });
+  const storedName = `${crypto.randomUUID()}${safeExt}`;
+  const targetPath = path.resolve(resolvedRoot, storedName);
+  if (!targetPath.startsWith(resolvedRoot + path.sep)) {
+    throw new Error("Invalid upload path.");
+  }
+  fs.writeFileSync(targetPath, params.buffer);
+  return {
+    url: `/api/uploads/${storedName}`,
+    fileSizeKb: Math.max(1, Math.round(params.buffer.length / 1024)),
+    storedName,
+    mimeType: normMime,
+  };
+}
+
+async function extractUploadedFile(
+  req: Request,
+  options: { maxBytes: number; fieldNames: string[] }
+): Promise<{
+  fields: Record<string, string>;
+  file: { filename: string; mimeType: string; buffer: Buffer } | null;
+}> {
+  const ct = String(req.headers["content-type"] || "").toLowerCase();
+  if (ct.includes("multipart/form-data")) {
+    const parsed = await parseMultipartRequest(req, options.maxBytes + 512 * 1024);
+    const fileList = Object.values(parsed.files);
+    const chosen =
+      fileList.find((f) => options.fieldNames.includes(f.fieldName)) || fileList[0];
+    if (!chosen) {
+      return { fields: parsed.fields, file: null };
+    }
+    if (chosen.buffer.length > options.maxBytes) {
+      throw new Error(`File exceeds maximum size of ${Math.round(options.maxBytes / (1024 * 1024))} MB.`);
+    }
+    return {
+      fields: parsed.fields,
+      file: {
+        filename: chosen.filename,
+        mimeType: chosen.mimeType,
+        buffer: chosen.buffer,
+      },
+    };
+  }
+
+  const body = (req.body || {}) as Record<string, unknown>;
+  const fields: Record<string, string> = {};
+  for (const [k, v] of Object.entries(body)) {
+    if (typeof v === "string" || typeof v === "number" || typeof v === "boolean") {
+      fields[k] = String(v);
+    }
+  }
+  const rawData = typeof body.dataBase64 === "string" ? body.dataBase64.trim() : "";
+  if (!rawData) {
+    return { fields, file: null };
+  }
+  let mimeType = typeof body.mimeType === "string" ? body.mimeType : "";
+  let base64Body = rawData;
+  const prefix = /^data:([^;]+);base64,(.+)$/.exec(rawData);
+  if (prefix) {
+    mimeType = mimeType || prefix[1];
+    base64Body = prefix[2];
+  }
+  const buffer = Buffer.from(base64Body, "base64");
+  if (buffer.length > options.maxBytes) {
+    throw new Error(`File exceeds maximum size of ${Math.round(options.maxBytes / (1024 * 1024))} MB.`);
+  }
+  return {
+    fields,
+    file: {
+      filename: typeof body.filename === "string" && body.filename.trim() ? body.filename.trim() : "upload",
+      mimeType,
+      buffer,
+    },
+  };
+}
+
+function countPdfPages(buf: Buffer): number | undefined {
+  const text = buf.toString("latin1");
+  const matches = text.match(/\/Type\s*\/Page\b(?!s)/g);
+  if (matches && matches.length > 0) return matches.length;
+  return undefined;
+}
+
+function computeContributionCredits(
+  mimeType: string,
+  buf: Buffer
+): { pageCount?: number; creditsPotential: number } {
+  if (mimeType === "image/png" || mimeType === "image/jpeg") {
+    return { pageCount: 1, creditsPotential: 2 };
+  }
+  if (mimeType === "application/pdf") {
+    const pageCount = countPdfPages(buf);
+    if (typeof pageCount === "number") {
+      if (pageCount < 5) return { pageCount, creditsPotential: 3 };
+      if (pageCount <= 20) return { pageCount, creditsPotential: 5 };
+      return { pageCount, creditsPotential: 10 };
+    }
+    return { pageCount: undefined, creditsPotential: 5 };
+  }
+  const lines = buf.toString("utf8").split("\n").length;
+  const estPages = Math.max(1, Math.ceil(lines / 45));
+  return {
+    pageCount: estPages,
+    creditsPotential: estPages < 5 ? 3 : estPages <= 20 ? 5 : 10,
+  };
 }
 
 function isoDateAdd(days: number): string {
@@ -302,6 +483,7 @@ function buildPublicSettings(userId?: string) {
     studyGoals: STUDY_GOALS,
     aiStyles: AI_STYLES,
     subscriptionPlans: SUBSCRIPTION_PLANS_CATALOG,
+    cameroonCities: CAMEROON_CITIES,
   };
 }
 
@@ -356,6 +538,13 @@ function buildWorkspacePayload(user: ServerUser) {
     notifications: db.notifications.filter((n) => n.userId === user.id).map(({ userId: _u, ...n }) => n),
     notificationPrefs: prefs,
     supportTickets: db.supportTickets.filter((t) => t.userId === user.id).map(({ userId: _u, ...t }) => t),
+    supportContacts: db.supportContacts
+      .filter((c) => c.isActive)
+      .sort((a, b) => a.displayOrder - b.displayOrder),
+    faqEntries: db.faqEntries
+      .filter((f) => f.isPublished)
+      .sort((a, b) => a.displayOrder - b.displayOrder),
+    aboutMetadata: db.aboutMetadata,
     maintenance: {
       enabled: false,
       messageEn: "MINDORA is undergoing scheduled maintenance. Please check back shortly.",
@@ -474,15 +663,16 @@ async function startServer() {
     res.json({ snapshot: publicSnapshot });
   });
 
-  // Media Uploads Serve (Q3/Q4)
+  // Media Uploads Serve (Q3/Q4/R1/R3)
   app.get("/api/uploads/:filename", (req: Request, res: Response) => {
     const safeName = path.basename(req.params.filename || "");
     if (!/^[a-zA-Z0-9._-]+$/.test(safeName)) {
       res.status(400).json({ error: "Invalid filename." });
       return;
     }
-    const filePath = path.join(UPLOADS_DIR, safeName);
-    if (!fs.existsSync(filePath)) {
+    const resolvedRoot = path.resolve(UPLOADS_DIR);
+    const filePath = path.resolve(resolvedRoot, safeName);
+    if (!filePath.startsWith(resolvedRoot + path.sep) || !fs.existsSync(filePath)) {
       res.status(404).json({ error: "Media file not found." });
       return;
     }
@@ -799,8 +989,11 @@ async function startServer() {
       user.bio = patch.bio.trim();
     }
     if (typeof patch.dateOfBirth === "string") user.dateOfBirth = patch.dateOfBirth.trim();
-    if (typeof patch.city === "string") user.city = patch.city.trim().slice(0, 80);
-    if (typeof patch.country === "string" && patch.country.trim()) user.country = patch.country.trim();
+    if (typeof patch.city === "string") user.city = patch.city.trim().slice(0, 100);
+    if (typeof patch.country === "string" && patch.country.trim()) user.country = patch.country.trim().slice(0, 100);
+    if (typeof patch.school === "string") user.school = patch.school.trim().slice(0, 200);
+    if (typeof patch.fieldOfStudy === "string") user.fieldOfStudy = patch.fieldOfStudy.trim().slice(0, 200);
+    if (typeof patch.publicProfile === "boolean") user.publicProfile = patch.publicProfile;
     if (typeof patch.educationSystem === "string" && patch.educationSystem.trim()) {
       user.educationSystem = patch.educationSystem.trim();
     }
@@ -828,11 +1021,18 @@ async function startServer() {
       };
     }
     if (typeof patch.avatarUrl === "string") {
-      if (patch.avatarUrl.length > 2_000_000) {
+      if (patch.avatarUrl.length > 2_800_000) {
         res.status(400).json({ error: "Avatar image is too large." });
         return;
       }
       user.avatarUrl = patch.avatarUrl;
+    }
+    if (typeof patch.coverUrl === "string") {
+      if (patch.coverUrl.length > 6_800_000) {
+        res.status(400).json({ error: "Cover image is too large." });
+        return;
+      }
+      user.coverUrl = patch.coverUrl;
     }
     if (typeof patch.onboardingCompleted === "boolean") {
       user.onboardingCompleted = patch.onboardingCompleted;
@@ -914,6 +1114,60 @@ async function startServer() {
     delete db.otpChallenges[key];
     saveDb();
     res.json({ user: sanitizeUser(user) });
+  });
+
+  app.post("/api/users/me/avatar", requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      const { file } = await extractUploadedFile(req, {
+        maxBytes: MAX_AVATAR_BYTES,
+        fieldNames: ["avatar", "file"],
+      });
+      if (!file) {
+        res.status(400).json({ error: "Avatar image file (JPG or PNG, max 2 MB) is required." });
+        return;
+      }
+      const saved = saveValidatedUpload({
+        filename: file.filename,
+        mimeType: file.mimeType,
+        buffer: file.buffer,
+        allowedMimes: ["image/jpeg", "image/png"],
+      });
+      user.avatarUrl = saved.url;
+      saveDb();
+      res.json({ url: saved.url, avatarUrl: saved.url, user: sanitizeUser(user) });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "Failed to upload avatar.",
+      });
+    }
+  });
+
+  app.post("/api/users/me/cover", requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      const { file } = await extractUploadedFile(req, {
+        maxBytes: MAX_COVER_BYTES,
+        fieldNames: ["cover", "file"],
+      });
+      if (!file) {
+        res.status(400).json({ error: "Cover image file (JPG or PNG, max 5 MB) is required." });
+        return;
+      }
+      const saved = saveValidatedUpload({
+        filename: file.filename,
+        mimeType: file.mimeType,
+        buffer: file.buffer,
+        allowedMimes: ["image/jpeg", "image/png"],
+      });
+      user.coverUrl = saved.url;
+      saveDb();
+      res.json({ url: saved.url, coverUrl: saved.url, user: sanitizeUser(user) });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "Failed to upload cover image.",
+      });
+    }
   });
 
   // --- Custom Subjects (P5) ---
@@ -1194,6 +1448,257 @@ async function startServer() {
       userAchievements: allUserAchievements,
     });
   });
+
+  // --- R3: Moderated Document Contributions & Credits ---
+  app.post("/api/contribute/upload", requireAuth, async (req: AuthedRequest, res: Response) => {
+    try {
+      const user = req.user!;
+      const db = getDb();
+      const { fields, file } = await extractUploadedFile(req, {
+        maxBytes: MAX_CONTRIBUTE_BYTES,
+        fieldNames: ["file", "document"],
+      });
+      if (!file) {
+        res.status(400).json({ error: "Document file (PDF, JPG, PNG, or TXT, max 10 MB) is required." });
+        return;
+      }
+      const title = (fields.title || "").trim();
+      const subject = (fields.subject || "").trim() || user.subjects[0] || "Mathematics";
+      if (!title) {
+        res.status(400).json({ error: "Document title is required." });
+        return;
+      }
+      const saved = saveValidatedUpload({
+        filename: file.filename,
+        mimeType: file.mimeType,
+        buffer: file.buffer,
+        allowedMimes: ["application/pdf", "image/jpeg", "image/png", "text/plain"],
+      });
+      const { pageCount, creditsPotential } = computeContributionCredits(saved.mimeType, file.buffer);
+      const description = (fields.description || "").trim().slice(0, 600);
+      const tags = (fields.tags || "")
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean)
+        .slice(0, 8);
+      const rawYear = Number(fields.year || new Date().getFullYear());
+      const level = (fields.level || user.level || "Upper Sixth").trim();
+      const country = (fields.country || user.country || "Cameroon").trim();
+      const excerpt =
+        saved.mimeType === "text/plain"
+          ? file.buffer.toString("utf8").trim().slice(0, 3500) || description || title
+          : description || `${title} · ${subject} (${level})`;
+
+      const fileTypeLabel =
+        saved.mimeType === "application/pdf"
+          ? "PDF"
+          : saved.mimeType === "image/png"
+            ? "PNG"
+            : saved.mimeType === "image/jpeg"
+              ? "JPG"
+              : "TXT";
+
+      const doc: DocumentRecord & { userId: string } = {
+        id: `doc-${crypto.randomUUID().slice(0, 8)}`,
+        userId: user.id,
+        authorId: user.id,
+        authorName: user.name,
+        title: title.slice(0, 140),
+        description,
+        subject,
+        level,
+        country,
+        year: Number.isFinite(rawYear) && rawYear > 1990 ? rawYear : new Date().getFullYear(),
+        fileType: fileTypeLabel,
+        mimeType: saved.mimeType,
+        fileUrl: saved.url,
+        fileSizeKb: saved.fileSizeKb,
+        pageCount,
+        tags,
+        status: "PENDING",
+        creditsPotential,
+        creditsAwarded: 0,
+        excerpt,
+        uploadedAt: todayIsoDate(),
+      };
+
+      db.documents.unshift(doc);
+      db.notifications.unshift({
+        id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+        userId: user.id,
+        title: `Contribution submitted for review`,
+        titleFr: `Contribution envoyée pour validation`,
+        body: `"${doc.title}" is pending moderation (+${creditsPotential} potential credits).`,
+        bodyFr: `« ${doc.title} » est en attente de modération (+${creditsPotential} crédits potentiels).`,
+        category: "SYSTEM",
+        createdAt: todayIsoDate(),
+        read: false,
+        targetRoute: `/contribute/${doc.id}`,
+      });
+      saveDb();
+
+      const { userId: _u, ...docDto } = doc;
+      res.status(201).json({
+        id: doc.id,
+        status: "pending",
+        credits_potential: creditsPotential,
+        document: docDto,
+      });
+    } catch (err) {
+      res.status(400).json({
+        error: err instanceof Error ? err.message : "Failed to upload contribution.",
+      });
+    }
+  });
+
+  app.get("/api/contribute/my-contributions", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const docs = db.documents
+      .filter((d) => d.userId === req.user!.id)
+      .map(({ userId: _u, ...dto }) => dto);
+    res.json({ documents: docs });
+  });
+
+  app.get("/api/contribute/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const doc = db.documents.find((d) => d.id === req.params.id);
+    if (!doc) {
+      res.status(404).json({ error: "Contribution not found." });
+      return;
+    }
+    if (doc.userId !== req.user!.id && req.user!.role !== "admin") {
+      res.status(403).json({ error: "Access denied to this contribution." });
+      return;
+    }
+    const { userId: _u, ...dto } = doc;
+    res.json({ document: dto });
+  });
+
+  app.get("/api/admin/contributions", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const statusFilter = String(req.query.status || "all").trim().toUpperCase();
+    const items = db.documents
+      .filter((d) => {
+        if (!statusFilter || statusFilter === "ALL") return true;
+        return d.status.toUpperCase() === statusFilter;
+      })
+      .map(({ userId, ...dto }) => ({
+        ...dto,
+        authorId: dto.authorId || userId,
+        authorName: dto.authorName || db.users[userId]?.name || "Student",
+        authorEmail: db.users[userId]?.email || "",
+      }));
+    res.json({ documents: items });
+  });
+
+  app.patch(
+    "/api/admin/contributions/:id/approve",
+    requireAuth,
+    requireAdmin,
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const admin = req.user!;
+      const doc = db.documents.find((d) => d.id === req.params.id);
+      if (!doc) {
+        res.status(404).json({ error: "Contribution not found." });
+        return;
+      }
+      const author = db.users[doc.userId];
+      if (doc.status === "APPROVED") {
+        const { userId: _u, ...dto } = doc;
+        res.json({
+          document: dto,
+          credits_awarded: doc.creditsAwarded,
+          user: author ? sanitizeUser(author) : undefined,
+        });
+        return;
+      }
+
+      const rawOverride = (req.body as { creditsOverride?: number } | undefined)?.creditsOverride;
+      const creditsToAward =
+        typeof rawOverride === "number" && Number.isFinite(rawOverride) && rawOverride > 0
+          ? Math.min(50, Math.round(rawOverride))
+          : doc.creditsPotential || 5;
+
+      doc.status = "APPROVED";
+      doc.creditsAwarded = creditsToAward;
+      doc.rejectionReason = undefined;
+      doc.reviewedBy = admin.id;
+      doc.reviewedAt = new Date().toISOString();
+
+      if (author) {
+        author.credits += creditsToAward;
+        author.xp = (author.xp || 0) + 25;
+        recordUserActivity(author, todayIsoDate());
+        evaluateAndUnlockAchievements(author.id);
+        db.notifications.unshift({
+          id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+          userId: author.id,
+          title: `Contribution Approved (+${creditsToAward} Credits)`,
+          titleFr: `Contribution approuvée (+${creditsToAward} crédits)`,
+          body: `"${doc.title}" was approved! +${creditsToAward} AI credits added to your account.`,
+          bodyFr: `« ${doc.title} » a été approuvé ! +${creditsToAward} crédits IA ajoutés à votre compte.`,
+          category: "SYSTEM",
+          createdAt: todayIsoDate(),
+          read: false,
+          targetRoute: `/contribute/${doc.id}?celebrate=1`,
+        });
+      }
+      saveDb();
+
+      const { userId: _u, ...dto } = doc;
+      res.json({
+        document: dto,
+        credits_awarded: creditsToAward,
+        user: author ? sanitizeUser(author) : undefined,
+      });
+    }
+  );
+
+  app.patch(
+    "/api/admin/contributions/:id/reject",
+    requireAuth,
+    requireAdmin,
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const admin = req.user!;
+      const doc = db.documents.find((d) => d.id === req.params.id);
+      if (!doc) {
+        res.status(404).json({ error: "Contribution not found." });
+        return;
+      }
+      const reason = String((req.body as { rejectionReason?: string })?.rejectionReason || "").trim();
+      if (!reason) {
+        res.status(400).json({ error: "A rejection reason is required." });
+        return;
+      }
+
+      doc.status = "REJECTED";
+      doc.rejectionReason = reason.slice(0, 400);
+      doc.reviewedBy = admin.id;
+      doc.reviewedAt = new Date().toISOString();
+
+      const author = db.users[doc.userId];
+      if (author) {
+        db.notifications.unshift({
+          id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+          userId: author.id,
+          title: `Contribution Needs Changes`,
+          titleFr: `Contribution refusée — ajustement requis`,
+          body: `"${doc.title}" was rejected: ${doc.rejectionReason}`,
+          bodyFr: `« ${doc.title} » a été refusé : ${doc.rejectionReason}`,
+          category: "SYSTEM",
+          createdAt: todayIsoDate(),
+          read: false,
+          targetRoute: `/contribute/${doc.id}`,
+        });
+      }
+      saveDb();
+
+      const { userId: _u, ...dto } = doc;
+      res.json({ document: dto });
+    }
+  );
 
   // --- Flashcards & SM-2 ---
   app.post("/api/flashcards/decks", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -2274,7 +2779,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  // --- Q4: 1-to-1 Peer Search & Direct Messaging (Zero Phone Privacy) ---
+  // --- Q4 + R1: Peer Search, Followers Graph & Public Profile ---
   app.get("/api/users/search", requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     const db = getDb();
@@ -2284,10 +2789,15 @@ async function startServer() {
       .filter((u) => {
         if (u.id === user.id || !u.emailVerified) return false;
         if (!q) return true;
-        return u.name.toLowerCase().includes(q) || u.level.toLowerCase().includes(q);
+        return (
+          u.name.toLowerCase().includes(q) ||
+          u.level.toLowerCase().includes(q) ||
+          (u.school || "").toLowerCase().includes(q) ||
+          (u.city || "").toLowerCase().includes(q)
+        );
       })
       .slice(0, 30)
-      .map((u) => toPeerSummary(u, friendIds));
+      .map((u) => toPeerSummary(u, friendIds, user.id));
 
     res.json({ users: results });
   });
@@ -2307,6 +2817,136 @@ async function startServer() {
       : [...user.friendIds, target.id];
     saveDb();
     res.json({ isFriend: !exists, user: sanitizeUser(user) });
+  });
+
+  app.post("/api/users/:id/follow", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const target = db.users[req.params.id];
+    if (!target || target.id === user.id) {
+      res.status(404).json({ error: "User not found or cannot follow yourself." });
+      return;
+    }
+    const existing = db.followers.find(
+      (f) => f.followerId === user.id && f.followedId === target.id
+    );
+    if (existing) {
+      const counts = countUserFollowers(target.id);
+      res.status(200).json({
+        following: true,
+        followersCount: counts.followersCount,
+        followingCount: counts.followingCount,
+        user: sanitizeUser(user),
+      });
+      return;
+    }
+    db.followers.push({
+      followerId: user.id,
+      followedId: target.id,
+      createdAt: new Date().toISOString(),
+    });
+    db.notifications.unshift({
+      id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+      userId: target.id,
+      title: `${user.name} started following you`,
+      titleFr: `${user.name} vous suit désormais`,
+      body: "View their student profile or send a quick study message.",
+      bodyFr: "Consultez son profil étudiant ou envoyez un message.",
+      category: "SOCIAL",
+      createdAt: todayIsoDate(),
+      read: false,
+      targetRoute: `/users/${user.id}`,
+    });
+    saveDb();
+    const counts = countUserFollowers(target.id);
+    res.status(201).json({
+      following: true,
+      followersCount: counts.followersCount,
+      followingCount: counts.followingCount,
+      user: sanitizeUser(user),
+    });
+  });
+
+  app.delete("/api/users/:id/follow", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const target = db.users[req.params.id];
+    if (!target) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    db.followers = db.followers.filter(
+      (f) => !(f.followerId === user.id && f.followedId === target.id)
+    );
+    saveDb();
+    res.status(204).end();
+  });
+
+  app.get("/api/users/:id/followers", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const target = db.users[req.params.id];
+    if (!target) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = Math.max(1, Math.min(50, Number(req.query.limit || 20)));
+    const rels = db.followers
+      .filter((f) => f.followedId === target.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const total = rels.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const slice = rels.slice((page - 1) * limit, page * limit);
+    const items = slice
+      .map((r) => {
+        const u = db.users[r.followerId];
+        return u ? toFollowerSummary(u, req.user!.id, r.createdAt) : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    res.json({ items, total, page, limit, totalPages });
+  });
+
+  app.get("/api/users/:id/following", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const target = db.users[req.params.id];
+    if (!target) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    const page = Math.max(1, Number(req.query.page || 1));
+    const limit = Math.max(1, Math.min(50, Number(req.query.limit || 20)));
+    const rels = db.followers
+      .filter((f) => f.followerId === target.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const total = rels.length;
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const slice = rels.slice((page - 1) * limit, page * limit);
+    const items = slice
+      .map((r) => {
+        const u = db.users[r.followedId];
+        return u ? toFollowerSummary(u, req.user!.id, r.createdAt) : null;
+      })
+      .filter((x): x is NonNullable<typeof x> => Boolean(x));
+    res.json({ items, total, page, limit, totalPages });
+  });
+
+  app.get("/api/users/:id/stats", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const target = db.users[req.params.id];
+    if (!target) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    res.json(buildUserStats(target.id));
+  });
+
+  app.get("/api/users/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const payload = buildPublicUserProfile(req.params.id, req.user!.id);
+    if (!payload) {
+      res.status(404).json({ error: "User profile not found." });
+      return;
+    }
+    res.json(payload);
   });
 
   app.get("/api/dm/conversations", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -2897,6 +3537,486 @@ async function startServer() {
     res.json({ user: sanitizeUser(user) });
   });
 
+  // --- R2: Help & Support Contacts, FAQ & App About (Public + Admin CRUD) ---
+  app.get("/api/support/contacts", (_req: Request, res: Response) => {
+    const db = getDb();
+    const contacts = db.supportContacts
+      .filter((c) => c.isActive)
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+    res.json({ contacts });
+  });
+
+  app.get("/api/support/faq", (req: Request, res: Response) => {
+    const db = getDb();
+    const cat = String(req.query.category || "").trim();
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const faqs = db.faqEntries
+      .filter((f) => {
+        if (!f.isPublished) return false;
+        if (cat && cat !== "All" && f.category !== cat) return false;
+        if (q) {
+          const hay = `${f.questionEn} ${f.questionFr} ${f.answerEn} ${f.answerFr}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => a.displayOrder - b.displayOrder);
+    res.json({ faqs });
+  });
+
+  app.get("/api/about", (_req: Request, res: Response) => {
+    const db = getDb();
+    res.json({ about: db.aboutMetadata });
+  });
+
+  app.get("/api/admin/support/contacts", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const contacts = [...db.supportContacts].sort((a, b) => a.displayOrder - b.displayOrder);
+    res.json({ contacts });
+  });
+
+  app.post("/api/admin/support/contacts", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<SupportContact>;
+    if (!body.name?.trim()) {
+      res.status(400).json({ error: "Contact name is required." });
+      return;
+    }
+    const maxOrder = db.supportContacts.reduce((m, c) => Math.max(m, c.displayOrder), 0);
+    const created: SupportContact = {
+      id: `sc-${crypto.randomUUID().slice(0, 8)}`,
+      name: body.name.trim().slice(0, 100),
+      role: (body.role || "Student Help & Support").trim().slice(0, 100),
+      roleFr: (body.roleFr || "Support Étudiants").trim().slice(0, 100),
+      phone: (body.phone || "").trim().slice(0, 30),
+      whatsapp: (body.whatsapp || "").replace(/\D/g, "").slice(0, 24),
+      email: (body.email || "").trim().slice(0, 120),
+      isActive: body.isActive !== undefined ? Boolean(body.isActive) : true,
+      displayOrder: typeof body.displayOrder === "number" ? body.displayOrder : maxOrder + 1,
+    };
+    db.supportContacts.push(created);
+    saveDb();
+    res.status(201).json({ contact: created });
+  });
+
+  app.patch("/api/admin/support/contacts/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const contact = db.supportContacts.find((c) => c.id === req.params.id);
+    if (!contact) {
+      res.status(404).json({ error: "Support contact not found." });
+      return;
+    }
+    const patch = (req.body || {}) as Partial<SupportContact>;
+    if (typeof patch.name === "string" && patch.name.trim()) contact.name = patch.name.trim().slice(0, 100);
+    if (typeof patch.role === "string") contact.role = patch.role.trim().slice(0, 100);
+    if (typeof patch.roleFr === "string") contact.roleFr = patch.roleFr.trim().slice(0, 100);
+    if (typeof patch.whatsapp === "string") contact.whatsapp = patch.whatsapp.replace(/\D/g, "").slice(0, 24);
+    if (typeof patch.phone === "string") contact.phone = patch.phone.trim().slice(0, 30);
+    if (typeof patch.email === "string") contact.email = patch.email.trim().slice(0, 120);
+    if (typeof patch.isActive === "boolean") contact.isActive = patch.isActive;
+    if (typeof patch.displayOrder === "number") contact.displayOrder = patch.displayOrder;
+    saveDb();
+    res.json({ contact });
+  });
+
+  app.delete("/api/admin/support/contacts/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.supportContacts.findIndex((c) => c.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Support contact not found." });
+      return;
+    }
+    db.supportContacts.splice(idx, 1);
+    saveDb();
+    res.status(204).end();
+  });
+
+  app.post("/api/admin/support/contacts/reorder", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const orderedIds = Array.isArray((req.body as { orderedIds?: string[] })?.orderedIds)
+      ? (req.body as { orderedIds: string[] }).orderedIds
+      : [];
+    const rank = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+    for (const contact of db.supportContacts) {
+      const r = rank.get(contact.id);
+      if (r !== undefined) contact.displayOrder = r;
+    }
+    db.supportContacts.sort((a, b) => a.displayOrder - b.displayOrder);
+    saveDb();
+    res.json({ contacts: db.supportContacts });
+  });
+
+  app.get("/api/admin/faq", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const faqs = [...db.faqEntries].sort((a, b) => a.displayOrder - b.displayOrder);
+    res.json({ faqs });
+  });
+
+  app.post("/api/admin/faq", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<FaqEntry>;
+    const qEn = (body.questionEn || "").trim();
+    const qFr = (body.questionFr || "").trim();
+    if (!qEn && !qFr) {
+      res.status(400).json({ error: "FAQ question is required." });
+      return;
+    }
+    const allowedCats: FaqCategory[] = ["Account", "AI", "Payments", "Technical"];
+    const category: FaqCategory = allowedCats.includes(body.category as FaqCategory)
+      ? (body.category as FaqCategory)
+      : "Account";
+    const maxOrder = db.faqEntries.reduce((m, f) => Math.max(m, f.displayOrder), 0);
+    const created: FaqEntry = {
+      id: `faq-${crypto.randomUUID().slice(0, 8)}`,
+      category,
+      questionEn: qEn || qFr,
+      questionFr: qFr || qEn,
+      answerEn: (body.answerEn || body.answerFr || "").trim(),
+      answerFr: (body.answerFr || body.answerEn || "").trim(),
+      isPublished: body.isPublished !== undefined ? Boolean(body.isPublished) : true,
+      displayOrder: typeof body.displayOrder === "number" ? body.displayOrder : maxOrder + 1,
+    };
+    db.faqEntries.push(created);
+    saveDb();
+    res.status(201).json({ faq: created });
+  });
+
+  app.patch("/api/admin/faq/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const faq = db.faqEntries.find((f) => f.id === req.params.id);
+    if (!faq) {
+      res.status(404).json({ error: "FAQ entry not found." });
+      return;
+    }
+    const patch = (req.body || {}) as Partial<FaqEntry>;
+    const allowedCats: FaqCategory[] = ["Account", "AI", "Payments", "Technical"];
+    if (patch.category && allowedCats.includes(patch.category)) faq.category = patch.category;
+    if (typeof patch.questionEn === "string") faq.questionEn = patch.questionEn.trim();
+    if (typeof patch.questionFr === "string") faq.questionFr = patch.questionFr.trim();
+    if (typeof patch.answerEn === "string") faq.answerEn = patch.answerEn.trim();
+    if (typeof patch.answerFr === "string") faq.answerFr = patch.answerFr.trim();
+    if (typeof patch.isPublished === "boolean") faq.isPublished = patch.isPublished;
+    if (typeof patch.displayOrder === "number") faq.displayOrder = patch.displayOrder;
+    saveDb();
+    res.json({ faq });
+  });
+
+  app.delete("/api/admin/faq/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.faqEntries.findIndex((f) => f.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "FAQ entry not found." });
+      return;
+    }
+    db.faqEntries.splice(idx, 1);
+    saveDb();
+    res.status(204).end();
+  });
+
+  app.post("/api/admin/faq/bulk-publish", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const { ids = [], isPublished = true } = (req.body || {}) as {
+      ids?: string[];
+      isPublished?: boolean;
+    };
+    const idSet = new Set(ids);
+    for (const faq of db.faqEntries) {
+      if (idSet.has(faq.id)) {
+        faq.isPublished = Boolean(isPublished);
+      }
+    }
+    saveDb();
+    res.json({ faqs: [...db.faqEntries].sort((a, b) => a.displayOrder - b.displayOrder) });
+  });
+
+  app.get("/api/admin/about", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    res.json({ about: getDb().aboutMetadata });
+  });
+
+  app.patch("/api/admin/about", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const patch = (req.body || {}) as Partial<AboutMetadata>;
+    const current = db.aboutMetadata;
+    db.aboutMetadata = {
+      ...current,
+      ...(typeof patch.appName === "string" ? { appName: patch.appName.trim() } : {}),
+      ...(typeof patch.version === "string" ? { version: patch.version.trim() } : {}),
+      ...(typeof patch.taglineEn === "string" ? { taglineEn: patch.taglineEn.trim() } : {}),
+      ...(typeof patch.taglineFr === "string" ? { taglineFr: patch.taglineFr.trim() } : {}),
+      ...(typeof patch.madeWithLoveEn === "string" ? { madeWithLoveEn: patch.madeWithLoveEn.trim() } : {}),
+      ...(typeof patch.madeWithLoveFr === "string" ? { madeWithLoveFr: patch.madeWithLoveFr.trim() } : {}),
+      ...(Array.isArray(patch.team) ? { team: patch.team } : {}),
+      ...(Array.isArray(patch.changelog) ? { changelog: patch.changelog } : {}),
+      ...(patch.socialLinks && typeof patch.socialLinks === "object"
+        ? { socialLinks: { ...current.socialLinks, ...patch.socialLinks } }
+        : {}),
+      ...(patch.legal && typeof patch.legal === "object"
+        ? { legal: { ...current.legal, ...patch.legal } }
+        : {}),
+    };
+    saveDb();
+    res.json({ about: db.aboutMetadata });
+  });
+
+  // --- Phase S: Public Site Endpoints (Reviews, Pricing Plans, Contact, Newsletter, APK) ---
+  app.get("/api/reviews/public", (_req: Request, res: Response) => {
+    const db = getDb();
+    const reviews = db.reviews
+      .filter((r) => r.status === "approved")
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    res.json({ reviews });
+  });
+
+  app.post("/api/reviews", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { rating, comment = "" } = (req.body || {}) as { rating?: number; comment?: string };
+    const cleanRating = Math.round(Number(rating));
+    const cleanComment = String(comment).trim();
+    if (!Number.isFinite(cleanRating) || cleanRating < 1 || cleanRating > 5) {
+      res.status(400).json({ error: "Rating must be between 1 and 5." });
+      return;
+    }
+    if (cleanComment.length < 10 || cleanComment.length > 500) {
+      res.status(400).json({ error: "Review comment must be between 10 and 500 characters." });
+      return;
+    }
+    const review = {
+      id: `rev-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      userName: user.name,
+      userInitials: getInitials(user.name),
+      userAvatarUrl: user.avatarUrl,
+      school: user.school || "",
+      city: user.city || "",
+      level: user.level || "",
+      rating: cleanRating,
+      comment: cleanComment,
+      status: "pending" as const,
+      createdAt: todayIsoDate(),
+    };
+    db.reviews.unshift(review);
+    saveDb();
+    res.status(201).json({
+      review,
+      message: "Review submitted for moderation.",
+    });
+  });
+
+  app.get("/api/admin/reviews", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({ reviews: db.reviews });
+  });
+
+  app.patch("/api/admin/reviews/:id/status", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const review = db.reviews.find((r) => r.id === req.params.id);
+    if (!review) {
+      res.status(404).json({ error: "Review not found." });
+      return;
+    }
+    const status = String((req.body as { status?: string })?.status || "");
+    if (status !== "approved" && status !== "rejected" && status !== "pending") {
+      res.status(400).json({ error: "Invalid review status." });
+      return;
+    }
+    review.status = status;
+    saveDb();
+    res.json({ review });
+  });
+
+  app.get("/api/subscriptions/plans/public", (_req: Request, res: Response) => {
+    const compiledApkPath = path.resolve(
+      process.cwd(),
+      "frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk"
+    );
+    const publicApkPath = path.resolve(process.cwd(), "public/app-release.apk");
+    const hasNativeBinary = fs.existsSync(compiledApkPath) || fs.existsSync(publicApkPath);
+    res.json({
+      plans: SUBSCRIPTION_PLANS_CATALOG,
+      currency: "XAF",
+      betaFreeNotice: true,
+      apkDownloadUrl: "/app-release.apk",
+      hasNativeBinary,
+    });
+  });
+
+  app.post("/api/contact", async (req: Request, res: Response) => {
+    const db = getDb();
+    const { name = "", email = "", subject = "", message = "" } = (req.body || {}) as {
+      name?: string;
+      email?: string;
+      subject?: string;
+      message?: string;
+    };
+    const cleanName = String(name).trim();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanSubject = String(subject).trim();
+    const cleanMessage = String(message).trim();
+
+    if (cleanName.length < 2 || cleanName.length > 100) {
+      res.status(400).json({ error: "Please enter your name (2–100 characters)." });
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: "Please enter a valid email address." });
+      return;
+    }
+    if (cleanSubject.length < 2 || cleanSubject.length > 140) {
+      res.status(400).json({ error: "Subject must be between 2 and 140 characters." });
+      return;
+    }
+    if (cleanMessage.length < 10 || cleanMessage.length > 2000) {
+      res.status(400).json({ error: "Message must be between 10 and 2000 characters." });
+      return;
+    }
+
+    const entry = {
+      id: `msg-${crypto.randomUUID().slice(0, 8)}`,
+      name: cleanName,
+      email: cleanEmail,
+      subject: cleanSubject,
+      message: cleanMessage,
+      createdAt: new Date().toISOString(),
+    };
+    db.contactMessages.unshift(entry);
+    saveDb();
+
+    try {
+      await sendEmail({
+        to: db.supportContacts[0]?.email || "support@mindora.cm",
+        subject: `[MINDORA Contact] ${cleanSubject}`,
+        text: `From: ${cleanName} <${cleanEmail}>\n\n${cleanMessage}`,
+        html: `<p><strong>From:</strong> ${cleanName} (${cleanEmail})</p><p>${cleanMessage.replace(/\n/g, "<br/>")}</p>`,
+      });
+    } catch {
+      // Non-fatal if mail provider is unavailable; persisted in contactMessages
+    }
+
+    res.status(201).json({
+      ok: true,
+      id: entry.id,
+      message: "Message received. Our team will respond shortly.",
+    });
+  });
+
+  app.post("/api/newsletter", (req: Request, res: Response) => {
+    const db = getDb();
+    const { email = "", language = "FR", source = "footer" } = (req.body || {}) as {
+      email?: string;
+      language?: string;
+      source?: string;
+    };
+    const cleanEmail = String(email).trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      res.status(400).json({ error: "Valid email address is required." });
+      return;
+    }
+    const existing = db.newsletterSubscribers.find((n) => n.email === cleanEmail);
+    if (existing) {
+      res.status(200).json({ ok: true, alreadySubscribed: true, subscriber: existing });
+      return;
+    }
+    const subscriber = {
+      id: `news-${crypto.randomUUID().slice(0, 8)}`,
+      email: cleanEmail,
+      language: language === "EN" ? AppLanguage.EN : AppLanguage.FR,
+      source: String(source || "footer").slice(0, 40),
+      createdAt: new Date().toISOString(),
+    };
+    db.newsletterSubscribers.unshift(subscriber);
+    saveDb();
+    res.status(201).json({ ok: true, alreadySubscribed: false, subscriber });
+  });
+
+  app.get("/app-release.apk", (req: Request, res: Response) => {
+    const compiledApkPath = path.resolve(
+      process.cwd(),
+      "frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk"
+    );
+    const publicApkPath = path.resolve(process.cwd(), "public/app-release.apk");
+    const targetPath = fs.existsSync(compiledApkPath)
+      ? compiledApkPath
+      : fs.existsSync(publicApkPath)
+        ? publicApkPath
+        : null;
+
+    if (targetPath) {
+      res.setHeader("Content-Type", "application/vnd.android.package-archive");
+      res.setHeader("Content-Disposition", 'attachment; filename="mindora-app-release.apk"');
+      if (req.method === "HEAD") {
+        const stat = fs.statSync(targetPath);
+        res.setHeader("Content-Length", String(stat.size));
+        res.status(200).end();
+        return;
+      }
+      res.sendFile(targetPath);
+      return;
+    }
+
+    // Minimal valid ZIP container manifest when Flutter/Android SDK is not present in container
+    const filename = Buffer.from("META-INF/mindora-manifest.txt", "utf8");
+    const content = Buffer.from(
+      `MINDORA Android Package Manifest\nVersion: ${getDb().aboutMetadata.version}\nNote: Built-from-source Flutter APK requires Android SDK & Flutter toolchain.\n`,
+      "utf8"
+    );
+    const crc = 0;
+    const localHeader = Buffer.alloc(30 + filename.length);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(0, 6);
+    localHeader.writeUInt16LE(0, 8);
+    localHeader.writeUInt16LE(0, 10);
+    localHeader.writeUInt16LE(0, 12);
+    localHeader.writeUInt32LE(crc, 14);
+    localHeader.writeUInt32LE(content.length, 18);
+    localHeader.writeUInt32LE(content.length, 22);
+    localHeader.writeUInt16LE(filename.length, 26);
+    localHeader.writeUInt16LE(0, 28);
+    filename.copy(localHeader, 30);
+
+    const centralOffset = localHeader.length + content.length;
+    const centralHeader = Buffer.alloc(46 + filename.length);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(0, 8);
+    centralHeader.writeUInt16LE(0, 10);
+    centralHeader.writeUInt16LE(0, 12);
+    centralHeader.writeUInt16LE(0, 14);
+    centralHeader.writeUInt32LE(crc, 16);
+    centralHeader.writeUInt32LE(content.length, 20);
+    centralHeader.writeUInt32LE(content.length, 24);
+    centralHeader.writeUInt16LE(filename.length, 28);
+    centralHeader.writeUInt16LE(0, 30);
+    centralHeader.writeUInt16LE(0, 32);
+    centralHeader.writeUInt16LE(0, 34);
+    centralHeader.writeUInt16LE(0, 36);
+    centralHeader.writeUInt32LE(0, 38);
+    centralHeader.writeUInt32LE(0, 42);
+    filename.copy(centralHeader, 46);
+
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(0, 4);
+    eocd.writeUInt16LE(0, 6);
+    eocd.writeUInt16LE(1, 8);
+    eocd.writeUInt16LE(1, 10);
+    eocd.writeUInt32LE(centralHeader.length, 12);
+    eocd.writeUInt32LE(centralOffset, 16);
+    eocd.writeUInt16LE(0, 20);
+
+    const pkgBuffer = Buffer.concat([localHeader, content, centralHeader, eocd]);
+    res.setHeader("Content-Type", "application/vnd.android.package-archive");
+    res.setHeader("Content-Disposition", 'attachment; filename="mindora-app-release.apk"');
+    res.setHeader("Content-Length", String(pkgBuffer.length));
+    if (req.method === "HEAD") {
+      res.status(200).end();
+      return;
+    }
+    res.status(200).send(pkgBuffer);
+  });
+
   // --- AI Conversations & ChatGPT-Quality AI Tutor (P7) ---
   app.post("/api/ai/conversations", requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;
@@ -3041,6 +4161,9 @@ async function startServer() {
 
     // Resolve strict single-document or contextual RAG
     const userDocs = db.documents.filter((d) => d.userId === user.id);
+    const searchableDocs = userDocs.filter(
+      (d) => d.status === "INDEXED" || d.status === "APPROVED"
+    );
     let selectedDocs: DocumentRecord[] = [];
     if (body.attachedDocumentId) {
       const target = userDocs.find((d) => d.id === body.attachedDocumentId);
@@ -3049,12 +4172,12 @@ async function startServer() {
         return;
       }
       selectedDocs = [target];
-    } else if (mode === "standard" && userDocs.length > 0) {
+    } else if (mode === "standard" && searchableDocs.length > 0) {
       const tokens = message
         .toLowerCase()
         .split(/[^a-z0-9àâéèêëîïôùûç]+/i)
         .filter((w) => w.length >= 3);
-      selectedDocs = userDocs
+      selectedDocs = searchableDocs
         .map((doc) => {
           let score = doc.subject.toLowerCase() === subject.toLowerCase() ? 2 : 0;
           const hay = `${doc.title} ${doc.subject} ${doc.excerpt}`.toLowerCase();

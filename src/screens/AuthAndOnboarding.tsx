@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
   ArrowRight,
@@ -19,6 +20,7 @@ import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, OnboardingStep } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { MindoraLogo } from "../components/MindoraComponents";
+import { triggerHaptic } from "../utils/feedback";
 
 export const WelcomeScreen: React.FC = () => {
   const { state, navigate, setLanguage } = useMindora();
@@ -205,8 +207,8 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10 dark:bg-[#0A0E1A]">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-[#2D3748] dark:bg-[#131824]">
         <button type="button" onClick={() => navigate("/welcome")} className="mb-6">
           <MindoraLogo size="sm" />
         </button>
@@ -214,10 +216,13 @@ export const LoginScreen: React.FC = () => {
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
           {s.auth.loginTitle}
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{s.auth.loginSub}</p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-[#E2E8F0]">{s.auth.loginSub}</p>
 
         {errorMsg && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+          <div
+            role="alert"
+            className="animate-shake mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"
+          >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -225,7 +230,7 @@ export const LoginScreen: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
               {s.auth.email}
             </label>
             <input
@@ -235,11 +240,11 @@ export const LoginScreen: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
               {s.auth.password}
             </label>
             <input
@@ -248,26 +253,26 @@ export const LoginScreen: React.FC = () => {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            className="btn-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{s.auth.signIn}</span>
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-5 text-center text-sm text-slate-600 dark:text-[#94A3B8]">
           {s.auth.noAccount}{" "}
           <button
             type="button"
             onClick={() => navigate("/register")}
-            className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            className="font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
           >
             {s.auth.signUp}
           </button>
@@ -308,8 +313,8 @@ export const RegisterScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10 dark:bg-[#0A0E1A]">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-[#2D3748] dark:bg-[#131824]">
         <button type="button" onClick={() => navigate("/welcome")} className="mb-6">
           <MindoraLogo size="sm" />
         </button>
@@ -317,10 +322,13 @@ export const RegisterScreen: React.FC = () => {
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
           {s.auth.registerTitle}
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{s.auth.registerSub}</p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-[#E2E8F0]">{s.auth.registerSub}</p>
 
         {errorMsg && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+          <div
+            role="alert"
+            className="animate-shake mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"
+          >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -328,7 +336,7 @@ export const RegisterScreen: React.FC = () => {
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
               {s.auth.fullName}
             </label>
             <input
@@ -337,11 +345,11 @@ export const RegisterScreen: React.FC = () => {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={state.language === AppLanguage.FR ? "Ex : Jean Dupont" : "e.g. Jordan Mbarga"}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
               {s.auth.email}
             </label>
             <input
@@ -350,11 +358,11 @@ export const RegisterScreen: React.FC = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="student@school.edu"
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
               {s.auth.phone}
             </label>
             <input
@@ -362,11 +370,11 @@ export const RegisterScreen: React.FC = () => {
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+237 6..."
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
               {s.auth.password}
             </label>
             <input
@@ -375,26 +383,26 @@ export const RegisterScreen: React.FC = () => {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
 
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+            className="btn-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{s.auth.signUp}</span>
           </button>
         </form>
 
-        <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-5 text-center text-sm text-slate-600 dark:text-[#94A3B8]">
           {s.auth.hasAccount}{" "}
           <button
             type="button"
             onClick={() => navigate("/login")}
-            className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            className="font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
           >
             {s.auth.signIn}
           </button>
@@ -473,8 +481,8 @@ export const VerifyOtpScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10 dark:bg-[#0A0E1A]">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-[#2D3748] dark:bg-[#131824]">
         <MindoraLogo size="sm" />
         <div className="mt-5 flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
           <MailCheck className="h-4 w-4" />
@@ -483,17 +491,20 @@ export const VerifyOtpScreen: React.FC = () => {
         <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white">
           {s.auth.otpTitle}
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+        <p className="mt-1 text-sm text-slate-600 dark:text-[#E2E8F0]">
           {s.auth.otpSub}{" "}
           {state.pendingVerificationEmail && (
-            <span className="font-semibold text-slate-800 dark:text-slate-200">
+            <span className="font-semibold text-slate-800 dark:text-white">
               ({state.pendingVerificationEmail})
             </span>
           )}
         </p>
 
         {errorMsg && (
-          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+          <div
+            role="alert"
+            className="animate-shake mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"
+          >
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -515,7 +526,7 @@ export const VerifyOtpScreen: React.FC = () => {
                 value={digit}
                 onChange={(e) => handleDigitChange(idx, e.target.value)}
                 onKeyDown={(e) => handleKeyDown(idx, e)}
-                className="h-12 w-full rounded-xl border border-slate-300 bg-white text-center font-mono text-xl font-bold text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="h-12 w-full rounded-xl border border-slate-300 bg-white text-center font-mono text-xl font-bold text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
               />
             ))}
           </div>
@@ -523,7 +534,7 @@ export const VerifyOtpScreen: React.FC = () => {
           <button
             type="submit"
             disabled={submitting || code.length !== 6}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
+            className="btn-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>{s.auth.verify}</span>
@@ -535,7 +546,7 @@ export const VerifyOtpScreen: React.FC = () => {
             type="button"
             disabled={cooldown > 0 || resending}
             onClick={handleResend}
-            className="font-semibold text-indigo-600 hover:underline disabled:text-slate-400 disabled:no-underline dark:text-indigo-400"
+            className="min-h-[44px] font-semibold text-indigo-600 hover:underline disabled:text-slate-400 disabled:no-underline dark:text-[#818CF8]"
           >
             {cooldown > 0
               ? isFr
@@ -546,7 +557,7 @@ export const VerifyOtpScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate("/login")}
-            className="text-slate-500 hover:text-slate-700 dark:text-slate-400"
+            className="min-h-[44px] text-slate-500 hover:text-slate-700 dark:text-[#94A3B8]"
           >
             {s.common.back}
           </button>
@@ -565,7 +576,9 @@ export const OnboardingWizardScreen: React.FC = () => {
     addCustomSubject,
     deleteCustomSubject,
   } = useMindora();
+  const [showWelcomeIntro, setShowWelcomeIntro] = useState(true);
   const [step, setStep] = useState<OnboardingStep>(OnboardingStep.LANGUAGE);
+  const [direction, setDirection] = useState<1 | -1>(1);
   const [subjectSearch, setSubjectSearch] = useState("");
   const [saving, setSaving] = useState(false);
 
@@ -648,24 +661,162 @@ export const OnboardingWizardScreen: React.FC = () => {
     setSaving(false);
   };
 
+  const goStep = (next: OnboardingStep) => {
+    triggerHaptic(8);
+    setDirection(next >= step ? 1 : -1);
+    setStep(next);
+  };
+
+  if (showWelcomeIntro) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-8 dark:bg-[#0A0E1A]">
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-xl rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-lg dark:border-[#2D3748] dark:bg-[#131824]"
+        >
+          <div className="flex justify-center">
+            <MindoraLogo size="md" />
+          </div>
+
+          <motion.div
+            animate={{ y: [0, -6, 0] }}
+            transition={{ duration: 3.6, repeat: Infinity, ease: "easeInOut" }}
+            className="mx-auto mt-6 flex h-32 w-44 items-center justify-center"
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 180 120" className="h-full w-full" fill="none">
+              <circle cx="90" cy="60" r="46" className="fill-indigo-50 dark:fill-[#1E2433]" />
+              <rect
+                x="44"
+                y="34"
+                width="92"
+                height="56"
+                rx="14"
+                className="fill-white stroke-indigo-500 dark:fill-[#0A0E1A] dark:stroke-[#818CF8]"
+                strokeWidth="2.5"
+              />
+              <path
+                d="M62 52h56M62 66h38"
+                className="stroke-indigo-600 dark:stroke-[#818CF8]"
+                strokeWidth="3"
+                strokeLinecap="round"
+              />
+              <circle cx="130" cy="36" r="12" className="fill-amber-400" />
+              <path
+                d="M125 36l3.5 3.5L135 33"
+                stroke="#0A0E1A"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </motion.div>
+
+          <h1 className="mt-4 font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            {isFr ? "Bienvenue sur MINDORA" : "Welcome to MINDORA"}
+          </h1>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+            {isFr
+              ? "Configurons votre parcours académique en moins d'une minute pour adapter votre Tuteur IA, vos annales et votre planning."
+              : "Let's personalize your academic workspace in under a minute to tailor your AI Tutor, past papers, and revision plan."}
+          </p>
+
+          <div className="mt-6 grid gap-3 text-left sm:grid-cols-3">
+            {[
+              {
+                icon: Sparkles,
+                label: isFr ? "Tuteur IA adapté" : "Tailored AI Tutor",
+              },
+              {
+                icon: Calendar,
+                label: isFr ? "Planning sur mesure" : "Custom Study Plan",
+              },
+              {
+                icon: BookOpen,
+                label: isFr ? "Annales ciblées" : "Matched Past Papers",
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <div
+                  key={item.label}
+                  className="flex items-center gap-2.5 rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs font-semibold text-slate-800 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-white"
+                >
+                  <Icon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+                  <span>{item.label}</span>
+                </div>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic(12);
+              setShowWelcomeIntro(false);
+            }}
+            className="btn-interactive mt-7 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+          >
+            <span>{isFr ? "Commencer" : "Get Started"}</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-8 dark:bg-slate-950">
-      <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-        <div className="flex items-center justify-between">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-8 dark:bg-[#0A0E1A]">
+      <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#2D3748] dark:bg-[#131824] sm:p-8">
+        <div className="flex items-center justify-between gap-4">
           <MindoraLogo size="sm" />
-          <span className="text-xs font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
+          <span className="text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
             {step + 1} / 10 · {stepLabels[step]}
           </span>
         </div>
 
-        <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-          <div
-            className="h-full rounded-full bg-indigo-600 transition-all duration-300"
-            style={{ width: `${progressPct}%` }}
-          />
+        {/* Animated Progress Dots + Track */}
+        <div className="mt-4 space-y-2.5">
+          <div className="flex items-center justify-between gap-1.5" aria-hidden="true">
+            {stepLabels.map((lbl, idx) => {
+              const active = idx === step;
+              const passed = idx < step;
+              return (
+                <motion.div
+                  key={lbl}
+                  animate={active ? { scale: [1, 1.28, 1] } : { scale: 1 }}
+                  transition={active ? { duration: 1.6, repeat: Infinity } : { duration: 0.2 }}
+                  className={`h-2 rounded-full transition-colors ${
+                    active
+                      ? "w-7 bg-indigo-600 dark:bg-[#818CF8]"
+                      : passed
+                        ? "w-3 bg-emerald-500"
+                        : "w-2 bg-slate-200 dark:bg-[#2D3748]"
+                  }`}
+                />
+              );
+            })}
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-[#1E2433]">
+            <div
+              className="h-full rounded-full bg-indigo-600 transition-all duration-300 dark:bg-[#818CF8]"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
         </div>
 
-        <div className="mt-7 min-h-[290px]">
+        <div className="mt-7 min-h-[290px] overflow-hidden">
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.div
+              key={step}
+              custom={direction}
+              initial={{ opacity: 0, x: direction * 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -direction * 24 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            >
           {step === OnboardingStep.LANGUAGE && (
             <div className="space-y-4">
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
@@ -1043,22 +1194,24 @@ export const OnboardingWizardScreen: React.FC = () => {
               </p>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
-        <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+        <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-[#2D3748]">
           <button
             type="button"
             disabled={step === OnboardingStep.LANGUAGE}
-            onClick={() => setStep((s) => Math.max(0, s - 1) as OnboardingStep)}
-            className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 disabled:opacity-30 dark:text-slate-300"
+            onClick={() => goStep(Math.max(0, step - 1) as OnboardingStep)}
+            className="btn-interactive min-h-[48px] rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 disabled:opacity-30 dark:text-[#E2E8F0]"
           >
             {isFr ? "Précédent" : "Back"}
           </button>
           {step < OnboardingStep.DONE ? (
             <button
               type="button"
-              onClick={() => setStep((s) => Math.min(9, s + 1) as OnboardingStep)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+              onClick={() => goStep(Math.min(9, step + 1) as OnboardingStep)}
+              className="btn-interactive inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               <span>{isFr ? "Continuer" : "Continue"}</span>
               <ChevronRight className="h-4 w-4" />
@@ -1068,7 +1221,7 @@ export const OnboardingWizardScreen: React.FC = () => {
               type="button"
               disabled={saving}
               onClick={handleFinish}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn-interactive inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               <span>{isFr ? "Accéder à MINDORA" : "Enter MINDORA"}</span>

@@ -1,0 +1,584 @@
+import type { SiteDictionary } from "./types";
+
+export const SITE_EN: SiteDictionary = {
+  seo: {
+    home: {
+      title: "MINDORA — AI Study Tutor, GCE/BAC Papers & Mock Exams",
+      description:
+        "Prepare for GCE, Probatoire, BAC, and University exams with a bilingual EN/FR AI tutor, marked past papers, SM-2 flashcards, and timed mock exams.",
+    },
+    features: {
+      title: "MINDORA Features — AI Tutor, SM-2 Flashcards & Mock Exams",
+      description:
+        "Explore all 10 MINDORA modules: Document RAG AI Tutor, GCE/BAC past papers, SM-2 spaced repetition, timed mock exams, and real-time study groups.",
+    },
+    pricing: {
+      title: "MINDORA Pricing — Free Starter & Pro Plans in XAF",
+      description:
+        "Compare MINDORA Starter, Scholar Plus, and Distinction Pro plans priced transparently in XAF with free beta access and pricing FAQ.",
+    },
+    help: {
+      title: "MINDORA Help & FAQ — Student Support & WhatsApp Desk",
+      description:
+        "Search the bilingual MINDORA FAQ, message our student support team in 1 click on WhatsApp or email, and resolve account or AI questions fast.",
+    },
+    about: {
+      title: "About MINDORA — Exam Mastery Built for Cameroon",
+      description:
+        "Learn why MINDORA exists, our mission across MINESEC and MINESUP curricula, our team, core principles, and product roadmap.",
+    },
+    privacy: {
+      title: "Privacy Policy — MINDORA",
+      description:
+        "Read how MINDORA protects your study records, phone number, email address, and uploaded academic documents.",
+    },
+    terms: {
+      title: "Terms of Use — MINDORA",
+      description:
+        "Terms governing MINDORA student accounts, moderated document contributions, AI credit usage, and study group conduct.",
+    },
+    cookies: {
+      title: "Cookie Policy — MINDORA",
+      description:
+        "Full transparency on the HttpOnly mindora_sid authentication cookie and local language/theme preferences.",
+    },
+    contact: {
+      title: "Contact MINDORA — Support, Schools & Partnerships",
+      description:
+        "Send a message to the MINDORA team or connect directly with student support via WhatsApp, phone, or email.",
+    },
+    notFound: {
+      title: "Page Not Found (404) — MINDORA",
+      description:
+        "The requested page does not exist or has moved. Return to the MINDORA home page to continue studying.",
+    },
+  },
+  nav: {
+    features: "Features",
+    pricing: "Pricing",
+    help: "Help",
+    about: "About",
+    contact: "Contact",
+    download: "Download",
+    signIn: "Sign in",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+  },
+  hero: {
+    kicker: "MINESEC · MINESUP · GCE & BAC",
+    title: "Pass your exams with your personal AI tutor.",
+    subtitle: "AI tutor, GCE/BAC past papers, flashcards, mock exams — everything you need to succeed.",
+    ctaApk: "Download APK",
+    ctaFeatures: "See Features",
+    ctaWebApp: "Open Web App",
+    mockupLabel: "Student Workspace · Upper Sixth",
+    mockupGreeting: "Welcome back, Amina",
+    mockupReadiness: "Readiness",
+    mockupStreak: "Active Streak",
+    mockupNextExam: "Next exam: Further Maths A-Level",
+  },
+  howItWorks: {
+    title: "How it works",
+    subtitle: "Three focused steps tailored to your country, education system, and exam subjects.",
+    steps: [
+      {
+        number: "01",
+        title: "Sign up in 2 min",
+        description:
+          "Select your country, education system (Anglophone, Francophone, Technical, or University), specialty, and subjects.",
+      },
+      {
+        number: "02",
+        title: "Learn with AI",
+        description:
+          "Ask the AI Tutor, ground answers strictly in your PDF notes via Document RAG, and retain concepts with SM-2 cards.",
+      },
+      {
+        number: "03",
+        title: "Ace your exams",
+        description:
+          "Practice under timed mock exam conditions and review official past papers with complete mark schemes.",
+      },
+    ],
+  },
+  features: {
+    title: "Everything you need to succeed",
+    subtitle: "Eight connected study modules built to turn every revision hour into measurable readiness.",
+    pageTitle: "All MINDORA Features",
+    pageSubtitle:
+      "Ten integrated tools crafted for secondary school candidates, GCE/BAC students, and university learners.",
+    viewAllCta: "Explore all 10 features",
+    items: [
+      {
+        id: "ai-tutor",
+        title: "AI Tutor",
+        shortDesc:
+          "Ask a question, get a clear answer with sources. Snap a photo of an exercise and get the full walkthrough.",
+        longDesc:
+          "Switch seamlessly between Standard mode, Document RAG mode (grounded strictly on your attached PDF), and Socratic mode that guides you step-by-step. Upload a handwritten problem photo for structured working.",
+        benefits: [
+          "Answers grounded in your own uploaded notes with clear citations",
+          "Photo Vision solver for mathematics, physics, and chemistry exercises",
+          "One-click read-only transcript sharing with classmates",
+        ],
+        mockupType: "ai_tutor",
+      },
+      {
+        id: "past-papers",
+        title: "Past Papers GCE/BAC",
+        shortDesc:
+          "Access official exam papers from the last 10 years with complete mark schemes and explanations.",
+        longDesc:
+          "Browse official GCE O/A-Level, BEPC, Probatoire, Baccalauréat, and BTS/HND papers organized by subject, session, and country. Save papers offline for uninterrupted revision.",
+        benefits: [
+          "Fast filtering by subject, year, and MINESEC / MINESUP track",
+          "Official mark schemes revealed question by question",
+          "Offline saving for studying without mobile data",
+        ],
+        mockupType: "past_papers",
+      },
+      {
+        id: "flashcards",
+        title: "Flashcards SM-2",
+        shortDesc:
+          "Retain formulas and definitions using spaced repetition scheduled right before you forget.",
+        longDesc:
+          "Powered by SuperMemo-2, MINDORA adapts each card's review interval based on your recall confidence. Auto-generate a complete deck from any topic or study note in seconds.",
+        benefits: [
+          "Scientific scheduling (1d, 6d, then ease-adjusted intervals)",
+          "Clear 0–5 recall rating on every card flip",
+          "Instant AI deck generation from your syllabus",
+        ],
+        mockupType: "flashcards",
+      },
+      {
+        id: "mock-exams",
+        title: "Mock Exams",
+        shortDesc:
+          "Simulate real exam conditions with a live countdown timer, automated grading, and detailed feedback.",
+        longDesc:
+          "Build timed practice exams customized by subject, duration, and difficulty. Track progress under real exam pressure and inspect full step-by-step explanations after submission.",
+        benefits: [
+          "Real exam timer with resilient answer saving",
+          "Immediate scoring with topic breakdown and explanations",
+          "Scores feed directly into your subject readiness dashboard",
+        ],
+        mockupType: "mock_exams",
+      },
+      {
+        id: "planner",
+        title: "Adaptive Planner",
+        shortDesc:
+          "A personalized revision roadmap shaped around your level, subjects, and target exam date.",
+        longDesc:
+          "Enter your exam date, priority subjects, and daily study budget: MINDORA builds a clear weekly schedule paired with a built-in focus timer for every session.",
+        benefits: [
+          "Balanced daily sessions prioritizing weak subjects",
+          "Integrated focus countdown timer logging real study minutes",
+          "Flexible session tracking from any device",
+        ],
+        mockupType: "planner",
+      },
+      {
+        id: "study-groups",
+        title: "Study Groups",
+        shortDesc:
+          "Join peer study groups, exchange notes in real time, and collaborate safely.",
+        longDesc:
+          "Chat live over WebSockets with students in your level, share voice notes, exercise photos, and PDFs, or create invite-only groups with your classmates.",
+        benefits: [
+          "Real-time WebSocket chat with reply quotes and voice notes",
+          "Official public channels plus private invite-code groups",
+          "1-to-1 Direct Messages without exposing phone numbers or emails",
+        ],
+        mockupType: "study_groups",
+      },
+      {
+        id: "progress",
+        title: "Progress Analytics",
+        shortDesc:
+          "Track your readiness, study streak, and weak topics with zero fabricated metrics.",
+        longDesc:
+          "Inspect your real study minutes, subject-by-subject readiness, completed sessions, and due flashcards calculated straight from your verified activity.",
+        benefits: [
+          "Subject readiness breakdown based strictly on completed work",
+          "Daily streak and cumulative study-time tracking",
+          "Clear visibility into topics needing attention before exam day",
+        ],
+        mockupType: "progress",
+      },
+      {
+        id: "gamification",
+        title: "Gamification",
+        shortDesc:
+          "Unlock milestone achievements, challenge friends to 10-question battles, and climb the leaderboard.",
+        longDesc:
+          "Stay consistent with 12 milestone badges unlocked automatically from genuine study progress and timed 10-question peer quiz battles.",
+        benefits: [
+          "10-question timed quiz duels in your exam subjects",
+          "Server-verified milestone achievements and XP rewards",
+          "Live rankings filtered by level, subject, or global XP",
+        ],
+        mockupType: "gamification",
+      },
+      {
+        id: "profile",
+        title: "Rich Student Profile",
+        shortDesc:
+          "Showcase your school, field of study, achievements, and follow graph while staying private.",
+        longDesc:
+          "Customize your cover banner, avatar, school, and field of study, follow classmates, and inspect their activity, achievements, and battle history with strict contact privacy.",
+        benefits: [
+          "Public or private profile visibility toggle",
+          "Paginated followers and following lists",
+          "Phone number and email strictly hidden from other students",
+        ],
+        mockupType: "profile",
+      },
+      {
+        id: "support",
+        title: "Support & Contributions",
+        shortDesc:
+          "Upload moderated study notes for AI credits and reach student support in one click.",
+        longDesc:
+          "Submit PDF, image, or text notes with live preview to earn +2 to +10 AI credits once approved, and access searchable bilingual FAQ plus direct WhatsApp support.",
+        benefits: [
+          "Moderated Contribute pipeline with guided Fix & Resubmit flow",
+          "1-click WhatsApp, phone, and email admin support contacts",
+          "Full ticket history tracked inside your workspace",
+        ],
+        mockupType: "support",
+      },
+    ],
+  },
+  reviews: {
+    title: "They trust us",
+    subtitle: "Authentic student feedback published only after academic moderation.",
+    emptyTitle: "Be the first to share your review",
+    emptyDescription:
+      "No public student reviews have been approved yet. Share your honest experience after trying MINDORA.",
+    leaveReviewCta: "Leave a review",
+    signInToReview: "Sign in to leave a review",
+    modalTitle: "Review MINDORA",
+    ratingLabel: "Rating (1 to 5 stars)",
+    commentLabel: "Your feedback",
+    commentPlaceholder:
+      "Share how MINDORA helps your exam preparation (10 to 500 characters)...",
+    submitCta: "Submit Review",
+    cancelCta: "Cancel",
+    submittedNotice: "Thank you! Your review was submitted for moderation before publishing.",
+    errorNotice: "Could not submit your review right now.",
+  },
+  pricing: {
+    title: "Simple, transparent pricing",
+    subtitle:
+      "Start free with every core revision tool. Upgrade only when you want extra monthly AI capacity.",
+    betaNotice: "Free during beta · Mobile Money billing coming soon",
+    comingSoonLabel: "Coming soon",
+    popularLabel: "Popular",
+    perMonth: "/ month",
+    freeLabel: "0 XAF",
+    creditsLabel: "AI credits / month",
+    choosePlan: "Choose this plan",
+    compareTitle: "Full Plan Comparison",
+    compareRows: [
+      {
+        feature: "AI Tutor (Standard, RAG & Socratic)",
+        starter: "Included (earned credits)",
+        scholar: "250 credits / month",
+        pro: "750 credits / month",
+      },
+      {
+        feature: "SM-2 Flashcards & Adaptive Planner",
+        starter: "Unlimited",
+        scholar: "Unlimited + AI generation",
+        pro: "Unlimited + AI generation",
+      },
+      {
+        feature: "Official GCE / BAC Past Papers",
+        starter: "Standard archive",
+        scholar: "Full + mark schemes",
+        pro: "Full offline archive",
+      },
+      {
+        feature: "Timed Mock Exams",
+        starter: "Standard access",
+        scholar: "Unlimited + AI generation",
+        pro: "Unlimited + diagnostics",
+      },
+      {
+        feature: "Study Groups & Quiz Battles",
+        starter: "Included",
+        scholar: "Included",
+        pro: "Included + priority desk",
+      },
+    ],
+    faqTitle: "Pricing Frequently Asked Questions",
+    faqItems: [
+      {
+        question: "Can I use MINDORA for free without a bank card?",
+        answer:
+          "Yes. The Starter plan at 0 XAF includes the adaptive study planner, unlimited SM-2 flashcard decks, study groups, quiz battles, and past paper browsing.",
+      },
+      {
+        question: "How are Scholar Plus and Distinction Pro priced?",
+        answer:
+          "All plans are priced transparently in CFA Francs (XAF) straight from our backend catalog. During the current beta window, students can test features freely.",
+      },
+      {
+        question: "How do I earn free AI credits?",
+        answer:
+          "By contributing authentic study materials via Contribute: approved images earn +2 credits, 5–14 page PDFs earn +5 credits, and 15+ page packs earn +10 credits.",
+      },
+      {
+        question: "Which payment methods will be supported in Cameroon?",
+        answer:
+          "MTN Mobile Money, Orange Money, and bank cards (Visa/Mastercard) via our secured payment gateway.",
+      },
+      {
+        question: "Do I lose unused credits if I upgrade my plan?",
+        answer:
+          "No. Your existing earned balance stays intact and scales up with your new plan allocation.",
+      },
+      {
+        question: "Do plans cover both Anglophone and Francophone exams?",
+        answer:
+          "Yes, every plan unlocks full bilingual support across MINESEC, MINESUP, GCE O/A-Level, and international curricula.",
+      },
+      {
+        question: "Can I switch or cancel my plan anytime?",
+        answer:
+          "Yes, with zero lock-in. You can return to the Starter tier anytime from Settings -> Subscriptions.",
+      },
+      {
+        question: "Do my flashcards and notes stay accessible if a plan expires?",
+        answer:
+          "Always. Your created flashcard decks, study plans, and uploaded materials stay safely in your account.",
+      },
+      {
+        question: "Do you offer school or prep-center licensing?",
+        answer:
+          "Yes, reach out through our Contact page or WhatsApp desk to set up dedicated access for your school.",
+      },
+      {
+        question: "How can I contact support about billing?",
+        answer:
+          "Visit Help & Support for 1-click WhatsApp, email, phone contacts, or tracked support tickets.",
+      },
+    ],
+  },
+  download: {
+    title: "Download MINDORA now",
+    subtitle: "Free. Works offline. EN + FR.",
+    androidTitle: "Android App (.APK)",
+    androidCta: "Download APK",
+    iosTitle: "iOS App (iPhone & iPad)",
+    iosCta: "Coming soon to iOS",
+    iosNotifyCta: "Notify me",
+    iosModalTitle: "Get notified for iOS launch",
+    iosModalDesc:
+      "Leave your email address and we will notify you the moment MINDORA launches on the Apple App Store.",
+    iosEmailPlaceholder: "you@example.com",
+    iosSubmitCta: "Notify me at launch",
+    iosSuccess: "You are on the list! We will email you as soon as iOS launches.",
+    qrTitle: "Scan from your phone",
+    qrDesc: "Point your phone camera at this QR code to download the Android APK directly.",
+  },
+  footer: {
+    tagline:
+      "Bilingual AI study companion built for GCE, Probatoire, BAC, and University exam mastery.",
+    columns: {
+      product: "Product",
+      resources: "Resources",
+      legal: "Legal",
+      contact: "Contact",
+    },
+    links: {
+      features: "Features",
+      pricing: "Pricing",
+      download: "Download APK",
+      roadmap: "Roadmap",
+      changelog: "Changelog",
+      help: "Help & Support",
+      faq: "FAQ",
+      documentation: "Contribute Guide",
+      privacy: "Privacy Policy",
+      terms: "Terms of Use",
+      cookies: "Cookie Policy",
+      legalNotice: "Legal Notice",
+      contactPage: "Contact Form",
+      whatsappSupport: "WhatsApp Support",
+    },
+    newsletterTitle: "Stay updated",
+    newsletterDesc: "New past papers, AI study modes, and exam tips — zero spam.",
+    newsletterPlaceholder: "Email address",
+    newsletterSubmit: "Subscribe",
+    newsletterSuccess: "Subscribed to MINDORA updates.",
+    newsletterExists: "This email is already subscribed.",
+    storePlayLabel: "Direct Android APK",
+    storePlaySub: "Android 8.0+",
+    storeIosLabel: "Coming to App Store",
+    storeIosSub: "iOS in preparation",
+    copyright: "© 2026 MINDORA · Made with ❤️ in Cameroon",
+  },
+  about: {
+    title: "About MINDORA",
+    subtitle:
+      "Making rigorous, personalized exam preparation accessible to every student in English and French.",
+    storyTitle: "Why MINDORA exists",
+    storyBody:
+      "Too many secondary and university students across Cameroon study alone with scattered handouts and zero personalized feedback. MINDORA brings together a curriculum-aware AI tutor, verified past papers, SM-2 spaced repetition, and safe peer collaboration in one dependable workspace.",
+    missionTitle: "Our educational mission",
+    missionBody:
+      "Equip every candidate preparing for BEPC, Probatoire, Baccalauréat, GCE O/A-Level, BTS, HND, or Bachelor exams—whether in Yaoundé, Douala, Buea, Bamenda, Garoua, or Maroua—with world-class revision tools.",
+    valuesTitle: "Core principles",
+    values: [
+      {
+        title: "Zero fabricated metrics",
+        description:
+          "Every readiness percentage, streak day, and leaderboard rank is computed strictly from real study work.",
+      },
+      {
+        title: "Native EN/FR bilingualism",
+        description:
+          "Seamless support for Anglophone, Francophone, Technical, and International tracks.",
+      },
+      {
+        title: "Privacy by default",
+        description:
+          "Phone numbers and email addresses are never exposed on public profiles or search results.",
+      },
+    ],
+    teamTitle: "The team behind MINDORA",
+    roadmapTitle: "Product Roadmap",
+    roadmap: [
+      {
+        phase: "Phases P – Q",
+        title: "Core Learning Engine, Document RAG & Real-Time Social",
+        description:
+          "OTP auth, MINESEC/MINESUP catalog, AI Tutor + Vision, WebSocket study groups, 10-question battles & achievements.",
+        status: "Live",
+      },
+      {
+        phase: "Phase R",
+        title: "Rich Profiles, WhatsApp Support & Moderated Contribute",
+        description:
+          "Public/follow profiles, multipart avatar/cover uploads, dynamic FAQ, and moderated contribution credits.",
+        status: "Live",
+      },
+      {
+        phase: "Phase S",
+        title: "World-Class Bilingual Public Site & SEO",
+        description:
+          "Animated product showcase, real backend pricing, moderated reviews, contact desk, and full JSON-LD SEO.",
+        status: "In progress",
+      },
+      {
+        phase: "Phase T",
+        title: "Signed Mobile APK & Public Store Rollout",
+        description:
+          "Signed Android build, Mobile Money checkout, and Apple App Store release.",
+        status: "Upcoming",
+      },
+    ],
+    changelogTitle: "Release Changelog",
+  },
+  help: {
+    title: "Help & Support Center",
+    subtitle:
+      "Search our bilingual FAQ knowledge base or reach an administrator in one click.",
+    searchPlaceholder: "Search FAQ (e.g. OTP, RAG, credits, SM-2)...",
+    allCategories: "All",
+    emptyFaq: "No FAQ entries match your search.",
+    directContactsTitle: "Direct Support Contacts",
+    whatsappBtn: "WhatsApp",
+    emailBtn: "Email",
+    phoneBtn: "Call",
+    contactFormTitle: "Send us a message",
+  },
+  contact: {
+    title: "Contact MINDORA",
+    subtitle:
+      "Questions about exams, school partnerships, or technical help? Write to us directly.",
+    nameLabel: "Full name",
+    namePlaceholder: "e.g. Amina Njoya",
+    emailLabel: "Email address",
+    emailPlaceholder: "amina@example.com",
+    subjectLabel: "Subject",
+    subjectPlaceholder: "e.g. School partnership / Account question",
+    messageLabel: "Message",
+    messagePlaceholder: "Share as much detail as helpful...",
+    submitCta: "Send Message",
+    sending: "Sending...",
+    successMsg: "Message received! Our team will respond shortly.",
+    directTitle: "Direct Channels",
+    coverageTitle: "Academic Coverage",
+    coverageBody:
+      "Bilingual English and French student support across MINESEC, MINESUP, GCE Board, and international study tracks.",
+  },
+  legal: {
+    downloadPdf: "Download / Print PDF",
+    lastUpdated: "Last updated: December 2026",
+    privacyTitle: "Privacy Policy",
+    privacySections: [
+      {
+        heading: "1. Data We Collect",
+        body: "MINDORA collects only the data required to personalize your study workflow: full name, OTP-verified email address, account security phone number, education system, level, subjects, uploaded notes, and real study progress.",
+      },
+      {
+        heading: "2. Peer Privacy Guarantees",
+        body: "Your email address, phone number, and date of birth are never exposed in study groups, direct messages, leaderboards, or public profiles. You can toggle your profile between public and private anytime.",
+      },
+      {
+        heading: "3. Contributions & AI Tutoring",
+        body: "Documents submitted through Contribute undergo moderator verification before powering Document RAG citations. Your AI Tutor chats remain private unless you explicitly generate a share link.",
+      },
+      {
+        heading: "4. Your Rights (GDPR)",
+        body: "You may inspect, edit, or request deletion of your account data at any time through Edit Profile or by contacting our support team.",
+      },
+    ],
+    termsTitle: "Terms of Use",
+    termsSections: [
+      {
+        heading: "1. Scope of Service",
+        body: "MINDORA provides AI-assisted tutoring, curated exam past papers, SM-2 flashcards, adaptive revision planning, and peer study rooms.",
+      },
+      {
+        heading: "2. Community Conduct",
+        body: "Students agree to keep study groups and direct messages respectful and academic. Harassment, spam, or misleading uploads may result in moderator suspension.",
+      },
+      {
+        heading: "3. Contribution Credits",
+        body: "AI credits granted for approved study contributions are non-transferable, have no cash value, and are used strictly for AI tutoring, flashcard generation, and mock exam features.",
+      },
+      {
+        heading: "4. Academic Integrity",
+        body: "MINDORA is a study companion designed to build genuine understanding alongside teachers and official examination syllabi.",
+      },
+    ],
+    cookiesTitle: "Cookie Policy",
+    cookiesSections: [
+      {
+        heading: "1. Essential Authentication Cookie",
+        body: "MINDORA uses a single HttpOnly session cookie (mindora_sid) strictly to keep your authenticated session secure without exposing tokens to client JavaScript.",
+      },
+      {
+        heading: "2. Local Interface Preferences",
+        body: "Your selected interface language (EN/FR) and visual theme (light, dark, or system) are saved locally in your browser so your preferences persist across visits.",
+      },
+      {
+        heading: "3. Zero Advertising Trackers",
+        body: "MINDORA does not embed third-party ad trackers and never sells student browsing data.",
+      },
+    ],
+  },
+  notFound: {
+    code: "404",
+    title: "Page not found",
+    description:
+      "The page you requested does not exist or has moved. Return to MINDORA home or explore our features.",
+    backHome: "Back to Home",
+    browseFeatures: "Browse Features",
+  },
+};

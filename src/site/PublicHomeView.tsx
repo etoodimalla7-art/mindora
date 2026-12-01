@@ -1,0 +1,637 @@
+import React, { useEffect, useState } from "react";
+import { MotionConfig, motion } from "framer-motion";
+import { QRCodeSVG } from "qrcode.react";
+import {
+  ArrowRight,
+  BarChart3,
+  Calendar,
+  Check,
+  Download,
+  FileText,
+  Layers,
+  MessageSquarePlus,
+  Smartphone,
+  Sparkles,
+  Star,
+  Swords,
+  Timer,
+  Trophy,
+  UserPlus,
+  Users,
+} from "lucide-react";
+import { useMindora } from "../store/MindoraContext";
+import { AppLanguage, SubscriptionPlan } from "../types/mindora";
+import { siteStrings, SiteFeatureItem } from "../i18n/site";
+import { usePageSeo } from "../utils/seo";
+import { trackEvent } from "../utils/analytics";
+import { FeaturePhoneMockup, HeroDashboardMockup } from "./PhoneMockups";
+import { IosNotifyModal, PublicFooter, PublicNavbar, ReviewModal } from "./PublicLayout";
+
+const FEATURE_ICONS: Record<SiteFeatureItem["mockupType"], React.ComponentType<{ className?: string }>> = {
+  ai_tutor: Sparkles,
+  past_papers: FileText,
+  flashcards: Layers,
+  mock_exams: Timer,
+  planner: Calendar,
+  study_groups: Users,
+  progress: BarChart3,
+  gamification: Swords,
+  profile: UserPlus,
+  support: MessageSquarePlus,
+};
+
+const STEP_ICONS = [UserPlus, Sparkles, Trophy];
+
+export const PublicHomeView: React.FC = () => {
+  const { state, navigate, refreshPublicSiteData } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const [iosModalOpen, setIosModalOpen] = useState(false);
+  const [reviewModalOpen, setReviewModalOpen] = useState(false);
+
+  usePageSeo({
+    title: copy.seo.home.title,
+    description: copy.seo.home.description,
+    path: "/",
+    language: state.language,
+  });
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "home", lang: state.language });
+    refreshPublicSiteData();
+  }, [refreshPublicSiteData, state.language]);
+
+  const homeFeatures = copy.features.items.slice(0, 8);
+  const plans: SubscriptionPlan[] =
+    state.publicPlans.length > 0 ? state.publicPlans : state.settings.subscriptionPlans;
+  const reviews = state.publicReviews || [];
+  const apkFullUrl =
+    typeof window !== "undefined" ? `${window.location.origin}/app-release.apk` : "https://mindora.dev/app-release.apk";
+
+  const scrollToFeatures = () => {
+    const el = document.getElementById("home-features");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+    else navigate("/features");
+  };
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+        <PublicNavbar heroOverlay />
+
+        {/* S1 — HERO SECTION */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] text-white">
+          {/* Subtle architectural grid overlay */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-15"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)",
+              backgroundSize: "48px 48px",
+            }}
+          />
+
+          {/* Ambient animated blobs (compositor-only transform & opacity) */}
+          <motion.div
+            aria-hidden="true"
+            animate={{ x: [0, 24, 0], y: [0, -18, 0], scale: [1, 1.06, 1] }}
+            transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-indigo-400/30 blur-3xl"
+          />
+          <motion.div
+            aria-hidden="true"
+            animate={{ x: [0, -28, 0], y: [0, 22, 0], scale: [1, 1.08, 1] }}
+            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-none absolute -bottom-28 right-1/4 h-96 w-96 rounded-full bg-fuchsia-400/25 blur-3xl"
+          />
+          <motion.div
+            aria-hidden="true"
+            animate={{ y: [0, -16, 0], opacity: [0.22, 0.36, 0.22] }}
+            transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
+            className="pointer-events-none absolute top-16 right-8 h-64 w-64 rounded-full bg-amber-300/20 blur-3xl"
+          />
+
+          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-24">
+            {/* Hero Copy */}
+            <motion.div
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-6 lg:col-span-7"
+            >
+              <p className="text-xs font-semibold tracking-widest text-indigo-100">
+                {copy.hero.kicker}
+              </p>
+
+              <h1
+                className="font-display font-extrabold tracking-tight text-white text-balance"
+                style={{ fontSize: "clamp(2.25rem, 4.2vw, 3.75rem)", lineHeight: 1.12 }}
+              >
+                {copy.hero.title}
+              </h1>
+
+              <p className="max-w-xl text-base leading-relaxed text-indigo-100 sm:text-lg">
+                {copy.hero.subtitle}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3.5 pt-2">
+                <a
+                  href="/app-release.apk"
+                  download="mindora-app-release.apk"
+                  onClick={() => trackEvent("apk_download_click", { source: "hero" })}
+                  className="inline-flex h-14 min-w-[200px] items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 active:scale-[0.98] whitespace-nowrap shrink-0"
+                >
+                  <Smartphone className="h-4 w-4" />
+                  <span>{copy.hero.ctaApk}</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={scrollToFeatures}
+                  className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 active:scale-[0.98] whitespace-nowrap shrink-0"
+                >
+                  <span>{copy.hero.ctaFeatures}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => navigate("/register")}
+                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-100 underline underline-offset-4 hover:text-white"
+                >
+                  <span>{copy.hero.ctaWebApp}</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </motion.div>
+
+            {/* Floating iPhone Mockup */}
+            <motion.div
+              initial={{ opacity: 0, y: 28, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+              className="lg:col-span-5"
+            >
+              <motion.div
+                animate={{ y: [0, -10, 0] }}
+                transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
+              >
+                <HeroDashboardMockup
+                  isFr={isFr}
+                  label={copy.hero.mockupLabel}
+                  greeting={copy.hero.mockupGreeting}
+                  readinessLabel={copy.hero.mockupReadiness}
+                  streakLabel={copy.hero.mockupStreak}
+                  nextExam={copy.hero.mockupNextExam}
+                />
+              </motion.div>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* S2 — HOW IT WORKS (3 STEPS) */}
+        <section className="border-b border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/40 lg:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.4 }}
+              className="mx-auto max-w-2xl text-center"
+            >
+              <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
+                {copy.howItWorks.title}
+              </h2>
+              <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+                {copy.howItWorks.subtitle}
+              </p>
+            </motion.div>
+
+            <div className="mt-14 grid items-stretch gap-6 lg:grid-cols-3 lg:gap-8">
+              {copy.howItWorks.steps.map((step, idx) => {
+                const StepIcon = STEP_ICONS[idx] || Sparkles;
+                return (
+                  <motion.div
+                    key={step.number}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.2 }}
+                    transition={{ duration: 0.45, delay: idx * 0.12 }}
+                    className="relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-400">
+                          <StepIcon className="h-5 w-5" />
+                        </div>
+                        <span className="font-mono text-sm font-bold text-slate-400 tabular-nums">
+                          {step.number}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-5 font-display text-xl font-semibold text-slate-900 dark:text-white">
+                        {step.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                        {step.description}
+                      </p>
+                    </div>
+
+                    {/* Step mini product preview */}
+                    <div className="mt-6 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950">
+                      {idx === 0 && (
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-slate-700 dark:text-slate-300">
+                            {isFr ? "Système : Francophone · BAC C" : "Track: Anglophone · GCE A-Level"}
+                          </span>
+                          <Check className="h-4 w-4 text-emerald-500" />
+                        </div>
+                      )}
+                      {idx === 1 && (
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-slate-700 dark:text-slate-300">
+                            {isFr ? "Mode RAG Document + Fiches SM-2" : "Document RAG + SM-2 Cards"}
+                          </span>
+                          <Sparkles className="h-4 w-4 text-[#4F46E5]" />
+                        </div>
+                      )}
+                      {idx === 2 && (
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-slate-700 dark:text-slate-300">
+                            {isFr ? "Score Examen Blanc · Corrigé" : "Mock Exam Score · Rubric"}
+                          </span>
+                          <Trophy className="h-4 w-4 text-amber-500" />
+                        </div>
+                      )}
+                    </div>
+
+                    {idx < 2 && (
+                      <motion.div
+                        aria-hidden="true"
+                        animate={{ x: [0, 5, 0] }}
+                        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
+                        className="pointer-events-none absolute -right-6 top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-slate-200 bg-white p-1.5 text-[#4F46E5] shadow-xs dark:border-slate-700 dark:bg-slate-900 lg:flex"
+                      >
+                        <ArrowRight className="h-4 w-4" />
+                      </motion.div>
+                    )}
+                  </motion.div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* S3 — 8 FEATURES ZIG-ZAG */}
+        <section id="home-features" className="py-20 lg:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.4 }}
+              className="mx-auto max-w-2xl text-center"
+            >
+              <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
+                {copy.features.title}
+              </h2>
+              <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+                {copy.features.subtitle}
+              </p>
+            </motion.div>
+
+            <div className="mt-16 space-y-20 lg:space-y-24">
+              {homeFeatures.map((feat, idx) => {
+                const Icon = FEATURE_ICONS[feat.mockupType] || Sparkles;
+                const reverse = idx % 2 === 1;
+                return (
+                  <div
+                    key={feat.id}
+                    className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
+                  >
+                    <motion.div
+                      initial={{ opacity: 0, x: reverse ? 24 : -24 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: 0.45 }}
+                      className={`space-y-5 lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}
+                    >
+                      <div className="flex items-center gap-3">
+                        <motion.div
+                          animate={{ scale: [1, 1.06, 1] }}
+                          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+                          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-400"
+                        >
+                          <Icon className="h-5 w-5" />
+                        </motion.div>
+                        <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
+                          {String(idx + 1).padStart(2, "0")}
+                        </span>
+                      </div>
+
+                      <h3 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                        {feat.title}
+                      </h3>
+                      <p className="text-base leading-relaxed text-slate-600 dark:text-slate-400">
+                        {feat.shortDesc}
+                      </p>
+
+                      <ul className="space-y-2.5 pt-1 text-sm text-slate-700 dark:text-slate-300">
+                        {feat.benefits.map((b) => (
+                          <li key={b} className="flex items-start gap-2.5">
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                            <span>{b}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </motion.div>
+
+                    <motion.div
+                      initial={{ opacity: 0, x: reverse ? -24 : 24 }}
+                      whileInView={{ opacity: 1, x: 0 }}
+                      viewport={{ once: true, amount: 0.25 }}
+                      transition={{ duration: 0.45 }}
+                      className={`lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`}
+                    >
+                      <FeaturePhoneMockup type={feat.mockupType} isFr={isFr} />
+                    </motion.div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="mt-16 text-center">
+              <button
+                type="button"
+                onClick={() => navigate("/features")}
+                className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-6 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+              >
+                <span>{copy.features.viewAllCta}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* S4 — TESTIMONIALS / REVIEWS (ZERO FABRICATED DATA) */}
+        <section className="border-y border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/40 lg:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+              <div className="max-w-2xl">
+                <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+                  {copy.reviews.title}
+                </h2>
+                <p className="mt-2 text-base text-slate-600 dark:text-slate-400">
+                  {copy.reviews.subtitle}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setReviewModalOpen(true)}
+                className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-[#4338CA]"
+              >
+                <MessageSquarePlus className="h-4 w-4" />
+                <span>{copy.reviews.leaveReviewCta}</span>
+              </button>
+            </div>
+
+            {reviews.length === 0 ? (
+              <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+                <Star className="mx-auto h-8 w-8 text-amber-400" />
+                <h3 className="mt-4 font-display text-lg font-bold text-slate-900 dark:text-white">
+                  {copy.reviews.emptyTitle}
+                </h3>
+                <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-400">
+                  {copy.reviews.emptyDescription}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setReviewModalOpen(true)}
+                  className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl border border-[#4F46E5] px-5 text-xs font-semibold text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                >
+                  <span>{copy.reviews.leaveReviewCta}</span>
+                </button>
+              </div>
+            ) : (
+              <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {reviews.slice(0, 6).map((rev) => (
+                  <article
+                    key={rev.id}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div>
+                      <div className="flex items-center gap-1">
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`h-4 w-4 ${
+                              star <= rev.rating
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-slate-200 dark:text-slate-700"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className="mt-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                        “{rev.comment}”
+                      </p>
+                    </div>
+                    <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+                      <div className="flex items-center gap-2.5">
+                        {rev.userAvatarUrl ? (
+                          <img
+                            src={rev.userAvatarUrl}
+                            alt={rev.userName}
+                            referrerPolicy="no-referrer"
+                            loading="lazy"
+                            className="h-9 w-9 rounded-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 font-display text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                            {rev.userInitials}
+                          </div>
+                        )}
+                        <div>
+                          <p className="text-xs font-bold text-slate-900 dark:text-white">
+                            {rev.userName}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {[rev.school, rev.city].filter(Boolean).join(" · ") || rev.level}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                        {rev.createdAt}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* S5 — PRICING SECTION */}
+        <section className="py-20 lg:py-28">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
+                {copy.pricing.title}
+              </h2>
+              <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+                {copy.pricing.subtitle}
+              </p>
+              <p className="mt-3 text-xs font-semibold text-[#4F46E5] dark:text-indigo-400">
+                {copy.pricing.betaNotice}
+              </p>
+            </div>
+
+            <div className="mt-14 grid items-stretch gap-6 lg:grid-cols-3">
+              {plans.map((plan) => {
+                const isPopular = Boolean(plan.badge);
+                const featList = isFr ? plan.featuresFr : plan.featuresEn;
+                const priceDisplay =
+                  plan.priceMonthlyXaf === 0
+                    ? copy.pricing.freeLabel
+                    : `${plan.priceMonthlyXaf.toLocaleString(isFr ? "fr-FR" : "en-US")} XAF`;
+
+                return (
+                  <div
+                    key={plan.id}
+                    className={`flex flex-col justify-between rounded-2xl border p-7 transition duration-200 hover:-translate-y-0.5 ${
+                      isPopular
+                        ? "border-[#4F46E5] bg-white shadow-md dark:bg-slate-900"
+                        : "border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between">
+                        <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                          {isFr ? plan.nameFr : plan.name}
+                        </h3>
+                        {isPopular && (
+                          <span className="text-xs font-bold text-[#4F46E5] dark:text-indigo-400">
+                            {copy.pricing.popularLabel}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-5 flex items-baseline gap-1.5">
+                        <span className="font-display text-3xl font-extrabold text-slate-900 tabular-nums dark:text-white">
+                          {priceDisplay}
+                        </span>
+                        {plan.priceMonthlyXaf > 0 && (
+                          <span className="text-sm text-slate-500">{copy.pricing.perMonth}</span>
+                        )}
+                      </div>
+
+                      <p className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
+                        {plan.creditsMonthly} {copy.pricing.creditsLabel}
+                      </p>
+
+                      <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
+                        {featList.map((f) => (
+                          <li key={f} className="flex items-start gap-2.5">
+                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                            <span>{f}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate("/register")}
+                      className={`mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${
+                        isPopular
+                          ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
+                          : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                      }`}
+                    >
+                      {copy.pricing.choosePlan}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* S6 — DOWNLOAD CTA SECTION */}
+        <section className="relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] py-20 text-white lg:py-24">
+          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+            <div className="space-y-6 lg:col-span-7">
+              <h2 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl text-balance">
+                {copy.download.title}
+              </h2>
+              <p className="text-base text-indigo-100">{copy.download.subtitle}</p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <a
+                  href="/app-release.apk"
+                  download="mindora-app-release.apk"
+                  onClick={() => trackEvent("apk_download_click", { source: "download_section" })}
+                  className="inline-flex h-14 min-w-[210px] items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50"
+                >
+                  <Download className="h-4 w-4" />
+                  <span>{copy.download.androidCta}</span>
+                </a>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled
+                    className="inline-flex h-14 cursor-not-allowed items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white/70"
+                  >
+                    <Smartphone className="h-4 w-4" />
+                    <span>{copy.download.iosCta}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIosModalOpen(true)}
+                    className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/40 bg-indigo-950/30 px-4 text-xs font-semibold text-white transition hover:bg-indigo-950/50 whitespace-nowrap"
+                  >
+                    {copy.download.iosNotifyCta}
+                  </button>
+                </div>
+              </div>
+
+              {/* QR Code card */}
+              <div className="inline-flex items-center gap-4 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm">
+                <div className="rounded-xl bg-white p-2">
+                  <QRCodeSVG value={apkFullUrl} size={92} level="M" />
+                </div>
+                <div className="max-w-xs space-y-1">
+                  <p className="font-display text-sm font-bold text-white">
+                    {copy.download.qrTitle}
+                  </p>
+                  <p className="text-xs leading-relaxed text-indigo-100">{copy.download.qrDesc}</p>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5">
+              <HeroDashboardMockup
+                isFr={isFr}
+                label={copy.hero.mockupLabel}
+                greeting={copy.hero.mockupGreeting}
+                readinessLabel={copy.hero.mockupReadiness}
+                streakLabel={copy.hero.mockupStreak}
+                nextExam={copy.hero.mockupNextExam}
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* S7 — FOOTER */}
+        <PublicFooter />
+
+        <IosNotifyModal open={iosModalOpen} onClose={() => setIosModalOpen(false)} />
+        <ReviewModal open={reviewModalOpen} onClose={() => setReviewModalOpen(false)} />
+      </div>
+    </MotionConfig>
+  );
+};

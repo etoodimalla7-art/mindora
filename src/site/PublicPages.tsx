@@ -1,0 +1,1012 @@
+import React, { useEffect, useMemo, useState } from "react";
+import { MotionConfig, motion } from "framer-motion";
+import {
+  ArrowRight,
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  FileDown,
+  Mail,
+  MapPin,
+  MessageCircle,
+  Phone,
+  Search,
+  Send,
+  ShieldCheck,
+} from "lucide-react";
+import { useMindora } from "../store/MindoraContext";
+import { AppLanguage, FaqCategory, SubscriptionPlan } from "../types/mindora";
+import { siteStrings } from "../i18n/site";
+import { usePageSeo } from "../utils/seo";
+import { trackEvent } from "../utils/analytics";
+import { FeaturePhoneMockup } from "./PhoneMockups";
+import { PublicFooter, PublicNavbar } from "./PublicLayout";
+
+const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <MotionConfig reducedMotion="user">
+    <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+      <PublicNavbar />
+      <main className="flex-1">{children}</main>
+      <PublicFooter />
+    </div>
+  </MotionConfig>
+);
+
+const ContactFormCard: React.FC<{ compact?: boolean }> = ({ compact = false }) => {
+  const { state, submitContactMessage } = useMindora();
+  const copy = siteStrings(state.language);
+  const [name, setName] = useState(state.user.name || "");
+  const [email, setEmail] = useState(state.user.email || "");
+  const [subject, setSubject] = useState("");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const onSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    setSuccess(false);
+    const res = await submitContactMessage({ name, email, subject, message });
+    setSubmitting(false);
+    if (res.ok) {
+      trackEvent("contact_form_submit");
+      setSuccess(true);
+      setSubject("");
+      setMessage("");
+    } else {
+      setErrorMsg(res.error || "Error");
+    }
+  };
+
+  return (
+    <div
+      className={`rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 ${
+        compact ? "p-6" : "p-7 sm:p-8"
+      }`}
+    >
+      {success ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-5 w-5 shrink-0" />
+            <span>{copy.contact.successMsg}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSuccess(false)}
+            className="mt-4 text-xs font-semibold underline"
+          >
+            {copy.contact.submitCta}
+          </button>
+        </div>
+      ) : (
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {copy.contact.nameLabel}
+              </label>
+              <input
+                type="text"
+                required
+                minLength={2}
+                maxLength={100}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={copy.contact.namePlaceholder}
+                className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {copy.contact.emailLabel}
+              </label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={copy.contact.emailPlaceholder}
+                className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {copy.contact.subjectLabel}
+            </label>
+            <input
+              type="text"
+              required
+              minLength={2}
+              maxLength={140}
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              placeholder={copy.contact.subjectPlaceholder}
+              className="mt-1.5 h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {copy.contact.messageLabel}
+            </label>
+            <textarea
+              rows={compact ? 4 : 5}
+              required
+              minLength={10}
+              maxLength={2000}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={copy.contact.messagePlaceholder}
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+
+          {errorMsg && <p className="text-xs font-medium text-rose-600">{errorMsg}</p>}
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex h-11 items-center gap-2 rounded-xl bg-[#4F46E5] px-6 text-sm font-semibold text-white transition hover:bg-[#4338CA] disabled:opacity-50"
+          >
+            <Send className="h-4 w-4" />
+            <span>{submitting ? copy.contact.sending : copy.contact.submitCta}</span>
+          </button>
+        </form>
+      )}
+    </div>
+  );
+};
+
+export const FeaturesPage: React.FC = () => {
+  const { state, navigate } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+
+  usePageSeo({
+    title: copy.seo.features.title,
+    description: copy.seo.features.description,
+    path: "/features",
+    language: state.language,
+  });
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "features", lang: state.language });
+  }, [state.language]);
+
+  return (
+    <PublicShell>
+      <section className="border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40 lg:py-24">
+        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl text-balance">
+            {copy.features.pageTitle}
+          </h1>
+          <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-400 sm:text-lg">
+            {copy.features.pageSubtitle}
+          </p>
+        </div>
+      </section>
+
+      <section className="py-16 lg:py-24">
+        <div className="mx-auto max-w-7xl space-y-20 px-4 sm:px-6 lg:px-8">
+          {copy.features.items.map((item, idx) => {
+            const reverse = idx % 2 === 1;
+            return (
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.4 }}
+                className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
+              >
+                <div className={`space-y-4 lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}>
+                  <span className="font-mono text-xs font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+                    {item.title}
+                  </h2>
+                  <p className="text-base leading-relaxed text-slate-600 dark:text-slate-400">
+                    {item.longDesc}
+                  </p>
+                  <ul className="space-y-2.5 pt-2 text-sm text-slate-700 dark:text-slate-300">
+                    {item.benefits.map((b) => (
+                      <li key={b} className="flex items-start gap-2.5">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <span>{b}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className={`lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
+                  <FeaturePhoneMockup type={item.mockupType} isFr={isFr} />
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        <div className="mx-auto mt-20 max-w-3xl px-4 text-center">
+          <button
+            type="button"
+            onClick={() => navigate("/register")}
+            className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#4F46E5] px-7 text-sm font-semibold text-white transition hover:bg-[#4338CA]"
+          >
+            <span>{copy.hero.ctaWebApp}</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+export const PricingPage: React.FC = () => {
+  const { state, navigate, refreshPublicSiteData } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  usePageSeo({
+    title: copy.seo.pricing.title,
+    description: copy.seo.pricing.description,
+    path: "/pricing",
+    language: state.language,
+    faqSchema: copy.pricing.faqItems,
+  });
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "pricing", lang: state.language });
+    refreshPublicSiteData();
+  }, [refreshPublicSiteData, state.language]);
+
+  const plans: SubscriptionPlan[] =
+    state.publicPlans.length > 0 ? state.publicPlans : state.settings.subscriptionPlans;
+
+  return (
+    <PublicShell>
+      <section className="border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40 lg:py-24">
+        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl text-balance">
+            {copy.pricing.title}
+          </h1>
+          <p className="mt-4 text-base text-slate-600 dark:text-slate-400 sm:text-lg">
+            {copy.pricing.subtitle}
+          </p>
+          <p className="mt-3 text-xs font-semibold text-[#4F46E5] dark:text-indigo-400">
+            {copy.pricing.betaNotice}
+          </p>
+        </div>
+
+        <div className="mx-auto mt-12 grid max-w-6xl items-stretch gap-6 px-4 sm:px-6 lg:grid-cols-3">
+          {plans.map((plan) => {
+            const isPopular = Boolean(plan.badge);
+            const featList = isFr ? plan.featuresFr : plan.featuresEn;
+            const priceDisplay =
+              plan.priceMonthlyXaf === 0
+                ? copy.pricing.freeLabel
+                : `${plan.priceMonthlyXaf.toLocaleString(isFr ? "fr-FR" : "en-US")} XAF`;
+
+            return (
+              <div
+                key={plan.id}
+                className={`flex flex-col justify-between rounded-2xl border bg-white p-7 dark:bg-slate-900 ${
+                  isPopular ? "border-[#4F46E5] shadow-md" : "border-slate-200 dark:border-slate-800"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                      {isFr ? plan.nameFr : plan.name}
+                    </h2>
+                    {isPopular && (
+                      <span className="text-xs font-bold text-[#4F46E5] dark:text-indigo-400">
+                        {copy.pricing.popularLabel}
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-4 flex items-baseline gap-1.5">
+                    <span className="font-display text-3xl font-extrabold tabular-nums">
+                      {priceDisplay}
+                    </span>
+                    {plan.priceMonthlyXaf > 0 && (
+                      <span className="text-sm text-slate-500">{copy.pricing.perMonth}</span>
+                    )}
+                  </div>
+                  <p className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
+                    {plan.creditsMonthly} {copy.pricing.creditsLabel}
+                  </p>
+                  <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm dark:border-slate-800">
+                    {featList.map((f) => (
+                      <li key={f} className="flex items-start gap-2.5">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <span>{f}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate("/register")}
+                  className={`mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${
+                    isPopular
+                      ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
+                      : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                  }`}
+                >
+                  {copy.pricing.choosePlan}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Comparison table */}
+      <section className="py-16 lg:py-20">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            {copy.pricing.compareTitle}
+          </h2>
+          <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 dark:border-slate-800">
+            <table className="w-full min-w-[600px] border-collapse text-left text-sm">
+              <thead className="bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:text-slate-300">
+                <tr>
+                  <th className="p-4">{isFr ? "Fonctionnalité" : "Feature"}</th>
+                  <th className="p-4">{isFr ? "Découverte" : "Starter"}</th>
+                  <th className="p-4 text-[#4F46E5] dark:text-indigo-400">Scholar Plus</th>
+                  <th className="p-4">{isFr ? "Mention Pro" : "Distinction Pro"}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                {copy.pricing.compareRows.map((row) => (
+                  <tr key={row.feature} className="bg-white dark:bg-slate-950">
+                    <td className="p-4 font-medium text-slate-900 dark:text-white">{row.feature}</td>
+                    <td className="p-4 text-slate-600 dark:text-slate-400">{row.starter}</td>
+                    <td className="p-4 font-medium text-slate-900 dark:text-slate-200">{row.scholar}</td>
+                    <td className="p-4 text-slate-600 dark:text-slate-400">{row.pro}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      {/* 10-question Pricing FAQ */}
+      <section className="border-t border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40 lg:py-20">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            {copy.pricing.faqTitle}
+          </h2>
+          <div className="mt-8 space-y-3">
+            {copy.pricing.faqItems.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={item.question}
+                  className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-slate-900 dark:text-white"
+                  >
+                    <span>{item.question}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="border-t border-slate-100 px-5 pb-5 pt-3 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                      {item.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+export const PublicHelpPage: React.FC = () => {
+  const { state, refreshPublicSiteData } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<"All" | FaqCategory>("All");
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "help", lang: state.language });
+    refreshPublicSiteData();
+  }, [refreshPublicSiteData, state.language]);
+
+  const faqs = useMemo(() => {
+    return (state.faqEntries || []).filter((f) => {
+      if (!f.isPublished) return false;
+      if (category !== "All" && f.category !== category) return false;
+      if (query.trim()) {
+        const hay = `${f.questionEn} ${f.questionFr} ${f.answerEn} ${f.answerFr}`.toLowerCase();
+        if (!hay.includes(query.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+  }, [category, query, state.faqEntries]);
+
+  const faqSchema = useMemo(
+    () =>
+      (state.faqEntries || [])
+        .filter((f) => f.isPublished)
+        .map((f) => ({
+          question: isFr ? f.questionFr : f.questionEn,
+          answer: isFr ? f.answerFr : f.answerEn,
+        })),
+    [isFr, state.faqEntries]
+  );
+
+  usePageSeo({
+    title: copy.seo.help.title,
+    description: copy.seo.help.description,
+    path: "/help",
+    language: state.language,
+    faqSchema,
+  });
+
+  const categories: Array<"All" | FaqCategory> = ["All", "Account", "AI", "Payments", "Technical"];
+
+  return (
+    <PublicShell>
+      <section className="border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40">
+        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+            {copy.help.title}
+          </h1>
+          <p className="mt-3 text-base text-slate-600 dark:text-slate-400">{copy.help.subtitle}</p>
+
+          <div className="relative mx-auto mt-8 max-w-xl">
+            <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={copy.help.searchPlaceholder}
+              className="h-12 w-full rounded-xl border border-slate-300 bg-white pl-11 pr-4 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+          </div>
+
+          <div className="mt-4 flex flex-wrap justify-center gap-2">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`h-9 rounded-lg px-3.5 text-xs font-semibold transition ${
+                  category === cat
+                    ? "bg-[#4F46E5] text-white"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                }`}
+              >
+                {cat === "All" ? copy.help.allCategories : cat}
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-16">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-12">
+          <div className="space-y-3 lg:col-span-7">
+            {faqs.length === 0 ? (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+                {copy.help.emptyFaq}
+              </div>
+            ) : (
+              faqs.map((faq) => {
+                const isOpen = openId === faq.id;
+                return (
+                  <div
+                    key={faq.id}
+                    className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      onClick={() => setOpenId(isOpen ? null : faq.id)}
+                      className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-slate-900 dark:text-white"
+                    >
+                      <span>{isFr ? faq.questionFr : faq.questionEn}</span>
+                      <ChevronDown
+                        className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="border-t border-slate-100 px-5 pb-5 pt-3 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                        {isFr ? faq.answerFr : faq.answerEn}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="space-y-6 lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {copy.help.directContactsTitle}
+              </h2>
+              <div className="mt-4 space-y-4">
+                {(state.supportContacts || []).map((c) => (
+                  <div
+                    key={c.id}
+                    className="space-y-2.5 border-b border-slate-100 pb-4 last:border-b-0 last:pb-0 dark:border-slate-800"
+                  >
+                    <div>
+                      <p className="text-sm font-bold text-slate-900 dark:text-white">{c.name}</p>
+                      <p className="text-xs text-slate-500">{isFr ? c.roleFr : c.role}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {c.whatsapp && (
+                        <a
+                          href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span>{copy.help.whatsappBtn}</span>
+                        </a>
+                      )}
+                      {c.email && (
+                        <a
+                          href={`mailto:${c.email}`}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>{copy.help.emailBtn}</span>
+                        </a>
+                      )}
+                      {c.phone && (
+                        <a
+                          href={`tel:${c.phone.replace(/\s+/g, "")}`}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+                        >
+                          <Phone className="h-3.5 w-3.5" />
+                          <span>{copy.help.phoneBtn}</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="mb-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+                {copy.help.contactFormTitle}
+              </h2>
+              <ContactFormCard compact />
+            </div>
+          </div>
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+export const PublicAboutPage: React.FC = () => {
+  const { state, refreshPublicSiteData } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const about = state.aboutMetadata;
+
+  usePageSeo({
+    title: copy.seo.about.title,
+    description: copy.seo.about.description,
+    path: "/about",
+    language: state.language,
+  });
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "about", lang: state.language });
+    refreshPublicSiteData();
+  }, [refreshPublicSiteData, state.language]);
+
+  return (
+    <PublicShell>
+      <section className="border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40 lg:py-24">
+        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl text-balance">
+            {copy.about.title}
+          </h1>
+          <p className="mt-4 text-base text-slate-600 dark:text-slate-400 sm:text-lg">
+            {copy.about.subtitle}
+          </p>
+        </div>
+      </section>
+
+      <section className="py-16 lg:py-20">
+        <div className="mx-auto max-w-5xl space-y-16 px-4 sm:px-6">
+          <div className="grid gap-10 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-7 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {copy.about.storyTitle}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {copy.about.storyBody}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-7 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {copy.about.missionTitle}
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {copy.about.missionBody}
+              </p>
+            </div>
+          </div>
+
+          <div>
+            <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+              {copy.about.valuesTitle}
+            </h2>
+            <div className="mt-6 grid gap-6 md:grid-cols-3">
+              {copy.about.values.map((val) => (
+                <div
+                  key={val.title}
+                  className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <ShieldCheck className="h-5 w-5 text-[#4F46E5]" />
+                  <h3 className="mt-4 font-display text-base font-bold text-slate-900 dark:text-white">
+                    {val.title}
+                  </h3>
+                  <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{val.description}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {about && about.team.length > 0 && (
+            <div>
+              <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+                {copy.about.teamTitle}
+              </h2>
+              <div className="mt-6 grid gap-6 md:grid-cols-3">
+                {about.team.map((member) => (
+                  <div
+                    key={member.id}
+                    className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-50 font-display text-sm font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+                      {member.name
+                        .split(" ")
+                        .map((w) => w[0])
+                        .join("")
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </div>
+                    <h3 className="mt-4 font-display text-base font-bold text-slate-900 dark:text-white">
+                      {member.name}
+                    </h3>
+                    <p className="mt-1 text-xs font-medium text-[#4F46E5] dark:text-indigo-400">
+                      {isFr ? member.roleFr : member.roleEn}
+                    </p>
+                    <p className="mt-2 flex items-center gap-1 text-xs text-slate-500">
+                      <MapPin className="h-3.5 w-3.5" />
+                      <span>{member.location}</span>
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div>
+            <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+              {copy.about.roadmapTitle}
+            </h2>
+            <div className="mt-6 space-y-4">
+              {copy.about.roadmap.map((item) => (
+                <div
+                  key={item.phase}
+                  className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div>
+                    <p className="font-mono text-xs font-semibold text-[#4F46E5] dark:text-indigo-400">
+                      {item.phase} · {item.status}
+                    </p>
+                    <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-white">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {about && about.changelog.length > 0 && (
+            <div>
+              <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+                {copy.about.changelogTitle}
+              </h2>
+              <div className="mt-6 space-y-4">
+                {about.changelog.map((rel) => (
+                  <div
+                    key={rel.version}
+                    className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <p className="font-mono text-xs font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400">
+                      v{rel.version} · {rel.date}
+                    </p>
+                    <ul className="mt-3 space-y-1.5 text-sm text-slate-600 dark:text-slate-400">
+                      {(isFr ? rel.notesFr : rel.notesEn).map((note) => (
+                        <li key={note}>• {note}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+export const ContactPage: React.FC = () => {
+  const { state, refreshPublicSiteData } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+
+  usePageSeo({
+    title: copy.seo.contact.title,
+    description: copy.seo.contact.description,
+    path: "/contact",
+    language: state.language,
+  });
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "contact", lang: state.language });
+    refreshPublicSiteData();
+  }, [refreshPublicSiteData, state.language]);
+
+  return (
+    <PublicShell>
+      <section className="border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40">
+        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+            {copy.contact.title}
+          </h1>
+          <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+            {copy.contact.subtitle}
+          </p>
+        </div>
+      </section>
+
+      <section className="py-16">
+        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <ContactFormCard />
+          </div>
+
+          <div className="space-y-6 lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {copy.contact.directTitle}
+              </h2>
+              <div className="mt-4 space-y-4">
+                {(state.supportContacts || []).map((c) => (
+                  <div
+                    key={c.id}
+                    className="space-y-2 border-b border-slate-100 pb-4 last:border-b-0 last:pb-0 dark:border-slate-800"
+                  >
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">{c.name}</p>
+                    <p className="text-xs text-slate-500">{isFr ? c.roleFr : c.role}</p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {c.whatsapp && (
+                        <a
+                          href={`https://wa.me/${c.whatsapp.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700"
+                        >
+                          <MessageCircle className="h-3.5 w-3.5" />
+                          <span>WhatsApp</span>
+                        </a>
+                      )}
+                      {c.email && (
+                        <a
+                          href={`mailto:${c.email}`}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                        >
+                          <Mail className="h-3.5 w-3.5" />
+                          <span>{c.email}</span>
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-slate-50 p-6 dark:border-slate-800 dark:bg-slate-900/50">
+              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                {copy.contact.coverageTitle}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {copy.contact.coverageBody}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+export const LegalPage: React.FC<{ variant: "privacy" | "terms" | "cookies" }> = ({ variant }) => {
+  const { state } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const aboutLegal = state.aboutMetadata?.legal;
+
+  const meta =
+    variant === "privacy"
+      ? {
+          seo: copy.seo.privacy,
+          path: "/privacy",
+          title: copy.legal.privacyTitle,
+          sections: copy.legal.privacySections,
+          backendSummary: aboutLegal
+            ? isFr
+              ? aboutLegal.privacyPolicyFr
+              : aboutLegal.privacyPolicyEn
+            : "",
+        }
+      : variant === "terms"
+        ? {
+            seo: copy.seo.terms,
+            path: "/terms",
+            title: copy.legal.termsTitle,
+            sections: copy.legal.termsSections,
+            backendSummary: aboutLegal
+              ? isFr
+                ? aboutLegal.termsOfServiceFr
+                : aboutLegal.termsOfServiceEn
+              : "",
+          }
+        : {
+            seo: copy.seo.cookies,
+            path: "/cookies",
+            title: copy.legal.cookiesTitle,
+            sections: copy.legal.cookiesSections,
+            backendSummary: aboutLegal
+              ? isFr
+                ? aboutLegal.cookiesNoticeFr
+                : aboutLegal.cookiesNoticeEn
+              : "",
+          };
+
+  usePageSeo({
+    title: meta.seo.title,
+    description: meta.seo.description,
+    path: meta.path,
+    language: state.language,
+  });
+
+  useEffect(() => {
+    trackEvent("pageview", { page: variant, lang: state.language });
+  }, [state.language, variant]);
+
+  return (
+    <PublicShell>
+      <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:py-20">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6 dark:border-slate-800">
+          <div>
+            <h1 className="font-display text-3xl font-extrabold text-slate-900 dark:text-white sm:text-4xl">
+              {meta.title}
+            </h1>
+            <p className="mt-2 text-xs text-slate-500">{copy.legal.lastUpdated}</p>
+          </div>
+          {variant !== "cookies" && (
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-300 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 print:hidden dark:border-slate-700 dark:text-slate-200"
+            >
+              <FileDown className="h-4 w-4" />
+              <span>{copy.legal.downloadPdf}</span>
+            </button>
+          )}
+        </div>
+
+        {meta.backendSummary && (
+          <p className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
+            {meta.backendSummary}
+          </p>
+        )}
+
+        <div className="mt-8 space-y-8">
+          {meta.sections.map((sec) => (
+            <section key={sec.heading} className="space-y-2">
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {sec.heading}
+              </h2>
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                {sec.body}
+              </p>
+            </section>
+          ))}
+        </div>
+      </article>
+    </PublicShell>
+  );
+};
+
+export const NotFoundPage: React.FC = () => {
+  const { state, navigate } = useMindora();
+  const copy = siteStrings(state.language);
+
+  usePageSeo({
+    title: copy.seo.notFound.title,
+    description: copy.seo.notFound.description,
+    path: "/404",
+    language: state.language,
+  });
+
+  return (
+    <PublicShell>
+      <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
+        <svg viewBox="0 0 180 120" className="h-28 w-44" aria-hidden="true">
+          <rect x="14" y="18" width="152" height="84" rx="18" fill="#EEF2FF" />
+          <path d="M52 72 L72 44 L92 72" stroke="#4F46E5" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <circle cx="118" cy="58" r="14" stroke="#7C3AED" strokeWidth="6" fill="none" />
+        </svg>
+        <p className="mt-4 font-mono text-sm font-bold text-[#4F46E5] tabular-nums">
+          {copy.notFound.code}
+        </p>
+        <h1 className="mt-2 font-display text-3xl font-extrabold text-slate-900 dark:text-white">
+          {copy.notFound.title}
+        </h1>
+        <p className="mt-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+          {copy.notFound.description}
+        </p>
+        <div className="mt-8 flex flex-wrap justify-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/")}
+            className="h-11 rounded-xl bg-[#4F46E5] px-5 text-sm font-semibold text-white hover:bg-[#4338CA]"
+          >
+            {copy.notFound.backHome}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/features")}
+            className="h-11 rounded-xl border border-slate-300 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200"
+          >
+            {copy.notFound.browseFeatures}
+          </button>
+        </div>
+      </div>
+    </PublicShell>
+  );
+};

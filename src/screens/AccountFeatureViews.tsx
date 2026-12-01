@@ -9,7 +9,12 @@ import {
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, SupportTicket } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
-import { EmptyState, MindoraCard, PageHeader } from "../components/MindoraComponents";
+import {
+  EmptyState,
+  MindoraCard,
+  MindoraSwitch,
+  PageHeader,
+} from "../components/MindoraComponents";
 
 export const SubscriptionsView: React.FC = () => {
   const { state, goBack, activatePlanPlaceholder } = useMindora();
@@ -30,8 +35,8 @@ export const SubscriptionsView: React.FC = () => {
 
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
         {isFr
-          ? "Note de démonstration : l'intégration Flutterwave / Mobile Money est simulée localement (TODO passerelle de paiement en production)."
-          : "Demo billing notice: Live payment checkout (Flutterwave / Mobile Money) is stubbed as a TODO placeholder in this standalone web build."}
+          ? "Note de démonstration : l'intégration Flutterwave / Mobile Money fonctionne en mode paiement simulé dans cet environnement."
+          : "Demo billing notice: Mobile Money and Flutterwave checkout runs in simulated demo checkout mode in this build."}
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -129,7 +134,7 @@ export const NotificationsView: React.FC = () => {
           <button
             type="button"
             onClick={markAllNotificationsRead}
-            className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            className="btn-interactive min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
           >
             {isFr ? "Tout marquer lu" : "Mark all read"}
           </button>
@@ -138,7 +143,7 @@ export const NotificationsView: React.FC = () => {
 
       {state.notifications.length === 0 ? (
         <EmptyState
-          icon={<Bell className="h-6 w-6" />}
+          illustration="notifications"
           title={isFr ? "Aucune notification" : "No notifications yet"}
           description={
             isFr
@@ -188,20 +193,17 @@ export const NotificationsView: React.FC = () => {
             ["groupMessages", isFr ? "Messages des groupes d'étude" : "Study group messages"],
           ] as const
         ).map(([key, label]) => (
-          <label key={key} className="flex items-center justify-between text-sm">
-            <span className="text-slate-700 dark:text-slate-300">{label}</span>
-            <input
-              type="checkbox"
-              checked={state.notificationPrefs[key]}
-              onChange={(e) =>
-                updateNotificationPrefs({
-                  ...state.notificationPrefs,
-                  [key]: e.target.checked,
-                })
-              }
-              className="h-4 w-4 accent-indigo-600"
-            />
-          </label>
+          <MindoraSwitch
+            key={key}
+            label={label}
+            checked={state.notificationPrefs[key]}
+            onChange={(checked) =>
+              updateNotificationPrefs({
+                ...state.notificationPrefs,
+                [key]: checked,
+              })
+            }
+          />
         ))}
       </MindoraCard>
     </div>
@@ -209,7 +211,7 @@ export const NotificationsView: React.FC = () => {
 };
 
 export const SupportView: React.FC = () => {
-  const { state, goBack, navigate, createSupportTicket } = useMindora();
+  const { state, goBack, navigate, createSupportTicket, refreshSupportPublic } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
@@ -218,6 +220,30 @@ export const SupportView: React.FC = () => {
   const [category, setCategory] = useState<SupportTicket["category"]>("CONTENT");
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  const [faqQuery, setFaqQuery] = useState("");
+  const [faqCategory, setFaqCategory] = useState<string>("All");
+  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    refreshSupportPublic();
+  }, [refreshSupportPublic]);
+
+  const filteredFaqs = state.faqEntries
+    .filter((f) => f.isPublished)
+    .filter((f) => faqCategory === "All" || f.category === faqCategory)
+    .filter((f) => {
+      if (!faqQuery.trim()) return true;
+      const needle = faqQuery.trim().toLowerCase();
+      return `${f.questionEn} ${f.questionFr} ${f.answerEn} ${f.answerFr}`
+        .toLowerCase()
+        .includes(needle);
+    })
+    .sort((a, b) => a.displayOrder - b.displayOrder);
+
+  const activeContacts = state.supportContacts
+    .filter((c) => c.isActive)
+    .sort((a, b) => a.displayOrder - b.displayOrder);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -234,21 +260,178 @@ export const SupportView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title={s.profile.support}
+        subtitle={
+          isFr
+            ? "Contactez directement l'équipe MINDORA sur WhatsApp, par e-mail ou parcourez la FAQ."
+            : "Reach the MINDORA team in one click on WhatsApp, email, phone, or browse the FAQ."
+        }
         onBack={goBack}
         actions={
           <button
             type="button"
             onClick={() => setShowNew((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             <Plus className="h-4 w-4" />
             <span>{isFr ? "Nouveau ticket" : "New Ticket"}</span>
           </button>
         }
       />
+
+      {/* Section 1: Direct Admin Contacts */}
+      <div className="space-y-3">
+        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+          {isFr ? "Contacter un responsable directement" : "Direct Admin Contacts"}
+        </h2>
+        {activeContacts.length === 0 ? (
+          <MindoraCard className="p-4 text-xs text-slate-500 dark:text-slate-400">
+            {isFr
+              ? "Aucun contact direct configuré pour le moment."
+              : "No direct support contacts configured yet."}
+          </MindoraCard>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            {activeContacts.map((contact) => {
+              const waDigits = contact.whatsapp.replace(/\D/g, "");
+              const telHref = contact.phone.replace(/\s+/g, "");
+              const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(
+                isFr
+                  ? `Bonjour ${contact.name}, j'ai besoin d'aide sur MINDORA (${state.user.email || "étudiant"}).`
+                  : `Hello ${contact.name}, I need help with MINDORA (${state.user.email || "student"}).`
+              )}`;
+              return (
+                <MindoraCard key={contact.id} className="flex flex-col justify-between gap-4">
+                  <div>
+                    <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {contact.name}
+                    </p>
+                    <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                      {isFr ? contact.roleFr : contact.role}
+                    </p>
+                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                      {contact.phone} · {contact.email}
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {waDigits && (
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                      >
+                        <span>WhatsApp</span>
+                      </a>
+                    )}
+                    {contact.email && (
+                      <a
+                        href={`mailto:${contact.email}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                      >
+                        <span>Email</span>
+                      </a>
+                    )}
+                    {telHref && (
+                      <a
+                        href={`tel:${telHref}`}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                      >
+                        <span>{isFr ? "Appeler" : "Call"}</span>
+                      </a>
+                    )}
+                  </div>
+                </MindoraCard>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Section 2: Searchable & Categorized FAQ Accordion */}
+      <MindoraCard className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {isFr ? "Questions fréquentes (FAQ)" : "Frequently Asked Questions"}
+          </h2>
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              [
+                { id: "All", label: s.common.all },
+                { id: "Account", label: isFr ? "Compte" : "Account" },
+                { id: "AI", label: "AI" },
+                { id: "Payments", label: isFr ? "Paiements" : "Payments" },
+                { id: "Technical", label: isFr ? "Technique" : "Technical" },
+              ] as const
+            ).map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setFaqCategory(cat.id)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                  faqCategory === cat.id
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
+                }`}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <input
+          type="text"
+          value={faqQuery}
+          onChange={(e) => setFaqQuery(e.target.value)}
+          placeholder={
+            isFr ? "Rechercher dans la FAQ (OTP, Tuteur IA, Crédits...)" : "Search FAQ (OTP, AI Tutor, Credits...)"
+          }
+          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+        />
+
+        {filteredFaqs.length === 0 ? (
+          <p className="py-4 text-center text-xs text-slate-500 dark:text-slate-400">
+            {isFr ? "Aucune question ne correspond à votre recherche." : "No FAQ matches your query."}
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-slate-800">
+            {filteredFaqs.map((faq) => {
+              const isOpen = openFaqId === faq.id;
+              return (
+                <div key={faq.id} className="py-3 first:pt-0 last:pb-0">
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
+                    className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left"
+                  >
+                    <div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]">
+                        {faq.category}
+                      </span>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        {isFr ? faq.questionFr : faq.questionEn}
+                      </p>
+                    </div>
+                    <span className="shrink-0 font-mono text-sm font-bold text-slate-400">
+                      {isOpen ? "−" : "+"}
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <p className="mt-2 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                      {isFr ? faq.answerFr : faq.answerEn}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </MindoraCard>
 
       {showNew && (
         <MindoraCard>
@@ -300,51 +483,57 @@ export const SupportView: React.FC = () => {
         </MindoraCard>
       )}
 
-      {state.supportTickets.length === 0 ? (
-        <EmptyState
-          icon={<LifeBuoy className="h-6 w-6" />}
-          title={isFr ? "Aucun ticket de support" : "No support tickets"}
-          description={
-            isFr
-              ? "Besoin d'aide sur un sujet, un bug ou une réponse IA ? Créez un ticket."
-              : "Need help with syllabus content, a bug, or an AI answer? Open a ticket."
-          }
-          action={
-            <button
-              type="button"
-              onClick={() => setShowNew(true)}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-            >
-              {isFr ? "Ouvrir un ticket" : "Create Ticket"}
-            </button>
-          }
-        />
-      ) : (
-        <div className="space-y-3">
-          {state.supportTickets.map((t) => (
-            <MindoraCard
-              key={t.id}
-              onClick={() => navigate(`/support/${t.id}`)}
-              className="flex items-center justify-between gap-4 p-4"
-            >
-              <div className="flex items-center gap-3">
-                <LifeBuoy className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                <div>
-                  <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
-                    {t.subject}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {t.category} · {t.replies.length} {isFr ? "messages" : "replies"} · {t.updatedAt}
-                  </p>
+      {/* Section 3: Support Tickets */}
+      <div className="space-y-3">
+        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+          {isFr ? "Mes tickets d'assistance" : "My Support Tickets"}
+        </h2>
+        {state.supportTickets.length === 0 ? (
+          <EmptyState
+            illustration="learn"
+            title={isFr ? "Aucun ticket de support" : "No support tickets"}
+            description={
+              isFr
+                ? "Besoin d'aide sur un sujet, un bug ou une réponse IA ? Créez un ticket ou contactez un responsable sur WhatsApp."
+                : "Need help with syllabus content, a bug, or an AI answer? Open a ticket or message us on WhatsApp."
+            }
+            action={
+              <button
+                type="button"
+                onClick={() => setShowNew(true)}
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                {isFr ? "Ouvrir un ticket" : "Create Ticket"}
+              </button>
+            }
+          />
+        ) : (
+          <div className="space-y-3">
+            {state.supportTickets.map((t) => (
+              <MindoraCard
+                key={t.id}
+                onClick={() => navigate(`/support/${t.id}`)}
+                className="flex items-center justify-between gap-4 p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <LifeBuoy className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+                  <div>
+                    <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {t.subject}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {t.category} · {t.replies.length} {isFr ? "messages" : "replies"} · {t.updatedAt}
+                    </p>
+                  </div>
                 </div>
-              </div>
-              <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                {t.status}
-              </span>
-            </MindoraCard>
-          ))}
-        </div>
-      )}
+                <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                  {t.status}
+                </span>
+              </MindoraCard>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 };

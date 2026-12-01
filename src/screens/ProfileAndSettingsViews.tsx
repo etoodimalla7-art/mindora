@@ -1,56 +1,484 @@
-import React, { useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Activity,
   Award,
   BarChart3,
   Bell,
+  BookOpen,
   Camera,
   Check,
   ChevronRight,
   CreditCard,
+  ExternalLink,
+  Eye,
+  FileText,
   Flame,
+  GraduationCap,
+  HelpCircle,
   Info,
   LifeBuoy,
   Loader2,
   LogOut,
+  MapPin,
+  MessageCircle,
   Monitor,
   Moon,
   Plus,
   Settings,
   Shield,
   ShieldCheck,
+  Sparkles,
   Sun,
   Swords,
   Trash2,
   Trophy,
+  UserCheck,
+  UserPlus,
+  Users,
+  Volume2,
+  X,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage, AppTheme, ExamStatus, SessionStatus } from "../types/mindora";
+import {
+  AppLanguage,
+  AppTheme,
+  ExamStatus,
+  FollowerSummary,
+  PublicProfilePayload,
+  SessionStatus,
+} from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
   EmptyState,
   MindoraCard,
   MindoraLogo,
+  MindoraSwitch,
+  ModalContainer,
   PageHeader,
   ProgressBar,
   ReadinessRing,
 } from "../components/MindoraComponents";
+import { CardListSkeleton, ProfileSkeleton } from "../components/Skeletons";
+import { getSoundEnabled, playSuccessSound, setSoundEnabled } from "../utils/feedback";
+
+export const FollowersModal: React.FC<{
+  userId: string;
+  mode: "followers" | "following";
+  onClose: () => void;
+}> = ({ userId, mode, onClose }) => {
+  const { state, navigate, fetchFollowers, fetchFollowing, followUser, unfollowUser } =
+    useMindora();
+  const isFr = state.language === AppLanguage.FR;
+
+  const [items, setItems] = useState<FollowerSummary[]>([]);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+  const loadPage = useCallback(
+    async (p: number) => {
+      setLoading(true);
+      const res =
+        mode === "followers"
+          ? await fetchFollowers(userId, p)
+          : await fetchFollowing(userId, p);
+      setItems(res.items);
+      setPage(res.page);
+      setTotalPages(res.totalPages);
+      setLoading(false);
+    },
+    [fetchFollowers, fetchFollowing, mode, userId]
+  );
+
+  useEffect(() => {
+    loadPage(1);
+  }, [loadPage]);
+
+  const handleToggleFollow = async (target: FollowerSummary) => {
+    if (target.isFollowing) {
+      const ok = await unfollowUser(target.id);
+      if (ok) {
+        setItems((prev) =>
+          prev.map((x) => (x.id === target.id ? { ...x, isFollowing: false } : x))
+        );
+      }
+    } else {
+      const res = await followUser(target.id);
+      if (res) {
+        setItems((prev) =>
+          prev.map((x) => (x.id === target.id ? { ...x, isFollowing: true } : x))
+        );
+      }
+    }
+  };
+
+  const modalTitle =
+    mode === "followers"
+      ? isFr
+        ? "Abonnés"
+        : "Followers"
+      : isFr
+        ? "Abonnements"
+        : "Following";
+
+  return (
+    <ModalContainer open onClose={onClose} title={modalTitle} maxWidthClass="max-w-md">
+      <div className="flex max-h-[78vh] flex-col">
+        <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#2D3748]">
+          <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {modalTitle}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isFr ? "Fermer" : "Close"}
+            className="btn-interactive flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433] dark:hover:text-slate-200"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto py-4">
+          {loading ? (
+            <CardListSkeleton cards={2} />
+          ) : items.length === 0 ? (
+            <p className="py-8 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
+              {mode === "followers"
+                ? isFr
+                  ? "Aucun abonné pour le moment."
+                  : "No followers yet."
+                : isFr
+                  ? "Aucun abonnement pour le moment."
+                  : "Not following anyone yet."}
+            </p>
+          ) : (
+            <div className="space-y-3">
+              {items.map((item) => {
+                const isSelf = item.id === state.user.id;
+                return (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 p-3 dark:border-[#2D3748] dark:bg-[#1E2433]/60"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onClose();
+                        navigate(`/users/${item.id}`);
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    >
+                      {item.avatarUrl ? (
+                        <img
+                          src={item.avatarUrl}
+                          alt={item.name}
+                          referrerPolicy="no-referrer"
+                          className="h-10 w-10 shrink-0 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-[#818CF8]">
+                          {item.initials}
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                          {item.name}
+                        </p>
+                        <p className="truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                          {item.level}
+                          {item.school ? ` · ${item.school}` : item.city ? ` · ${item.city}` : ""}
+                        </p>
+                      </div>
+                    </button>
+
+                    {!isSelf && (
+                      <button
+                        type="button"
+                        onClick={() => handleToggleFollow(item)}
+                        className={`btn-interactive min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                          item.isFollowing
+                            ? "border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                            : "bg-indigo-600 text-white hover:bg-indigo-700"
+                        }`}
+                      >
+                        {item.isFollowing
+                          ? isFr
+                            ? "Suivi"
+                            : "Following"
+                          : isFr
+                            ? "Suivre"
+                            : "Follow"}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between border-t border-slate-100 pt-3 text-xs dark:border-[#2D3748]">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => loadPage(page - 1)}
+              className="btn-interactive min-h-[36px] rounded-lg border border-slate-200 px-3 py-1 font-semibold disabled:opacity-40 dark:border-[#2D3748]"
+            >
+              {isFr ? "Précédent" : "Prev"}
+            </button>
+            <span className="font-mono text-slate-500 tabular-nums dark:text-[#94A3B8]">
+              {page}/{totalPages}
+            </span>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() => loadPage(page + 1)}
+              className="btn-interactive min-h-[36px] rounded-lg border border-slate-200 px-3 py-1 font-semibold disabled:opacity-40 dark:border-[#2D3748]"
+            >
+              {isFr ? "Suivant" : "Next"}
+            </button>
+          </div>
+        )}
+      </div>
+    </ModalContainer>
+  );
+};
+
+const ProfileRichTabs: React.FC<{
+  payload: PublicProfilePayload | null;
+  loading: boolean;
+  isFr: boolean;
+}> = ({ payload, loading, isFr }) => {
+  const { navigate } = useMindora();
+  const s = tStrings(isFr ? AppLanguage.FR : AppLanguage.EN);
+  const [tab, setTab] = useState<"activity" | "achievements" | "battles" | "groups">("activity");
+
+  const tabs = [
+    { id: "activity" as const, label: s.profile.activity, icon: Activity },
+    { id: "achievements" as const, label: s.social.achievements, icon: Award },
+    { id: "battles" as const, label: s.social.battles, icon: Swords },
+    { id: "groups" as const, label: s.learn.studyGroups, icon: Users },
+  ];
+
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1 overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#2D3748] dark:bg-[#131824]">
+        {tabs.map((item) => {
+          const Icon = item.icon;
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`btn-interactive flex min-h-[40px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                active
+                  ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-[#E2E8F0]"
+              }`}
+            >
+              <Icon className="h-3.5 w-3.5" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {loading ? (
+        <CardListSkeleton cards={2} />
+      ) : !payload ? (
+        <MindoraCard className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          {isFr ? "Données détaillées indisponibles." : "Detailed profile activity unavailable."}
+        </MindoraCard>
+      ) : tab === "activity" ? (
+        payload.activities.length === 0 ? (
+          <MindoraCard className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+            {isFr
+              ? "Aucune activité récente enregistrée."
+              : "No recent study activities yet."}
+          </MindoraCard>
+        ) : (
+          <div className="space-y-2.5">
+            {payload.activities.map((act) => (
+              <MindoraCard
+                key={act.id}
+                onClick={act.targetRoute ? () => navigate(act.targetRoute!) : undefined}
+                className="flex items-center justify-between gap-3 p-4"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                    {isFr ? act.titleFr : act.title}
+                  </p>
+                  <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                    {act.subtitle}
+                  </p>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
+                  {act.date}
+                </span>
+              </MindoraCard>
+            ))}
+          </div>
+        )
+      ) : tab === "achievements" ? (
+        payload.achievements.length === 0 ? (
+          <MindoraCard className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+            {isFr ? "Aucun badge débloqué pour l'instant." : "No achievements unlocked yet."}
+          </MindoraCard>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            {payload.achievements.map((ach) => (
+              <MindoraCard key={ach.id} className="flex items-start gap-3 p-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400">
+                  <Trophy className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white">
+                    {isFr ? ach.nameFr : ach.nameEn}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    {isFr ? ach.descriptionFr : ach.descriptionEn}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
+                    +{ach.xpReward} XP · {ach.unlockedAt.slice(0, 10)}
+                  </p>
+                </div>
+              </MindoraCard>
+            ))}
+          </div>
+        )
+      ) : tab === "battles" ? (
+        payload.battles.length === 0 ? (
+          <MindoraCard className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+            {isFr ? "Aucun duel quiz enregistré." : "No peer quiz battles yet."}
+          </MindoraCard>
+        ) : (
+          <div className="space-y-2.5">
+            {payload.battles.map((b) => {
+              const won = b.winnerId === payload.profile.id;
+              const draw = b.status === "finished" && b.winnerId === null;
+              return (
+                <MindoraCard
+                  key={b.id}
+                  onClick={() => navigate(`/battles/${b.id}`)}
+                  className="flex items-center justify-between gap-3 p-4"
+                >
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      {b.challengerName} vs {b.opponentName}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {b.subject} · {b.createdAt.slice(0, 10)}
+                    </p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      b.status !== "finished"
+                        ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        : won
+                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          : draw
+                            ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+                            : "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                    }`}
+                  >
+                    {b.status !== "finished"
+                      ? b.status
+                      : won
+                        ? isFr
+                          ? "Victoire"
+                          : "Won"
+                        : draw
+                          ? isFr
+                            ? "Nul"
+                            : "Draw"
+                          : isFr
+                            ? "Défaite"
+                            : "Lost"}
+                  </span>
+                </MindoraCard>
+              );
+            })}
+          </div>
+        )
+      ) : payload.groups.length === 0 ? (
+        <MindoraCard className="py-8 text-center text-xs text-slate-500 dark:text-slate-400">
+          {isFr ? "Aucun groupe d'étude rejoint." : "No study groups joined yet."}
+        </MindoraCard>
+      ) : (
+        <div className="grid gap-3 sm:grid-cols-2">
+          {payload.groups.map((g) => (
+            <MindoraCard
+              key={g.id}
+              onClick={() => navigate(`/groups/${g.id}`)}
+              className="flex items-center justify-between gap-3 p-4"
+            >
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                  {g.name}
+                </p>
+                <p className="truncate text-xs text-slate-500 dark:text-slate-400">
+                  {g.subject} · {g.level}
+                </p>
+              </div>
+              <span className="shrink-0 font-mono text-xs font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
+                {g.memberCount} {isFr ? "membres" : "members"}
+              </span>
+            </MindoraCard>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
 
 export const ProfileView: React.FC = () => {
-  const { state, navigate, unreadNotificationCount, updateProfile, logout } = useMindora();
+  const {
+    state,
+    navigate,
+    unreadNotificationCount,
+    examReadinessPercent,
+    uploadAvatarFile,
+    uploadCoverFile,
+    fetchPublicUserProfile,
+    logout,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const fileRef = useRef<HTMLInputElement | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
 
-  const handleAvatarUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [richData, setRichData] = useState<PublicProfilePayload | null>(null);
+  const [loadingRich, setLoadingRich] = useState(true);
+  const [followModal, setFollowModal] = useState<"followers" | "following" | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    if (!state.user.id) return;
+    (async () => {
+      setLoadingRich(true);
+      const data = await fetchPublicUserProfile(state.user.id);
+      if (active) {
+        setRichData(data);
+        setLoadingRich(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchPublicUserProfile, state.user.id]);
+
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        updateProfile({ avatarUrl: reader.result });
-      }
-    };
-    reader.readAsDataURL(file);
+    await uploadAvatarFile(file);
+  };
+
+  const handleCoverUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    await uploadCoverFile(file);
   };
 
   const initials = state.user.name
@@ -62,6 +490,12 @@ export const ProfileView: React.FC = () => {
 
   const menuRows = [
     { path: "/progress", icon: BarChart3, label: s.profile.progress },
+    {
+      path: "/contribute",
+      icon: BookOpen,
+      label: s.contribute.title,
+      meta: `${state.documents.length}`,
+    },
     {
       path: "/achievements",
       icon: Award,
@@ -82,9 +516,29 @@ export const ProfileView: React.FC = () => {
     ...(state.user.role === "admin"
       ? [
           {
+            path: "/admin/contributions",
+            icon: Shield,
+            label: isFr ? "Admin — Modération Documents" : "Admin — Document Moderation",
+          },
+          {
             path: "/admin/study-groups",
             icon: Shield,
-            label: isFr ? "Console Groupes Officiels" : "Official Groups Admin",
+            label: isFr ? "Admin — Groupes Officiels" : "Admin — Official Groups",
+          },
+          {
+            path: "/admin/support-contacts",
+            icon: Shield,
+            label: isFr ? "Admin — Contacts Support" : "Admin — Support Contacts",
+          },
+          {
+            path: "/admin/faq",
+            icon: Shield,
+            label: isFr ? "Admin — Gestion FAQ" : "Admin — FAQ Manager",
+          },
+          {
+            path: "/admin/about",
+            icon: Shield,
+            label: isFr ? "Admin — Page À propos" : "Admin — About Page",
           },
         ]
       : []),
@@ -105,100 +559,197 @@ export const ProfileView: React.FC = () => {
     { path: "/about", icon: Info, label: s.profile.about },
   ];
 
+  const followersCount =
+    richData?.stats.followers_count ?? state.user.followersCount ?? 0;
+  const followingCount =
+    richData?.stats.following_count ?? state.user.followingCount ?? 0;
+
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title={s.profile.title} />
 
-      <MindoraCard className="p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
+      {/* Instagram / LinkedIn Style Header Card */}
+      <MindoraCard className="overflow-hidden p-0">
+        <div className="relative h-40 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-800 sm:h-48">
+          {state.user.coverUrl && (
+            <img
+              src={state.user.coverUrl}
+              alt={s.profile.coverPhoto}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          )}
+          <input
+            ref={coverInputRef}
+            type="file"
+            accept="image/png,image/jpeg"
+            onChange={handleCoverUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => coverInputRef.current?.click()}
+            className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-950/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs hover:bg-slate-950/90"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            <span>{isFr ? "Couverture" : "Cover"}</span>
+          </button>
+        </div>
+
+        <div className="px-5 pb-6 sm:px-6">
+          <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
             <div className="relative">
               {state.user.avatarUrl ? (
                 <img
                   src={state.user.avatarUrl}
                   alt={state.user.name}
-                  className="h-16 w-16 rounded-2xl object-cover"
+                  referrerPolicy="no-referrer"
+                  className="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-md dark:border-slate-900 dark:bg-slate-900"
                 />
               ) : (
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600 font-display text-xl font-bold text-white">
+                <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-indigo-600 font-display text-2xl font-bold text-white shadow-md dark:border-slate-900">
                   {initials || "ST"}
                 </div>
               )}
               <input
-                ref={fileRef}
+                ref={avatarInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg"
                 onChange={handleAvatarUpload}
                 className="hidden"
               />
               <button
                 type="button"
-                onClick={() => fileRef.current?.click()}
-                aria-label="Upload avatar"
-                className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-lg border border-white bg-slate-900 text-white shadow-xs dark:border-slate-900 dark:bg-indigo-500"
+                onClick={() => avatarInputRef.current?.click()}
+                aria-label={s.profile.avatarPhoto}
+                className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-slate-900 text-white shadow-xs hover:bg-indigo-600 dark:border-slate-900"
               >
-                <Camera className="h-3 w-3" />
+                <Camera className="h-3.5 w-3.5" />
               </button>
             </div>
-            <div>
+
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => navigate(`/users/${state.user.id}`)}
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+              >
+                <Eye className="h-3.5 w-3.5" />
+                <span>{s.profile.viewPublicProfile}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/profile/edit")}
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+              >
+                {s.profile.editProfile}
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
                 {state.user.name}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                {state.user.email}
-                {state.user.city ? ` · ${state.user.city}` : ""}
+              {state.user.role === "admin" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                  <Shield className="h-3 w-3" />
+                  Admin
+                </span>
+              )}
+              {state.user.emailVerified && (
+                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+              )}
+            </div>
+
+            {state.user.bio && (
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {state.user.bio}
               </p>
-              <p className="mt-1 text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                {state.user.country} · {state.user.educationSystem} · {state.user.level}
+            )}
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+              {(state.user.city || state.user.country) && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5 text-indigo-500" />
+                  {[state.user.city, state.user.country].filter(Boolean).join(", ")}
+                </span>
+              )}
+              {state.user.school && (
+                <span className="inline-flex items-center gap-1">
+                  <GraduationCap className="h-3.5 w-3.5 text-indigo-500" />
+                  {state.user.school}
+                </span>
+              )}
+              <span className="font-medium text-indigo-600 dark:text-indigo-400">
+                {state.user.level}
+                {state.user.fieldOfStudy ? ` · ${state.user.fieldOfStudy}` : ""}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5 pt-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setFollowModal("followers")}
+                className="font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-200 dark:hover:text-indigo-400"
+              >
+                <span className="font-mono font-bold text-slate-900 tabular-nums dark:text-white">
+                  {followersCount}
+                </span>{" "}
+                {s.profile.followers}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFollowModal("following")}
+                className="font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-200 dark:hover:text-indigo-400"
+              >
+                <span className="font-mono font-bold text-slate-900 tabular-nums dark:text-white">
+                  {followingCount}
+                </span>{" "}
+                {s.profile.following}
+              </button>
+              <span className="font-mono font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
+                {state.user.credits} {s.common.credits}
+              </span>
+            </div>
+          </div>
+
+          {/* 4 Horizontal Stat Cards */}
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-4 dark:border-[#2D3748]">
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-[#1E2433]">
+              <p className="inline-flex items-center justify-center gap-1 font-display text-lg font-bold tabular-nums text-amber-600 dark:text-[#FBBF24]">
+                <Flame className="h-4 w-4" />
+                {state.user.streakDays}d
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">{s.home.streak}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-[#1E2433]">
+              <p className="font-display text-lg font-bold tabular-nums text-indigo-600 dark:text-[#818CF8]">
+                {examReadinessPercent}%
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">{s.home.readiness}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-[#1E2433]">
+              <p className="font-display text-lg font-bold tabular-nums text-slate-900 dark:text-white">
+                {richData?.stats.achievements_count ?? state.userAchievements.length}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">{s.social.achievements}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-[#1E2433]">
+              <p className="font-display text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {richData?.stats.battles_won ?? state.user.battlesWon ?? 0}
+              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                {isFr ? "Duels gagnés" : "Battles Won"}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate("/profile/edit")}
-            className="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-          >
-            {s.profile.editProfile}
-          </button>
-        </div>
-
-        {state.user.bio && (
-          <p className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-            {state.user.bio}
-          </p>
-        )}
-
-        {state.user.subjects.length > 0 && (
-          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold text-slate-700 dark:text-slate-200">
-              {isFr ? "Matières : " : "Subjects: "}
-            </span>
-            {state.user.subjects.join(" · ")}
-          </p>
-        )}
-
-        <div className="mt-5 grid grid-cols-3 gap-3 border-t border-slate-100 pt-4 text-center dark:border-slate-800">
-          <div>
-            <p className="font-display text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-              {state.user.credits}
-            </p>
-            <p className="text-[11px] text-slate-500">{s.common.credits}</p>
-          </div>
-          <div>
-            <p className="inline-flex items-center gap-1 font-display text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
-              <Flame className="h-4 w-4" />
-              {state.user.streakDays}d
-            </p>
-            <p className="text-[11px] text-slate-500">{s.home.streak}</p>
-          </div>
-          <div>
-            <p className="font-display text-lg font-bold tabular-nums text-slate-900 dark:text-white">
-              {(state.user.totalMinutesStudied / 60).toFixed(1)}h
-            </p>
-            <p className="text-[11px] text-slate-500">{s.home.studyTime}</p>
-          </div>
         </div>
       </MindoraCard>
+
+      {/* Rich Profile Tabs: Activity | Achievements | Battles | Groups */}
+      <ProfileRichTabs payload={richData} loading={loadingRich} isFr={isFr} />
 
       <MindoraCard className="divide-y divide-slate-100 p-0 dark:divide-slate-800">
         {menuRows.map((row) => {
@@ -231,6 +782,315 @@ export const ProfileView: React.FC = () => {
         <LogOut className="h-4 w-4" />
         <span>{s.profile.signOut}</span>
       </button>
+
+      {followModal && (
+        <FollowersModal
+          userId={state.user.id}
+          mode={followModal}
+          onClose={() => setFollowModal(null)}
+        />
+      )}
+    </div>
+  );
+};
+
+export const PublicProfileView: React.FC<{ userId: string }> = ({ userId }) => {
+  const {
+    state,
+    goBack,
+    navigate,
+    fetchPublicUserProfile,
+    followUser,
+    unfollowUser,
+    startOrOpenDmConversation,
+    createBattle,
+  } = useMindora();
+  const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
+
+  const [payload, setPayload] = useState<PublicProfilePayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [followModal, setFollowModal] = useState<"followers" | "following" | null>(null);
+  const [busyFollow, setBusyFollow] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      const res = await fetchPublicUserProfile(userId);
+      if (active) {
+        setPayload(res);
+        setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [fetchPublicUserProfile, userId]);
+
+  if (loading) return <ProfileSkeleton />;
+  if (!payload) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6">
+        <PageHeader
+          title={isFr ? "Profil introuvable" : "Student profile not found"}
+          onBack={goBack}
+        />
+        <EmptyState
+          illustration="dashboard"
+          title={isFr ? "Utilisateur introuvable" : "Profile unavailable"}
+          description={
+            isFr
+              ? "Ce compte n'existe pas ou n'est plus accessible."
+              : "This profile could not be found."
+          }
+        />
+      </div>
+    );
+  }
+
+  const { profile, isOwner, isFollowing, stats } = payload;
+
+  const handleFollowToggle = async () => {
+    if (busyFollow) return;
+    setBusyFollow(true);
+    if (isFollowing) {
+      const ok = await unfollowUser(profile.id);
+      if (ok) {
+        setPayload((prev) =>
+          prev
+            ? {
+                ...prev,
+                isFollowing: false,
+                stats: {
+                  ...prev.stats,
+                  followers_count: Math.max(0, prev.stats.followers_count - 1),
+                },
+              }
+            : prev
+        );
+      }
+    } else {
+      const res = await followUser(profile.id);
+      if (res) {
+        setPayload((prev) =>
+          prev
+            ? {
+                ...prev,
+                isFollowing: res.following,
+                stats: { ...prev.stats, followers_count: res.followersCount },
+              }
+            : prev
+        );
+      }
+    }
+    setBusyFollow(false);
+  };
+
+  const handleMessage = async () => {
+    const conv = await startOrOpenDmConversation(profile.id);
+    if (conv) navigate(`/messages/${conv.id}`);
+  };
+
+  const handleChallenge = async () => {
+    const subject =
+      profile.subjects[0] || state.user.subjects[0] || "Mathematics";
+    const battle = await createBattle(profile.id, subject);
+    if (battle) navigate(`/battles/${battle.id}`);
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader title={profile.name} onBack={goBack} />
+
+      <MindoraCard className="overflow-hidden p-0">
+        <div className="relative h-40 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-800 sm:h-48">
+          {profile.coverUrl && (
+            <img
+              src={profile.coverUrl}
+              alt={profile.name}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          )}
+        </div>
+
+        <div className="px-5 pb-6 sm:px-6">
+          <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
+            {profile.avatarUrl ? (
+              <img
+                src={profile.avatarUrl}
+                alt={profile.name}
+                referrerPolicy="no-referrer"
+                className="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-md dark:border-slate-900 dark:bg-slate-900"
+              />
+            ) : (
+              <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-indigo-600 font-display text-2xl font-bold text-white shadow-md dark:border-slate-900">
+                {profile.initials}
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center gap-2 pt-2">
+              {isOwner ? (
+                <button
+                  type="button"
+                  onClick={() => navigate("/profile/edit")}
+                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                >
+                  {s.profile.editProfile}
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    disabled={busyFollow}
+                    onClick={handleFollowToggle}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                      isFollowing
+                        ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                        : "bg-indigo-600 text-white hover:bg-indigo-700"
+                    }`}
+                  >
+                    {isFollowing ? (
+                      <>
+                        <UserCheck className="h-3.5 w-3.5" />
+                        <span>{s.profile.followingStatus}</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="h-3.5 w-3.5" />
+                        <span>{s.profile.follow}</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleMessage}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    <span>Message</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleChallenge}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                  >
+                    <Swords className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Défier" : "Challenge"}</span>
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              {profile.name}
+            </h2>
+            {profile.bio && (
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+                {profile.bio}
+              </p>
+            )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
+              {(profile.city || profile.country) && (
+                <span className="inline-flex items-center gap-1">
+                  <MapPin className="h-3.5 w-3.5 text-indigo-500" />
+                  {[profile.city, profile.country].filter(Boolean).join(", ")}
+                </span>
+              )}
+              {profile.school && (
+                <span className="inline-flex items-center gap-1">
+                  <GraduationCap className="h-3.5 w-3.5 text-indigo-500" />
+                  {profile.school}
+                </span>
+              )}
+              <span className="font-medium text-indigo-600 dark:text-indigo-400">
+                {profile.level}
+                {profile.fieldOfStudy ? ` · ${profile.fieldOfStudy}` : ""}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-5 pt-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setFollowModal("followers")}
+                className="font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-200"
+              >
+                <span className="font-mono font-bold text-slate-900 tabular-nums dark:text-white">
+                  {stats.followers_count}
+                </span>{" "}
+                {s.profile.followers}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFollowModal("following")}
+                className="font-semibold text-slate-700 hover:text-indigo-600 dark:text-slate-200"
+              >
+                <span className="font-mono font-bold text-slate-900 tabular-nums dark:text-white">
+                  {stats.following_count}
+                </span>{" "}
+                {s.profile.following}
+              </button>
+              <span className="font-mono font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
+                {stats.xp} XP
+              </span>
+            </div>
+          </div>
+
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-4 dark:border-slate-800">
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-slate-800/60">
+              <p className="inline-flex items-center justify-center gap-1 font-display text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                <Flame className="h-4 w-4" />
+                {stats.streak}d
+              </p>
+              <p className="text-[11px] text-slate-500">{s.home.streak}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-slate-800/60">
+              <p className="font-display text-lg font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+                {stats.readiness}%
+              </p>
+              <p className="text-[11px] text-slate-500">{s.home.readiness}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-slate-800/60">
+              <p className="font-display text-lg font-bold tabular-nums text-slate-900 dark:text-white">
+                {stats.achievements_count}
+              </p>
+              <p className="text-[11px] text-slate-500">{s.social.achievements}</p>
+            </div>
+            <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-slate-800/60">
+              <p className="font-display text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                {stats.battles_won}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {isFr ? "Duels gagnés" : "Battles Won"}
+              </p>
+            </div>
+          </div>
+        </div>
+      </MindoraCard>
+
+      {!profile.publicProfile && !isOwner ? (
+        <MindoraCard className="flex items-center gap-3 p-5 text-xs text-slate-600 dark:text-slate-300">
+          <ShieldCheck className="h-5 w-5 shrink-0 text-indigo-500" />
+          <span>
+            {isFr
+              ? "Cet étudiant a choisi de garder son activité détaillée privée."
+              : "This student keeps their detailed activity private."}
+          </span>
+        </MindoraCard>
+      ) : (
+        <ProfileRichTabs payload={payload} loading={false} isFr={isFr} />
+      )}
+
+      {followModal && (
+        <FollowersModal
+          userId={profile.id}
+          mode={followModal}
+          onClose={() => setFollowModal(null)}
+        />
+      )}
     </div>
   );
 };
@@ -244,11 +1104,16 @@ export const EditProfileView: React.FC = () => {
     verifyEmailChangeOtp,
     addCustomSubject,
     deleteCustomSubject,
+    uploadAvatarFile,
+    uploadCoverFile,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const catalog = state.settings;
   const user = state.user;
+
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+  const coverInputRef = useRef<HTMLInputElement | null>(null);
 
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
@@ -257,6 +1122,9 @@ export const EditProfileView: React.FC = () => {
   const [dateOfBirth, setDateOfBirth] = useState(user.dateOfBirth || "");
   const [country, setCountry] = useState(user.country);
   const [city, setCity] = useState(user.city || "");
+  const [school, setSchool] = useState(user.school || "");
+  const [fieldOfStudy, setFieldOfStudy] = useState(user.fieldOfStudy || "");
+  const [publicProfile, setPublicProfile] = useState(user.publicProfile !== false);
   const [educationSystem, setEducationSystem] = useState(user.educationSystem);
   const [level, setLevel] = useState(user.level);
   const [specialty, setSpecialty] = useState(user.specialty || "");
@@ -267,6 +1135,7 @@ export const EditProfileView: React.FC = () => {
 
   const [subjectSearch, setSubjectSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [pendingEmailChange, setPendingEmailChange] = useState<string | null>(
     user.pendingNewEmail || null
   );
@@ -312,6 +1181,9 @@ export const EditProfileView: React.FC = () => {
       dateOfBirth,
       country,
       city,
+      school,
+      fieldOfStudy,
+      publicProfile,
       educationSystem,
       level,
       specialty,
@@ -346,11 +1218,90 @@ export const EditProfileView: React.FC = () => {
         title={s.profile.editProfile}
         subtitle={
           isFr
-            ? "Mettez à jour vos coordonnées, votre niveau scolaire et vos matières."
-            : "Update your personal details, academic level, specialty, and subjects."
+            ? "Mettez à jour vos photos, établissement, filière et matières."
+            : "Update your photos, school, field of study, academic level, and subjects."
         }
         onBack={goBack}
       />
+
+      {/* Avatar & Cover Upload Preview Card */}
+      <MindoraCard className="overflow-hidden p-0">
+        <div className="relative h-32 w-full bg-gradient-to-r from-indigo-600 to-violet-700">
+          {user.coverUrl && (
+            <img
+              src={user.coverUrl}
+              alt={s.profile.coverPhoto}
+              referrerPolicy="no-referrer"
+              className="h-full w-full object-cover"
+            />
+          )}
+          <input
+            ref={coverInputRef}
+            type="file"
+            accept="image/png,image/jpeg"
+            onChange={async (e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              setUploadingPhoto(true);
+              await uploadCoverFile(file);
+              setUploadingPhoto(false);
+            }}
+            className="hidden"
+          />
+          <button
+            type="button"
+            disabled={uploadingPhoto}
+            onClick={() => coverInputRef.current?.click()}
+            className="absolute bottom-2.5 right-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-950/75 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-950"
+          >
+            <Camera className="h-3.5 w-3.5" />
+            <span>{isFr ? "Changer couverture (5 Mo)" : "Change Cover (5 MB)"}</span>
+          </button>
+        </div>
+        <div className="flex items-center gap-4 px-5 py-4">
+          <div className="relative -mt-10">
+            {user.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.name}
+                referrerPolicy="no-referrer"
+                className="h-20 w-20 rounded-full border-4 border-white bg-white object-cover shadow-md dark:border-slate-900 dark:bg-slate-900"
+              />
+            ) : (
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-indigo-600 font-display text-lg font-bold text-white shadow-md dark:border-slate-900">
+                {user.name.slice(0, 2).toUpperCase() || "ST"}
+              </div>
+            )}
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/png,image/jpeg"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setUploadingPhoto(true);
+                await uploadAvatarFile(file);
+                setUploadingPhoto(false);
+              }}
+              className="hidden"
+            />
+            <button
+              type="button"
+              disabled={uploadingPhoto}
+              onClick={() => avatarInputRef.current?.click()}
+              className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-slate-900 text-white shadow-xs dark:border-slate-900"
+            >
+              <Camera className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          <div className="text-xs text-slate-500 dark:text-slate-400">
+            <p className="font-semibold text-slate-900 dark:text-white">
+              {s.profile.avatarPhoto}
+            </p>
+            <p>{isFr ? "JPG ou PNG · 2 Mo max" : "JPG or PNG · 2 MB max"}</p>
+          </div>
+        </div>
+      </MindoraCard>
 
       {pendingEmailChange && (
         <MindoraCard className="border-indigo-300 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-950/30">
@@ -476,13 +1427,50 @@ export const EditProfileView: React.FC = () => {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Ville" : "City"}
+                {s.profile.city}
               </label>
               <input
                 type="text"
+                list="cameroon-cities"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
                 placeholder={isFr ? "Ex : Yaoundé, Douala..." : "e.g. Yaoundé, Douala..."}
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+              <datalist id="cameroon-cities">
+                {(catalog.cameroonCities || []).map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {s.profile.school}
+              </label>
+              <input
+                type="text"
+                value={school}
+                onChange={(e) => setSchool(e.target.value)}
+                placeholder={
+                  isFr ? "Ex : Lycée Général Leclerc, UY1..." : "e.g. Lycée Leclerc, University of Buea..."
+                }
+                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                {s.profile.fieldOfStudy}
+              </label>
+              <input
+                type="text"
+                value={fieldOfStudy}
+                onChange={(e) => setFieldOfStudy(e.target.value)}
+                placeholder={
+                  isFr ? "Ex : Série C, Génie Logiciel, Médecine..." : "e.g. Pure Science, Computer Science..."
+                }
                 className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               />
             </div>
@@ -593,6 +1581,19 @@ export const EditProfileView: React.FC = () => {
             </div>
           </div>
 
+          <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 dark:border-[#2D3748] dark:bg-[#1E2433]">
+            <MindoraSwitch
+              checked={publicProfile}
+              onChange={setPublicProfile}
+              label={s.profile.publicProfile}
+              description={
+                isFr
+                  ? "Afficher votre activité, badges et groupes aux autres élèves (e-mail et téléphone restent privés)."
+                  : "Share your activity, badges, and groups with classmates (email & phone always remain private)."
+              }
+            />
+          </div>
+
           {/* Subjects & Custom Subjects */}
           <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -657,7 +1658,8 @@ export const EditProfileView: React.FC = () => {
                             deleteCustomSubject(customObj.id);
                             setSubjects((prev) => prev.filter((x) => x !== customObj.name));
                           }}
-                          className="text-slate-400 hover:text-rose-500"
+                          aria-label={isFr ? `Supprimer ${customObj.name}` : `Delete ${customObj.name}`}
+                          className="rounded-lg p-1 text-slate-400 hover:text-rose-500"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -693,13 +1695,36 @@ export const EditProfileView: React.FC = () => {
 };
 
 export const SettingsView: React.FC = () => {
-  const { state, goBack, setLanguage, setTheme, updateProfile } = useMindora();
+  const { state, goBack, navigate, setLanguage, setTheme, updateProfile } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const [soundEnabled, setSoundState] = useState<boolean>(() => getSoundEnabled());
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title={s.profile.settings} onBack={goBack} />
+
+      <MindoraCard
+        onClick={() => navigate("/support")}
+        className="flex items-center justify-between gap-4 border-indigo-200 bg-indigo-50/40 dark:border-[#2D3748] dark:bg-[#1E2433]"
+      >
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
+            <HelpCircle className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+              {s.profile.support}
+            </p>
+            <p className="text-xs text-slate-600 dark:text-[#E2E8F0]">
+              {isFr
+                ? "FAQ, WhatsApp direct, e-mail et tickets de support"
+                : "Searchable FAQ, direct WhatsApp admin, email & tickets"}
+            </p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+      </MindoraCard>
 
       <MindoraCard className="space-y-4">
         <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
@@ -718,10 +1743,10 @@ export const SettingsView: React.FC = () => {
                 key={item.val}
                 type="button"
                 onClick={() => setTheme(item.val)}
-                className={`flex items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold ${
+                className={`btn-interactive flex min-h-[44px] items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold ${
                   active
-                    ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
-                    : "border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-300"
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-[#1E2433] dark:text-[#818CF8]"
+                    : "border-slate-200 text-slate-700 dark:border-[#2D3748] dark:text-[#E2E8F0]"
                 }`}
               >
                 <Icon className="h-4 w-4" />
@@ -745,10 +1770,10 @@ export const SettingsView: React.FC = () => {
               key={item.val}
               type="button"
               onClick={() => setLanguage(item.val)}
-              className={`rounded-xl border py-2.5 text-xs font-semibold ${
+              className={`btn-interactive min-h-[44px] rounded-xl border py-2.5 text-xs font-semibold ${
                 state.language === item.val
-                  ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
-                  : "border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-300"
+                  ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-[#1E2433] dark:text-[#818CF8]"
+                  : "border-slate-200 text-slate-700 dark:border-[#2D3748] dark:text-[#E2E8F0]"
               }`}
             >
               {item.label}
@@ -764,7 +1789,7 @@ export const SettingsView: React.FC = () => {
         <select
           value={state.user.aiStyle}
           onChange={(e) => updateProfile({ aiStyle: e.target.value })}
-          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
         >
           {state.settings.aiStyles.map((st) => (
             <option key={st.id} value={st.id}>
@@ -772,6 +1797,49 @@ export const SettingsView: React.FC = () => {
             </option>
           ))}
         </select>
+      </MindoraCard>
+
+      <MindoraCard className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Volume2 className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {isFr ? "Effets sonores & célébrations" : "Sound Effects & Celebrations"}
+          </h2>
+        </div>
+        <MindoraSwitch
+          checked={soundEnabled}
+          onChange={(next) => {
+            setSoundState(next);
+            setSoundEnabled(next);
+            if (next) {
+              playSuccessSound();
+            }
+          }}
+          label={isFr ? "Carillon de réussite" : "Celebration chime"}
+          description={
+            isFr
+              ? "Joue un discret accord synthétisé lors des succès, quiz réussis et badges débloqués."
+              : "Plays a subtle synthesized chime on milestones, quiz wins, and unlocked badges."
+          }
+        />
+      </MindoraCard>
+
+      <MindoraCard
+        onClick={() => navigate("/about")}
+        className="flex items-center justify-between gap-4"
+      >
+        <div className="flex items-center gap-3">
+          <Info className="h-5 w-5 text-indigo-600 dark:text-[#818CF8]" />
+          <div>
+            <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+              {s.profile.about}
+            </p>
+            <p className="font-mono text-xs text-slate-500 dark:text-[#94A3B8]">
+              v{state.aboutMetadata?.version || "1.0.0"}
+            </p>
+          </div>
+        </div>
+        <ChevronRight className="h-4 w-4 text-slate-400" />
       </MindoraCard>
     </div>
   );
@@ -842,7 +1910,7 @@ export const ProgressAnalyticsView: React.FC = () => {
 
       {subjectReadinessList.length === 0 ? (
         <EmptyState
-          icon={<BarChart3 className="h-6 w-6" />}
+          illustration="dashboard"
           title={isFr ? "Aucune statistique par matière" : "No subject analytics yet"}
           description={
             isFr
@@ -853,7 +1921,7 @@ export const ProgressAnalyticsView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/planner/create")}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
             >
               {s.planner.newPlan}
             </button>
@@ -886,50 +1954,212 @@ export const ProgressAnalyticsView: React.FC = () => {
 };
 
 export const AboutView: React.FC = () => {
-  const { state, goBack, navigate } = useMindora();
+  const { state, goBack, navigate, refreshSupportPublic } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const about = state.aboutMetadata;
+  const [legalModal, setLegalModal] = useState<{ title: string; body: string } | null>(null);
+
+  useEffect(() => {
+    if (!about) {
+      refreshSupportPublic();
+    }
+  }, [about, refreshSupportPublic]);
+
+  const socialItems = about
+    ? ([
+        { key: "whatsapp", label: "WhatsApp", href: about.socialLinks.whatsapp },
+        { key: "instagram", label: "Instagram", href: about.socialLinks.instagram },
+        { key: "youtube", label: "YouTube", href: about.socialLinks.youtube },
+        { key: "facebook", label: "Facebook", href: about.socialLinks.facebook },
+        { key: "tiktok", label: "TikTok", href: about.socialLinks.tiktok },
+      ].filter((x) => Boolean(x.href)))
+    : [];
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title={s.profile.about} onBack={goBack} />
 
       <MindoraCard className="space-y-4 p-6">
-        <MindoraLogo size="md" />
-        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          {isFr
-            ? "MINDORA est un compagnon de révision bilingue (EN/FR) aligné sur les programmes du Cameroun (MINESEC, MINESUP) et les référentiels internationaux."
-            : "MINDORA is a bilingual (EN/FR) exam mastery platform aligned with Cameroon MINESEC/MINESUP curricula and international academic tracks."}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="animate-[fadeIn_0.5s_ease-out]">
+            <MindoraLogo size="md" />
+          </div>
+          <span className="rounded-full bg-indigo-50 px-3 py-1 font-mono text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+            v{about?.version || "1.0.0"}
+          </span>
+        </div>
+
+        <p className="text-sm font-medium text-slate-900 dark:text-white">
+          {about ? (isFr ? about.taglineFr : about.taglineEn) : s.tagline}
         </p>
-        <div className="grid gap-3 border-t border-slate-100 pt-4 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-400 sm:grid-cols-2">
-          <div>
-            <p className="font-semibold text-slate-900 dark:text-white">Version</p>
-            <p className="mt-0.5 font-mono">1.0.0</p>
+
+        <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          {about
+            ? isFr
+              ? about.madeWithLoveFr
+              : about.madeWithLoveEn
+            : isFr
+              ? "Conçu avec passion pour les étudiants du Cameroun et d'Afrique."
+              : "Built for students across Cameroon & Africa."}
+        </p>
+
+        {socialItems.length > 0 && (
+          <div className="flex flex-wrap gap-2 pt-1">
+            {socialItems.map((item) => (
+              <a
+                key={item.key}
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-indigo-500" />
+                <span>{item.label}</span>
+              </a>
+            ))}
           </div>
-          <div>
-            <p className="font-semibold text-slate-900 dark:text-white">
-              {isFr ? "Données & Confidentialité" : "Data & Privacy"}
-            </p>
-            <p className="mt-0.5 inline-flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-              <span>
-                {isFr
-                  ? "Métriques calculées sur votre travail réel"
-                  : "Metrics computed strictly from real study work"}
-              </span>
-            </p>
-          </div>
-        </div>
-        <div className="pt-2">
-          <button
-            type="button"
-            onClick={() => navigate("/support")}
-            className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
-          >
-            {s.profile.support}
-          </button>
-        </div>
+        )}
       </MindoraCard>
+
+      {about && about.team.length > 0 && (
+        <MindoraCard className="space-y-4">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-white">
+            <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <span>{isFr ? "Équipe & Pédagogie" : "Team & Academic Contributors"}</span>
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {about.team.map((member) => (
+              <div
+                key={member.id}
+                className="rounded-xl border border-slate-100 bg-slate-50 p-3.5 dark:border-slate-800 dark:bg-slate-800/50"
+              >
+                <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                  {member.name}
+                </p>
+                <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                  {isFr ? member.roleFr : member.roleEn}
+                </p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  {member.location}
+                </p>
+              </div>
+            ))}
+          </div>
+        </MindoraCard>
+      )}
+
+      {about && about.changelog.length > 0 && (
+        <MindoraCard className="space-y-4">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-white">
+            <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <span>{isFr ? "Historique des versions" : "Release Changelog"}</span>
+          </h2>
+          <div className="space-y-4">
+            {about.changelog.map((rel) => (
+              <div
+                key={`${rel.version}-${rel.date}`}
+                className="rounded-xl border border-slate-100 p-4 dark:border-slate-800"
+              >
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="font-mono text-indigo-600 dark:text-indigo-400">
+                    v{rel.version}
+                  </span>
+                  <span className="font-mono text-slate-400 tabular-nums">{rel.date}</span>
+                </div>
+                <ul className="mt-2 space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                  {(isFr ? rel.notesFr : rel.notesEn).map((note, idx) => (
+                    <li key={idx}>• {note}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </MindoraCard>
+      )}
+
+      {about && (
+        <MindoraCard className="space-y-4">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-white">
+            <FileText className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <span>{isFr ? "Informations légales & Support" : "Legal & Support"}</span>
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setLegalModal({
+                  title: isFr ? "Politique de confidentialité" : "Privacy Policy",
+                  body: isFr ? about.legal.privacyPolicyFr : about.legal.privacyPolicyEn,
+                })
+              }
+              className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+            >
+              {isFr ? "Confidentialité" : "Privacy Policy"}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setLegalModal({
+                  title: isFr ? "Conditions d'utilisation" : "Terms of Service",
+                  body: isFr ? about.legal.termsOfServiceFr : about.legal.termsOfServiceEn,
+                })
+              }
+              className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+            >
+              {isFr ? "Conditions d'utilisation" : "Terms of Service"}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setLegalModal({
+                  title: isFr ? "Gestion des cookies" : "Cookies Notice",
+                  body: isFr ? about.legal.cookiesNoticeFr : about.legal.cookiesNoticeEn,
+                })
+              }
+              className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+            >
+              {isFr ? "Cookies" : "Cookies Notice"}
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/support")}
+              className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            >
+              <LifeBuoy className="h-3.5 w-3.5" />
+              <span>{s.profile.support}</span>
+            </button>
+          </div>
+        </MindoraCard>
+      )}
+
+      <ModalContainer
+        open={Boolean(legalModal)}
+        onClose={() => setLegalModal(null)}
+        title={legalModal?.title || "Legal"}
+        maxWidthClass="max-w-lg"
+      >
+        {legalModal && (
+          <div>
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#2D3748]">
+              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {legalModal.title}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setLegalModal(null)}
+                aria-label={isFr ? "Fermer" : "Close"}
+                className="btn-interactive flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433] dark:hover:text-slate-200"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-4 max-h-[65vh] overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+              {legalModal.body}
+            </p>
+          </div>
+        )}
+      </ModalContainer>
     </div>
   );
 };

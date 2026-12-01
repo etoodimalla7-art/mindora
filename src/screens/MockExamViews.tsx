@@ -28,7 +28,7 @@ export const MockExamsListView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate("/mock-exams/create")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             <Plus className="h-4 w-4" />
             <span>{isFr ? "Nouvel examen blanc" : "New Mock Exam"}</span>
@@ -38,14 +38,14 @@ export const MockExamsListView: React.FC = () => {
 
       {state.mockExams.length === 0 ? (
         <EmptyState
-          icon={<GraduationCap className="h-6 w-6" />}
+          illustration="mock_exams"
           title={isFr ? "Aucun examen blanc" : "No mock exams yet"}
           description={s.learn.mockExamsDesc}
           action={
             <button
               type="button"
               onClick={() => navigate("/mock-exams/create")}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               {isFr ? "Créer mon premier examen blanc" : "Create First Mock Exam"}
             </button>
@@ -91,7 +91,7 @@ export const MockExamsListView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate(`/mock-exams/results/${exam.id}`)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300"
+                      className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-[#818CF8]"
                     >
                       <GraduationCap className="h-3.5 w-3.5" />
                       <span>{isFr ? "Voir la correction" : "View Results"}</span>
@@ -100,7 +100,7 @@ export const MockExamsListView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate(`/mock-exams/take/${exam.id}`)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                      className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                     >
                       <Play className="h-3.5 w-3.5" />
                       <span>{isFr ? "Commencer" : "Start Exam"}</span>
@@ -255,14 +255,14 @@ export const CreateMockExamView: React.FC = () => {
             <button
               type="button"
               onClick={goBack}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600"
+              className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
             >
               {s.common.cancel}
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               {loading ? s.common.loading : isFr ? "Lancer l'épreuve" : "Launch Exam"}
             </button>
@@ -310,9 +310,9 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white px-5 py-3.5 dark:border-[#2D3748] dark:bg-[#131824]">
         <div>
-          <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+          <p className="text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
             {exam.subject} · {currentIdx + 1}/{exam.questions.length}
           </p>
           <h1 className="font-display text-base font-bold text-slate-900 dark:text-white">
@@ -320,14 +320,14 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
           </h1>
         </div>
         <div className="flex items-center gap-3">
-          <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 font-mono text-sm font-bold text-amber-700 tabular-nums dark:bg-amber-950/60 dark:text-amber-300">
+          <span className="inline-flex items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-1.5 font-mono text-sm font-bold text-amber-700 tabular-nums dark:bg-amber-950/60 dark:text-[#FBBF24]">
             <Clock className="h-4 w-4" />
             {mm}:{ss}
           </span>
           <button
             type="button"
             onClick={handleFinish}
-            className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+            className="btn-interactive min-h-[44px] rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
           >
             {isFr ? "Soumettre" : "Submit Exam"}
           </button>
@@ -344,12 +344,13 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
               key={q.id}
               type="button"
               onClick={() => setCurrentIdx(idx)}
-              className={`h-9 w-9 rounded-xl text-xs font-bold tabular-nums transition ${
+              aria-label={`Question ${idx + 1}`}
+              className={`btn-interactive h-11 w-11 rounded-xl text-xs font-bold tabular-nums transition ${
                 active
-                  ? "bg-indigo-600 text-white"
+                  ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                   : answered
                     ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                    : "border border-slate-200 bg-white text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+                    : "border border-slate-200 bg-white text-slate-600 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
               }`}
             >
               {idx + 1}
@@ -360,7 +361,7 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
 
       {question && (
         <MindoraCard className="space-y-5 p-6">
-          <div className="flex items-center justify-between text-xs font-semibold text-slate-500">
+          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
             <span>{question.topic}</span>
             <span>
               {question.marks} {isFr ? "pts" : "marks"}
@@ -378,10 +379,10 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
                   key={opt}
                   type="button"
                   onClick={() => saveExamAnswer(exam.id, question.id, opt)}
-                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition ${
+                  className={`btn-interactive flex min-h-[48px] w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm transition ${
                     selected
-                      ? "border-indigo-600 bg-indigo-50 font-semibold text-indigo-800 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-200"
-                      : "border-slate-200 text-slate-800 hover:bg-slate-50 dark:border-slate-800 dark:text-slate-200 dark:hover:bg-slate-800/60"
+                      ? "border-indigo-600 bg-indigo-50 font-semibold text-indigo-800 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-white"
+                      : "border-slate-200 text-slate-800 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                   }`}
                 >
                   <span>{opt}</span>
@@ -390,12 +391,12 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
             })}
           </div>
 
-          <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+          <div className="flex items-center justify-between border-t border-slate-100 pt-4 dark:border-[#2D3748]">
             <button
               type="button"
               disabled={currentIdx === 0}
               onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 disabled:opacity-30 dark:text-slate-300"
+              className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 disabled:opacity-30 dark:text-[#E2E8F0]"
             >
               {isFr ? "Précédent" : "Previous"}
             </button>
@@ -403,7 +404,7 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
               <button
                 type="button"
                 onClick={() => setCurrentIdx((i) => Math.min(exam.questions.length - 1, i + 1))}
-                className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
               >
                 {isFr ? "Suivant" : "Next"}
               </button>
@@ -411,7 +412,7 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
               <button
                 type="button"
                 onClick={handleFinish}
-                className="rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                className="btn-interactive min-h-[44px] rounded-xl bg-emerald-600 px-5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
               >
                 {isFr ? "Terminer et noter" : "Finish & Grade"}
               </button>
@@ -449,13 +450,23 @@ export const MockExamResultsView: React.FC<{ examId: string }> = ({ examId }) =>
               {exam.earnedMarks || 0} / {exam.totalMarks} {isFr ? "pts" : "marks"}
             </p>
             {exam.timeSpentSeconds !== undefined && (
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
                 {isFr ? "Temps :" : "Duration:"} {Math.floor(exam.timeSpentSeconds / 60)}m{" "}
                 {exam.timeSpentSeconds % 60}s
               </p>
             )}
           </div>
         </div>
+        {(exam.scorePercent || 0) >= 70 && (
+          <div className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2 text-xs font-bold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <Sparkles className="h-4 w-4 text-amber-500 dark:text-[#FBBF24]" />
+            <span>
+              {isFr
+                ? "Excellent résultat ! Seuil de maîtrise atteint (≥ 70%)."
+                : "Great job! Mastery threshold reached (≥ 70%)."}
+            </span>
+          </div>
+        )}
       </MindoraCard>
 
       <div className="space-y-4">

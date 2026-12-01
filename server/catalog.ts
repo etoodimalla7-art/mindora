@@ -1,4 +1,11 @@
-import type { AchievementCatalogItem, PastPaper, SubscriptionPlan } from "../src/types/mindora";
+import type {
+  AboutMetadata,
+  AchievementCatalogItem,
+  FaqEntry,
+  PastPaper,
+  SubscriptionPlan,
+  SupportContact,
+} from "../src/types/mindora";
 
 export interface CountryCatalogItem {
   code: string;
@@ -875,4 +882,282 @@ export function buildFallbackBattleQuestions(subject: string, count: number = 10
   }
   return out;
 }
+
+export const CAMEROON_CITIES: string[] = [
+  "Yaoundé",
+  "Douala",
+  "Buea",
+  "Bamenda",
+  "Bafoussam",
+  "Garoua",
+  "Maroua",
+  "Ngaoundéré",
+  "Limbe",
+  "Kribi",
+  "Ebolowa",
+  "Bertoua",
+  "Dschang",
+  "Kumba",
+  "Nkongsamba",
+  "Edéa",
+  "Mbalmayo",
+  "Foumban",
+];
+
+export const DEFAULT_SUPPORT_CONTACTS: SupportContact[] = [
+  {
+    id: "sc-support-mindora",
+    name: "Support MINDORA",
+    role: "Student Help & Onboarding Desk",
+    roleFr: "Support Étudiants & Accompagnement",
+    phone: "+237 655 00 11 22",
+    whatsapp: "237655001122",
+    email: "support@mindora.cm",
+    isActive: true,
+    displayOrder: 1,
+  },
+  {
+    id: "sc-admin-principal",
+    name: "Admin Principal MINDORA",
+    role: "Academic Content & Moderation",
+    roleFr: "Administration & Modération Pédagogique",
+    phone: "+237 677 00 33 44",
+    whatsapp: "237677003344",
+    email: "admin@mindora.cm",
+    isActive: true,
+    displayOrder: 2,
+  },
+];
+
+export const DEFAULT_FAQ_ENTRIES: FaqEntry[] = [
+  {
+    id: "faq-acc-1",
+    category: "Account",
+    displayOrder: 1,
+    isPublished: true,
+    questionEn: "How do I change my education system, level, or specialty?",
+    questionFr: "Comment modifier mon système éducatif, mon niveau ou ma spécialité ?",
+    answerEn:
+      "Open Profile -> Edit Profile and update your country, education system (Anglophone, Francophone, Professional, International), level, and specialty. Your past papers, groups, and AI Tutor automatically adapt.",
+    answerFr:
+      "Allez dans Profil -> Modifier le profil et mettez à jour votre pays, système éducatif (Anglophone, Francophone, Technique, International), niveau et spécialité. Vos annales, groupes et le Tuteur IA s'adaptent automatiquement.",
+  },
+  {
+    id: "faq-acc-2",
+    category: "Account",
+    displayOrder: 2,
+    isPublished: true,
+    questionEn: "Why did my email change ask for a 6-digit OTP code?",
+    questionFr: "Pourquoi le changement d'adresse e-mail demande-t-il un code OTP à 6 chiffres ?",
+    answerEn:
+      "To keep your account secure, MINDORA sends a 6-digit verification code valid for 10 minutes to your new email address before replacing your primary login email.",
+    answerFr:
+      "Pour sécuriser votre compte, MINDORA envoie un code de vérification à 6 chiffres valable 10 minutes à votre nouvelle adresse e-mail avant de valider la modification.",
+  },
+  {
+    id: "faq-acc-3",
+    category: "Account",
+    displayOrder: 3,
+    isPublished: true,
+    questionEn: "Are my phone number and email visible to other students?",
+    questionFr: "Mon numéro de téléphone et mon e-mail sont-ils visibles aux autres étudiants ?",
+    answerEn:
+      "Never. Public profiles, peer search, leaderboards, and 1-to-1 Direct Messages only display your name, level, school, city, bio, and study stats. Your phone and email remain strictly private.",
+    answerFr:
+      "Jamais. Les profils publics, la recherche de pairs, le classement et la messagerie directe n'affichent que votre nom, niveau, école, ville, bio et statistiques. Votre téléphone et votre e-mail restent strictement privés.",
+  },
+  {
+    id: "faq-ai-1",
+    category: "AI",
+    displayOrder: 4,
+    isPublished: true,
+    questionEn: "What is the difference between Standard, Document RAG, and Socratic AI modes?",
+    questionFr: "Quelle est la différence entre les modes Standard, RAG Document et Socratique ?",
+    answerEn:
+      "Standard mode answers freely with optional study note context. Document RAG grounds answers strictly on one document you attach with inline citations. Socratic mode guides you step-by-step with hints so you master the reasoning.",
+    answerFr:
+      "Le mode Standard répond librement avec vos notes utiles. Le mode RAG Document s'appuie uniquement sur le cours que vous joignez avec citations précises. Le mode Socratique vous guide étape par étape par des indices.",
+  },
+  {
+    id: "faq-ai-2",
+    category: "AI",
+    displayOrder: 5,
+    isPublished: true,
+    questionEn: "Can I attach a photo of a handwritten math or physics exercise?",
+    questionFr: "Puis-je envoyer la photo d'un exercice manuscrit de maths ou physique ?",
+    answerEn:
+      "Yes! In the AI Tutor chat, click the Exercise Photo button to upload an image. The Vision Solver reads equations and diagrams and walks through each marking step.",
+    answerFr:
+      "Oui ! Dans le Tuteur IA, cliquez sur Photo d'exercice pour importer une image. Le module Vision analyse équations et schémas et détaille chaque étape du barème.",
+  },
+  {
+    id: "faq-ai-3",
+    category: "AI",
+    displayOrder: 6,
+    isPublished: true,
+    questionEn: "How do I share an AI tutoring conversation with a classmate?",
+    questionFr: "Comment partager une discussion avec le Tuteur IA à un camarade ?",
+    answerEn:
+      "Click Share Chat inside any AI Tutor conversation to create a read-only link. Your classmate can read the full explanation and click Continue in MINDORA to import it into their workspace.",
+    answerFr:
+      "Cliquez sur Partager dans une discussion du Tuteur IA pour générer un lien en lecture seule. Votre camarade peut lire l'explication et cliquer sur Continuer dans MINDORA pour l'importer.",
+  },
+  {
+    id: "faq-pay-1",
+    category: "Payments",
+    displayOrder: 7,
+    isPublished: true,
+    questionEn: "How do MINDORA credits work and how can I earn free credits?",
+    questionFr: "Comment fonctionnent les crédits MINDORA et comment en gagner gratuitement ?",
+    answerEn:
+      "AI Tutor messages, AI flashcard decks, and AI mock exams consume a small number of credits. You can earn free credits by contributing verified study documents (+2 to +10 credits based on pages/type) or upgrading your plan.",
+    answerFr:
+      "Les messages du Tuteur IA, la génération de fiches et les examens blancs IA utilisent des crédits. Vous pouvez gagner des crédits gratuits en partageant des documents validés (+2 à +10 crédits selon la taille) ou via un abonnement.",
+  },
+  {
+    id: "faq-pay-2",
+    category: "Payments",
+    displayOrder: 8,
+    isPublished: true,
+    questionEn: "How many credits are awarded for uploaded documents?",
+    questionFr: "Combien de crédits rapporte chaque document contribué ?",
+    answerEn:
+      "Once approved by an academic moderator: Images (JPG/PNG) earn +2 credits; PDFs under 5 pages earn +3 credits; PDFs with 5–20 pages earn +5 credits; PDFs over 20 pages earn +10 credits.",
+    answerFr:
+      "Après validation par la modération : une image (JPG/PNG) rapporte +2 crédits ; un PDF de moins de 5 pages +3 crédits ; un PDF de 5 à 20 pages +5 crédits ; un PDF de plus de 20 pages +10 crédits.",
+  },
+  {
+    id: "faq-pay-3",
+    category: "Payments",
+    displayOrder: 9,
+    isPublished: true,
+    questionEn: "What payment methods are supported for Scholar Plus and Distinction Pro?",
+    questionFr: "Quels moyens de paiement seront disponibles pour Scholar Plus et Mention Pro ?",
+    answerEn:
+      "Plans are priced in XAF for Cameroon (MTN Mobile Money, Orange Money, cards via Flutterwave in production). In this standalone demo environment, you can preview tier upgrades immediately from Plans & Credits.",
+    answerFr:
+      "Les offres sont tarifiées en XAF pour le Cameroun (MTN Mobile Money, Orange Money et cartes bancaires via Flutterwave en production). Dans cet environnement de démonstration, le changement d'offre est testable depuis Abonnements & Crédits.",
+  },
+  {
+    id: "faq-tech-1",
+    category: "Technical",
+    displayOrder: 10,
+    isPublished: true,
+    questionEn: "My uploaded document was rejected — what should I do?",
+    questionFr: "Mon document contribué a été refusé, que dois-je faire ?",
+    answerEn:
+      "Open the contribution details page to read the moderator's exact rejection reason, then click Fix & Resubmit to upload a clearer scan, correct the subject/title, or add missing context.",
+    answerFr:
+      "Ouvrez la page de détail de votre contribution pour lire le motif précis indiqué par l'administrateur, puis cliquez sur Corriger & Soumettre à nouveau.",
+  },
+  {
+    id: "faq-tech-2",
+    category: "Technical",
+    displayOrder: 11,
+    isPublished: true,
+    questionEn: "How does the SM-2 flashcard algorithm schedule reviews?",
+    questionFr: "Comment l'algorithme SM-2 planifie-t-il mes fiches de révision ?",
+    answerEn:
+      "After each card flip, rate how well you recalled the answer (0–5). Hard cards reset to 1 day; well-recalled cards expand exponentially (1d -> 6d -> interval × ease factor) so you revise right before forgetting.",
+    answerFr:
+      "Après chaque fiche, notez votre facilité de mémorisation (0 à 5). Les cartes difficiles reviennent le lendemain ; celles maîtrisées s'espacent progressivement pour optimiser la rétention.",
+  },
+  {
+    id: "faq-tech-3",
+    category: "Technical",
+    displayOrder: 12,
+    isPublished: true,
+    questionEn: "Can I use Past Papers and Study Groups across mobile and desktop?",
+    questionFr: "Puis-je utiliser les Annales et les Groupes d'étude sur mobile et ordinateur ?",
+    answerEn:
+      "Yes. Your study plans, saved offline past papers, real-time group chats, direct messages, and peer battles sync instantly across devices with WebSockets.",
+    answerFr:
+      "Oui. Vos plannings, annales enregistrées, discussions de groupe en temps réel, messages directs et duels quiz sont synchronisés instantanément sur tous vos écrans.",
+  },
+];
+
+export const DEFAULT_ABOUT_METADATA: AboutMetadata = {
+  appName: "MINDORA",
+  version: "1.0.0",
+  taglineEn:
+    "Bilingual (EN/FR) Smart Exam Mastery & Collaborative AI Study Companion built for Cameroon and international curricula.",
+  taglineFr:
+    "Compagnon d'étude IA bilingue (FR/EN) pour la réussite aux examens (BEPC, Probatoire, Bac, GCE O/A-Level, BTS, HND, Licence, Master).",
+  madeWithLoveFr: "Fait avec ❤️ au Cameroun",
+  madeWithLoveEn: "Made with ❤️ in Cameroon",
+  team: [
+    {
+      id: "tm-1",
+      name: "Équipe Pédagogique MINDORA",
+      roleEn: "Curriculum Architecture & MINESEC / MINESUP Alignment",
+      roleFr: "Architecture Pédagogique & Programmes MINESEC / MINESUP",
+      location: "Yaoundé, Cameroun",
+    },
+    {
+      id: "tm-2",
+      name: "Pôle Ingénierie & IA",
+      roleEn: "AI Tutor, Document RAG & Spaced Repetition Systems",
+      roleFr: "Tuteur IA, RAG Documentaire & Répétition Espacée SM-2",
+      location: "Douala, Cameroun",
+    },
+    {
+      id: "tm-3",
+      name: "Communauté & Modération",
+      roleEn: "Peer Study Groups, Quiz Battles & Document Review",
+      roleFr: "Groupes d'Étude, Duels Quiz & Modération des Cours",
+      location: "Buea & Bamenda, Cameroun",
+    },
+  ],
+  changelog: [
+    {
+      version: "1.0.0",
+      date: "2026-12-01",
+      notesEn: [
+        "Rich Instagram/LinkedIn-style student profiles with cover photo, school, bio, followers & activity tabs",
+        "Complete Help & Support center with 1-click WhatsApp/Email/Phone contacts & searchable bilingual FAQ",
+        "Moderated Contribute pipeline with PDF/image preview, page-based credit rewards & admin console",
+        "Real-time WebSocket study groups, direct messages, achievements & 10-question quiz battles",
+      ],
+      notesFr: [
+        "Profils étudiants complets (couverture, avatar, bio, école, abonnés, onglets Activité/Succès/Duels/Groupes)",
+        "Centre d'aide complet avec contacts directs WhatsApp/E-mail/Téléphone en 1 clic et FAQ bilingue",
+        "Workflow Contribute modéré avec prévisualisation PDF/image, calcul automatique des crédits et console admin",
+        "Groupes d'étude et messages directs en temps réel (WebSockets), succès et duels quiz",
+      ],
+    },
+    {
+      version: "0.9.0",
+      date: "2026-11-15",
+      notesEn: [
+        "ChatGPT-grade AI Tutor with Document RAG & Socratic modes plus shareable transcripts",
+        "Full MINESEC/MINESUP taxonomy and custom subject management",
+      ],
+      notesFr: [
+        "Tuteur IA avec modes RAG documentaire et Socratique + liens de partage",
+        "Taxonomie complète MINESEC/MINESUP et matières personnalisées",
+      ],
+    },
+  ],
+  socialLinks: {
+    whatsapp: "https://wa.me/237655001122",
+    instagram: "https://instagram.com/mindora.cm",
+    youtube: "https://youtube.com/@mindora_cm",
+    facebook: "https://facebook.com/mindora.cm",
+    tiktok: "https://tiktok.com/@mindora.cm",
+  },
+  legal: {
+    privacyPolicyEn:
+      "MINDORA collects only the academic and profile data required to personalize your study plans, AI tutoring, and peer learning. Phone numbers and email addresses are never shown on public profiles or peer search results. Uploaded study documents are reviewed solely for academic quality and RAG grounding.",
+    privacyPolicyFr:
+      "MINDORA collecte uniquement les données nécessaires à la personnalisation de vos révisions, du Tuteur IA et des échanges pédagogiques. Votre numéro de téléphone et votre e-mail ne sont jamais exposés sur votre profil public ni dans la recherche de pairs. Les documents soumis sont vérifiés pour leur qualité académique.",
+    termsOfServiceEn:
+      "By using MINDORA, students agree to share respectful, authentic academic materials and avoid spam in study groups or document contributions. Credits earned through verified contributions are non-transferable and used for AI features inside the platform.",
+    termsOfServiceFr:
+      "En utilisant MINDORA, chaque étudiant s'engage à partager des contenus académiques authentiques et respectueux dans les groupes et contributions. Les crédits attribués après validation servent exclusivement aux fonctionnalités IA de la plateforme.",
+    cookiesNoticeEn:
+      "MINDORA uses a single HttpOnly session cookie (mindora_sid) strictly for secure authentication plus local UI preference storage (language and theme). No third-party advertising trackers are used.",
+    cookiesNoticeFr:
+      "MINDORA utilise uniquement un cookie de session sécurisé HttpOnly (mindora_sid) pour l'authentification et vos préférences d'interface (langue et thème). Aucun traceur publicitaire tiers n'est utilisé.",
+  },
+};
 

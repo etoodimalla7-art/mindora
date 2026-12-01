@@ -9,7 +9,6 @@ import {
   Plus,
   Swords,
   Trophy,
-  Users,
   X,
   XCircle,
 } from "lucide-react";
@@ -23,10 +22,11 @@ import {
 import { tStrings } from "../i18n/translations";
 import {
   EmptyState,
-  LoadingSkeleton,
   MindoraCard,
+  ModalContainer,
   PageHeader,
 } from "../components/MindoraComponents";
+import { CardListSkeleton } from "../components/Skeletons";
 import { triggerConfetti, triggerHaptic } from "../utils/feedback";
 
 export const AchievementsView: React.FC = () => {
@@ -91,7 +91,7 @@ export const AchievementsView: React.FC = () => {
 
       {totalCount === 0 ? (
         <EmptyState
-          icon={<Award className="h-6 w-6" />}
+          illustration="achievements"
           title={isFr ? "Catalogue de succès vide" : "No achievements configured"}
           description={
             isFr
@@ -225,15 +225,15 @@ export const BattlesListView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/leaderboard")}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
             >
-              <Trophy className="h-3.5 w-3.5 text-amber-500" />
+              <Trophy className="h-3.5 w-3.5 text-amber-500 dark:text-[#FBBF24]" />
               <span>{s.social.leaderboard}</span>
             </button>
             <button
               type="button"
               onClick={openChallengeModal}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               <Plus className="h-4 w-4" />
               <span>{s.social.challengePeer}</span>
@@ -288,7 +288,7 @@ export const BattlesListView: React.FC = () => {
 
       {otherBattles.length === 0 && incomingInvites.length === 0 ? (
         <EmptyState
-          icon={<Swords className="h-6 w-6" />}
+          illustration="achievements"
           title={isFr ? "Aucun duel quiz pour l'instant" : "No quiz battles yet"}
           description={
             isFr
@@ -299,7 +299,7 @@ export const BattlesListView: React.FC = () => {
             <button
               type="button"
               onClick={openChallengeModal}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               {s.social.challengePeer}
             </button>
@@ -368,85 +368,91 @@ export const BattlesListView: React.FC = () => {
       )}
 
       {/* New Peer Battle Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                {s.social.challengePeer}
-              </h2>
-              <button type="button" onClick={() => setShowModal(false)}>
-                <X className="h-4 w-4 text-slate-400" />
-              </button>
+      <ModalContainer
+        open={showModal}
+        onClose={() => setShowModal(false)}
+        title={s.social.challengePeer}
+        maxWidthClass="max-w-md"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            {s.social.challengePeer}
+          </h2>
+          <button
+            type="button"
+            aria-label={isFr ? "Fermer" : "Close"}
+            onClick={() => setShowModal(false)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        {loadingPeers ? (
+          <div className="mt-4">
+            <CardListSkeleton cards={2} />
+          </div>
+        ) : peers.length === 0 ? (
+          <p className="mt-4 text-xs text-slate-500 dark:text-[#94A3B8]">
+            {isFr
+              ? "Aucun autre étudiant inscrit pour l'instant."
+              : "No other verified peer students available yet."}
+          </p>
+        ) : (
+          <form onSubmit={handleCreate} className="mt-4 space-y-4">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                {isFr ? "Adversaire" : "Opponent"}
+              </label>
+              <select
+                value={selectedPeerId}
+                onChange={(e) => setSelectedPeerId(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              >
+                {peers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.level})
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {loadingPeers ? (
-              <div className="mt-4">
-                <LoadingSkeleton cards={2} />
-              </div>
-            ) : peers.length === 0 ? (
-              <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
-                {isFr
-                  ? "Aucun autre étudiant inscrit pour l'instant."
-                  : "No other verified peer students available yet."}
-              </p>
-            ) : (
-              <form onSubmit={handleCreate} className="mt-4 space-y-4">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isFr ? "Adversaire" : "Opponent"}
-                  </label>
-                  <select
-                    value={selectedPeerId}
-                    onChange={(e) => setSelectedPeerId(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  >
-                    {peers.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.name} ({p.level})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                {isFr ? "Matière du duel" : "Battle Subject"}
+              </label>
+              <select
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              >
+                {state.settings.mergedSubjects.map((sub) => (
+                  <option key={sub} value={sub}>
+                    {sub}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isFr ? "Matière du duel" : "Battle Subject"}
-                  </label>
-                  <select
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  >
-                    {state.settings.mergedSubjects.map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300"
-                  >
-                    {s.common.cancel}
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={creating || !selectedPeerId}
-                    className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    {creating ? s.common.loading : isFr ? "Lancer le défi" : "Send Challenge"}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
+              >
+                {s.common.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={creating || !selectedPeerId}
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                {creating ? s.common.loading : isFr ? "Lancer le défi" : "Send Challenge"}
+              </button>
+            </div>
+          </form>
+        )}
+      </ModalContainer>
     </div>
   );
 };
@@ -522,7 +528,7 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
     }
   }, [battle?.status, battle?.winnerId, state.user.id]);
 
-  if (loading) return <LoadingSkeleton cards={3} />;
+  if (loading) return <CardListSkeleton cards={3} />;
   if (!battle) {
     return (
       <PageHeader
@@ -683,14 +689,14 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
                   type="button"
                   disabled={submitting}
                   onClick={() => handleSelectOption(battle.questions[currentIdx].id, opt)}
-                  className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium transition ${
+                  className={`btn-interactive flex min-h-[48px] w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium transition ${
                     selected
-                      ? "border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-100"
-                      : "border-slate-200 bg-white text-slate-800 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-indigo-700"
+                      ? "border-indigo-600 bg-indigo-50 text-indigo-900 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-white"
+                      : "border-slate-200 bg-white text-slate-800 hover:border-indigo-300 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:border-[#818CF8]"
                   }`}
                 >
                   <span>{opt}</span>
-                  {selected && <Check className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />}
+                  {selected && <Check className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />}
                 </button>
               );
             })}
@@ -808,7 +814,7 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
 };
 
 export const LeaderboardView: React.FC = () => {
-  const { state, goBack, fetchLeaderboard } = useMindora();
+  const { state, goBack, navigate, fetchLeaderboard } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
@@ -892,10 +898,10 @@ export const LeaderboardView: React.FC = () => {
       </div>
 
       {loading ? (
-        <LoadingSkeleton cards={3} />
+        <CardListSkeleton cards={3} />
       ) : entries.length === 0 ? (
         <EmptyState
-          icon={<Users className="h-6 w-6" />}
+          illustration="achievements"
           title={isFr ? "Aucun classement disponible" : "No ranked students yet"}
           description={
             isFr
@@ -931,11 +937,16 @@ export const LeaderboardView: React.FC = () => {
                     {entry.rank}
                   </td>
                   <td className="px-4 py-3">
-                    <div className="flex items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/users/${entry.userId}`)}
+                      className="flex items-center gap-2.5 text-left hover:text-indigo-600 dark:hover:text-indigo-400"
+                    >
                       {entry.avatarUrl ? (
                         <img
                           src={entry.avatarUrl}
                           alt={entry.name}
+                          referrerPolicy="no-referrer"
                           className="h-8 w-8 rounded-xl object-cover"
                         />
                       ) : (
@@ -946,7 +957,7 @@ export const LeaderboardView: React.FC = () => {
                       <span className="font-semibold text-slate-900 dark:text-white">
                         {entry.name} {entry.isMe ? (isFr ? "(Vous)" : "(You)") : ""}
                       </span>
-                    </div>
+                    </button>
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
                     {entry.level}

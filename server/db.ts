@@ -7,6 +7,7 @@ import {
   ExamStatus,
   SessionStatus,
   Sm2Engine,
+  type AboutMetadata,
   type AiConversation,
   type AiMessage,
   type AppNotification,
@@ -14,29 +15,44 @@ import {
   type BattleStatus,
   type BattleRecord,
   type ChatMessageType,
+  type ContactSubmission,
   type CustomSubject,
   type DirectConversation,
   type DirectMessage,
   type DocumentRecord,
+  type FaqEntry,
   type FlashcardDeck,
+  type FollowerSummary,
   type GroupMemberSummary,
   type GroupMessage,
   type GroupRole,
   type LeaderboardEntry,
   type MockExam,
+  type NewsletterSubscriber,
   type NotificationPrefs,
   type PeerProfileSummary,
   type ProgressSummary,
+  type PublicProfilePayload,
+  type PublicReviewRecord,
+  type PublicUserProfile,
+  type PublicUserStats,
   type ReplyQuote,
   type SharedChatSnapshot,
   type StudyGroup,
   type StudyPlan,
   type SubjectReadiness,
+  type SupportContact,
   type SupportTicket,
   type UserAchievement,
+  type UserActivityItem,
   type UserProfile,
 } from "../src/types/mindora";
-import { ACHIEVEMENTS_CATALOG } from "./catalog";
+import {
+  ACHIEVEMENTS_CATALOG,
+  DEFAULT_ABOUT_METADATA,
+  DEFAULT_FAQ_ENTRIES,
+  DEFAULT_SUPPORT_CONTACTS,
+} from "./catalog";
 
 const DATA_DIR = path.resolve(process.cwd(), ".data");
 const DB_FILE = path.join(DATA_DIR, "mindora-db.json");
@@ -190,10 +206,17 @@ export interface StoredBattle {
   winnerId?: string | null;
 }
 
+export interface FollowerRecord {
+  followerId: string;
+  followedId: string;
+  createdAt: string;
+}
+
 export interface MindoraDatabase {
   users: Record<string, ServerUser>;
   sessions: Record<string, SessionRecord>;
   otpChallenges: Record<string, OtpChallengeRecord>;
+  followers: FollowerRecord[];
   customSubjects: Array<CustomSubject & { userId: string }>;
   studyPlans: Array<StudyPlan & { userId: string }>;
   decks: Array<FlashcardDeck & { userId: string }>;
@@ -209,6 +232,12 @@ export interface MindoraDatabase {
   notifications: Array<AppNotification & { userId: string }>;
   notificationPrefs: Record<string, NotificationPrefs>;
   supportTickets: Array<SupportTicket & { userId: string }>;
+  supportContacts: SupportContact[];
+  faqEntries: FaqEntry[];
+  aboutMetadata: AboutMetadata;
+  reviews: PublicReviewRecord[];
+  contactMessages: ContactSubmission[];
+  newsletterSubscribers: NewsletterSubscriber[];
   downloadedPaperIds: Record<string, string[]>;
 }
 
@@ -216,6 +245,7 @@ const DEFAULT_DB: MindoraDatabase = {
   users: {},
   sessions: {},
   otpChallenges: {},
+  followers: [],
   customSubjects: [],
   studyPlans: [],
   decks: [],
@@ -231,6 +261,12 @@ const DEFAULT_DB: MindoraDatabase = {
   notifications: [],
   notificationPrefs: {},
   supportTickets: [],
+  supportContacts: structuredClone(DEFAULT_SUPPORT_CONTACTS),
+  faqEntries: structuredClone(DEFAULT_FAQ_ENTRIES),
+  aboutMetadata: structuredClone(DEFAULT_ABOUT_METADATA),
+  reviews: [],
+  contactMessages: [],
+  newsletterSubscribers: [],
   downloadedPaperIds: {},
 };
 
@@ -247,12 +283,34 @@ function readDb(): MindoraDatabase {
       ...structuredClone(DEFAULT_DB),
       ...parsed,
     };
-    // Migrate older users/groups gracefully
+    // Migrate older users/groups/Phase R schemas gracefully
+    if (!Array.isArray(merged.followers)) merged.followers = [];
+    if (!Array.isArray(merged.supportContacts) || merged.supportContacts.length === 0) {
+      merged.supportContacts = structuredClone(DEFAULT_SUPPORT_CONTACTS);
+    }
+    if (!Array.isArray(merged.faqEntries) || merged.faqEntries.length === 0) {
+      merged.faqEntries = structuredClone(DEFAULT_FAQ_ENTRIES);
+    }
+    if (!merged.aboutMetadata || !merged.aboutMetadata.version) {
+      merged.aboutMetadata = structuredClone(DEFAULT_ABOUT_METADATA);
+    }
+    if (!Array.isArray(merged.reviews)) merged.reviews = [];
+    if (!Array.isArray(merged.contactMessages)) merged.contactMessages = [];
+    if (!Array.isArray(merged.newsletterSubscribers)) merged.newsletterSubscribers = [];
     for (const user of Object.values(merged.users)) {
       if (!user.role) user.role = "student";
       if (!Array.isArray(user.friendIds)) user.friendIds = [];
       if (typeof user.xp !== "number") user.xp = 0;
       if (typeof user.battlesWon !== "number") user.battlesWon = 0;
+      if (typeof user.school !== "string") user.school = "";
+      if (typeof user.fieldOfStudy !== "string") user.fieldOfStudy = "";
+      if (typeof user.publicProfile !== "boolean") user.publicProfile = true;
+    }
+    for (const doc of merged.documents) {
+      if (!doc.authorId) doc.authorId = doc.userId;
+      if (!doc.authorName) doc.authorName = merged.users[doc.userId]?.name || "Student";
+      if (!Array.isArray(doc.tags)) doc.tags = [];
+      if (typeof doc.creditsPotential !== "number") doc.creditsPotential = doc.creditsAwarded || 5;
     }
     for (const grp of merged.studyGroups) {
       if (!grp.language) grp.language = AppLanguage.EN;
@@ -504,6 +562,16 @@ export function computeUserProgress(userId: string): ProgressSummary {
   };
 }
 
+export function countUserFollowers(userId: string): {
+  followersCount: number;
+  followingCount: number;
+} {
+  const db = getDb();
+  const followersCount = db.followers.filter((f) => f.followedId === userId).length;
+  const followingCount = db.followers.filter((f) => f.followerId === userId).length;
+  return { followersCount, followingCount };
+}
+
 export function sanitizeUser(user: ServerUser): UserProfile {
   const {
     passwordHash: _pw,
@@ -514,8 +582,14 @@ export function sanitizeUser(user: ServerUser): UserProfile {
     dmsSentCount: _dm,
     ...clean
   } = user;
+  const { followersCount, followingCount } = countUserFollowers(user.id);
   return {
     ...clean,
+    school: user.school || "",
+    fieldOfStudy: user.fieldOfStudy || "",
+    publicProfile: typeof user.publicProfile === "boolean" ? user.publicProfile : true,
+    followersCount,
+    followingCount,
     role: user.role || "student",
     friendIds: Array.isArray(user.friendIds) ? user.friendIds : [],
     xp: user.xp || 0,
@@ -525,7 +599,16 @@ export function sanitizeUser(user: ServerUser): UserProfile {
 }
 
 // Strict privacy summary: NEVER expose phone or email!
-export function toPeerSummary(user: ServerUser, viewerFriendIds: string[] = []): PeerProfileSummary {
+export function toPeerSummary(
+  user: ServerUser,
+  viewerFriendIds: string[] = [],
+  viewerId?: string
+): PeerProfileSummary {
+  const db = getDb();
+  const { followersCount } = countUserFollowers(user.id);
+  const isFollowing = viewerId
+    ? db.followers.some((f) => f.followerId === viewerId && f.followedId === user.id)
+    : false;
   return {
     id: user.id,
     name: user.name,
@@ -533,9 +616,250 @@ export function toPeerSummary(user: ServerUser, viewerFriendIds: string[] = []):
     avatarUrl: user.avatarUrl,
     bio: user.bio || "",
     level: user.level || "",
+    school: user.school || "",
     educationSystem: user.educationSystem || "",
     country: user.country || "",
+    followersCount,
     isFriend: viewerFriendIds.includes(user.id),
+    isFollowing,
+  };
+}
+
+export function buildUserStats(userId: string): PublicUserStats {
+  const db = getDb();
+  const user = db.users[userId];
+  const progress = computeUserProgress(userId);
+  const { followersCount, followingCount } = countUserFollowers(userId);
+  const achievementsCount = (db.userAchievements[userId] || []).length;
+  const groupsCount = db.studyGroups.filter(
+    (g) => !g.deletedAt && g.memberIds.includes(userId)
+  ).length;
+  const documentsCount = db.documents.filter(
+    (d) => d.userId === userId && (d.status === "APPROVED" || d.status === "INDEXED")
+  ).length;
+  return {
+    streak: progress.streakDays,
+    readiness: progress.readinessPercent,
+    achievements_count: achievementsCount,
+    battles_won: user?.battlesWon || 0,
+    groups_count: groupsCount,
+    documents_count: documentsCount,
+    xp: user?.xp || 0,
+    followers_count: followersCount,
+    following_count: followingCount,
+  };
+}
+
+export function buildUserActivities(userId: string): UserActivityItem[] {
+  const db = getDb();
+  const items: UserActivityItem[] = [];
+
+  for (const plan of db.studyPlans) {
+    if (plan.userId !== userId) continue;
+    for (const sess of plan.sessions) {
+      if (sess.status === SessionStatus.COMPLETED) {
+        items.push({
+          id: `act-sess-${sess.id}`,
+          type: "session",
+          title: `Completed ${sess.subject} study session`,
+          titleFr: `Séance terminée : ${sess.subject}`,
+          subtitle: `${sess.topic} · ${sess.durationMinutes} min`,
+          date: sess.completedAt || sess.scheduledDate,
+          targetRoute: `/planner/detail/${plan.id}`,
+        });
+      }
+    }
+  }
+
+  for (const exam of db.mockExams) {
+    if (exam.userId === userId && exam.status === ExamStatus.SUBMITTED) {
+      items.push({
+        id: `act-exam-${exam.id}`,
+        type: "exam",
+        title: `Scored ${exam.scorePercent ?? 0}% in ${exam.subject}`,
+        titleFr: `Score de ${exam.scorePercent ?? 0}% en ${exam.subject}`,
+        subtitle: exam.title,
+        date: exam.submittedAt || exam.startedAt,
+        targetRoute: `/mock-exams/results/${exam.id}`,
+      });
+    }
+  }
+
+  for (const ua of db.userAchievements[userId] || []) {
+    const ach = ACHIEVEMENTS_CATALOG.find((a) => a.id === ua.achievementId);
+    if (ach) {
+      items.push({
+        id: `act-ach-${ua.achievementId}`,
+        type: "achievement",
+        title: `Unlocked "${ach.nameEn}"`,
+        titleFr: `Succès débloqué : « ${ach.nameFr} »`,
+        subtitle: `+${ach.xpReward} XP`,
+        date: ua.unlockedAt,
+        targetRoute: "/achievements",
+      });
+    }
+  }
+
+  for (const doc of db.documents) {
+    if (doc.userId === userId && (doc.status === "APPROVED" || doc.status === "INDEXED")) {
+      items.push({
+        id: `act-doc-${doc.id}`,
+        type: "document",
+        title: `Shared "${doc.title}"`,
+        titleFr: `Document partagé : « ${doc.title} »`,
+        subtitle: `${doc.subject} · +${doc.creditsAwarded} credits`,
+        date: doc.uploadedAt,
+        targetRoute: `/contribute/${doc.id}`,
+      });
+    }
+  }
+
+  for (const battle of db.battles) {
+    if (
+      battle.status === "finished" &&
+      (battle.challengerId === userId || battle.opponentId === userId)
+    ) {
+      const won = battle.winnerId === userId;
+      const oppName =
+        battle.challengerId === userId ? battle.opponentName : battle.challengerName;
+      items.push({
+        id: `act-btl-${battle.id}`,
+        type: "battle",
+        title: won
+          ? `Won ${battle.subject} battle vs ${oppName}`
+          : `${battle.subject} battle vs ${oppName}`,
+        titleFr: won
+          ? `Victoire en duel ${battle.subject} vs ${oppName}`
+          : `Duel ${battle.subject} vs ${oppName}`,
+        subtitle: `${battle.challengerScore} - ${battle.opponentScore}`,
+        date: (battle.finishedAt || battle.createdAt).slice(0, 10),
+        targetRoute: `/battles/${battle.id}`,
+      });
+    }
+  }
+
+  return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+}
+
+export function buildPublicUserProfile(
+  targetId: string,
+  viewerId: string
+): PublicProfilePayload | null {
+  const db = getDb();
+  const target = db.users[targetId];
+  if (!target) return null;
+
+  const isOwner = target.id === viewerId;
+  const isPublic = typeof target.publicProfile === "boolean" ? target.publicProfile : true;
+  const { followersCount, followingCount } = countUserFollowers(target.id);
+  const isFollowing = db.followers.some(
+    (f) => f.followerId === viewerId && f.followedId === target.id
+  );
+
+  const profile: PublicUserProfile = {
+    id: target.id,
+    name: target.name,
+    initials: getInitials(target.name),
+    avatarUrl: target.avatarUrl,
+    coverUrl: target.coverUrl,
+    bio: isPublic || isOwner ? target.bio || "" : "",
+    city: isPublic || isOwner ? target.city || "" : "",
+    country: target.country || "",
+    school: isPublic || isOwner ? target.school || "" : "",
+    fieldOfStudy: isPublic || isOwner ? target.fieldOfStudy || "" : "",
+    educationSystem: target.educationSystem || "",
+    level: target.level || "",
+    specialty: isPublic || isOwner ? target.specialty || "" : "",
+    subjects: isPublic || isOwner ? target.subjects || [] : [],
+    targetExamDate: isPublic || isOwner ? target.targetExamDate || "" : undefined,
+    publicProfile: isPublic,
+    followersCount,
+    followingCount,
+    xp: target.xp || 0,
+    battlesWon: target.battlesWon || 0,
+    streakDays: computeStreakDays(target.activityDates),
+    role: target.role || "student",
+    ...(isOwner
+      ? {
+          email: target.email,
+          phone: target.phone,
+          dateOfBirth: target.dateOfBirth,
+        }
+      : {}),
+  };
+
+  const stats = buildUserStats(target.id);
+  const activities = isPublic || isOwner ? buildUserActivities(target.id) : [];
+  const achievements =
+    isPublic || isOwner
+      ? (db.userAchievements[target.id] || [])
+          .map((ua) => {
+            const cat = ACHIEVEMENTS_CATALOG.find((a) => a.id === ua.achievementId);
+            return cat ? { ...cat, unlockedAt: ua.unlockedAt } : null;
+          })
+          .filter((x): x is NonNullable<typeof x> => Boolean(x))
+      : [];
+
+  const battles =
+    isPublic || isOwner
+      ? db.battles
+          .filter(
+            (b) =>
+              b.status === "finished" &&
+              (b.challengerId === target.id || b.opponentId === target.id)
+          )
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 15)
+          .map((b) => toBattleDto(b, viewerId))
+      : [];
+
+  const groups =
+    isPublic || isOwner
+      ? db.studyGroups
+          .filter(
+            (g) =>
+              !g.deletedAt &&
+              g.memberIds.includes(target.id) &&
+              (g.visibility !== "private" || g.memberIds.includes(viewerId) || isOwner)
+          )
+          .map((g) => ({
+            id: g.id,
+            name: g.name,
+            subject: g.subject,
+            level: g.level,
+            memberCount: g.memberIds.length,
+            coverImageUrl: g.coverImageUrl,
+            isOfficial: g.isOfficial,
+          }))
+      : [];
+
+  return {
+    profile,
+    isOwner,
+    isFollowing,
+    stats,
+    activities,
+    achievements,
+    battles,
+    groups,
+  };
+}
+
+export function toFollowerSummary(user: ServerUser, viewerId: string, followedAt?: string): FollowerSummary {
+  const db = getDb();
+  const isFollowing = db.followers.some(
+    (f) => f.followerId === viewerId && f.followedId === user.id
+  );
+  return {
+    id: user.id,
+    name: user.name,
+    initials: getInitials(user.name),
+    avatarUrl: user.avatarUrl,
+    level: user.level || "",
+    school: user.school || "",
+    city: user.city || "",
+    isFollowing,
+    followedAt,
   };
 }
 
@@ -740,7 +1064,9 @@ export function evaluateAndUnlockAchievements(userId: string): {
     .filter((e) => e.userId === userId && e.status === ExamStatus.SUBMITTED)
     .reduce((max, e) => Math.max(max, e.scorePercent || 0), 0);
   const flashcardsReviewed = user.flashcardsReviewedCount || 0;
-  const documentsContributed = db.documents.filter((d) => d.userId === userId).length;
+  const documentsContributed = db.documents.filter(
+    (d) => d.userId === userId && (d.status === "APPROVED" || d.status === "INDEXED")
+  ).length;
   const groupsJoined = db.studyGroups.filter(
     (g) => !g.deletedAt && g.memberIds.includes(userId)
   ).length;
@@ -868,6 +1194,11 @@ export function createNewUserRecord(input: {
     bio: "",
     dateOfBirth: "",
     city: "",
+    school: "",
+    fieldOfStudy: "",
+    publicProfile: true,
+    followersCount: 0,
+    followingCount: 0,
     role: adminEmail && adminEmail === cleanEmail ? "admin" : "student",
     friendIds: [],
     emailVerified: false,

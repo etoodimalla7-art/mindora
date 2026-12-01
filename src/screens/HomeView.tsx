@@ -68,7 +68,7 @@ export const HomeView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate("/ai")}
-                className="inline-flex items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 shadow-xs transition hover:bg-indigo-50"
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-4 py-2 text-xs font-bold text-indigo-700 shadow-xs hover:bg-indigo-50"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>{s.nav.ai}</span>
@@ -76,7 +76,7 @@ export const HomeView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate("/flashcards")}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-300"
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
               >
                 <Layers className="h-3.5 w-3.5" />
                 <span>
@@ -165,16 +165,31 @@ export const HomeView: React.FC = () => {
           </div>
 
           {todaySessions.length === 0 ? (
-            <MindoraCard>
-              <p className="text-sm text-slate-600 dark:text-slate-400">{s.home.noSessions}</p>
-            </MindoraCard>
+            <EmptyState
+              illustration="planner"
+              title={
+                state.language === AppLanguage.FR
+                  ? "Aucune séance prévue aujourd'hui"
+                  : "No sessions scheduled today"
+              }
+              description={s.home.noSessions}
+              action={
+                <button
+                  type="button"
+                  onClick={() => navigate("/planner/create")}
+                  className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                >
+                  {s.planner.newPlan}
+                </button>
+              }
+            />
           ) : (
             <div className="space-y-3">
               {todaySessions.map((session) => (
                 <MindoraCard key={session.id} className="p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                      <p className="text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
                         {session.subject} · {session.scheduledTime} · {session.durationMinutes}{" "}
                         {s.common.minutes}
                       </p>
@@ -182,11 +197,11 @@ export const HomeView: React.FC = () => {
                         {session.topic}
                       </p>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
                         onClick={() => navigate(`/session/${session.id}`)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                        className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                       >
                         <Play className="h-3.5 w-3.5" />
                         <span>{s.home.startSession}</span>
@@ -195,7 +210,8 @@ export const HomeView: React.FC = () => {
                         type="button"
                         onClick={() => completeStudySession(session.id)}
                         title={s.planner.markComplete}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-xl border border-slate-200 text-emerald-600 hover:bg-emerald-50 dark:border-slate-700 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+                        aria-label={s.planner.markComplete}
+                        className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-emerald-600 hover:bg-emerald-50 dark:border-[#2D3748] dark:text-emerald-400 dark:hover:bg-emerald-950/50"
                       >
                         <CheckCircle2 className="h-4 w-4" />
                       </button>
@@ -271,7 +287,7 @@ export const HomeView: React.FC = () => {
           </div>
           {subjectReadinessList.length === 0 ? (
             <EmptyState
-              icon={<BookOpen className="h-5 w-5" />}
+              illustration="dashboard"
               title={
                 state.language === AppLanguage.FR
                   ? "Aucune matière suivie"
@@ -286,7 +302,7 @@ export const HomeView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate("/planner/create")}
-                  className="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                 >
                   {s.planner.newPlan}
                 </button>

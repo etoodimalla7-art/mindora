@@ -32,7 +32,14 @@ import {
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { getSmartAiPrompts } from "../data/seedCatalog";
-import { ErrorRetryCard, LoadingSkeleton, MindoraCard, PageHeader } from "../components/MindoraComponents";
+import {
+  ErrorRetryCard,
+  MindoraCard,
+  ModalContainer,
+  PageHeader,
+} from "../components/MindoraComponents";
+import { EmptyIllustration } from "../components/EmptyIllustrations";
+import { ChatSkeleton } from "../components/Skeletons";
 
 interface BrowserSpeechRecognition {
   lang: string;
@@ -230,7 +237,7 @@ export const AiTutorView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleShare}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
               >
                 <Share2 className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">{s.ai.shareChat}</span>
@@ -239,7 +246,7 @@ export const AiTutorView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowHistoryDrawer(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 lg:hidden"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] lg:hidden"
             >
               <History className="h-3.5 w-3.5" />
               <span>{s.ai.history}</span>
@@ -251,7 +258,7 @@ export const AiTutorView: React.FC = () => {
                 setMode("standard");
                 createConversation(subject, "standard");
               }}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               <MessageSquarePlus className="h-3.5 w-3.5" />
               <span>{s.ai.newChat}</span>
@@ -262,7 +269,7 @@ export const AiTutorView: React.FC = () => {
 
       <div className="flex min-h-0 flex-1 gap-4">
         {/* Desktop Conversation Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 lg:flex">
+        <aside className="hidden w-64 shrink-0 flex-col rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2D3748] dark:bg-[#131824] lg:flex">
           <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
             {s.ai.history}
           </p>
@@ -306,9 +313,9 @@ export const AiTutorView: React.FC = () => {
         </aside>
 
         {/* Chat Area */}
-        <section className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <section className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]">
           {/* Subject & Mode Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[#2D3748]">
             <div className="flex flex-wrap items-center gap-2">
               <select
                 value={subject}
@@ -373,9 +380,7 @@ export const AiTutorView: React.FC = () => {
           <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
             {(!activeConv || activeConv.messages.length === 0) && (
               <div className="mx-auto max-w-xl py-8 text-center">
-                <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
-                  <Sparkles className="h-6 w-6" />
-                </div>
+                <EmptyIllustration type="chat" className="mx-auto mb-3 h-24 w-32" />
                 <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
                   {isFr
                     ? `Salut ${firstName} ! On révise quoi en ${subject} ?`
@@ -502,11 +507,12 @@ export const AiTutorView: React.FC = () => {
               </div>
               <button
                 type="button"
+                aria-label={isFr ? "Détacher le document" : "Remove attached document"}
                 onClick={() => {
                   setAttachedDocId(undefined);
                   setMode("standard");
                 }}
-                className="rounded-lg p-1 text-indigo-500 hover:text-indigo-800"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-indigo-500 hover:text-indigo-800"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -515,15 +521,16 @@ export const AiTutorView: React.FC = () => {
 
           {/* Image Attachment Preview */}
           {imageDataUrl && (
-            <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50 px-4 py-2 dark:border-slate-800 dark:bg-slate-950">
+            <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50 px-4 py-2 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
               <img src={imageDataUrl} alt="Preview" className="h-12 w-12 rounded-lg object-cover" />
-              <span className="flex-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+              <span className="flex-1 text-xs font-medium text-slate-600 dark:text-[#E2E8F0]">
                 {s.ai.visionTool}
               </span>
               <button
                 type="button"
+                aria-label={isFr ? "Retirer l'image" : "Remove image"}
                 onClick={() => setImageDataUrl(undefined)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-700"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -531,7 +538,7 @@ export const AiTutorView: React.FC = () => {
           )}
 
           {/* Composer */}
-          <div className="border-t border-slate-100 p-3 dark:border-slate-800">
+          <div className="border-t border-slate-100 p-3 dark:border-[#2D3748]">
             <div className="flex items-end gap-2">
               <input
                 ref={fileInputRef}
@@ -544,10 +551,11 @@ export const AiTutorView: React.FC = () => {
                 type="button"
                 onClick={() => setShowDocPicker(true)}
                 title={s.ai.attachDoc}
-                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
+                aria-label={s.ai.attachDoc}
+                className={`btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${
                   attachedDocId
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60"
-                    : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                    : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                 }`}
               >
                 <Paperclip className="h-4 w-4" />
@@ -556,7 +564,8 @@ export const AiTutorView: React.FC = () => {
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 title={s.ai.attachImage}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                aria-label={s.ai.attachImage}
+                className="btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <ImagePlus className="h-4 w-4" />
               </button>
@@ -564,10 +573,11 @@ export const AiTutorView: React.FC = () => {
                 type="button"
                 onClick={toggleVoiceInput}
                 title={s.ai.voiceInput}
-                className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition ${
+                aria-label={s.ai.voiceInput}
+                className={`btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${
                   listening
                     ? "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/60"
-                    : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                 }`}
               >
                 {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -583,13 +593,14 @@ export const AiTutorView: React.FC = () => {
                   }
                 }}
                 placeholder={listening ? s.ai.listening : s.ai.placeholder}
-                className="max-h-32 min-h-[40px] flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="max-h-32 min-h-[44px] flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
               />
               <button
                 type="button"
                 disabled={isSending || (!inputText.trim() && !imageDataUrl)}
                 onClick={() => handleSend()}
-                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-40"
+                aria-label={s.ai.send}
+                className="btn-interactive inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
               >
                 {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 <span className="hidden sm:inline">{s.ai.send}</span>
@@ -600,105 +611,131 @@ export const AiTutorView: React.FC = () => {
       </div>
 
       {/* Document Picker Modal (Single-Document RAG) */}
-      {showDocPicker && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                {s.ai.attachDoc}
-              </h3>
-              <button type="button" onClick={() => setShowDocPicker(false)}>
-                <X className="h-4 w-4 text-slate-400" />
+      <ModalContainer
+        open={showDocPicker}
+        onClose={() => setShowDocPicker(false)}
+        title={s.ai.attachDoc}
+        maxWidthClass="max-w-md"
+      >
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            {s.ai.attachDoc}
+          </h3>
+          <button
+            type="button"
+            aria-label={isFr ? "Fermer" : "Close"}
+            onClick={() => setShowDocPicker(false)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
+          {isFr
+            ? "Le Tuteur IA répondra strictement à partir du document sélectionné et citera la source."
+            : "The AI Tutor will ground its replies strictly in your chosen document and cite it."}
+        </p>
+        <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
+          {state.documents.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-[#2D3748] dark:text-[#94A3B8]">
+              <p>{isFr ? "Aucun document indexé pour l'instant." : "No study documents indexed yet."}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowDocPicker(false);
+                  navigate("/documents/contribute");
+                }}
+                className="mt-2 font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+              >
+                {isFr ? "Importer un cours (+15 crédits)" : "Upload a document (+15 credits)"}
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {isFr
-                ? "Le Tuteur IA répondra strictement à partir du document sélectionné et citera la source."
-                : "The AI Tutor will ground its replies strictly in your chosen document and cite it."}
-            </p>
-            <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
-              {state.documents.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-slate-700">
-                  <p>{isFr ? "Aucun document indexé pour l'instant." : "No study documents indexed yet."}</p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowDocPicker(false);
-                      navigate("/documents/contribute");
-                    }}
-                    className="mt-2 font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
-                  >
-                    {isFr ? "Importer un cours (+15 crédits)" : "Upload a document (+15 credits)"}
-                  </button>
+          ) : (
+            state.documents.map((doc) => (
+              <button
+                key={doc.id}
+                type="button"
+                onClick={() => {
+                  setAttachedDocId(doc.id);
+                  setMode("rag_document");
+                  setShowDocPicker(false);
+                }}
+                className={`flex w-full items-start justify-between rounded-xl border p-3 text-left text-xs transition ${
+                  attachedDocId === doc.id
+                    ? "border-indigo-600 bg-indigo-50 dark:border-[#818CF8] dark:bg-indigo-950/60"
+                    : "border-slate-200 hover:bg-slate-50 dark:border-[#2D3748] dark:hover:bg-[#1E2433]"
+                }`}
+              >
+                <div>
+                  <p className="font-semibold text-slate-900 dark:text-white">{doc.title}</p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                    {doc.subject} · {doc.level}
+                  </p>
                 </div>
-              ) : (
-                state.documents.map((doc) => (
-                  <button
-                    key={doc.id}
-                    type="button"
-                    onClick={() => {
-                      setAttachedDocId(doc.id);
-                      setMode("rag_document");
-                      setShowDocPicker(false);
-                    }}
-                    className={`flex w-full items-start justify-between rounded-xl border p-3 text-left text-xs transition ${
-                      attachedDocId === doc.id
-                        ? "border-indigo-600 bg-indigo-50 dark:border-indigo-400 dark:bg-indigo-950/60"
-                        : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <div>
-                      <p className="font-semibold text-slate-900 dark:text-white">{doc.title}</p>
-                      <p className="mt-0.5 text-[11px] text-slate-500">
-                        {doc.subject} · {doc.level}
-                      </p>
-                    </div>
-                    {attachedDocId === doc.id && <Check className="h-4 w-4 text-indigo-600" />}
-                  </button>
-                ))
-              )}
-            </div>
-          </div>
+                {attachedDocId === doc.id && <Check className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />}
+              </button>
+            ))
+          )}
         </div>
-      )}
+      </ModalContainer>
 
       {/* Cited Document Source Modal */}
-      {citedDocPreview && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+      <ModalContainer
+        open={Boolean(citedDocPreview)}
+        onClose={() => setCitedDocPreview(null)}
+        title={citedDocPreview?.title || "Source"}
+        maxWidthClass="max-w-lg"
+      >
+        {citedDocPreview && (
+          <>
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                <p className="text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
                   {citedDocPreview.subject}
                 </p>
                 <h3 className="mt-0.5 font-display text-lg font-bold text-slate-900 dark:text-white">
                   {citedDocPreview.title}
                 </h3>
               </div>
-              <button type="button" onClick={() => setCitedDocPreview(null)}>
-                <X className="h-4 w-4 text-slate-400" />
+              <button
+                type="button"
+                aria-label={isFr ? "Fermer" : "Close"}
+                onClick={() => setCitedDocPreview(null)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="mt-4 max-h-64 overflow-y-auto rounded-xl bg-slate-50 p-4 text-xs leading-relaxed text-slate-700 dark:bg-slate-800 dark:text-slate-200">
+            <div className="mt-4 max-h-64 overflow-y-auto rounded-xl bg-slate-50 p-4 text-xs leading-relaxed text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]">
               {citedDocPreview.excerpt}
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalContainer>
 
       {/* Share Chat Modal */}
-      {shareModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+      <ModalContainer
+        open={Boolean(shareModal)}
+        onClose={() => setShareModal(null)}
+        title={s.ai.shareChat}
+        maxWidthClass="max-w-md"
+      >
+        {shareModal && (
+          <>
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {s.ai.shareChat}
               </h3>
-              <button type="button" onClick={() => setShareModal(null)}>
-                <X className="h-4 w-4 text-slate-400" />
+              <button
+                type="button"
+                aria-label={isFr ? "Fermer" : "Close"}
+                onClick={() => setShareModal(null)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
               {copiedShare
                 ? isFr
                   ? "Lien copié dans le presse-papiers !"
@@ -707,8 +744,8 @@ export const AiTutorView: React.FC = () => {
                   ? "Lien public en lecture seule prêt :"
                   : "Read-only share link ready:"}
             </p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
-              <Link2 className="h-4 w-4 shrink-0 text-indigo-500" />
+            <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]">
+              <Link2 className="h-4 w-4 shrink-0 text-indigo-500 dark:text-[#818CF8]" />
               <span className="truncate">{`${window.location.origin}/${shareModal.shareHashUrl}`}</span>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -718,7 +755,7 @@ export const AiTutorView: React.FC = () => {
                   const ok = await revokeSharedConversation(shareModal.shareId);
                   if (ok) setShareModal(null);
                 }}
-                className="inline-flex items-center gap-1 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>{isFr ? "Révoquer le lien" : "Revoke Link"}</span>
@@ -731,7 +768,7 @@ export const AiTutorView: React.FC = () => {
                   )}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+                  className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>WhatsApp</span>
@@ -743,24 +780,29 @@ export const AiTutorView: React.FC = () => {
                     setShareModal(null);
                     navigate(target);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                   <span>{isFr ? "Ouvrir l'aperçu" : "Open Preview"}</span>
                 </button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalContainer>
 
       {/* Mobile History Drawer */}
       {showHistoryDrawer && (
         <div className="fixed inset-0 z-50 flex bg-slate-950/50 lg:hidden">
           <div className="flex w-72 flex-col bg-white p-4 dark:bg-slate-900">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold">{s.ai.history}</h3>
-              <button type="button" onClick={() => setShowHistoryDrawer(false)}>
+              <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">{s.ai.history}</h3>
+              <button
+                type="button"
+                aria-label={isFr ? "Fermer" : "Close"}
+                onClick={() => setShowHistoryDrawer(false)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -775,8 +817,8 @@ export const AiTutorView: React.FC = () => {
                   }}
                   className={`w-full rounded-xl px-3 py-2.5 text-left text-xs ${
                     conv.id === activeConv?.id
-                      ? "bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"
-                      : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                      ? "bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-[#818CF8]"
+                      : "text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                   }`}
                 >
                   <p className="truncate font-semibold">{conv.title}</p>
@@ -790,44 +832,47 @@ export const AiTutorView: React.FC = () => {
       )}
 
       {/* Report Modal */}
-      {reportTarget !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              {s.ai.reportTitle}
-            </h3>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{s.ai.reportDesc}</p>
-            <textarea
-              rows={3}
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              placeholder={
-                isFr ? "Décrivez l'erreur constatée..." : "Describe the inaccuracy or issue..."
+      <ModalContainer
+        open={reportTarget !== null}
+        onClose={() => setReportTarget(null)}
+        title={s.ai.reportTitle}
+        maxWidthClass="max-w-md"
+      >
+        <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+          {s.ai.reportTitle}
+        </h3>
+        <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">{s.ai.reportDesc}</p>
+        <textarea
+          rows={3}
+          value={reportReason}
+          onChange={(e) => setReportReason(e.target.value)}
+          placeholder={
+            isFr ? "Décrivez l'erreur constatée..." : "Describe the inaccuracy or issue..."
+          }
+          className="mt-4 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+        />
+        <div className="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => setReportTarget(null)}
+            className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
+          >
+            {s.common.cancel}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              if (reportTarget !== null) {
+                reportAiMessage(reportTarget, reportReason || "Academic review requested");
               }
-              className="mt-4 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-            <div className="mt-4 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setReportTarget(null)}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {s.common.cancel}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  reportAiMessage(reportTarget, reportReason || "Academic review requested");
-                  setReportTarget(null);
-                }}
-                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
-              >
-                {s.common.submit}
-              </button>
-            </div>
-          </div>
+              setReportTarget(null);
+            }}
+            className="btn-interactive min-h-[44px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+          >
+            {s.common.submit}
+          </button>
         </div>
-      )}
+      </ModalContainer>
     </div>
   );
 };
@@ -878,7 +923,7 @@ export const SharedChatView: React.FC<{ shareId: string }> = ({ shareId }) => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-slate-950">
+    <div className="min-h-screen bg-slate-50 px-4 py-8 dark:bg-[#0A0E1A]">
       <div className="mx-auto max-w-3xl space-y-6">
         <PageHeader
           title={snapshot?.title || "Shared AI Study Session"}
@@ -894,7 +939,7 @@ export const SharedChatView: React.FC<{ shareId: string }> = ({ shareId }) => {
                 type="button"
                 disabled={importing}
                 onClick={handleImport}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0"
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
               >
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>
@@ -910,7 +955,7 @@ export const SharedChatView: React.FC<{ shareId: string }> = ({ shareId }) => {
             )
           }
         />
-        {loading && <LoadingSkeleton cards={2} />}
+        {loading && <ChatSkeleton />}
         {error && <ErrorRetryCard message={error} onRetry={loadSnapshot} />}
         {!loading && snapshot && (
           <div className="space-y-4">

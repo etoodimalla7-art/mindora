@@ -1,10 +1,10 @@
-import React from "react";
+import React, { Suspense, lazy } from "react";
 import { MindoraProvider, useMindora } from "./store/MindoraContext";
 import {
   ErrorRetryCard,
-  LoadingSkeleton,
   ToastContainer,
 } from "./components/MindoraComponents";
+import { DashboardSkeleton } from "./components/Skeletons";
 import { LayoutShell } from "./components/LayoutShell";
 import {
   LoginScreen,
@@ -12,8 +12,32 @@ import {
   OnboardingWizardScreen,
   RegisterScreen,
   VerifyOtpScreen,
-  WelcomeScreen,
 } from "./screens/AuthAndOnboarding";
+
+const PublicHomeView = lazy(() =>
+  import("./site/PublicHomeView").then((m) => ({ default: m.PublicHomeView }))
+);
+const FeaturesPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.FeaturesPage }))
+);
+const PricingPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.PricingPage }))
+);
+const PublicHelpPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.PublicHelpPage }))
+);
+const PublicAboutPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.PublicAboutPage }))
+);
+const ContactPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.ContactPage }))
+);
+const LegalPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.LegalPage }))
+);
+const NotFoundPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.NotFoundPage }))
+);
 import { HomeView } from "./screens/HomeView";
 import { StudySessionFocusView } from "./screens/StudySessionFocusView";
 import { AiTutorView, SharedChatView } from "./screens/AiTutorView";
@@ -24,6 +48,7 @@ import {
 } from "./screens/PlannerViews";
 import {
   ContributeDocumentView,
+  ContributionDetailView,
   DocumentsView,
   LearnHubView,
   PastPapersView,
@@ -59,9 +84,25 @@ import {
   EditProfileView,
   ProfileView,
   ProgressAnalyticsView,
+  PublicProfileView,
   SettingsView,
 } from "./screens/ProfileAndSettingsViews";
+import {
+  AdminAboutView,
+  AdminContributionDetailView,
+  AdminContributionsView,
+  AdminFaqView,
+  AdminSupportContactsView,
+} from "./screens/AdminPhaseRViews";
 import { AppLanguage } from "./types/mindora";
+
+const PublicPageFallback: React.FC = () => (
+  <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0A0E1A]">
+    <div className="mx-auto max-w-5xl px-4 py-12">
+      <DashboardSkeleton />
+    </div>
+  </div>
+);
 
 const MindoraRouter: React.FC = () => {
   const {
@@ -72,22 +113,27 @@ const MindoraRouter: React.FC = () => {
     currentPath,
   } = useMindora();
 
-  if (currentPath.startsWith("/shared/")) {
-    return <SharedChatView shareId={currentPath.replace("/shared/", "")} />;
+  const [routePath, queryString] = currentPath.split("?");
+  const searchParams = new URLSearchParams(queryString || "");
+
+  if (routePath.startsWith("/shared/")) {
+    return <SharedChatView shareId={routePath.replace("/shared/", "")} />;
   }
 
   if (isLoadingWorkspace) {
     return (
-      <div className="mx-auto min-h-screen max-w-4xl px-4 py-12">
-        <LoadingSkeleton cards={4} />
+      <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0A0E1A]">
+        <div className="mx-auto max-w-4xl px-4 py-12">
+          <DashboardSkeleton />
+        </div>
       </div>
     );
   }
 
   if (workspaceError && !state.isAuthenticated) {
     return (
-      <div className="mx-auto flex min-h-screen max-w-xl items-center px-4 py-12">
-        <div className="w-full">
+      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#0A0E1A]">
+        <div className="w-full max-w-xl">
           <ErrorRetryCard
             message={workspaceError}
             retryLabel={state.language === AppLanguage.FR ? "Réessayer" : "Retry"}
@@ -102,83 +148,145 @@ const MindoraRouter: React.FC = () => {
     return <MaintenanceScreen />;
   }
 
+  const renderPublicStandalone = () => {
+    if (routePath === "/" || routePath === "/welcome") return <PublicHomeView />;
+    if (routePath === "/features") return <FeaturesPage />;
+    if (routePath === "/pricing") return <PricingPage />;
+    if (routePath === "/privacy") return <LegalPage variant="privacy" />;
+    if (routePath === "/terms") return <LegalPage variant="terms" />;
+    if (routePath === "/cookies") return <LegalPage variant="cookies" />;
+    if (routePath === "/contact") return <ContactPage />;
+    if (routePath === "/404") return <NotFoundPage />;
+    return null;
+  };
+
   if (!state.isAuthenticated) {
-    if (currentPath === "/login") return <LoginScreen />;
-    if (currentPath === "/register") return <RegisterScreen />;
-    if (currentPath === "/verify-otp") return <VerifyOtpScreen />;
-    return <WelcomeScreen />;
+    if (routePath === "/login") return <LoginScreen />;
+    if (routePath === "/register") return <RegisterScreen />;
+    if (routePath === "/verify-otp") return <VerifyOtpScreen />;
+
+    const pub =
+      renderPublicStandalone() ||
+      (routePath === "/help" ? (
+        <PublicHelpPage />
+      ) : routePath === "/about" ? (
+        <PublicAboutPage />
+      ) : (
+        <NotFoundPage />
+      ));
+    return <Suspense fallback={<PublicPageFallback />}>{pub}</Suspense>;
   }
 
   if (!state.user.onboardingCompleted) {
     return <OnboardingWizardScreen />;
   }
 
+  const standaloneForAuthed =
+    routePath !== "/" &&
+    routePath !== "/welcome" &&
+    ["/features", "/pricing", "/privacy", "/terms", "/cookies", "/contact", "/404"].includes(
+      routePath
+    )
+      ? renderPublicStandalone()
+      : null;
+
+  if (standaloneForAuthed) {
+    return <Suspense fallback={<PublicPageFallback />}>{standaloneForAuthed}</Suspense>;
+  }
+
   const renderMainScreen = () => {
-    if (currentPath === "/home" || currentPath === "/") return <HomeView />;
-    if (currentPath === "/progress") return <ProgressAnalyticsView />;
-    if (currentPath === "/ai") return <AiTutorView />;
+    if (routePath === "/home" || routePath === "/") return <HomeView />;
+    if (routePath === "/progress") return <ProgressAnalyticsView />;
+    if (routePath === "/ai") return <AiTutorView />;
 
-    if (currentPath === "/planner") return <PlannerListView />;
-    if (currentPath === "/planner/create") return <PlannerCreateView />;
-    if (currentPath.startsWith("/planner/detail/")) {
-      return <PlannerDetailView planId={currentPath.replace("/planner/detail/", "")} />;
+    if (routePath === "/planner") return <PlannerListView />;
+    if (routePath === "/planner/create") return <PlannerCreateView />;
+    if (routePath.startsWith("/planner/detail/")) {
+      return <PlannerDetailView planId={routePath.replace("/planner/detail/", "")} />;
     }
-    if (currentPath.startsWith("/session/")) {
-      return <StudySessionFocusView sessionId={currentPath.replace("/session/", "")} />;
-    }
-
-    if (currentPath === "/learn") return <LearnHubView />;
-    if (currentPath === "/past-papers") return <PastPapersView />;
-    if (currentPath === "/documents") return <DocumentsView />;
-    if (currentPath === "/documents/contribute") return <ContributeDocumentView />;
-
-    if (currentPath === "/flashcards") return <FlashcardsListView />;
-    if (currentPath.startsWith("/flashcards/review/")) {
-      return <FlashcardReviewView deckId={currentPath.replace("/flashcards/review/", "")} />;
+    if (routePath.startsWith("/session/")) {
+      return <StudySessionFocusView sessionId={routePath.replace("/session/", "")} />;
     }
 
-    if (currentPath === "/mock-exams") return <MockExamsListView />;
-    if (currentPath === "/mock-exams/create") return <CreateMockExamView />;
-    if (currentPath.startsWith("/mock-exams/take/")) {
-      return <TakeMockExamView examId={currentPath.replace("/mock-exams/take/", "")} />;
+    if (routePath === "/learn") return <LearnHubView />;
+    if (routePath === "/past-papers") return <PastPapersView />;
+    if (routePath === "/documents") return <DocumentsView />;
+    if (routePath === "/documents/contribute" || routePath === "/contribute") {
+      return (
+        <ContributeDocumentView resubmitId={searchParams.get("resubmit") || undefined} />
+      );
     }
-    if (currentPath.startsWith("/mock-exams/results/")) {
-      return <MockExamResultsView examId={currentPath.replace("/mock-exams/results/", "")} />;
+    if (routePath.startsWith("/contribute/")) {
+      return (
+        <ContributionDetailView
+          docId={routePath.replace("/contribute/", "")}
+          celebrate={searchParams.get("celebrate") === "1"}
+        />
+      );
     }
 
-    if (currentPath === "/messages") return <MessagesHubView />;
-    if (currentPath.startsWith("/messages/")) {
-      return <DmChatView conversationId={currentPath.replace("/messages/", "")} />;
+    if (routePath === "/flashcards") return <FlashcardsListView />;
+    if (routePath.startsWith("/flashcards/review/")) {
+      return <FlashcardReviewView deckId={routePath.replace("/flashcards/review/", "")} />;
     }
 
-    if (currentPath === "/groups") return <StudyGroupsView />;
-    if (currentPath.startsWith("/groups/") && currentPath.endsWith("/info")) {
-      const id = currentPath.slice("/groups/".length, -"/info".length);
+    if (routePath === "/mock-exams") return <MockExamsListView />;
+    if (routePath === "/mock-exams/create") return <CreateMockExamView />;
+    if (routePath.startsWith("/mock-exams/take/")) {
+      return <TakeMockExamView examId={routePath.replace("/mock-exams/take/", "")} />;
+    }
+    if (routePath.startsWith("/mock-exams/results/")) {
+      return <MockExamResultsView examId={routePath.replace("/mock-exams/results/", "")} />;
+    }
+
+    if (routePath === "/messages") return <MessagesHubView />;
+    if (routePath.startsWith("/messages/")) {
+      return <DmChatView conversationId={routePath.replace("/messages/", "")} />;
+    }
+
+    if (routePath === "/groups") return <StudyGroupsView />;
+    if (routePath.startsWith("/groups/") && routePath.endsWith("/info")) {
+      const id = routePath.slice("/groups/".length, -"/info".length);
       return <GroupDetailInfoView groupId={id} />;
     }
-    if (currentPath.startsWith("/groups/")) {
-      return <GroupChatView groupId={currentPath.replace("/groups/", "")} />;
-    }
-    if (currentPath === "/admin/study-groups") return <AdminStudyGroupsView />;
-
-    if (currentPath === "/achievements") return <AchievementsView />;
-    if (currentPath === "/battles") return <BattlesListView />;
-    if (currentPath.startsWith("/battles/")) {
-      return <BattleArenaView battleId={currentPath.replace("/battles/", "")} />;
-    }
-    if (currentPath === "/leaderboard") return <LeaderboardView />;
-
-    if (currentPath === "/subscriptions") return <SubscriptionsView />;
-    if (currentPath === "/notifications") return <NotificationsView />;
-    if (currentPath === "/support") return <SupportView />;
-    if (currentPath.startsWith("/support/")) {
-      return <TicketDetailView ticketId={currentPath.replace("/support/", "")} />;
+    if (routePath.startsWith("/groups/")) {
+      return <GroupChatView groupId={routePath.replace("/groups/", "")} />;
     }
 
-    if (currentPath === "/profile") return <ProfileView />;
-    if (currentPath === "/profile/edit") return <EditProfileView />;
-    if (currentPath === "/settings") return <SettingsView />;
-    if (currentPath === "/about") return <AboutView />;
+    if (routePath === "/admin/study-groups") return <AdminStudyGroupsView />;
+    if (routePath === "/admin/support-contacts") return <AdminSupportContactsView />;
+    if (routePath === "/admin/faq") return <AdminFaqView />;
+    if (routePath === "/admin/about") return <AdminAboutView />;
+    if (routePath === "/admin/contributions") return <AdminContributionsView />;
+    if (routePath.startsWith("/admin/contributions/")) {
+      return (
+        <AdminContributionDetailView
+          docId={routePath.replace("/admin/contributions/", "")}
+        />
+      );
+    }
+
+    if (routePath === "/achievements") return <AchievementsView />;
+    if (routePath === "/battles") return <BattlesListView />;
+    if (routePath.startsWith("/battles/")) {
+      return <BattleArenaView battleId={routePath.replace("/battles/", "")} />;
+    }
+    if (routePath === "/leaderboard") return <LeaderboardView />;
+
+    if (routePath === "/subscriptions") return <SubscriptionsView />;
+    if (routePath === "/notifications") return <NotificationsView />;
+    if (routePath === "/support" || routePath === "/help") return <SupportView />;
+    if (routePath.startsWith("/support/")) {
+      return <TicketDetailView ticketId={routePath.replace("/support/", "")} />;
+    }
+
+    if (routePath === "/profile") return <ProfileView />;
+    if (routePath === "/profile/edit") return <EditProfileView />;
+    if (routePath.startsWith("/users/")) {
+      return <PublicProfileView userId={routePath.replace("/users/", "")} />;
+    }
+    if (routePath === "/settings") return <SettingsView />;
+    if (routePath === "/about") return <AboutView />;
 
     return <HomeView />;
   };

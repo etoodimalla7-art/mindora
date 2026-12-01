@@ -1,0 +1,1727 @@
+import React, { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  CheckCircle2,
+  ExternalLink,
+  GripVertical,
+  Info,
+  MessageSquare,
+  Plus,
+  Search,
+  Trash2,
+  X,
+  XCircle,
+} from "lucide-react";
+import { useMindora } from "../store/MindoraContext";
+import {
+  AboutChangelogEntry,
+  AboutMetadata,
+  AboutTeamMember,
+  AdminContributionItem,
+  AppLanguage,
+  DocumentRecord,
+  FaqCategory,
+  FaqEntry,
+  SupportContact,
+} from "../types/mindora";
+import { tStrings } from "../i18n/translations";
+import {
+  EmptyState,
+  MindoraCard,
+  ModalContainer,
+  PageHeader,
+} from "../components/MindoraComponents";
+import { CardListSkeleton } from "../components/Skeletons";
+
+const AdminAccessDenied: React.FC<{ onBack: () => void; onHome: () => void; isFr: boolean }> = ({
+  onBack,
+  onHome,
+  isFr,
+}) => (
+  <div className="space-y-6">
+    <PageHeader title={isFr ? "Accès restreint" : "Admin Access Required"} onBack={onBack} />
+    <EmptyState
+      illustration="learn"
+      title={isFr ? "Réservé aux administrateurs" : "Administrators Only"}
+      description={
+        isFr
+          ? "Seuls les comptes administrateurs peuvent accéder à cette console."
+          : "Only administrator accounts can access this management console."
+      }
+      action={
+        <button
+          type="button"
+          onClick={onHome}
+          className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+        >
+          {isFr ? "Retour à l'accueil" : "Back to Home"}
+        </button>
+      }
+    />
+  </div>
+);
+
+export const AdminSupportContactsView: React.FC = () => {
+  const {
+    state,
+    goBack,
+    navigate,
+    adminFetchSupportContacts,
+    adminCreateSupportContact,
+    adminUpdateSupportContact,
+    adminDeleteSupportContact,
+    adminReorderSupportContacts,
+  } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const s = tStrings(state.language);
+
+  const [contacts, setContacts] = useState<SupportContact[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<Partial<SupportContact> | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const list = await adminFetchSupportContacts();
+    setContacts([...list].sort((a, b) => a.displayOrder - b.displayOrder));
+    setLoading(false);
+  }, [adminFetchSupportContacts]);
+
+  useEffect(() => {
+    if (state.user.role === "admin") load();
+  }, [load, state.user.role]);
+
+  if (state.user.role !== "admin") {
+    return (
+      <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
+    );
+  }
+
+  const moveContact = async (index: number, delta: -1 | 1) => {
+    const target = index + delta;
+    if (target < 0 || target >= contacts.length) return;
+    const copy = [...contacts];
+    const [item] = copy.splice(index, 1);
+    copy.splice(target, 0, item);
+    setContacts(copy);
+    const updated = await adminReorderSupportContacts(copy.map((c) => c.id));
+    if (updated.length > 0) {
+      setContacts([...updated].sort((a, b) => a.displayOrder - b.displayOrder));
+    }
+  };
+
+  const handleDropOn = async (targetId: string) => {
+    if (!draggingId || draggingId === targetId) return;
+    const fromIdx = contacts.findIndex((c) => c.id === draggingId);
+    const toIdx = contacts.findIndex((c) => c.id === targetId);
+    setDraggingId(null);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const copy = [...contacts];
+    const [item] = copy.splice(fromIdx, 1);
+    copy.splice(toIdx, 0, item);
+    setContacts(copy);
+    const updated = await adminReorderSupportContacts(copy.map((c) => c.id));
+    if (updated.length > 0) {
+      setContacts([...updated].sort((a, b) => a.displayOrder - b.displayOrder));
+    }
+  };
+
+  const handleSaveModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || !editing.name?.trim() || saving) return;
+    setSaving(true);
+    if (editing.id) {
+      await adminUpdateSupportContact(editing.id, editing);
+    } else {
+      await adminCreateSupportContact({
+        ...editing,
+        displayOrder: contacts.length + 1,
+      });
+    }
+    setSaving(false);
+    setEditing(null);
+    await load();
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title={isFr ? "Admin — Contacts Support" : "Admin — Support Contacts"}
+        subtitle={
+          isFr
+            ? "Gérez les canaux WhatsApp, e-mail et téléphone affichés aux étudiants."
+            : "Manage WhatsApp, email, and phone support contacts shown in Help & Support."
+        }
+        onBack={goBack}
+        actions={
+          <button
+            type="button"
+            onClick={() =>
+              setEditing({
+                name: "",
+                role: "Student Support",
+                roleFr: "Support Étudiants",
+                whatsapp: "",
+                phone: "",
+                email: "",
+                isActive: true,
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{isFr ? "Ajouter contact" : "Add Contact"}</span>
+          </button>
+        }
+      />
+
+      {loading ? (
+        <CardListSkeleton cards={3} />
+      ) : contacts.length === 0 ? (
+        <EmptyState
+          illustration="learn"
+          title={isFr ? "Aucun contact support" : "No support contacts"}
+          description={
+            isFr
+              ? "Ajoutez au moins un canal WhatsApp, e-mail ou téléphone."
+              : "Add at least one WhatsApp, email, or phone contact."
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          {contacts.map((c, idx) => (
+            <MindoraCard
+              key={c.id}
+              className="flex flex-wrap items-center justify-between gap-4"
+            >
+              <div
+                draggable
+                onDragStart={() => setDraggingId(c.id)}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={() => handleDropOn(c.id)}
+                className="flex min-w-0 flex-1 items-center gap-3"
+              >
+                <GripVertical className="h-4 w-4 shrink-0 cursor-grab text-slate-400" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {c.name}
+                    </p>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        c.isActive
+                          ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
+                      }`}
+                    >
+                      {c.isActive ? (isFr ? "Actif" : "Active") : isFr ? "Inactif" : "Inactive"}
+                    </span>
+                  </div>
+                  <p className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
+                    {c.roleFr} / {c.role}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                    WhatsApp: {c.whatsapp || "—"} · Tel: {c.phone || "—"} · {c.email || "—"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={idx === 0}
+                  onClick={() => moveContact(idx, -1)}
+                  aria-label="Move up"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300"
+                >
+                  <ArrowUp className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  disabled={idx === contacts.length - 1}
+                  onClick={() => moveContact(idx, 1)}
+                  aria-label="Move down"
+                  className="rounded-lg border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300"
+                >
+                  <ArrowDown className="h-3.5 w-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await adminUpdateSupportContact(c.id, { isActive: !c.isActive });
+                    await load();
+                  }}
+                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                >
+                  {c.isActive ? (isFr ? "Désactiver" : "Disable") : isFr ? "Activer" : "Enable"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setEditing({ ...c })}
+                  className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400"
+                >
+                  {isFr ? "Modifier" : "Edit"}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await adminDeleteSupportContact(c.id);
+                    if (ok) await load();
+                  }}
+                  className="rounded-xl border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </MindoraCard>
+          ))}
+        </div>
+      )}
+
+      <ModalContainer
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title={
+          editing?.id
+            ? isFr
+              ? "Modifier le contact"
+              : "Edit Contact"
+            : isFr
+              ? "Nouveau contact support"
+              : "New Support Contact"
+        }
+        maxWidthClass="max-w-lg"
+      >
+        {editing && (
+          <div>
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {editing.id
+                  ? isFr
+                    ? "Modifier le contact"
+                    : "Edit Contact"
+                  : isFr
+                    ? "Nouveau contact support"
+                    : "New Support Contact"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label={isFr ? "Fermer" : "Close"}
+                className="btn-interactive flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveModal} className="mt-4 space-y-3">
+              <input
+                type="text"
+                required
+                value={editing.name || ""}
+                onChange={(e) => setEditing({ ...editing, name: e.target.value })}
+                placeholder={isFr ? "Nom affiché" : "Display name"}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              />
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  value={editing.role || ""}
+                  onChange={(e) => setEditing({ ...editing, role: e.target.value })}
+                  placeholder="Role (EN)"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                />
+                <input
+                  type="text"
+                  required
+                  value={editing.roleFr || ""}
+                  onChange={(e) => setEditing({ ...editing, roleFr: e.target.value })}
+                  placeholder="Rôle (FR)"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                />
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  value={editing.whatsapp || ""}
+                  onChange={(e) => setEditing({ ...editing, whatsapp: e.target.value })}
+                  placeholder="WhatsApp (ex: 237655001122)"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                />
+                <input
+                  type="text"
+                  value={editing.phone || ""}
+                  onChange={(e) => setEditing({ ...editing, phone: e.target.value })}
+                  placeholder="Phone (ex: +237 655 00 11 22)"
+                  className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                />
+              </div>
+              <input
+                type="email"
+                value={editing.email || ""}
+                onChange={(e) => setEditing({ ...editing, email: e.target.value })}
+                placeholder="support@mindora.app"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              />
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                <input
+                  type="checkbox"
+                  checked={editing.isActive ?? true}
+                  onChange={(e) => setEditing({ ...editing, isActive: e.target.checked })}
+                  className="h-4 w-4 accent-indigo-600"
+                />
+                <span>{isFr ? "Contact actif sur la page Support" : "Visible on Support page"}</span>
+              </label>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="btn-interactive min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]"
+                >
+                  {s.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="btn-interactive min-h-[40px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {saving ? s.common.loading : s.common.save}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </ModalContainer>
+    </div>
+  );
+};
+
+export const AdminFaqView: React.FC = () => {
+  const {
+    state,
+    goBack,
+    navigate,
+    adminFetchFaqs,
+    adminCreateFaq,
+    adminUpdateFaq,
+    adminDeleteFaq,
+    adminBulkPublishFaq,
+  } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const s = tStrings(state.language);
+
+  const [faqs, setFaqs] = useState<FaqEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [categoryFilter, setCategoryFilter] = useState<string>("All");
+  const [query, setQuery] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [editing, setEditing] = useState<Partial<FaqEntry> | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const list = await adminFetchFaqs();
+    setFaqs(list);
+    setLoading(false);
+  }, [adminFetchFaqs]);
+
+  useEffect(() => {
+    if (state.user.role === "admin") load();
+  }, [load, state.user.role]);
+
+  const filtered = useMemo(
+    () =>
+      faqs.filter((f) => {
+        const matchCat = categoryFilter === "All" || f.category === categoryFilter;
+        const matchQ =
+          !query.trim() ||
+          `${f.questionEn} ${f.questionFr} ${f.answerEn} ${f.answerFr}`
+            .toLowerCase()
+            .includes(query.trim().toLowerCase());
+        return matchCat && matchQ;
+      }),
+    [categoryFilter, faqs, query]
+  );
+
+  if (state.user.role !== "admin") {
+    return (
+      <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
+    );
+  }
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleSaveModal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing || saving) return;
+    setSaving(true);
+    if (editing.id) {
+      await adminUpdateFaq(editing.id, editing);
+    } else {
+      await adminCreateFaq({
+        ...editing,
+        displayOrder: faqs.length + 1,
+      });
+    }
+    setSaving(false);
+    setEditing(null);
+    await load();
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title={isFr ? "Admin — Gestion FAQ" : "Admin — FAQ Manager"}
+        subtitle={
+          isFr
+            ? "Rédigez et publiez les questions fréquentes bilingues (FR / EN)."
+            : "Author and publish bilingual (FR / EN) FAQ items."
+        }
+        onBack={goBack}
+        actions={
+          <button
+            type="button"
+            onClick={() =>
+              setEditing({
+                questionFr: "",
+                questionEn: "",
+                answerFr: "",
+                answerEn: "",
+                category: "Account",
+                isPublished: true,
+              })
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{isFr ? "Nouvelle FAQ" : "New FAQ"}</span>
+          </button>
+        }
+      />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative min-w-[200px] flex-1">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={s.common.search}
+            className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          />
+        </div>
+        <select
+          value={categoryFilter}
+          onChange={(e) => setCategoryFilter(e.target.value)}
+          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+        >
+          <option value="All">{s.common.all}</option>
+          <option value="Account">{isFr ? "Compte" : "Account"}</option>
+          <option value="AI">AI</option>
+          <option value="Payments">{isFr ? "Paiements" : "Payments"}</option>
+          <option value="Technical">{isFr ? "Technique" : "Technical"}</option>
+        </select>
+      </div>
+
+      {selectedIds.length > 0 && (
+        <MindoraCard className="flex flex-wrap items-center justify-between gap-3 border-indigo-200 bg-indigo-50/70 p-3.5 dark:border-indigo-900 dark:bg-indigo-950/30">
+          <span className="text-xs font-semibold text-indigo-800 dark:text-indigo-200 tabular-nums">
+            {selectedIds.length} {isFr ? "sélectionnée(s)" : "selected"}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={async () => {
+                await adminBulkPublishFaq(selectedIds, true);
+                setSelectedIds([]);
+                await load();
+              }}
+              className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+            >
+              {isFr ? "Publier sélection" : "Publish Selected"}
+            </button>
+            <button
+              type="button"
+              onClick={async () => {
+                await adminBulkPublishFaq(selectedIds, false);
+                setSelectedIds([]);
+                await load();
+              }}
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+            >
+              {isFr ? "Dépublier" : "Unpublish"}
+            </button>
+          </div>
+        </MindoraCard>
+      )}
+
+      {loading ? (
+        <CardListSkeleton cards={3} />
+      ) : filtered.length === 0 ? (
+        <EmptyState
+          illustration="learn"
+          title={isFr ? "Aucune question trouvée" : "No FAQ items found"}
+          description={
+            isFr
+              ? "Ajustez la recherche ou ajoutez une nouvelle entrée FAQ."
+              : "Adjust your search or create a new FAQ entry."
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((item) => (
+            <MindoraCard key={item.id} className="space-y-2.5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={selectedIds.includes(item.id)}
+                    onChange={() => toggleSelected(item.id)}
+                    className="mt-1 h-4 w-4 accent-indigo-600"
+                  />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                      <span className="text-indigo-600 dark:text-indigo-400">{item.category}</span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={
+                          item.isPublished
+                            ? "text-emerald-600 dark:text-emerald-400"
+                            : "text-slate-400"
+                        }
+                      >
+                        {item.isPublished ? (isFr ? "Publiée" : "Published") : isFr ? "Brouillon" : "Draft"}
+                      </span>
+                    </div>
+                    <p className="mt-1 font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {isFr ? item.questionFr : item.questionEn}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                      {isFr ? item.answerFr : item.answerEn}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditing({ ...item })}
+                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400"
+                  >
+                    {isFr ? "Modifier" : "Edit"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const ok = await adminDeleteFaq(item.id);
+                      if (ok) await load();
+                    }}
+                    className="rounded-xl border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </MindoraCard>
+          ))}
+        </div>
+      )}
+
+      <ModalContainer
+        open={Boolean(editing)}
+        onClose={() => setEditing(null)}
+        title={
+          editing?.id
+            ? isFr
+              ? "Modifier FAQ"
+              : "Edit FAQ"
+            : isFr
+              ? "Créer une FAQ bilingue"
+              : "Create Bilingual FAQ"
+        }
+        maxWidthClass="max-w-xl"
+      >
+        {editing && (
+          <div className="max-h-[80vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {editing.id
+                  ? isFr
+                    ? "Modifier FAQ"
+                    : "Edit FAQ"
+                  : isFr
+                    ? "Créer une FAQ bilingue"
+                    : "Create Bilingual FAQ"}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditing(null)}
+                aria-label={isFr ? "Fermer" : "Close"}
+                className="btn-interactive flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveModal} className="mt-4 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <select
+                  value={editing.category || "Account"}
+                  onChange={(e) =>
+                    setEditing({ ...editing, category: e.target.value as FaqCategory })
+                  }
+                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                >
+                  <option value="Account">{isFr ? "Compte" : "Account"}</option>
+                  <option value="AI">AI</option>
+                  <option value="Payments">{isFr ? "Paiements" : "Payments"}</option>
+                  <option value="Technical">{isFr ? "Technique" : "Technical"}</option>
+                </select>
+                <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                  <input
+                    type="checkbox"
+                    checked={editing.isPublished ?? true}
+                    onChange={(e) => setEditing({ ...editing, isPublished: e.target.checked })}
+                    className="h-4 w-4 accent-indigo-600"
+                  />
+                  <span>{isFr ? "Publier immédiatement" : "Publish immediately"}</span>
+                </label>
+              </div>
+
+              <input
+                type="text"
+                required
+                value={editing.questionFr || ""}
+                onChange={(e) => setEditing({ ...editing, questionFr: e.target.value })}
+                placeholder="Question (FR)"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              />
+              <textarea
+                rows={2}
+                required
+                value={editing.answerFr || ""}
+                onChange={(e) => setEditing({ ...editing, answerFr: e.target.value })}
+                placeholder="Réponse (FR)"
+                className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              />
+              <input
+                type="text"
+                required
+                value={editing.questionEn || ""}
+                onChange={(e) => setEditing({ ...editing, questionEn: e.target.value })}
+                placeholder="Question (EN)"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              />
+              <textarea
+                rows={2}
+                required
+                value={editing.answerEn || ""}
+                onChange={(e) => setEditing({ ...editing, answerEn: e.target.value })}
+                placeholder="Answer (EN)"
+                className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              />
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setEditing(null)}
+                  className="btn-interactive min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]"
+                >
+                  {s.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="btn-interactive min-h-[40px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {saving ? s.common.loading : s.common.save}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </ModalContainer>
+    </div>
+  );
+};
+
+export const AdminAboutView: React.FC = () => {
+  const { state, goBack, navigate, adminUpdateAbout, refreshSupportPublic } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const s = tStrings(state.language);
+
+  const [form, setForm] = useState<AboutMetadata | null>(state.aboutMetadata);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!state.aboutMetadata) {
+      refreshSupportPublic();
+    } else {
+      setForm(state.aboutMetadata);
+    }
+  }, [refreshSupportPublic, state.aboutMetadata]);
+
+  if (state.user.role !== "admin") {
+    return (
+      <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
+    );
+  }
+
+  if (!form) return <CardListSkeleton cards={3} />;
+
+  const handleSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (saving) return;
+    setSaving(true);
+    const updated = await adminUpdateAbout(form);
+    setSaving(false);
+    if (updated) setForm(updated);
+  };
+
+  const addTeamMember = () => {
+    const next: AboutTeamMember = {
+      id: `team-${Date.now()}`,
+      name: "New Team Member",
+      roleEn: "Academic Contributor",
+      roleFr: "Contributeur Pédagogique",
+      location: "Yaoundé, Cameroon",
+    };
+    setForm({ ...form, team: [...form.team, next] });
+  };
+
+  const addChangelog = () => {
+    const next: AboutChangelogEntry = {
+      version: form.version,
+      date: new Date().toISOString().slice(0, 10),
+      notesEn: ["New update"],
+      notesFr: ["Nouvelle mise à jour"],
+    };
+    setForm({ ...form, changelog: [next, ...form.changelog] });
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title={isFr ? "Admin — À propos de l'app" : "Admin — About Page"}
+        subtitle={
+          isFr
+            ? "Mettez à jour la version, le changelog, l'équipe et les textes légaux."
+            : "Update app version, team roster, changelog, social links, and legal notices."
+        }
+        onBack={goBack}
+      />
+
+      <form onSubmit={handleSave} className="space-y-6">
+        <MindoraCard className="space-y-4">
+          <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-white">
+            <Info className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+            <span>{isFr ? "Identité & Version" : "Identity & Version"}</span>
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                App Name
+              </label>
+              <input
+                type="text"
+                value={form.appName}
+                onChange={(e) => setForm({ ...form, appName: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Version
+              </label>
+              <input
+                type="text"
+                value={form.version}
+                onChange={(e) => setForm({ ...form, version: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Tagline (FR)
+              </label>
+              <input
+                type="text"
+                value={form.taglineFr}
+                onChange={(e) => setForm({ ...form, taglineFr: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Tagline (EN)
+              </label>
+              <input
+                type="text"
+                value={form.taglineEn}
+                onChange={(e) => setForm({ ...form, taglineEn: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Footer Note (FR)
+              </label>
+              <input
+                type="text"
+                value={form.madeWithLoveFr}
+                onChange={(e) => setForm({ ...form, madeWithLoveFr: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Footer Note (EN)
+              </label>
+              <input
+                type="text"
+                value={form.madeWithLoveEn}
+                onChange={(e) => setForm({ ...form, madeWithLoveEn: e.target.value })}
+                className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+          </div>
+        </MindoraCard>
+
+        <MindoraCard className="space-y-4">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {isFr ? "Réseaux sociaux" : "Social Links"}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {(["whatsapp", "instagram", "youtube", "facebook", "tiktok"] as const).map((key) => (
+              <div key={key}>
+                <label className="text-xs font-semibold capitalize text-slate-600 dark:text-slate-300">
+                  {key}
+                </label>
+                <input
+                  type="url"
+                  value={form.socialLinks[key] || ""}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      socialLinks: { ...form.socialLinks, [key]: e.target.value },
+                    })
+                  }
+                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+            ))}
+          </div>
+        </MindoraCard>
+
+        <MindoraCard className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+              {isFr ? "Équipe" : "Team"}
+            </h2>
+            <button
+              type="button"
+              onClick={addTeamMember}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{isFr ? "Membre" : "Add Member"}</span>
+            </button>
+          </div>
+          <div className="space-y-3">
+            {form.team.map((member, idx) => (
+              <div
+                key={member.id}
+                className="grid gap-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800 sm:grid-cols-4"
+              >
+                <input
+                  type="text"
+                  value={member.name}
+                  onChange={(e) => {
+                    const team = [...form.team];
+                    team[idx] = { ...member, name: e.target.value };
+                    setForm({ ...form, team });
+                  }}
+                  placeholder="Name"
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                <input
+                  type="text"
+                  value={member.roleFr}
+                  onChange={(e) => {
+                    const team = [...form.team];
+                    team[idx] = { ...member, roleFr: e.target.value };
+                    setForm({ ...form, team });
+                  }}
+                  placeholder="Rôle (FR)"
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                <input
+                  type="text"
+                  value={member.location}
+                  onChange={(e) => {
+                    const team = [...form.team];
+                    team[idx] = { ...member, location: e.target.value };
+                    setForm({ ...form, team });
+                  }}
+                  placeholder="Location"
+                  className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setForm({ ...form, team: form.team.filter((t) => t.id !== member.id) })
+                  }
+                  className="inline-flex items-center justify-center rounded-lg border border-rose-200 px-2.5 py-1.5 text-xs font-semibold text-rose-600 dark:border-rose-900 dark:text-rose-400"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </MindoraCard>
+
+        <MindoraCard className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+              Changelog
+            </h2>
+            <button
+              type="button"
+              onClick={addChangelog}
+              className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-slate-700 dark:text-indigo-400"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{isFr ? "Entrée" : "Add Release"}</span>
+            </button>
+          </div>
+          <div className="space-y-3">
+            {form.changelog.map((entry, idx) => (
+              <div
+                key={`${entry.version}-${idx}`}
+                className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-800"
+              >
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={entry.version}
+                    onChange={(e) => {
+                      const changelog = [...form.changelog];
+                      changelog[idx] = { ...entry, version: e.target.value };
+                      setForm({ ...form, changelog });
+                    }}
+                    placeholder="1.1.0"
+                    className="w-28 rounded-lg border border-slate-200 px-2.5 py-1.5 font-mono text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                  <input
+                    type="text"
+                    value={entry.date}
+                    onChange={(e) => {
+                      const changelog = [...form.changelog];
+                      changelog[idx] = { ...entry, date: e.target.value };
+                      setForm({ ...form, changelog });
+                    }}
+                    placeholder="2026-12-01"
+                    className="w-36 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm({
+                        ...form,
+                        changelog: form.changelog.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="ml-auto rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:border-rose-900 dark:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <textarea
+                    rows={2}
+                    value={entry.notesFr.join("\n")}
+                    onChange={(e) => {
+                      const changelog = [...form.changelog];
+                      changelog[idx] = {
+                        ...entry,
+                        notesFr: e.target.value.split("\n").filter(Boolean),
+                      };
+                      setForm({ ...form, changelog });
+                    }}
+                    placeholder="Notes FR (1 par ligne)"
+                    className="rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                  <textarea
+                    rows={2}
+                    value={entry.notesEn.join("\n")}
+                    onChange={(e) => {
+                      const changelog = [...form.changelog];
+                      changelog[idx] = {
+                        ...entry,
+                        notesEn: e.target.value.split("\n").filter(Boolean),
+                      };
+                      setForm({ ...form, changelog });
+                    }}
+                    placeholder="Notes EN (1 per line)"
+                    className="rounded-lg border border-slate-200 p-2 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        </MindoraCard>
+
+        <MindoraCard className="space-y-4">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {isFr ? "Textes légaux (Confidentialité / CGU / Cookies)" : "Legal Notices"}
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <textarea
+              rows={3}
+              value={form.legal.privacyPolicyFr}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  legal: { ...form.legal, privacyPolicyFr: e.target.value },
+                })
+              }
+              placeholder="Politique de confidentialité (FR)"
+              className="rounded-xl border border-slate-300 p-3 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+            <textarea
+              rows={3}
+              value={form.legal.privacyPolicyEn}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  legal: { ...form.legal, privacyPolicyEn: e.target.value },
+                })
+              }
+              placeholder="Privacy Policy (EN)"
+              className="rounded-xl border border-slate-300 p-3 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+            <textarea
+              rows={3}
+              value={form.legal.termsOfServiceFr}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  legal: { ...form.legal, termsOfServiceFr: e.target.value },
+                })
+              }
+              placeholder="Conditions d'utilisation (FR)"
+              className="rounded-xl border border-slate-300 p-3 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+            <textarea
+              rows={3}
+              value={form.legal.termsOfServiceEn}
+              onChange={(e) =>
+                setForm({
+                  ...form,
+                  legal: { ...form.legal, termsOfServiceEn: e.target.value },
+                })
+              }
+              placeholder="Terms of Service (EN)"
+              className="rounded-xl border border-slate-300 p-3 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+        </MindoraCard>
+
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={saving}
+            className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {saving ? s.common.loading : s.common.save}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export const AdminContributionsView: React.FC = () => {
+  const {
+    state,
+    goBack,
+    navigate,
+    adminFetchContributions,
+    adminApproveContribution,
+    adminRejectContribution,
+  } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const s = tStrings(state.language);
+
+  const [filter, setFilter] = useState<"ALL" | "PENDING" | "APPROVED" | "REJECTED">("PENDING");
+  const [items, setItems] = useState<AdminContributionItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [approveTarget, setApproveTarget] = useState<{ ids: string[]; defaultCredits: number } | null>(
+    null
+  );
+  const [creditsInput, setCreditsInput] = useState<string>("");
+  const [rejectTarget, setRejectTarget] = useState<string[] | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [processing, setProcessing] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const list = await adminFetchContributions(filter);
+    setItems(list);
+    setSelectedIds([]);
+    setLoading(false);
+  }, [adminFetchContributions, filter]);
+
+  useEffect(() => {
+    if (state.user.role === "admin") load();
+  }, [load, state.user.role]);
+
+  if (state.user.role !== "admin") {
+    return (
+      <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
+    );
+  }
+
+  const toggleSelect = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
+  };
+
+  const handleConfirmApprove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!approveTarget || processing) return;
+    setProcessing(true);
+    const parsedOverride =
+      creditsInput.trim() !== "" && Number.isFinite(Number(creditsInput))
+        ? Number(creditsInput)
+        : undefined;
+    for (const id of approveTarget.ids) {
+      await adminApproveContribution(id, approveTarget.ids.length === 1 ? parsedOverride : undefined);
+    }
+    setProcessing(false);
+    setApproveTarget(null);
+    setCreditsInput("");
+    await load();
+  };
+
+  const handleConfirmReject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!rejectTarget || !rejectReason.trim() || processing) return;
+    setProcessing(true);
+    for (const id of rejectTarget) {
+      await adminRejectContribution(id, rejectReason.trim());
+    }
+    setProcessing(false);
+    setRejectTarget(null);
+    setRejectReason("");
+    await load();
+  };
+
+  const statusBadge = (status: string) => {
+    if (status === "PENDING") {
+      return (
+        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+          {isFr ? "En attente" : "Pending"}
+        </span>
+      );
+    }
+    if (status === "REJECTED") {
+      return (
+        <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+          {isFr ? "Refusé" : "Rejected"}
+        </span>
+      );
+    }
+    return (
+      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+        {isFr ? "Approuvé" : "Approved"}
+      </span>
+    );
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl space-y-6">
+      <PageHeader
+        title={isFr ? "Admin — Modération Contributions" : "Admin — Document Moderation"}
+        subtitle={
+          isFr
+            ? "Validez les cours partagés pour créditer les étudiants et activer l'indexation RAG."
+            : "Review uploaded study materials, award AI credits, or request corrections."
+        }
+        onBack={goBack}
+      />
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-900">
+          {(
+            [
+              { id: "PENDING", label: isFr ? "En attente" : "Pending" },
+              { id: "APPROVED", label: isFr ? "Approuvés" : "Approved" },
+              { id: "REJECTED", label: isFr ? "Refusés" : "Rejected" },
+              { id: "ALL", label: s.common.all },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                filter === tab.id
+                  ? "bg-white text-slate-900 shadow-xs dark:bg-slate-800 dark:text-white"
+                  : "text-slate-600 hover:text-slate-900 dark:text-slate-400"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {selectedIds.length > 0 && (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setCreditsInput("");
+                setApproveTarget({ ids: selectedIds, defaultCredits: 5 });
+              }}
+              className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+            >
+              {isFr ? `Approuver (${selectedIds.length})` : `Approve (${selectedIds.length})`}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRejectReason("");
+                setRejectTarget(selectedIds);
+              }}
+              className="rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
+            >
+              {isFr ? `Refuser (${selectedIds.length})` : `Reject (${selectedIds.length})`}
+            </button>
+          </div>
+        )}
+      </div>
+
+      {loading ? (
+        <CardListSkeleton cards={3} />
+      ) : items.length === 0 ? (
+        <EmptyState
+          illustration="documents"
+          title={isFr ? "Aucune contribution dans cet onglet" : "No contributions in this queue"}
+          description={
+            isFr
+              ? "Les documents soumis par les étudiants apparaîtront ici."
+              : "Documents uploaded by students will appear here for moderation."
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          {items.map((doc) => (
+            <MindoraCard key={doc.id} className="space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  {doc.status === "PENDING" && (
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.includes(doc.id)}
+                      onChange={() => toggleSelect(doc.id)}
+                      className="mt-1 h-4 w-4 accent-indigo-600"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {statusBadge(doc.status)}
+                      <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                        {doc.subject} · {doc.level} · {doc.fileType} ({doc.fileSizeKb} KB)
+                      </span>
+                      <span className="font-mono text-xs font-bold text-amber-600 tabular-nums dark:text-amber-400">
+                        +{doc.creditsAwarded || doc.creditsPotential || 3} cr
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/admin/contributions/${doc.id}`)}
+                      className="mt-1 text-left font-display text-base font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400"
+                    >
+                      {doc.title}
+                    </button>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      {isFr ? "Par" : "By"} {doc.authorName || "Student"} ({doc.authorEmail || "—"}) ·{" "}
+                      {doc.uploadedAt}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/admin/contributions/${doc.id}`)}
+                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                  >
+                    {isFr ? "Inspecter" : "Review"}
+                  </button>
+                  {doc.status === "PENDING" && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setCreditsInput(String(doc.creditsPotential || 3));
+                          setApproveTarget({
+                            ids: [doc.id],
+                            defaultCredits: doc.creditsPotential || 3,
+                          });
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>{isFr ? "Approuver" : "Approve"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRejectReason("");
+                          setRejectTarget([doc.id]);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>{isFr ? "Refuser" : "Reject"}</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+              {doc.rejectionReason && (
+                <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+                  {isFr ? "Motif :" : "Reason:"} {doc.rejectionReason}
+                </p>
+              )}
+            </MindoraCard>
+          ))}
+        </div>
+      )}
+
+      <ModalContainer
+        open={Boolean(approveTarget)}
+        onClose={() => setApproveTarget(null)}
+        title={isFr ? "Confirmer l'approbation" : "Confirm Approval"}
+        maxWidthClass="max-w-md"
+      >
+        {approveTarget && (
+          <div>
+            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              {isFr ? "Confirmer l'approbation" : "Confirm Approval"}
+            </h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
+              {isFr
+                ? "Le document sera indexé pour le RAG IA et l'auteur recevra ses crédits."
+                : "The document will be indexed for AI RAG and credits will be awarded to the student."}
+            </p>
+            <form onSubmit={handleConfirmApprove} className="mt-4 space-y-4">
+              {approveTarget.ids.length === 1 && (
+                <div>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                    {isFr ? "Crédits à attribuer" : "Credits to award"}
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={50}
+                    value={creditsInput}
+                    onChange={(e) => setCreditsInput(e.target.value)}
+                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                  />
+                </div>
+              )}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setApproveTarget(null)}
+                  className="btn-interactive min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]"
+                >
+                  {s.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={processing}
+                  className="btn-interactive min-h-[40px] rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {processing ? s.common.loading : isFr ? "Valider & Créditer" : "Approve & Credit"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </ModalContainer>
+
+      <ModalContainer
+        open={Boolean(rejectTarget)}
+        onClose={() => setRejectTarget(null)}
+        title={isFr ? "Motif du refus (obligatoire)" : "Rejection Reason (Required)"}
+        maxWidthClass="max-w-md"
+      >
+        {rejectTarget && (
+          <div>
+            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              {isFr ? "Motif du refus (obligatoire)" : "Rejection Reason (Required)"}
+            </h3>
+            <form onSubmit={handleConfirmReject} className="mt-4 space-y-4">
+              <textarea
+                rows={3}
+                required
+                minLength={3}
+                value={rejectReason}
+                onChange={(e) => setRejectReason(e.target.value)}
+                placeholder={
+                  isFr
+                    ? "Ex : Image floue ou hors programme, merci d'envoyer un scan lisible."
+                    : "e.g. Blurry scan or incomplete notes — please upload a clearer copy."
+                }
+                className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setRejectTarget(null)}
+                  className="btn-interactive min-h-[40px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]"
+                >
+                  {s.common.cancel}
+                </button>
+                <button
+                  type="submit"
+                  disabled={processing || rejectReason.trim().length < 3}
+                  className="btn-interactive min-h-[40px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                >
+                  {processing ? s.common.loading : isFr ? "Confirmer le refus" : "Confirm Rejection"}
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </ModalContainer>
+    </div>
+  );
+};
+
+export const AdminContributionDetailView: React.FC<{ docId: string }> = ({ docId }) => {
+  const {
+    state,
+    goBack,
+    navigate,
+    fetchContributionDetail,
+    adminApproveContribution,
+    adminRejectContribution,
+  } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const s = tStrings(state.language);
+
+  const [doc, setDoc] = useState<DocumentRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [credits, setCredits] = useState("");
+  const [reason, setReason] = useState("");
+  const [showReject, setShowReject] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      setLoading(true);
+      const found = await fetchContributionDetail(docId);
+      if (active) {
+        setDoc(found);
+        if (found) setCredits(String(found.creditsPotential || 3));
+        setLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [docId, fetchContributionDetail]);
+
+  if (state.user.role !== "admin") {
+    return (
+      <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
+    );
+  }
+  if (loading) return <CardListSkeleton cards={3} />;
+  if (!doc) {
+    return (
+      <PageHeader title={isFr ? "Document introuvable" : "Document not found"} onBack={goBack} />
+    );
+  }
+
+  const isImage = doc.mimeType?.startsWith("image/") || ["PNG", "JPG", "JPEG"].includes(doc.fileType);
+  const isPdf = doc.mimeType === "application/pdf" || doc.fileType === "PDF";
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title={doc.title}
+        subtitle={`${doc.subject} · ${doc.level} · ${doc.fileType} · ${doc.fileSizeKb} KB`}
+        onBack={goBack}
+      />
+
+      <MindoraCard className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 text-xs font-semibold">
+            {doc.status === "REJECTED" ? (
+              <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400">
+                <XCircle className="h-4 w-4" />
+                {doc.status}
+              </span>
+            ) : doc.status === "PENDING" ? (
+              <span className="text-amber-600 dark:text-amber-400">{doc.status}</span>
+            ) : (
+              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="h-4 w-4" />
+                {doc.status}
+              </span>
+            )}
+            <span aria-hidden="true">·</span>
+            <span>
+              {isFr ? "Auteur :" : "Author:"} {doc.authorName || "—"}
+            </span>
+          </div>
+
+          {doc.fileUrl && (
+            <a
+              href={doc.fileUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              <span>{isFr ? "Ouvrir le fichier" : "Open file"}</span>
+            </a>
+          )}
+        </div>
+
+        {doc.description && (
+          <p className="text-sm text-slate-700 dark:text-slate-200">{doc.description}</p>
+        )}
+
+        {doc.tags && doc.tags.length > 0 && (
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Tags: {doc.tags.join(" · ")}
+          </p>
+        )}
+
+        {doc.fileUrl && isImage && (
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-950">
+            <img
+              src={doc.fileUrl}
+              alt={doc.title}
+              referrerPolicy="no-referrer"
+              className="max-h-[420px] w-full object-contain"
+            />
+          </div>
+        )}
+
+        {doc.fileUrl && isPdf && (
+          <iframe
+            src={doc.fileUrl}
+            title={doc.title}
+            className="h-[440px] w-full rounded-xl border border-slate-200 dark:border-slate-800"
+          />
+        )}
+
+        {doc.excerpt && (
+          <div className="rounded-xl bg-slate-50 p-4 text-xs leading-relaxed text-slate-700 dark:bg-slate-800/60 dark:text-slate-300">
+            <p className="mb-1 font-bold text-slate-900 dark:text-white">
+              {isFr ? "Extrait indexé" : "Extracted / Key Excerpt"}
+            </p>
+            <p className="whitespace-pre-wrap">{doc.excerpt}</p>
+          </div>
+        )}
+
+        {doc.status === "PENDING" && (
+          <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-2">
+                <label className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                  {isFr ? "Crédits :" : "Credits:"}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  value={credits}
+                  onChange={(e) => setCredits(e.target.value)}
+                  className="w-20 rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs font-bold dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  const val = Number(credits);
+                  const updated = await adminApproveContribution(
+                    doc.id,
+                    Number.isFinite(val) && val > 0 ? val : undefined
+                  );
+                  if (updated) setDoc(updated);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span>{isFr ? "Approuver & Créditer" : "Approve & Credit"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowReject((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-4 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>{isFr ? "Refuser" : "Reject"}</span>
+              </button>
+            </div>
+
+            {showReject && (
+              <div className="flex flex-col gap-2 rounded-xl border border-rose-200 bg-rose-50/50 p-3 dark:border-rose-900 dark:bg-rose-950/30">
+                <textarea
+                  rows={2}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder={isFr ? "Motif du refus..." : "Rejection reason..."}
+                  className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowReject(false)}
+                    className="px-3 py-1 text-xs font-semibold text-slate-500"
+                  >
+                    {s.common.cancel}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={reason.trim().length < 3}
+                    onClick={async () => {
+                      const updated = await adminRejectContribution(doc.id, reason.trim());
+                      if (updated) {
+                        setDoc(updated);
+                        setShowReject(false);
+                      }
+                    }}
+                    className="rounded-xl bg-rose-600 px-3.5 py-1.5 text-xs font-semibold text-white disabled:opacity-40"
+                  >
+                    {isFr ? "Envoyer le refus" : "Submit Rejection"}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </MindoraCard>
+    </div>
+  );
+};

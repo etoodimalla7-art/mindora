@@ -28,10 +28,11 @@ import { AppLanguage, GroupMessage, StudyGroup } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
   EmptyState,
-  LoadingSkeleton,
   MindoraCard,
+  ModalContainer,
   PageHeader,
 } from "../components/MindoraComponents";
+import { CardListSkeleton, ChatSkeleton, GroupsSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
 
 type GroupTab = "all" | "official" | "recommended" | "joined";
@@ -227,7 +228,7 @@ export const StudyGroupsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCodeModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
             >
               <KeyRound className="h-3.5 w-3.5" />
               <span>{s.social.joinByCode}</span>
@@ -235,7 +236,7 @@ export const StudyGroupsView: React.FC = () => {
             <button
               type="button"
               onClick={() => setShowCreateModal(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               <Plus className="h-4 w-4" />
               <span>{s.social.createGroup}</span>
@@ -328,10 +329,10 @@ export const StudyGroupsView: React.FC = () => {
 
       {/* Content */}
       {loadingList ? (
-        <LoadingSkeleton cards={4} />
+        <GroupsSkeleton />
       ) : displayedGroups.length === 0 ? (
         <EmptyState
-          icon={<Users className="h-6 w-6" />}
+          illustration="groups"
           title={s.social.groupsEmptyAdmin}
           description={
             isFr
@@ -343,14 +344,14 @@ export const StudyGroupsView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowCodeModal(true)}
-                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                className="btn-interactive min-h-[44px] rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
               >
                 {s.social.joinByCode}
               </button>
               <button
                 type="button"
                 onClick={() => setShowCreateModal(true)}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
               >
                 {s.social.createGroup}
               </button>
@@ -444,21 +445,26 @@ export const StudyGroupsView: React.FC = () => {
       )}
 
       {/* Create Group Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                {s.social.createGroup}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <ModalContainer
+        open={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        title={s.social.createGroup}
+        maxWidthClass="max-w-lg"
+      >
+        <div className="max-h-[82vh] overflow-y-auto pr-1">
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              {s.social.createGroup}
+            </h2>
+            <button
+              type="button"
+              aria-label={isFr ? "Fermer" : "Close"}
+              onClick={() => setShowCreateModal(false)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
 
             <form onSubmit={handleCreate} className="mt-4 space-y-4">
               <div>
@@ -588,73 +594,74 @@ export const StudyGroupsView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300"
+                  className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
                 >
                   {s.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || name.trim().length < 3}
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                  className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                 >
                   {submitting ? s.common.loading : s.common.create}
                 </button>
               </div>
             </form>
           </div>
-        </div>
-      )}
+      </ModalContainer>
 
       {/* Join by Code Modal */}
-      {showCodeModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                {s.social.joinByCode}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShowCodeModal(false)}
-                className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              {isFr
-                ? "Entrez le code d'invitation partagé par un administrateur ou camarade (ex : MIND-A1B2C3)."
-                : "Enter the invite code shared by a group owner or classmate (e.g. MIND-A1B2C3)."}
-            </p>
-            <form onSubmit={handleJoinCode} className="mt-4 space-y-4">
-              <input
-                type="text"
-                required
-                value={inviteCodeInput}
-                onChange={(e) => setInviteCodeInput(e.target.value.toUpperCase())}
-                placeholder="MIND-XXXXXX"
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase tracking-wider text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowCodeModal(false)}
-                  className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300"
-                >
-                  {s.common.cancel}
-                </button>
-                <button
-                  type="submit"
-                  disabled={joiningByCode || !inviteCodeInput.trim()}
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {joiningByCode ? s.common.loading : isFr ? "Rejoindre" : "Join Group"}
-                </button>
-              </div>
-            </form>
-          </div>
+      <ModalContainer
+        open={showCodeModal}
+        onClose={() => setShowCodeModal(false)}
+        title={s.social.joinByCode}
+        maxWidthClass="max-w-md"
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+            {s.social.joinByCode}
+          </h2>
+          <button
+            type="button"
+            aria-label={isFr ? "Fermer" : "Close"}
+            onClick={() => setShowCodeModal(false)}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
+          >
+            <X className="h-4 w-4" />
+          </button>
         </div>
-      )}
+        <p className="mt-1 text-xs text-slate-500 dark:text-[#94A3B8]">
+          {isFr
+            ? "Entrez le code d'invitation partagé par un administrateur ou camarade (ex : MIND-A1B2C3)."
+            : "Enter the invite code shared by a group owner or classmate (e.g. MIND-A1B2C3)."}
+        </p>
+        <form onSubmit={handleJoinCode} className="mt-4 space-y-4">
+          <input
+            type="text"
+            required
+            value={inviteCodeInput}
+            onChange={(e) => setInviteCodeInput(e.target.value.toUpperCase())}
+            placeholder="MIND-XXXXXX"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 font-mono text-sm uppercase tracking-wider text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+          />
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowCodeModal(false)}
+              className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
+            >
+              {s.common.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={joiningByCode || !inviteCodeInput.trim()}
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              {joiningByCode ? s.common.loading : isFr ? "Rejoindre" : "Join Group"}
+            </button>
+          </div>
+        </form>
+      </ModalContainer>
     </div>
   );
 };
@@ -761,7 +768,7 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   }, [applyRealtimeGroupMessage, groupId, markGroupReadAll, state.user.id]);
 
   if (loading) {
-    return <LoadingSkeleton cards={3} />;
+    return <ChatSkeleton />;
   }
 
   if (!group) {
@@ -800,8 +807,9 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
               <button
                 type="button"
                 onClick={() => updateGroupPreference(group.id, isMuted ? "all" : "muted")}
+                aria-label={isMuted ? (isFr ? "Réactiver les alertes" : "Unmute notifications") : isFr ? "Couper les notifications" : "Mute notifications"}
                 title={isMuted ? (isFr ? "Réactiver les alertes" : "Unmute notifications") : isFr ? "Couper les notifications" : "Mute notifications"}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 {isMuted ? <BellOff className="h-4 w-4 text-amber-500" /> : <Bell className="h-4 w-4" />}
               </button>
@@ -809,7 +817,7 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
             <button
               type="button"
               onClick={() => navigate(`/groups/${group.id}/info`)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
             >
               <Info className="h-3.5 w-3.5" />
               <span>{isFr ? "Infos & Membres" : "Info & Members"}</span>
@@ -818,7 +826,7 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
         }
       />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]">
         <ChatMessageList
           messages={unifiedMessages}
           language={state.language}
@@ -898,7 +906,7 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
       .catch(() => setQrDataUrl(""));
   }, [inviteUrl]);
 
-  if (loading) return <LoadingSkeleton cards={3} />;
+  if (loading) return <CardListSkeleton cards={3} />;
   if (!group) {
     return (
       <PageHeader
@@ -1165,11 +1173,16 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
                   key={member.userId}
                   className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                 >
-                  <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/users/${member.userId}`)}
+                    className="flex items-center gap-3 text-left hover:text-indigo-600 dark:hover:text-indigo-400"
+                  >
                     {member.avatarUrl ? (
                       <img
                         src={member.avatarUrl}
                         alt={member.name}
+                        referrerPolicy="no-referrer"
                         className="h-9 w-9 rounded-xl object-cover"
                       />
                     ) : (
@@ -1199,7 +1212,7 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
                         <span className="tabular-nums">{member.joinedAt}</span>
                       </p>
                     </div>
-                  </div>
+                  </button>
 
                   {canManage && !isOwner && !isMe && (
                     <div className="flex items-center gap-2">
@@ -1282,7 +1295,7 @@ export const AdminStudyGroupsView: React.FC = () => {
           onBack={goBack}
         />
         <EmptyState
-          icon={<Shield className="h-6 w-6" />}
+          illustration="groups"
           title={isFr ? "Réservé aux administrateurs" : "Administrators Only"}
           description={
             isFr
@@ -1293,7 +1306,7 @@ export const AdminStudyGroupsView: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/groups")}
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white"
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               {isFr ? "Retour aux groupes" : "Back to Groups"}
             </button>
@@ -1439,7 +1452,7 @@ export const AdminStudyGroupsView: React.FC = () => {
       <div className="space-y-3">
         {state.studyGroups.length === 0 ? (
           <EmptyState
-            icon={<Users className="h-6 w-6" />}
+            illustration="groups"
             title={s.social.groupsEmptyAdmin}
             description={
               isFr
@@ -1505,15 +1518,25 @@ export const AdminStudyGroupsView: React.FC = () => {
         )}
       </div>
 
-      {editingGroup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+      <ModalContainer
+        open={Boolean(editingGroup)}
+        onClose={() => setEditingGroup(null)}
+        title={isFr ? "Modifier le groupe" : "Edit Study Group"}
+        maxWidthClass="max-w-md"
+      >
+        {editingGroup && (
+          <>
             <div className="flex items-center justify-between">
               <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {isFr ? "Modifier le groupe" : "Edit Study Group"}
               </h3>
-              <button type="button" onClick={() => setEditingGroup(null)}>
-                <X className="h-4 w-4 text-slate-400" />
+              <button
+                type="button"
+                aria-label={isFr ? "Fermer" : "Close"}
+                onClick={() => setEditingGroup(null)}
+                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+              >
+                <X className="h-4 w-4" />
               </button>
             </div>
             <form onSubmit={handleSaveEdit} className="mt-4 space-y-3">
@@ -1524,7 +1547,7 @@ export const AdminStudyGroupsView: React.FC = () => {
                 onChange={(e) =>
                   setEditingGroup({ ...editingGroup, name: e.target.value })
                 }
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
               />
               <textarea
                 rows={2}
@@ -1532,7 +1555,7 @@ export const AdminStudyGroupsView: React.FC = () => {
                 onChange={(e) =>
                   setEditingGroup({ ...editingGroup, description: e.target.value })
                 }
-                className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
               />
               <textarea
                 rows={2}
@@ -1541,27 +1564,27 @@ export const AdminStudyGroupsView: React.FC = () => {
                   setEditingGroup({ ...editingGroup, rules: e.target.value })
                 }
                 placeholder={s.social.rules}
-                className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
               />
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setEditingGroup(null)}
-                  className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600"
+                  className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
                 >
                   {s.common.cancel}
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                 >
                   {s.common.save}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </ModalContainer>
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
   Bell,
   BookOpen,
@@ -14,6 +15,7 @@ import {
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
+import { triggerHaptic } from "../utils/feedback";
 import { MindoraLogo } from "./MindoraComponents";
 
 interface LayoutShellProps {
@@ -31,8 +33,12 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
     setLanguage,
   } = useMindora();
   const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
 
-  const navItems = [
+  const routePath = currentPath.split("?")[0];
+
+  // Desktop sidebar includes Messages as a full item + all 5 primary sections
+  const desktopNavItems = [
     { path: "/home", label: s.nav.home, icon: Home, match: ["/home", "/progress", "/session"] },
     { path: "/ai", label: s.nav.ai, icon: Sparkles, match: ["/ai"] },
     { path: "/planner", label: s.nav.planner, icon: Calendar, match: ["/planner"] },
@@ -46,6 +52,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
         "/flashcards",
         "/mock-exams",
         "/documents",
+        "/contribute",
         "/groups",
         "/achievements",
         "/battles",
@@ -63,177 +70,299 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
       path: "/profile",
       label: s.nav.profile,
       icon: User,
-      match: ["/profile", "/notifications", "/subscriptions", "/support", "/settings"],
+      match: [
+        "/profile",
+        "/users",
+        "/notifications",
+        "/subscriptions",
+        "/support",
+        "/help",
+        "/settings",
+        "/about",
+        "/admin",
+      ],
       badge: unreadNotificationCount,
     },
   ];
 
+  // Mobile Bottom Navigation (T8): exact 5 core tabs — Home, AI Tutor, Planner, Learn, Profil
+  const mobileBottomNavItems = [
+    desktopNavItems[0],
+    desktopNavItems[1],
+    desktopNavItems[2],
+    desktopNavItems[3],
+    desktopNavItems[5],
+  ];
+
   const isActive = (matches: string[]) =>
-    matches.some((m) => currentPath === m || currentPath.startsWith(`${m}/`));
+    matches.some((m) => routePath === m || routePath.startsWith(`${m}/`));
+
+  const handleNavClick = (path: string) => {
+    triggerHaptic(8);
+    navigate(path);
+  };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-50 md:flex">
-      {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-200 md:bg-white md:dark:border-slate-800 md:dark:bg-slate-900">
-        <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-slate-800">
-          <button type="button" onClick={() => navigate("/home")} className="text-left">
-            <MindoraLogo size="sm" />
-          </button>
-          <button
-            type="button"
-            onClick={() =>
-              setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
-            }
-            className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-            title="Switch language"
-          >
-            {state.language}
-          </button>
+    <MotionConfig reducedMotion="user">
+      <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] transition-colors duration-300 dark:bg-[#0A0E1A] dark:text-white md:flex">
+        {/* Desktop Sidebar */}
+        <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-200 md:bg-white md:dark:border-[#2D3748] md:dark:bg-[#131824]">
+          <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-[#2D3748]">
+            <button
+              type="button"
+              onClick={() => handleNavClick("/home")}
+              aria-label="MINDORA Home"
+              className="text-left"
+            >
+              <MindoraLogo size="sm" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(8);
+                setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN);
+              }}
+              className="btn-interactive rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0] dark:hover:bg-[#2D3748]"
+              aria-label={isFr ? "Changer de langue" : "Switch language"}
+            >
+              {state.language}
+            </button>
+          </div>
+
+          <nav className="flex-1 space-y-1 p-3" aria-label={isFr ? "Navigation principale" : "Main navigation"}>
+            {desktopNavItems.map((item) => {
+              const Icon = item.icon;
+              const active = isActive(item.match);
+              return (
+                <button
+                  key={item.path}
+                  type="button"
+                  onClick={() => handleNavClick(item.path)}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative flex min-h-[44px] w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-all duration-150 ${
+                    active
+                      ? "bg-indigo-50 text-indigo-700 dark:bg-[#1E2433] dark:text-[#818CF8]"
+                      : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]/60 dark:hover:text-white"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Icon
+                      className="h-4 w-4 shrink-0"
+                      strokeWidth={active ? 2.4 : 1.9}
+                    />
+                    <span className={active ? "font-semibold" : ""}>{item.label}</span>
+                  </span>
+                  {item.badge && item.badge > 0 ? (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white tabular-nums">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* Sidebar student status footer */}
+          <div className="border-t border-slate-200 p-4 dark:border-[#2D3748]">
+            <div className="flex items-center justify-between text-xs text-slate-600 dark:text-[#94A3B8]">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-amber-600 dark:text-[#FBBF24]">
+                <Flame className="h-3.5 w-3.5" />
+                <span className="tabular-nums">{state.user.streakDays}d</span>
+              </span>
+              <span className="font-mono font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                {state.user.credits} {s.common.credits}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleNavClick("/notifications")}
+              className="btn-interactive mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433]/60 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            >
+              <span className="inline-flex items-center gap-2">
+                <Bell className="h-3.5 w-3.5" />
+                <span>{s.profile.notifications}</span>
+              </span>
+              {unreadNotificationCount > 0 && (
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white tabular-nums">
+                  {unreadNotificationCount}
+                </span>
+              )}
+            </button>
+            {state.user.role === "admin" && (
+              <div className="mt-2.5 space-y-1.5 border-t border-slate-200 pt-2.5 dark:border-[#2D3748]">
+                <p className="px-1 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]">
+                  Admin
+                </p>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    {
+                      path: "/admin/study-groups",
+                      label: isFr ? "Groupes" : "Groups",
+                    },
+                    {
+                      path: "/admin/contributions",
+                      label: "Docs",
+                    },
+                    {
+                      path: "/admin/support-contacts",
+                      label: "Support",
+                    },
+                    {
+                      path: "/admin/faq",
+                      label: "FAQ",
+                    },
+                    {
+                      path: "/admin/about",
+                      label: isFr ? "À propos" : "About",
+                    },
+                  ].map((adm) => (
+                    <button
+                      key={adm.path}
+                      type="button"
+                      onClick={() => handleNavClick(adm.path)}
+                      className={`flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
+                        routePath.startsWith(adm.path)
+                          ? "border-indigo-500 bg-indigo-600 text-white"
+                          : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"
+                      }`}
+                    >
+                      <Shield className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{adm.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* Main Content Area */}
+        <div className="flex min-h-screen flex-1 flex-col">
+          {/* Mobile Top Bar */}
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden">
+            <button
+              type="button"
+              onClick={() => handleNavClick("/home")}
+              aria-label="MINDORA Home"
+              className="min-h-[44px] flex items-center"
+            >
+              <MindoraLogo size="sm" />
+            </button>
+            <div className="flex items-center gap-1.5">
+              <span className="mr-1 font-mono text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                {state.user.credits} cr
+              </span>
+              <button
+                type="button"
+                onClick={() => handleNavClick("/messages")}
+                aria-label={s.nav.messages}
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+              >
+                <MessageCircle className="h-4 w-4" />
+                {unreadDmCount > 0 && (
+                  <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                    {unreadDmCount}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleNavClick("/notifications")}
+                aria-label={s.profile.notifications}
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+              >
+                <Bell className="h-4 w-4" />
+                {unreadNotificationCount > 0 && (
+                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-600" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN);
+                }}
+                aria-label={isFr ? "Changer de langue" : "Switch language"}
+                className="inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+              >
+                {state.language}
+              </button>
+            </div>
+          </header>
+
+          {isOffline && (
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-xs font-semibold text-slate-950"
+            >
+              <WifiOff className="h-3.5 w-3.5" />
+              <span>{s.common.offlineBanner}</span>
+            </div>
+          )}
+
+          {/* Screen transitions (T11) */}
+          <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 pb-24 sm:px-6 md:pb-8">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={routePath}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {children}
+              </motion.div>
+            </AnimatePresence>
+          </main>
         </div>
 
-        <nav className="flex-1 space-y-1 p-3">
-          {navItems.map((item) => {
+        {/* Fluid Mobile Bottom Navigation (T8: 5 core tabs, >= 48px touch targets, animated indicator) */}
+        <nav
+          aria-label={isFr ? "Navigation mobile" : "Mobile navigation"}
+          className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 items-center border-t border-slate-200 bg-white/95 px-1 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden"
+        >
+          {mobileBottomNavItems.map((item) => {
             const Icon = item.icon;
             const active = isActive(item.match);
             return (
               <button
                 key={item.path}
                 type="button"
-                onClick={() => navigate(item.path)}
-                className={`flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                onClick={() => handleNavClick(item.path)}
+                aria-current={active ? "page" : undefined}
+                aria-label={item.label}
+                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] transition-colors duration-150 ${
                   active
-                    ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                    ? "font-bold text-indigo-600 dark:text-[#818CF8]"
+                    : "font-medium text-slate-500 hover:text-slate-800 dark:text-[#94A3B8] dark:hover:text-[#E2E8F0]"
                 }`}
               >
-                <span className="flex items-center gap-3">
-                  <Icon className="h-4 w-4 shrink-0" />
-                  <span>{item.label}</span>
-                </span>
-                {item.badge && item.badge > 0 ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-500 px-1.5 text-[11px] font-bold text-white tabular-nums">
-                    {item.badge}
-                  </span>
-                ) : null}
+                {active && (
+                  <motion.span
+                    layoutId="mobile-bottom-nav-indicator"
+                    transition={{ type: "spring", stiffness: 420, damping: 32 }}
+                    className="absolute top-0 h-0.5 w-8 rounded-full bg-indigo-600 dark:bg-[#818CF8]"
+                  />
+                )}
+                <div className="relative">
+                  <Icon
+                    className={`h-5 w-5 transition-transform duration-150 ${
+                      active ? "scale-110 fill-indigo-600/15 dark:fill-[#818CF8]/20" : ""
+                    }`}
+                    strokeWidth={active ? 2.4 : 1.8}
+                  />
+                  {item.badge && item.badge > 0 ? (
+                    <span className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </div>
+                <span className="max-w-full truncate px-0.5">{item.label}</span>
               </button>
             );
           })}
         </nav>
-
-        {/* Sidebar student status footer */}
-        <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-          <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-            <span className="inline-flex items-center gap-1.5 font-medium text-amber-600 dark:text-amber-400">
-              <Flame className="h-3.5 w-3.5" />
-              <span className="tabular-nums">{state.user.streakDays}d</span>
-            </span>
-            <span className="font-mono font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
-              {state.user.credits} {s.common.credits}
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={() => navigate("/notifications")}
-            className="mt-3 flex w-full items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-slate-800 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            <span className="inline-flex items-center gap-2">
-              <Bell className="h-3.5 w-3.5" />
-              <span>{s.profile.notifications}</span>
-            </span>
-            {unreadNotificationCount > 0 && (
-              <span className="font-semibold text-amber-600 tabular-nums dark:text-amber-400">
-                {unreadNotificationCount}
-              </span>
-            )}
-          </button>
-          {state.user.role === "admin" && (
-            <button
-              type="button"
-              onClick={() => navigate("/admin/study-groups")}
-              className="mt-2 flex w-full items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-indigo-300"
-            >
-              <Shield className="h-3.5 w-3.5" />
-              <span className="whitespace-nowrap">
-                {state.language === AppLanguage.FR ? "Groupes Admin" : "Official Groups"}
-              </span>
-            </button>
-          )}
-        </div>
-      </aside>
-
-      {/* Main Content Area */}
-      <div className="flex min-h-screen flex-1 flex-col">
-        {/* Mobile Top Bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
-          <button type="button" onClick={() => navigate("/home")}>
-            <MindoraLogo size="sm" />
-          </button>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
-              {state.user.credits} cr
-            </span>
-            <button
-              type="button"
-              onClick={() => navigate("/notifications")}
-              aria-label="Notifications"
-              className="relative rounded-lg p-1.5 text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-            >
-              <Bell className="h-4 w-4" />
-              {unreadNotificationCount > 0 && (
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-amber-500" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
-              }
-              className="rounded-lg border border-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
-            >
-              {state.language}
-            </button>
-          </div>
-        </header>
-
-        {isOffline && (
-          <div className="flex items-center justify-center gap-2 bg-amber-500 px-4 py-1.5 text-xs font-semibold text-slate-950">
-            <WifiOff className="h-3.5 w-3.5" />
-            <span>{s.common.offlineBanner}</span>
-          </div>
-        )}
-
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
-          {children}
-        </main>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 flex h-16 items-center justify-around border-t border-slate-200 bg-white/95 px-2 backdrop-blur-sm dark:border-slate-800 dark:bg-slate-900/95 md:hidden">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          const active = isActive(item.match);
-          return (
-            <button
-              key={item.path}
-              type="button"
-              onClick={() => navigate(item.path)}
-              className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-medium ${
-                active
-                  ? "text-indigo-600 dark:text-indigo-400"
-                  : "text-slate-500 dark:text-slate-400"
-              }`}
-            >
-              <Icon className="h-5 w-5" />
-              <span>{item.label}</span>
-              {item.badge && item.badge > 0 ? (
-                <span className="absolute right-1/4 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[10px] font-bold text-white tabular-nums">
-                  {item.badge}
-                </span>
-              ) : null}
-            </button>
-          );
-        })}
-      </nav>
-    </div>
+    </MotionConfig>
   );
 };

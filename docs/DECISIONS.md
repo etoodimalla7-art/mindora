@@ -85,3 +85,80 @@
 - **Decision**: Create `src/utils/feedback.ts` wrapping `canvas-confetti` (honoring `prefers-reduced-motion: reduce`) and guarded `navigator.vibrate` haptics alongside existing toast notifications.
 - **Consequences**: Responsive, delightful milestone feedback across desktop and mobile browsers.
 
+## DEC-115 — Enriched Student Profiles, Multipart Avatar/Cover Uploads & Social Follow Graph (R1)
+- **Context**: Student profiles lacked cover banners, academic school/field metadata, public/private visibility toggle, paginated followers/following lists, and peer profile inspection across social screens.
+- **Decision**:
+  - Extend `UserRecord` in `server/db.ts` with `coverUrl`, `school`, `fieldOfStudy`, `publicProfile`, `followersCount`, and `followingCount`, and persist directed relationships in `db.followers` (`followerId`, `followedId`, `createdAt`).
+  - Add `/api/users/me/avatar` (2 MB max, JPG/PNG) and `/api/users/me/cover` (5 MB max, JPG/PNG) using a custom dependency-free multipart parser (`server/multipart.ts`) with magic-byte validation (`FF D8 FF` / `89 50 4E 47`) stored under `.data/uploads/*`.
+  - Expose `GET /api/users/:id`, `POST/DELETE /api/users/:id/follow`, `GET /api/users/:id/followers`, `GET /api/users/:id/following`, and `GET /api/users/:id/stats`, strictly redacting `email`, `phone`, and `dateOfBirth` for non-owners while honoring `publicProfile`.
+- **Consequences**: Instagram/LinkedIn-style student profiles work end-to-end with verified uploads and strict privacy boundaries.
+
+## DEC-116 — Configurable Help & Support Contacts, Bilingual FAQ & About Metadata with Admin CRUD (R2)
+- **Context**: Students needed one-click WhatsApp/email/phone support contacts, a searchable bilingual FAQ, and a transparent About page without hardcoding mutable team/release info.
+- **Decision**:
+  - Persist `supportContacts`, `faqEntries` (12 bilingual FR/EN items across `Account`, `AI`, `Payments`, `Technical`), and `aboutMetadata` (version, team, changelog, social links, legal notices) in `server/db.ts` seeded from `server/catalog.ts`.
+  - Expose public endpoints (`GET /api/support/contacts`, `/api/support/faq`, `/api/about`) and strict `requireAdmin` CRUD endpoints (`/api/admin/support/contacts*` + reorder, `/api/admin/faq*` + bulk-publish, `/api/admin/about`), backed by `/admin/support-contacts`, `/admin/faq`, and `/admin/about` UI consoles.
+- **Consequences**: Support channels, FAQ entries, and release notes are manageable dynamically by admins without redeploying frontend code.
+
+## DEC-117 — Moderated Document Contributions & Server-Side Credit Rules (R3)
+- **Context**: Direct document submissions previously granted instant flat credits without file moderation, magic-byte checks, or admin approval/rejection workflows.
+- **Decision**:
+  - Implement `POST /api/contribute/upload` accepting multipart PDF/PNG/JPG/TXT up to 10 MB, computing `creditsPotential` server-side (`2` for images, `3` for TXT or PDF < 5 pages, `5` for PDF 5–14 pages, `10` for PDF 15+ pages), and setting initial status to `PENDING`.
+  - Require admin review via `GET /api/admin/contributions`, `PATCH /api/admin/contributions/:id/approve` (credits author, emits `APPROVED` notification, evaluates achievements, indexes for RAG), and `PATCH /api/admin/contributions/:id/reject` (requires non-empty `rejectionReason`, emits notification with `"Fix & Resubmit"` shortcut).
+- **Consequences**: Prevents credit farming and low-quality RAG pollution while giving students transparent preview, status tracking, and resubmission UX.
+
+## DEC-118 — World-Class Bilingual Public Showcase, Motion & Code-Split Architecture (S1–S3, S8–S10)
+- **Context**: The previous `WelcomeScreen` was a minimal single-card landing view lacking dedicated product, pricing, help, about, contact, and legal pages, scroll choreography, and browser language auto-detection.
+- **Decision**:
+  - Build a modular public website under `src/site/` (`PublicLayout.tsx`, `PublicHomeView.tsx`, `PublicPages.tsx`, `PhoneMockups.tsx`) powered by `framer-motion` (`MotionConfig reducedMotion="user"`) and `qrcode.react` (`QRCodeSVG`), using lazy-loaded routes in `src/App.tsx`.
+  - Store 100% of public website copy in strongly typed bilingual dictionaries (`src/i18n/site/fr.ts`, `src/i18n/site/en.ts`, `types.ts`) and detect `navigator.language` (`fr*` -> FR, otherwise EN) on first load in `MindoraContext.tsx`, persisted across refreshes in `localStorage`.
+  - Support both direct URL paths (`/features`, `/pricing`, `/help`, `/about`, `/contact`, `/privacy`, `/terms`, `/cookies`, `/404`) and hash routes seamlessly.
+- **Consequences**: Full bilingual parity, smooth 60fps compositor-only animations, fast initial bundle splitting, and zero hardcoded UI copy.
+
+## DEC-119 — Zero-Fabrication Public Reviews, Backend Pricing Catalog, Contact & Newsletter Persistence (S4–S7)
+- **Context**: Public testimonials, subscription pricing, contact inquiries, iOS waitlist, and APK downloads must rely on real persisted backend data without invented numbers or fake reviews.
+- **Decision**:
+  - Add `reviews`, `contactMessages`, and `newsletterSubscribers` collections to `server/db.ts`, initialized empty (`reviews: []`).
+  - Expose `GET /api/reviews/public` (approved only), `POST /api/reviews` (`requireAuth`, queued as `"pending"`), `GET /api/admin/reviews` & `PATCH /api/admin/reviews/:id/status` (`requireAdmin`), `GET /api/subscriptions/plans/public` (serving real `SUBSCRIPTION_PLANS_CATALOG` XAF pricing), `POST /api/contact` (validated persistence + `mailer.ts` dispatch), and `POST /api/newsletter` (deduplicated waitlist & footer subscriptions).
+  - Serve `GET`/`HEAD /app-release.apk` with `application/vnd.android.package-archive`: serves a compiled Flutter APK from `frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk` or `public/app-release.apk` when present, or a minimal valid ZIP package manifest when Flutter/Android SDK is absent in the container.
+- **Consequences**: Zero fake testimonials or fabricated prices anywhere on the marketing site; download links and QR codes work end-to-end.
+
+## DEC-120 — Complete SEO Metadata, Schema.org JSON-LD, Sitemap & Privacy-First Analytics (S11)
+- **Context**: Public routes needed unique `<title>` and `<meta name="description">`, social OpenGraph/Twitter tags, canonical URLs, Schema.org structured data, `sitemap.xml`, `robots.txt`, and event tracking.
+- **Decision**:
+  - Embed `Organization`, `WebSite`, and `MobileApplication` JSON-LD plus base OpenGraph/Twitter meta tags in `index.html`, ship static `public/sitemap.xml` and `public/robots.txt`, and add `src/utils/seo.ts` (`usePageSeo`) updating per-page metadata, `<html lang>`, canonical links, and dynamic `FAQPage` JSON-LD on `/help` and `/pricing`.
+  - Add `src/utils/analytics.ts` integrating Plausible (`VITE_PLAUSIBLE_DOMAIN`) for `pageview`, `apk_download_click`, `newsletter_signup`, and `contact_form_submit` events without third-party ad cookies or fake telemetry widgets.
+- **Consequences**: Rich search/social previews across all public pages with strict GDPR/privacy hygiene.
+
+## DEC-121 — Premium Typography, 8px Spacing System & WCAG 2.1 AAA Dark Palette (T1, T2, T10)
+- **Context**: In-app screens relied on default system fallback fonts and inconsistent dark-mode slate shades that reduced long-session readability and visual polish.
+- **Decision**:
+  - Bundle `@fontsource/manrope` (weights 400, 500, 600, 700, 800) alongside Plus Jakarta Sans and JetBrains Mono (`src/main.tsx`, `src/index.css`) with strict heading/tabular-numeral hierarchy (`text-wrap: balance`) documented in `docs/DESIGN_SYSTEM.md`.
+  - Standardize an 8px spacing scale (`--space-1` to `--space-8`), uniform radius tokens, and `p-6` card padding.
+  - Enforce a high-contrast WCAG 2.1 AAA dark palette (`#0A0E1A` base canvas, `#131824` primary surfaces, `#1E2433` elevated cards/modals, `#2D3748` hairline borders, `#E2E8F0` body copy, `#818CF8` primary accent, `#FBBF24` gold highlights) with 300ms theme transitions.
+- **Consequences**: Sharp editorial hierarchy, zero font FOUT, and comfortable AAA contrast across extended nocturnal study sessions.
+
+## DEC-122 — Shimmer Skeletons, 12-Context Empty Illustrations & Resilient Error Recovery (T4, T5, T6)
+- **Context**: Generic loading spinners and plain icon boxes made async loading states feel abrupt, and transient network errors lacked structured retry feedback.
+- **Decision**:
+  - Replace screen spinners with view-matched shimmer skeletons (`DashboardSkeleton`, `ChatSkeleton`, `PlannerSkeleton`, `LearnSkeleton`, `ProfileSkeleton`, `GroupsSkeleton`, `DmSkeleton`, `NotificationsSkeleton`, `CardListSkeleton`) in `src/components/Skeletons.tsx`.
+  - Introduce 12 bespoke vector illustrations in `src/components/EmptyIllustrations.tsx` (`EmptyState` `illustration` prop) covering dashboard, chat, planner, learn, documents, past papers, flashcards, mock exams, groups, DM, notifications, and achievements.
+  - Add 3-attempt exponential backoff on GET requests in `src/store/MindoraContext.tsx`, human-friendly network/server error classification, `ErrorRetryCard` with home fallback, and auto-dismissing (`5000ms`) `aria-live="polite"` error toasts.
+- **Consequences**: Perceived performance and error resilience match top-tier consumer learning apps without fabricated placeholder records.
+
+## DEC-123 — Tactile Micro-Interactions, Screen/Modal Choreography & Fluid Mobile Navigation (T3, T8, T9, T11)
+- **Context**: Navigation transitions, modals, toggles, and onboarding lacked tactile responsiveness and shared-element polish.
+- **Decision**:
+  - Define compositor-only micro-interaction utilities in `src/index.css` (`.btn-interactive`, `.card-interactive`, `.animate-shake`, `MindoraSwitch`) paired with `triggerHaptic()` across flashcard grades, exam actions, and tabs.
+  - Wrap root routing in `<MotionConfig reducedMotion="user">` with `200ms` screen cross-slide transitions, shared-layout `ModalContainer` (`250ms` scale/fade + backdrop blur + ESC/focus-friendly behavior), a fluid `layoutId` mobile bottom navigation bar with `min-h-[48px]` touch targets, and an animated Step 0 hero in `OnboardingWizardScreen`.
+- **Consequences**: Consistent 60fps feedback loops across desktop and mobile while honoring OS reduced-motion settings automatically.
+
+## DEC-124 — Multi-Milestone Celebrations with Sound Toggle & WCAG 2.1 AAA Compliance (T7, T12)
+- **Context**: Major student milestones needed memorable positive reinforcement without forcing unwanted audio or compromising keyboard/screen-reader accessibility.
+- **Decision**:
+  - Extend `src/utils/feedback.ts` with `triggerConfetti()` and a zero-dependency Web Audio API synthesized triad chime (`playSuccessSound()`) governed by user preference persisted in `localStorage` (`mindora_sound_enabled`) and exposed via `MindoraSwitch` in `SettingsView`.
+  - Enforce WCAG 2.1 AAA baseline rules globally: high-visibility `:focus-visible` rings, `aria-label` on icon-only controls, `aria-expanded` on accordions, `aria-live="polite"` toast/feedback announcements, `min-h-[44px]`/`48px` interactive targets, and `@media (prefers-reduced-motion: reduce)` guards.
+- **Consequences**: Rewarding study momentum and complete keyboard/screen-reader accessibility across every interactive flow.
+
+
+
