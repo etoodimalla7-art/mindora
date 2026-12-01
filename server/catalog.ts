@@ -1,0 +1,878 @@
+import type { AchievementCatalogItem, PastPaper, SubscriptionPlan } from "../src/types/mindora";
+
+export interface CountryCatalogItem {
+  code: string;
+  name: string;
+  nameFr: string;
+  systems: string[];
+}
+
+export interface EducationSystemItem {
+  id: string;
+  nameEn: string;
+  nameFr: string;
+  category: "Anglophone" | "Francophone" | "Professional" | "International";
+  language: "EN" | "FR" | "BOTH";
+  countries: string[];
+}
+
+export interface EducationLevelItem {
+  id: string;
+  name: string;
+  nameFr: string;
+  systemId: string;
+  category: "Anglophone" | "Francophone" | "Professional" | "International";
+  cycle: string;
+  cycleFr: string;
+  source: "MINESEC" | "MINESUP" | "INTERNATIONAL";
+  order: number;
+  language: "EN" | "FR" | "BOTH";
+}
+
+export interface SpecialtyItem {
+  id: string;
+  nameEn: string;
+  nameFr: string;
+  categories: Array<"Anglophone" | "Francophone" | "Professional" | "International">;
+}
+
+export const COUNTRIES_CATALOG: CountryCatalogItem[] = [
+  {
+    code: "CM",
+    name: "Cameroon",
+    nameFr: "Cameroun",
+    systems: ["Anglophone", "Francophone", "Professional"],
+  },
+  {
+    code: "NG",
+    name: "Nigeria",
+    nameFr: "Nigéria",
+    systems: ["Anglophone", "International"],
+  },
+  {
+    code: "FR",
+    name: "France",
+    nameFr: "France",
+    systems: ["Francophone", "Professional"],
+  },
+  {
+    code: "GB",
+    name: "United Kingdom",
+    nameFr: "Royaume-Uni",
+    systems: ["Anglophone", "International"],
+  },
+  {
+    code: "US",
+    name: "United States",
+    nameFr: "États-Unis",
+    systems: ["Anglophone", "International"],
+  },
+  {
+    code: "INTL",
+    name: "International",
+    nameFr: "International",
+    systems: ["Anglophone", "Francophone", "Professional", "International"],
+  },
+];
+
+export const EDUCATION_SYSTEMS_CATALOG: EducationSystemItem[] = [
+  {
+    id: "Anglophone",
+    nameEn: "Anglophone System (GCE / Secondary / Higher Ed)",
+    nameFr: "Système Anglophone (GCE / Secondaire / Supérieur)",
+    category: "Anglophone",
+    language: "EN",
+    countries: ["Cameroon", "Nigeria", "United Kingdom", "United States", "International"],
+  },
+  {
+    id: "Francophone",
+    nameEn: "Francophone System (BEPC / Probatoire / Bac / Supérieur)",
+    nameFr: "Système Francophone (BEPC / Probatoire / Bac / Supérieur)",
+    category: "Francophone",
+    language: "FR",
+    countries: ["Cameroon", "France", "International"],
+  },
+  {
+    id: "Professional",
+    nameEn: "Technical & Professional Track (CAP / BEP / BREF / BTS / HND)",
+    nameFr: "Filière Technique & Professionnelle (CAP / BEP / BREF / BTS / HND)",
+    category: "Professional",
+    language: "BOTH",
+    countries: ["Cameroon", "France", "International"],
+  },
+  {
+    id: "International",
+    nameEn: "International Curricula (IB / IGCSE / AP / SAT)",
+    nameFr: "Programmes Internationaux (IB / IGCSE / AP / SAT)",
+    category: "International",
+    language: "BOTH",
+    countries: ["Nigeria", "United Kingdom", "United States", "International"],
+  },
+];
+
+export const EDUCATION_LEVELS_CATALOG: EducationLevelItem[] = [
+  // Anglophone MINESEC Secondary
+  { id: "ang-form-1", name: "Form 1", nameFr: "Form 1 (6ème Anglophone)", systemId: "Anglophone", category: "Anglophone", cycle: "First Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 1, language: "EN" },
+  { id: "ang-form-2", name: "Form 2", nameFr: "Form 2 (5ème Anglophone)", systemId: "Anglophone", category: "Anglophone", cycle: "First Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 2, language: "EN" },
+  { id: "ang-form-3", name: "Form 3", nameFr: "Form 3 (4ème Anglophone)", systemId: "Anglophone", category: "Anglophone", cycle: "First Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 3, language: "EN" },
+  { id: "ang-form-4", name: "Form 4", nameFr: "Form 4 (3ème Anglophone)", systemId: "Anglophone", category: "Anglophone", cycle: "First Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 4, language: "EN" },
+  { id: "ang-form-5", name: "Form 5", nameFr: "Form 5", systemId: "Anglophone", category: "Anglophone", cycle: "First Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 5, language: "EN" },
+  { id: "ang-gce-ol", name: "GCE O-Level", nameFr: "GCE Ordinary Level", systemId: "Anglophone", category: "Anglophone", cycle: "National Exam", cycleFr: "Examen National", source: "MINESEC", order: 6, language: "EN" },
+  { id: "ang-l6", name: "Lower Sixth", nameFr: "Lower Sixth (1ère Anglophone)", systemId: "Anglophone", category: "Anglophone", cycle: "Second Cycle", cycleFr: "2nd Cycle", source: "MINESEC", order: 7, language: "EN" },
+  { id: "ang-u6", name: "Upper Sixth", nameFr: "Upper Sixth (Terminale Anglophone)", systemId: "Anglophone", category: "Anglophone", cycle: "Second Cycle", cycleFr: "2nd Cycle", source: "MINESEC", order: 8, language: "EN" },
+  { id: "ang-gce-al", name: "GCE A-Level", nameFr: "GCE Advanced Level", systemId: "Anglophone", category: "Anglophone", cycle: "National Exam", cycleFr: "Examen National", source: "MINESEC", order: 9, language: "EN" },
+  // Anglophone MINESUP Higher Education
+  { id: "ang-hnd", name: "HND", nameFr: "HND (Higher National Diploma)", systemId: "Anglophone", category: "Anglophone", cycle: "Higher Education", cycleFr: "Enseignement Supérieur", source: "MINESUP", order: 10, language: "EN" },
+  { id: "ang-bachelor", name: "Bachelor", nameFr: "Bachelor / Licence", systemId: "Anglophone", category: "Anglophone", cycle: "Undergraduate", cycleFr: "1er Cycle Universitaire", source: "MINESUP", order: 11, language: "EN" },
+  { id: "ang-master", name: "Master", nameFr: "Master", systemId: "Anglophone", category: "Anglophone", cycle: "Postgraduate", cycleFr: "2ème Cycle Universitaire", source: "MINESUP", order: 12, language: "EN" },
+  { id: "ang-phd", name: "PhD", nameFr: "PhD / Doctorat", systemId: "Anglophone", category: "Anglophone", cycle: "Doctorate", cycleFr: "3ème Cycle / Doctorat", source: "MINESUP", order: 13, language: "EN" },
+
+  // Francophone MINESEC Secondary
+  { id: "fr-6e", name: "6ème", nameFr: "6ème", systemId: "Francophone", category: "Francophone", cycle: "1er Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 20, language: "FR" },
+  { id: "fr-5e", name: "5ème", nameFr: "5ème", systemId: "Francophone", category: "Francophone", cycle: "1er Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 21, language: "FR" },
+  { id: "fr-4e", name: "4ème", nameFr: "4ème", systemId: "Francophone", category: "Francophone", cycle: "1er Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 22, language: "FR" },
+  { id: "fr-3e", name: "3ème", nameFr: "3ème", systemId: "Francophone", category: "Francophone", cycle: "1er Cycle", cycleFr: "1er Cycle", source: "MINESEC", order: 23, language: "FR" },
+  { id: "fr-bepc", name: "BEPC", nameFr: "BEPC (Brevet d'Études du Premier Cycle)", systemId: "Francophone", category: "Francophone", cycle: "Examen National", cycleFr: "Examen National", source: "MINESEC", order: 24, language: "FR" },
+  { id: "fr-2nde", name: "2nde", nameFr: "Seconde (2nde)", systemId: "Francophone", category: "Francophone", cycle: "2nd Cycle", cycleFr: "2nd Cycle", source: "MINESEC", order: 25, language: "FR" },
+  { id: "fr-1ere", name: "1ère", nameFr: "Première (1ère)", systemId: "Francophone", category: "Francophone", cycle: "2nd Cycle", cycleFr: "2nd Cycle", source: "MINESEC", order: 26, language: "FR" },
+  { id: "fr-probatoire", name: "Probatoire", nameFr: "Probatoire", systemId: "Francophone", category: "Francophone", cycle: "Examen National", cycleFr: "Examen National", source: "MINESEC", order: 27, language: "FR" },
+  { id: "fr-tle", name: "Terminale", nameFr: "Terminale (C, D, A4, TI)", systemId: "Francophone", category: "Francophone", cycle: "2nd Cycle", cycleFr: "2nd Cycle", source: "MINESEC", order: 28, language: "FR" },
+  { id: "fr-bac", name: "Baccalauréat", nameFr: "Baccalauréat", systemId: "Francophone", category: "Francophone", cycle: "Examen National", cycleFr: "Examen National", source: "MINESEC", order: 29, language: "FR" },
+  // Francophone MINESUP Higher Education
+  { id: "fr-bts", name: "BTS", nameFr: "BTS (Brevet de Technicien Supérieur)", systemId: "Francophone", category: "Francophone", cycle: "Supérieur Court", cycleFr: "Supérieur Professionnel", source: "MINESUP", order: 30, language: "FR" },
+  { id: "fr-bref", name: "BREF", nameFr: "BREF (Brevet Professionnel de Référence)", systemId: "Francophone", category: "Francophone", cycle: "Supérieur / Pro", cycleFr: "Supérieur / Pro", source: "MINESUP", order: 31, language: "FR" },
+  { id: "fr-licence", name: "Licence", nameFr: "Licence (L1 / L2 / L3)", systemId: "Francophone", category: "Francophone", cycle: "1er Cycle Universitaire", cycleFr: "1er Cycle Universitaire", source: "MINESUP", order: 32, language: "FR" },
+  { id: "fr-master", name: "Master", nameFr: "Master (M1 / M2)", systemId: "Francophone", category: "Francophone", cycle: "2ème Cycle Universitaire", cycleFr: "2ème Cycle Universitaire", source: "MINESUP", order: 33, language: "FR" },
+  { id: "fr-doctorat", name: "Doctorat", nameFr: "Doctorat", systemId: "Francophone", category: "Francophone", cycle: "3ème Cycle Universitaire", cycleFr: "3ème Cycle Universitaire", source: "MINESUP", order: 34, language: "FR" },
+
+  // Professional / Vocational
+  { id: "pro-cap", name: "CAP", nameFr: "CAP (Certificat d'Aptitude Professionnelle)", systemId: "Professional", category: "Professional", cycle: "Vocational", cycleFr: "Formation Professionnelle", source: "MINESEC", order: 40, language: "BOTH" },
+  { id: "pro-bep", name: "BEP", nameFr: "BEP (Brevet d'Études Professionnelles)", systemId: "Professional", category: "Professional", cycle: "Vocational", cycleFr: "Formation Professionnelle", source: "MINESEC", order: 41, language: "BOTH" },
+  { id: "pro-bref", name: "BREF", nameFr: "BREF (Formation Professionnelle)", systemId: "Professional", category: "Professional", cycle: "Technical Higher", cycleFr: "Qualification Technique", source: "MINESUP", order: 42, language: "BOTH" },
+  { id: "pro-bts", name: "BTS", nameFr: "BTS (Technique & Commerce)", systemId: "Professional", category: "Professional", cycle: "Higher National", cycleFr: "Supérieur Technique", source: "MINESUP", order: 43, language: "FR" },
+  { id: "pro-hnd", name: "HND", nameFr: "HND (Higher National Diploma)", systemId: "Professional", category: "Professional", cycle: "Higher National", cycleFr: "Diplôme Supérieur Technique", source: "MINESUP", order: 44, language: "EN" },
+
+  // International
+  { id: "intl-igcse", name: "Cambridge IGCSE", nameFr: "Cambridge IGCSE", systemId: "International", category: "International", cycle: "Secondary", cycleFr: "Secondaire", source: "INTERNATIONAL", order: 50, language: "EN" },
+  { id: "intl-ib", name: "IB Diploma (DP1 / DP2)", nameFr: "Baccalauréat International (IB)", systemId: "International", category: "International", cycle: "High School", cycleFr: "Lycée International", source: "INTERNATIONAL", order: 51, language: "BOTH" },
+  { id: "intl-waec", name: "WAEC / SS3", nameFr: "WAEC / SS3", systemId: "International", category: "International", cycle: "National Exam", cycleFr: "Examen National", source: "INTERNATIONAL", order: 52, language: "EN" },
+  { id: "intl-sat", name: "AP / SAT Prep", nameFr: "AP / SAT Prep", systemId: "International", category: "International", cycle: "College Prep", cycleFr: "Prépa Universitaire", source: "INTERNATIONAL", order: 53, language: "EN" },
+];
+
+export const SPECIALTIES_CATALOG: SpecialtyItem[] = [
+  { id: "sciences", nameEn: "Sciences (Math, Physics, Chemistry, Biology)", nameFr: "Sciences (Maths, Physique, Chimie, SVT)", categories: ["Anglophone", "Francophone", "International"] },
+  { id: "arts", nameEn: "Arts & Humanities (Literature, History, Philosophy)", nameFr: "Lettres & Sciences Humaines (A4 / Littéraire)", categories: ["Anglophone", "Francophone", "International"] },
+  { id: "commerce", nameEn: "Commerce, Accounting & Economics", nameFr: "Économie, Gestion & Comptabilité", categories: ["Anglophone", "Francophone", "Professional", "International"] },
+  { id: "cs_it", nameEn: "Computer Science, IT & Software Engineering", nameFr: "Informatique, Réseaux & Génie Logiciel (TI)", categories: ["Anglophone", "Francophone", "Professional", "International"] },
+  { id: "technical", nameEn: "Technical, Civil & Industrial Engineering", nameFr: "Technique, Génie Civil & Industriel", categories: ["Anglophone", "Francophone", "Professional"] },
+  { id: "health", nameEn: "Health, Nursing & Biomedical Sciences", nameFr: "Santé, Soins Infirmiers & Biomédical", categories: ["Anglophone", "Francophone", "Professional"] },
+  { id: "law", nameEn: "Law, Political Science & Governance", nameFr: "Droit & Sciences Politiques", categories: ["Anglophone", "Francophone"] },
+  { id: "general", nameEn: "General / Core Curriculum", nameFr: "Tronc Commun / Général", categories: ["Anglophone", "Francophone", "Professional", "International"] },
+];
+
+export const OFFICIAL_SUBJECTS: string[] = [
+  "Mathematics",
+  "Further Mathematics",
+  "Mathématiques",
+  "Physics",
+  "Physique-Chimie",
+  "Chemistry",
+  "Biology",
+  "SVT (Sciences de la Vie et de la Terre)",
+  "Computer Science",
+  "Informatique",
+  "Economics",
+  "Économie",
+  "Accounting / Comptabilité",
+  "English Language",
+  "English Literature",
+  "Français",
+  "Philosophie",
+  "History",
+  "Histoire-Géographie",
+  "Geography",
+  "Droit / Law",
+  "Business Management",
+  "Engineering Science",
+];
+
+export const SUBJECT_TOPICS: Record<string, string[]> = {
+  Mathematics: [
+    "Calculus: Differentiation & Chain Rule",
+    "Integration by Parts & Substitution",
+    "Complex Numbers & Argand Diagrams",
+    "Matrices, Determinants & Linear Systems",
+    "Vectors in 3D Space",
+    "Probability Distributions & Bayes Theorem",
+    "Differential Equations",
+    "Sequences, Series & Mathematical Induction",
+  ],
+  "Further Mathematics": [
+    "Hyperbolic Functions & Reduction Formulae",
+    "Polar Coordinates & Conic Sections",
+    "Eigenvalues, Eigenvectors & Diagonalization",
+    "Second-Order Differential Equations",
+    "Group Theory & Modular Arithmetic",
+  ],
+  Mathématiques: [
+    "Suites Numériques et Récurrence",
+    "Fonctions Logarithmes et Exponentielles",
+    "Nombres Complexes et Géométrie",
+    "Calcul Intégral et Primitives",
+    "Probabilités Conditionnelles et Loi Binomiale",
+    "Équations Différentielles Linéaires",
+  ],
+  Physics: [
+    "Kinematics & Projectile Motion",
+    "Newton's Laws & Momentum Conservation",
+    "Electrostatics & Electric Fields",
+    "Electromagnetic Induction & Faraday's Law",
+    "Simple Harmonic Motion & Waves",
+    "Thermodynamics & Ideal Gas Laws",
+    "Quantum Photoelectric Effect & Nuclear Decay",
+  ],
+  "Physique-Chimie": [
+    "Cinématique et Lois de Newton",
+    "Ondes Mécaniques et Diffraction",
+    "Cinétique Chimique et Catalyse",
+    "Acides, Bases et Courbes de Titrage",
+    "Induction Électromagnétique",
+  ],
+  Chemistry: [
+    "Atomic Structure & Periodicity",
+    "Chemical Bonding & Molecular Geometry",
+    "Chemical Energetics & Hess's Law",
+    "Chemical Equilibrium & Le Chatelier's Principle",
+    "Acids, Bases, Buffers & pH Titration",
+    "Organic Reaction Mechanisms & Isomerism",
+    "Electrochemistry & Redox Potentials",
+  ],
+  Biology: [
+    "Cell Ultrastructure & Membrane Transport",
+    "Enzymes & Metabolic Kinetics",
+    "DNA Replication & Protein Synthesis",
+    "Cellular Respiration & Photosynthesis",
+    "Mendelian Genetics & Inheritance",
+    "Nervous & Hormonal Coordination",
+  ],
+  "SVT (Sciences de la Vie et de la Terre)": [
+    "Génétique et Brassage Chromosomique",
+    "Immunologie et Réponse Adaptative",
+    "Géodynamique Interne et Tectonique",
+    "Métabolisme Énergétique Cellulaire",
+  ],
+  "Computer Science": [
+    "Binary Logic, Gates & Boolean Algebra",
+    "Data Structures: Stacks, Queues & Trees",
+    "Sorting & Searching Algorithms Complexity",
+    "Relational Databases & SQL Normalization",
+    "Computer Networks, TCP/IP & Security",
+    "Object-Oriented Programming Paradigms",
+  ],
+  Informatique: [
+    "Algorithmique et Structures de Données",
+    "Bases de Données Relationnelles et SQL",
+    "Architecture des Réseaux et Protocoles TCP/IP",
+    "Systèmes d'Exploitation et Logique Booléenne",
+  ],
+  Economics: [
+    "Supply, Demand & Price Elasticity",
+    "Market Structures: Monopoly & Oligopoly",
+    "National Income Accounting & GDP",
+    "Monetary & Fiscal Policy Transmission",
+    "International Trade & Comparative Advantage",
+  ],
+  "English Language": [
+    "Critical Essay Structure & Thesis Framing",
+    "Comprehension & Inference Analysis",
+    "Summary Writing & Register Precision",
+    "Grammar, Syntax & Punctuation Mastery",
+  ],
+  Français: [
+    "Méthodologie de la Dissertation",
+    "Commentaire Composé & Procédés Stylistiques",
+    "Argumentation et Connecteurs Logiques",
+    "Synthèse de Documents",
+  ],
+};
+
+export const STUDY_GOALS = [
+  { id: "distinction", en: "Achieve top distinction (A* / Mention Très Bien)", fr: "Obtenir une mention Très Bien (A*)" },
+  { id: "pass_strong", en: "Secure strong passes across all core subjects", fr: "Réussir solidement toutes les matières principales" },
+  { id: "catch_up", en: "Close weak topic gaps systematically", fr: "Combler mes lacunes sur les chapitres difficiles" },
+  { id: "university", en: "Qualify for competitive university entrance", fr: "Préparer un concours d'entrée universitaire" },
+];
+
+export const AI_STYLES = [
+  {
+    id: "Socratic",
+    en: "Socratic Mentor — guides step-by-step with hints first",
+    fr: "Mentor Socratique — guide étape par étape avec des indices",
+  },
+  {
+    id: "Concise",
+    en: "Exam-Focused — concise formulas, marking points & worked steps",
+    fr: "Orienté Examen — formules clés, barème et résolution directe",
+  },
+  {
+    id: "Deep",
+    en: "Deep Intuitive — thorough conceptual intuition & analogies",
+    fr: "Approfondi — explications intuitives détaillées et analogies",
+  },
+];
+
+export const OFFICIAL_PAST_PAPERS_CATALOG: Omit<PastPaper, "isDownloaded">[] = [
+  {
+    id: "pp-math-2024",
+    title: "Pure Mathematics Paper 2 — Calculus & Algebra",
+    subject: "Mathematics",
+    level: "Upper Sixth",
+    country: "Cameroon",
+    year: 2024,
+    session: "June",
+    durationMinutes: 180,
+    hasMarkScheme: true,
+    summary: "Partial fractions, integration by parts, differential equations, complex roots, and 3D vector planes.",
+    sampleQuestions: [
+      "1. (a) Express (3x + 5) / ((x - 1)(x + 2)) in partial fractions. [4 marks]",
+      "   (b) Hence evaluate the definite integral from x = 2 to x = 4, leaving your answer in logarithmic form. [5 marks]",
+      "2. Solve the differential equation dy/dx = y * cos(x) given y = 2 when x = 0. [6 marks]",
+      "3. Find the Cartesian equation of the plane passing through A(1, 0, 2), B(2, 1, 0), and C(0, 3, 1). [7 marks]",
+    ],
+    markSchemeHighlights: [
+      "Q1(a): M1 for identity 3x+5 = A(x+2) + B(x-1); A1 A=8/3, A1 B=1/3.",
+      "Q1(b): M1 ln|x-1| and ln|x+2|; A1 exact form (8/3)ln(3) + (1/3)ln(3/2).",
+      "Q2: M1 separating variables (1/y)dy = cos(x)dx; M1 ln|y| = sin(x) + C; A1 y = 2e^(sin x).",
+    ],
+  },
+  {
+    id: "pp-phys-2024",
+    title: "Physics Paper 2 — Fields, Waves & Quantum",
+    subject: "Physics",
+    level: "Upper Sixth",
+    country: "Cameroon",
+    year: 2024,
+    session: "June",
+    durationMinutes: 150,
+    hasMarkScheme: true,
+    summary: "Electrostatic potential graphs, Faraday-Lenz electromagnetic induction, interference fringes, and photoelectric thresholds.",
+    sampleQuestions: [
+      "1. State Faraday's law and Lenz's law of electromagnetic induction. Explain why Lenz's law is a consequence of energy conservation. [5 marks]",
+      "2. Monochromatic light of wavelength 420 nm strikes a metal surface with work function 2.15 eV. Calculate the maximum kinetic energy of emitted photoelectrons. [4 marks]",
+      "3. Derive the expression for fringe separation in Young's double-slit experiment, stating all assumptions. [5 marks]",
+    ],
+    markSchemeHighlights: [
+      "Q1: Induced EMF proportional to rate of change of magnetic flux linkage; opposes the change causing it.",
+      "Q2: E = hc/λ = 4.73×10⁻¹⁹ J (2.95 eV); K_max = 2.95 - 2.15 = 0.80 eV (1.28×10⁻¹⁹ J).",
+    ],
+  },
+  {
+    id: "pp-chem-2023",
+    title: "Chemistry Paper 2 — Energetics, Equilibria & Organic",
+    subject: "Chemistry",
+    level: "GCE A-Level",
+    country: "Cameroon",
+    year: 2023,
+    session: "June",
+    durationMinutes: 150,
+    hasMarkScheme: true,
+    summary: "Buffer pH calculations, Born-Haber cycles, Kp equilibrium shifts, and nucleophilic substitution mechanisms.",
+    sampleQuestions: [
+      "1. Calculate the pH of a buffer containing 0.25 mol/dm³ ethanoic acid (Ka = 1.74×10⁻⁵) and 0.15 mol/dm³ sodium ethanoate. [4 marks]",
+      "2. Outline the mechanism for the reaction between 2-bromo-2-methylpropane and aqueous OH⁻ ions, naming the rate-determining step. [5 marks]",
+    ],
+    markSchemeHighlights: [
+      "Q1: [H⁺] = Ka × ([acid]/[salt]) = 2.9×10⁻⁵; pH = -log10(2.9×10⁻⁵) = 4.54.",
+      "Q2: SN1 unimolecular mechanism: slow heterolytic C-Br fission forming tertiary carbocation intermediate.",
+    ],
+  },
+  {
+    id: "pp-cs-2024",
+    title: "Computer Science Paper 2 — Algorithms & Databases",
+    subject: "Computer Science",
+    level: "HND",
+    country: "Cameroon",
+    year: 2024,
+    session: "June",
+    durationMinutes: 150,
+    hasMarkScheme: true,
+    summary: "Binary search trees, Big-O sorting trace tables, 3NF database normalization, and SQL joins.",
+    sampleQuestions: [
+      "1. Trace a breadth-first traversal of the given directed graph starting at node A using a FIFO queue. [5 marks]",
+      "2. Normalize the StudentEnrollment table to Third Normal Form (3NF), identifying primary and foreign keys. [6 marks]",
+    ],
+    markSchemeHighlights: [
+      "Q1: Track visited set to prevent revisiting cycles; queue order A -> B, C -> D, E -> F.",
+      "Q2: Remove partial dependencies (2NF) and transitive dependency CourseTitle -> DeptHead (3NF).",
+    ],
+  },
+  {
+    id: "pp-bac-math-2024",
+    title: "Baccalauréat C & D — Mathématiques Sujet Officiel",
+    subject: "Mathématiques",
+    level: "Baccalauréat",
+    country: "Cameroon",
+    year: 2024,
+    session: "Session Normale",
+    durationMinutes: 240,
+    hasMarkScheme: true,
+    summary: "Suites récurrentes, nombres complexes, probabilités conditionnelles et étude complète d'une fonction exponentielle.",
+    sampleQuestions: [
+      "Exercice 1 : Soit (uₙ) définie par u₀ = 2 et uₙ₊₁ = (3uₙ + 2)/(uₙ + 4). Montrer par récurrence que 1 < uₙ ≤ 2.",
+      "Exercice 2 : Résoudre dans ℂ l'équation z² - (4 + 2i)z + 3 + 4i = 0 et interpréter géométriquement les images des solutions.",
+    ],
+    markSchemeHighlights: [
+      "Ex 1 : Initialisation n=0 vérifiée ; hérédité par étude de f(x) = (3x+2)/(x+4) strictement croissante sur [1;2].",
+      "Ex 2 : Δ = (4+2i)² - 4(3+4i) = 0, racine double z₀ = 2 + i.",
+    ],
+  },
+  {
+    id: "pp-bepc-fr-2024",
+    title: "BEPC — Mathématiques & Raisonnement (MINESEC)",
+    subject: "Mathématiques",
+    level: "BEPC",
+    country: "Cameroon",
+    year: 2024,
+    session: "Session Normale",
+    durationMinutes: 120,
+    hasMarkScheme: true,
+    summary: "Théorème de Thalès, théorème de Pythagore, équations du premier degré et statistiques descriptives.",
+    sampleQuestions: [
+      "1. ABC est un triangle rectangle en A tel que AB = 6 cm et AC = 8 cm. Calculer BC.",
+      "2. Résoudre dans ℝ l'inéquation 3x - 5 ≤ x + 7 et représenter les solutions sur une droite graduée.",
+    ],
+    markSchemeHighlights: [
+      "Q1 : BC² = AB² + AC² = 36 + 64 = 100 donc BC = 10 cm.",
+      "Q2 : 2x ≤ 12 ⟹ x ≤ 6, S = ]-∞ ; 6].",
+    ],
+  },
+  {
+    id: "pp-bts-info-2024",
+    title: "BTS — Génie Logiciel & Bases de Données (MINESUP)",
+    subject: "Informatique",
+    level: "BTS",
+    country: "Cameroon",
+    year: 2024,
+    session: "Session Normale",
+    durationMinutes: 180,
+    hasMarkScheme: true,
+    summary: "Modèle conceptuel des données (MERISE), requêtes SQL avancées et architecture client-serveur.",
+    sampleQuestions: [
+      "1. Établir le MCD puis le MLD d'un système de gestion des inscriptions universitaires.",
+      "2. Écrire la requête SQL affichant le nombre d'étudiants inscrits par spécialité pour l'année en cours.",
+    ],
+    markSchemeHighlights: [
+      "Q1 : Entités Étudiant, Filière, Inscription avec cardinalités (1,n)-(1,1).",
+      "Q2 : SELECT filiere_id, COUNT(*) FROM inscriptions GROUP BY filiere_id;",
+    ],
+  },
+];
+
+export const SUBSCRIPTION_PLANS_CATALOG: SubscriptionPlan[] = [
+  {
+    id: "free",
+    name: "Starter",
+    nameFr: "Découverte",
+    priceMonthlyXaf: 0,
+    priceMonthlyUsd: 0,
+    creditsMonthly: 0,
+    featuresEn: [
+      "AI Study Tutor & Calculator access",
+      "Unlimited SM-2 Flashcard decks",
+      "Personalized Study Planner",
+      "Past Paper browser & mark schemes",
+    ],
+    featuresFr: [
+      "Accès au Tuteur IA et à la calculatrice",
+      "Paquets de fiches SM-2 illimités",
+      "Planning de révision personnalisé",
+      "Accès aux annales et corrigés",
+    ],
+  },
+  {
+    id: "scholar_plus",
+    name: "Scholar Plus",
+    nameFr: "Scholar Plus",
+    priceMonthlyXaf: 3500,
+    priceMonthlyUsd: 6,
+    badge: "Popular",
+    creditsMonthly: 250,
+    featuresEn: [
+      "250 AI Tutor & Vision credits / month",
+      "Unlimited Study Plans & Mock Exams",
+      "AI Flashcard & Mock Exam generation",
+      "Priority Document RAG indexing",
+    ],
+    featuresFr: [
+      "250 crédits Tuteur IA & Vision / mois",
+      "Plannings et examens blancs illimités",
+      "Génération IA de fiches et d'épreuves",
+      "Indexation RAG prioritaire des cours",
+    ],
+  },
+  {
+    id: "exam_pro",
+    name: "Distinction Pro",
+    nameFr: "Mention Pro",
+    priceMonthlyXaf: 6500,
+    priceMonthlyUsd: 11,
+    creditsMonthly: 750,
+    featuresEn: [
+      "750 AI credits / month",
+      "Full Past Paper offline archive",
+      "Advanced subject readiness diagnostics",
+      "Priority academic support desk",
+    ],
+    featuresFr: [
+      "750 crédits IA / mois",
+      "Archive complète des annales hors ligne",
+      "Diagnostics avancés par matière",
+      "Support pédagogique prioritaire",
+    ],
+  },
+];
+
+export const ACHIEVEMENTS_CATALOG: AchievementCatalogItem[] = [
+  {
+    id: "ach-first-session",
+    code: "first_step",
+    nameEn: "First Focus Step",
+    nameFr: "Premier Pas",
+    descriptionEn: "Complete your first scheduled study session.",
+    descriptionFr: "Terminez votre première séance de révision planifiée.",
+    icon: "🎯",
+    conditionType: "sessions_completed",
+    conditionValue: 1,
+    xpReward: 25,
+  },
+  {
+    id: "ach-5-sessions",
+    code: "momentum_builder",
+    nameEn: "Momentum Builder",
+    nameFr: "Régularité en Marche",
+    descriptionEn: "Complete 5 study sessions in your planner.",
+    descriptionFr: "Complétez 5 séances d'étude dans votre planning.",
+    icon: "📘",
+    conditionType: "sessions_completed",
+    conditionValue: 5,
+    xpReward: 60,
+  },
+  {
+    id: "ach-streak-3",
+    code: "streak_3",
+    nameEn: "3-Day Spark",
+    nameFr: "Flamme 3 Jours",
+    descriptionEn: "Maintain a 3-day consecutive study streak.",
+    descriptionFr: "Maintenez une série de 3 jours consécutifs d'étude.",
+    icon: "🔥",
+    conditionType: "streak_days",
+    conditionValue: 3,
+    xpReward: 50,
+  },
+  {
+    id: "ach-streak-7",
+    code: "streak_7",
+    nameEn: "Weekly Scholar",
+    nameFr: "Assidu 7 Jours",
+    descriptionEn: "Maintain a 7-day study streak.",
+    descriptionFr: "Maintenez une série de 7 jours consécutifs.",
+    icon: "⚡",
+    conditionType: "streak_days",
+    conditionValue: 7,
+    xpReward: 120,
+  },
+  {
+    id: "ach-exam-pass",
+    code: "exam_pass",
+    nameEn: "Exam Contender",
+    nameFr: "Cap Réussite",
+    descriptionEn: "Score at least 60% on a timed mock exam.",
+    descriptionFr: "Obtenez au moins 60% à un examen blanc chronométré.",
+    icon: "🎓",
+    conditionType: "exam_score",
+    conditionValue: 60,
+    xpReward: 50,
+  },
+  {
+    id: "ach-exam-ace",
+    code: "exam_ace",
+    nameEn: "Distinction Mention",
+    nameFr: "Mention Très Bien",
+    descriptionEn: "Score 90% or higher on a timed mock exam.",
+    descriptionFr: "Obtenez 90% ou plus à un examen blanc.",
+    icon: "🏆",
+    conditionType: "exam_score",
+    conditionValue: 90,
+    xpReward: 150,
+  },
+  {
+    id: "ach-flashcards-10",
+    code: "sm2_adept",
+    nameEn: "Memory Architect",
+    nameFr: "Maître SM-2",
+    descriptionEn: "Review at least 10 spaced-repetition flashcards.",
+    descriptionFr: "Révisez au moins 10 fiches SM-2.",
+    icon: "🧠",
+    conditionType: "flashcards_reviewed",
+    conditionValue: 10,
+    xpReward: 40,
+  },
+  {
+    id: "ach-contributor",
+    code: "knowledge_sharer",
+    nameEn: "Syllabus Contributor",
+    nameFr: "Contributeur Cours",
+    descriptionEn: "Index your first study document for RAG grounding.",
+    descriptionFr: "Indexez votre premier document de cours pour le RAG.",
+    icon: "📄",
+    conditionType: "documents_contributed",
+    conditionValue: 1,
+    xpReward: 40,
+  },
+  {
+    id: "ach-social-group",
+    code: "community_joiner",
+    nameEn: "Peer Collaborator",
+    nameFr: "Esprit d'Équipe",
+    descriptionEn: "Join or create a study group.",
+    descriptionFr: "Rejoignez ou créez un groupe d'étude.",
+    icon: "👥",
+    conditionType: "groups_joined",
+    conditionValue: 1,
+    xpReward: 30,
+  },
+  {
+    id: "ach-first-dm",
+    code: "direct_connect",
+    nameEn: "Study Buddy",
+    nameFr: "Binôme d'Étude",
+    descriptionEn: "Start a 1-to-1 peer conversation via Direct Messages.",
+    descriptionFr: "Envoyez votre premier message direct à un camarade.",
+    icon: "💬",
+    conditionType: "dms_sent",
+    conditionValue: 1,
+    xpReward: 25,
+  },
+  {
+    id: "ach-battle-complete",
+    code: "battle_challenger",
+    nameEn: "Arena Challenger",
+    nameFr: "Challenger d'Arène",
+    descriptionEn: "Complete your first 10-question peer quiz battle.",
+    descriptionFr: "Complétez votre premier duel quiz de 10 questions.",
+    icon: "⚔️",
+    conditionType: "battles_completed",
+    conditionValue: 1,
+    xpReward: 60,
+  },
+  {
+    id: "ach-battle-victor",
+    code: "battle_victor",
+    nameEn: "Battle Champion",
+    nameFr: "Champion du Duel",
+    descriptionEn: "Win a head-to-head knowledge battle.",
+    descriptionFr: "Remportez un duel de connaissances face à un pair.",
+    icon: "👑",
+    conditionType: "battles_won",
+    conditionValue: 1,
+    xpReward: 100,
+  },
+];
+
+export interface BattleQuestionSeed {
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  explanation: string;
+  topic: string;
+}
+
+const BATTLE_QUESTION_BANK: Record<string, BattleQuestionSeed[]> = {
+  Mathematics: [
+    {
+      prompt: "If f(x) = x³ - 3x² + 2, what is f'(2)?",
+      options: ["0", "2", "4", "-2"],
+      correctAnswer: "0",
+      explanation: "f'(x) = 3x² - 6x, so f'(2) = 12 - 12 = 0.",
+      topic: "Calculus",
+    },
+    {
+      prompt: "Solve 2x² - 5x - 3 = 0 for x > 0.",
+      options: ["3", "1.5", "2", "0.5"],
+      correctAnswer: "3",
+      explanation: "(2x + 1)(x - 3) = 0 gives x = -0.5 or x = 3.",
+      topic: "Algebra",
+    },
+    {
+      prompt: "What is ∫₀¹ 3x² dx?",
+      options: ["1", "3", "0.5", "2"],
+      correctAnswer: "1",
+      explanation: "The antiderivative is x³, evaluated from 0 to 1 equals 1.",
+      topic: "Integration",
+    },
+    {
+      prompt: "What is the modulus of the complex number z = 3 + 4i?",
+      options: ["5", "7", "25", "1"],
+      correctAnswer: "5",
+      explanation: "|z| = √(3² + 4²) = √25 = 5.",
+      topic: "Complex Numbers",
+    },
+    {
+      prompt: "If sin(θ) = 1/2 and 0° < θ < 90°, what is θ?",
+      options: ["30°", "45°", "60°", "15°"],
+      correctAnswer: "30°",
+      explanation: "In the first quadrant, sin(30°) = 0.5.",
+      topic: "Trigonometry",
+    },
+    {
+      prompt: "In an arithmetic sequence u₁ = 4, d = 3, what is u₆?",
+      options: ["19", "22", "16", "18"],
+      correctAnswer: "19",
+      explanation: "u₆ = u₁ + 5d = 4 + 15 = 19.",
+      topic: "Sequences",
+    },
+    {
+      prompt: "What is ln(e⁵)?",
+      options: ["5", "e", "1/5", "25"],
+      correctAnswer: "5",
+      explanation: "By inverse property of natural logarithms, ln(eⁿ) = n.",
+      topic: "Logarithms",
+    },
+    {
+      prompt: "Two vectors u=(2, -1) and v=(k, 4) are orthogonal when k equals:",
+      options: ["2", "-2", "4", "8"],
+      correctAnswer: "2",
+      explanation: "Dot product u·v = 2k - 4 = 0 ⇒ k = 2.",
+      topic: "Vectors",
+    },
+    {
+      prompt: "What is the probability of rolling an even number on a fair 6-sided die?",
+      options: ["1/2", "1/3", "2/3", "1/6"],
+      correctAnswer: "1/2",
+      explanation: "Favorable outcomes {2, 4, 6} out of 6 = 3/6 = 1/2.",
+      topic: "Probability",
+    },
+    {
+      prompt: "What is the determinant of [[3, 2], [1, 4]]?",
+      options: ["10", "14", "8", "6"],
+      correctAnswer: "10",
+      explanation: "det = (3×4) - (2×1) = 12 - 2 = 10.",
+      topic: "Matrices",
+    },
+  ],
+  Physics: [
+    {
+      prompt: "What is the SI unit of electric flux?",
+      options: ["N·m²/C", "Tesla", "Volt/m", "Ampere"],
+      correctAnswer: "N·m²/C",
+      explanation: "Electric flux Φ = E·A has units (N/C)·m² = N·m²/C.",
+      topic: "Electromagnetism",
+    },
+    {
+      prompt: "A 2 kg mass accelerates at 3 m/s². What is the net force?",
+      options: ["6 N", "1.5 N", "5 N", "9 N"],
+      correctAnswer: "6 N",
+      explanation: "Newton's Second Law: F = ma = 2 × 3 = 6 N.",
+      topic: "Mechanics",
+    },
+    {
+      prompt: "What is the kinetic energy of a 4 kg object moving at 3 m/s?",
+      options: ["18 J", "12 J", "36 J", "6 J"],
+      correctAnswer: "18 J",
+      explanation: "KE = ½mv² = 0.5 × 4 × 9 = 18 J.",
+      topic: "Energy",
+    },
+    {
+      prompt: "Two resistors of 6 Ω and 3 Ω in parallel have equivalent resistance:",
+      options: ["2 Ω", "9 Ω", "4.5 Ω", "1.5 Ω"],
+      correctAnswer: "2 Ω",
+      explanation: "1/R = 1/6 + 1/3 = 3/6 ⇒ R = 2 Ω.",
+      topic: "Circuits",
+    },
+    {
+      prompt: "A wave has frequency 50 Hz and wavelength 4 m. What is its speed?",
+      options: ["200 m/s", "12.5 m/s", "54 m/s", "0.08 m/s"],
+      correctAnswer: "200 m/s",
+      explanation: "v = fλ = 50 × 4 = 200 m/s.",
+      topic: "Waves",
+    },
+    {
+      prompt: "Which particle has zero electric charge?",
+      options: ["Neutron", "Proton", "Electron", "Alpha particle"],
+      correctAnswer: "Neutron",
+      explanation: "Neutrons are electrically neutral nucleons.",
+      topic: "Nuclear Physics",
+    },
+    {
+      prompt: "Which law links voltage, current, and resistance in an ohmic conductor?",
+      options: ["Ohm's Law", "Faraday's Law", "Snell's Law", "Boyle's Law"],
+      correctAnswer: "Ohm's Law",
+      explanation: "Ohm's Law states V = IR.",
+      topic: "Electricity",
+    },
+    {
+      prompt: "At constant temperature, gas pressure is inversely proportional to:",
+      options: ["Volume", "Mass", "Density", "Molar mass"],
+      correctAnswer: "Volume",
+      explanation: "Boyle's Law: PV = constant at fixed T and n.",
+      topic: "Thermodynamics",
+    },
+    {
+      prompt: "What is the standard acceleration due to gravity near Earth's surface?",
+      options: ["9.81 m/s²", "6.67 m/s²", "3.00 m/s²", "12.4 m/s²"],
+      correctAnswer: "9.81 m/s²",
+      explanation: "Standard g ≈ 9.81 m/s².",
+      topic: "Kinematics",
+    },
+    {
+      prompt: "In simple harmonic motion, restoring force is proportional to:",
+      options: ["Displacement from equilibrium", "Velocity squared", "Time", "Mass squared"],
+      correctAnswer: "Displacement from equilibrium",
+      explanation: "Hooke's law: F = -kx.",
+      topic: "Oscillations",
+    },
+  ],
+};
+
+export function buildFallbackBattleQuestions(subject: string, count: number = 10): BattleQuestionSeed[] {
+  const bank =
+    BATTLE_QUESTION_BANK[subject] ||
+    (subject.toLowerCase().includes("math")
+      ? BATTLE_QUESTION_BANK.Mathematics
+      : subject.toLowerCase().includes("phys")
+        ? BATTLE_QUESTION_BANK.Physics
+        : null);
+
+  if (bank && bank.length >= count) {
+    return bank.slice(0, count);
+  }
+
+  const topics = SUBJECT_TOPICS[subject] || [
+    "Foundations & Definitions",
+    "Core Principles",
+    "Quantitative Problem Solving",
+    "Analytical Methods",
+    "Experimental / Case Analysis",
+    "Synthesis & Evaluation",
+  ];
+
+  const out: BattleQuestionSeed[] = [];
+  for (let i = 0; i < count; i++) {
+    const topic = topics[i % topics.length];
+    const correct = `Apply the formal ${topic} principle in ${subject}, verify boundary conditions, and justify units/terms`;
+    out.push({
+      prompt: `Question ${i + 1} (${subject} · ${topic}): Which exam approach earns full credit under GCE/BAC marking guidelines?`,
+      options: [
+        correct,
+        `State an unverified guess for ${topic} without intermediate working`,
+        `Omit definitions and use unrelated formulas`,
+        `Skip boundary checks completely`,
+      ],
+      correctAnswer: correct,
+      explanation: `Official MINESEC/GCE rubrics award full marks when the governing ${topic} rule, working steps, and conclusion are shown.`,
+      topic,
+    });
+  }
+  return out;
+}
+

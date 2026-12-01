@@ -1,0 +1,3403 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import http from "node:http";
+import express, { type NextFunction, type Request, type Response } from "express";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { GoogleGenAI, Type } from "@google/genai";
+import { WebSocket, WebSocketServer } from "ws";
+import {
+  ACHIEVEMENTS_CATALOG,
+  AI_STYLES,
+  COUNTRIES_CATALOG,
+  EDUCATION_LEVELS_CATALOG,
+  EDUCATION_SYSTEMS_CATALOG,
+  OFFICIAL_PAST_PAPERS_CATALOG,
+  OFFICIAL_SUBJECTS,
+  SPECIALTIES_CATALOG,
+  STUDY_GOALS,
+  SUBJECT_TOPICS,
+  SUBSCRIPTION_PLANS_CATALOG,
+  buildFallbackBattleQuestions,
+} from "./server/catalog";
+import {
+  UPLOADS_DIR,
+  computeLeaderboard,
+  computeUserProgress,
+  createNewUserRecord,
+  createSessionForUser,
+  evaluateAndUnlockAchievements,
+  getDb,
+  getInitials,
+  hashOtp,
+  recordUserActivity,
+  reloadDbFromDisk,
+  sanitizeMessagesForShare,
+  sanitizeUser,
+  saveDb,
+  toBattleDto,
+  toDirectConversationDto,
+  toDirectMessageDto,
+  toGroupMessageDto,
+  toPeerSummary,
+  toStudyGroupDto,
+  todayIsoDate,
+  verifyOtpHash,
+  verifyPassword,
+  type ServerUser,
+  type StoredBattle,
+  type StoredBattleQuestion,
+  type StoredDirectMessage,
+  type StoredGroupMessage,
+  type StoredStudyGroup,
+} from "./server/db";
+import { sendEmail } from "./server/mailer";
+import {
+  AppLanguage,
+  AppTheme,
+  ExamStatus,
+  QuestionType,
+  SessionStatus,
+  Sm2Engine,
+  TicketStatus,
+  type AiCitationDoc,
+  type AiConversation,
+  type AiMessage,
+  type AiTutorMode,
+  type ChatMessageType,
+  type DocumentRecord,
+  type ExamQuestion,
+  type Flashcard,
+  type FlashcardDeck,
+  type MockExam,
+  type ReplyQuote,
+  type StudyPlan,
+  type StudySession,
+  type SupportTicket,
+  type UserProfile,
+} from "./src/types/mindora";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = 3000;
+const MODEL_NAME = "gemini-4-hydrogen";
+const SESSION_COOKIE = "mindora_sid";
+const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_COOLDOWN_MS = 60 * 1000;
+const MAX_OTP_ATTEMPTS = 5;
+const MAX_STUDENT_GROUPS = 5;
+const MAX_MEDIA_BYTES = 8 * 1024 * 1024;
+
+interface AuthedRequest extends Request {
+  user?: ServerUser;
+  sessionToken?: string;
+}
+
+function getAiClient(): GoogleGenAI {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is not configured on the server. Add it in Settings > Secrets.");
+  }
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: {
+      headers: {
+        "User-Agent": "aistudio-build",
+      },
+    },
+  });
+}
+
+function parseDataUrl(dataUrl: string): { mimeType: string; data: string } | null {
+  const match = /^data:([^;]+);base64,(.+)$/.exec(dataUrl);
+  if (!match) return null;
+  return { mimeType: match[1], data: match[2] };
+}
+
+function parseCookiesFromHeader(rawCookie: string | undefined): Record<string, string> {
+  const raw = rawCookie || "";
+  const out: Record<string, string> = {};
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    const k = part.slice(0, idx).trim();
+    const v = part.slice(idx + 1).trim();
+    if (k) out[k] = decodeURIComponent(v);
+  }
+  return out;
+}
+
+function setSessionCookie(req: Request, res: Response, token: string): void {
+  const isHttps =
+    req.secure ||
+    String(req.headers["x-forwarded-proto"] || "").toLowerCase().includes("https");
+  const parts = [
+    `${SESSION_COOKIE}=${encodeURIComponent(token)}`,
+    "Path=/",
+    "HttpOnly",
+    `Max-Age=${30 * 24 * 60 * 60}`,
+  ];
+  if (isHttps) {
+    parts.push("SameSite=None", "Secure", "Partitioned");
+  } else {
+    parts.push("SameSite=Lax");
+  }
+  res.setHeader("Set-Cookie", parts.join("; "));
+}
+
+function clearSessionCookie(req: Request, res: Response): void {
+  const isHttps =
+    req.secure ||
+    String(req.headers["x-forwarded-proto"] || "").toLowerCase().includes("https");
+  const parts = [`${SESSION_COOKIE}=`, "Path=/", "HttpOnly", "Max-Age=0"];
+  if (isHttps) {
+    parts.push("SameSite=None", "Secure", "Partitioned");
+  } else {
+    parts.push("SameSite=Lax");
+  }
+  res.setHeader("Set-Cookie", parts.join("; "));
+}
+
+function getAuthenticatedUserFromIncoming(
+  req: http.IncomingMessage,
+  queryToken?: string
+): { user: ServerUser; token: string } | null {
+  const cookies = parseCookiesFromHeader(req.headers.cookie);
+  const authHeader = req.headers.authorization;
+  const bearer = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+  const token = bearer || queryToken || cookies[SESSION_COOKIE] || "";
+  if (!token) return null;
+  let db = getDb();
+  let sess = db.sessions[token];
+  if (!sess) {
+    // Allow CLI tools like scripts/seed_admin.mjs edits to be noticed cleanly on miss if needed
+    db = reloadDbFromDisk();
+    sess = db.sessions[token];
+    if (!sess) return null;
+  }
+  if (sess.expiresAt < Date.now()) {
+    delete db.sessions[token];
+    saveDb();
+    return null;
+  }
+  const user = db.users[sess.userId];
+  if (!user) return null;
+  return { user, token };
+}
+
+function getAuthenticatedUser(req: Request): { user: ServerUser; token: string } | null {
+  return getAuthenticatedUserFromIncoming(req);
+}
+
+function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
+  // Basic Origin CSRF check for browser mutating requests
+  if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+    const origin = req.headers.origin;
+    const host = req.headers.host;
+    if (origin && host) {
+      try {
+        const originHost = new URL(origin).host;
+        if (originHost !== host) {
+          res.status(403).json({ error: "Cross-origin request rejected." });
+          return;
+        }
+      } catch {
+        res.status(403).json({ error: "Invalid origin header." });
+        return;
+      }
+    }
+  }
+  const auth = getAuthenticatedUser(req);
+  if (!auth) {
+    res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  req.user = auth.user;
+  req.sessionToken = auth.token;
+  next();
+}
+
+function isoDateAdd(days: number): string {
+  const d = new Date();
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
+function currentTimeHHMM(): string {
+  return new Date().toISOString().slice(11, 16);
+}
+
+function isValidEmail(email: string): boolean {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function isValidPhone(phone: string): boolean {
+  if (!phone.trim()) return true;
+  return /^\+?[0-9\s\-()]{7,20}$/.test(phone.trim());
+}
+
+async function issueAndDispatchOtp(params: {
+  userId: string;
+  email: string;
+  purpose: "verify_email" | "change_email";
+  language: AppLanguage;
+}): Promise<{ cooldownRemainingSec: number; deliveredVia: string }> {
+  const db = getDb();
+  const key = `${params.purpose}:${params.email.toLowerCase()}`;
+  const existing = db.otpChallenges[key];
+  const now = Date.now();
+  if (existing && now - existing.lastSentAt < OTP_COOLDOWN_MS) {
+    const remaining = Math.ceil((OTP_COOLDOWN_MS - (now - existing.lastSentAt)) / 1000);
+    return { cooldownRemainingSec: remaining, deliveredVia: "cooldown" };
+  }
+
+  const code = String(crypto.randomInt(100000, 1000000));
+  const salt = crypto.randomBytes(16).toString("hex");
+  db.otpChallenges[key] = {
+    key,
+    userId: params.userId,
+    email: params.email.toLowerCase(),
+    purpose: params.purpose,
+    codeHash: hashOtp(code, salt),
+    salt,
+    expiresAt: now + OTP_TTL_MS,
+    lastSentAt: now,
+    attempts: 0,
+  };
+  saveDb();
+
+  const isFr = params.language === AppLanguage.FR;
+  const subject = isFr
+    ? "MINDORA — Votre code de vérification"
+    : "MINDORA — Your verification code";
+  const text = isFr
+    ? `Bonjour,\n\nVotre code de vérification MINDORA à 6 chiffres est : ${code}\nCe code expire dans 10 minutes.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`
+    : `Hello,\n\nYour 6-digit MINDORA verification code is: ${code}\nThis code expires in 10 minutes.\n\nIf you did not request this, you can safely ignore this email.`;
+
+  const res = await sendEmail({
+    to: params.email,
+    subject,
+    text,
+  });
+
+  return { cooldownRemainingSec: 0, deliveredVia: res.deliveredVia };
+}
+
+function buildPublicSettings(userId?: string) {
+  const db = getDb();
+  const customSubjects = userId
+    ? db.customSubjects.filter((s) => s.userId === userId).map(({ userId: _u, ...rest }) => rest)
+    : [];
+  const mergedSet = new Set<string>([
+    ...OFFICIAL_SUBJECTS,
+    ...customSubjects.map((s) => s.name),
+  ]);
+  return {
+    countries: COUNTRIES_CATALOG,
+    educationSystems: EDUCATION_SYSTEMS_CATALOG,
+    educationLevels: EDUCATION_LEVELS_CATALOG,
+    specialties: SPECIALTIES_CATALOG,
+    officialSubjects: OFFICIAL_SUBJECTS,
+    customSubjects,
+    mergedSubjects: Array.from(mergedSet),
+    studyGoals: STUDY_GOALS,
+    aiStyles: AI_STYLES,
+    subscriptionPlans: SUBSCRIPTION_PLANS_CATALOG,
+  };
+}
+
+function buildWorkspacePayload(user: ServerUser) {
+  const db = getDb();
+  const downloadedIds = new Set(db.downloadedPaperIds[user.id] || []);
+  const pastPapers = OFFICIAL_PAST_PAPERS_CATALOG.map((p) => ({
+    ...p,
+    isDownloaded: downloadedIds.has(p.id),
+  }));
+  const prefs = db.notificationPrefs[user.id] || {
+    studyReminders: true,
+    flashcardDueAlerts: true,
+    examCountdown: true,
+    groupMessages: true,
+    productUpdates: false,
+  };
+  const visibleGroups = db.studyGroups
+    .filter(
+      (g) =>
+        !g.deletedAt &&
+        (g.visibility !== "private" || g.memberIds.includes(user.id) || user.role === "admin")
+    )
+    .map((g) => toStudyGroupDto(g, user.id));
+
+  const directConversations = db.directConversations
+    .filter((c) => c.participantIds.includes(user.id))
+    .map((c) => toDirectConversationDto(c, user.id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+    .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+
+  const battles = db.battles
+    .filter((b) => b.challengerId === user.id || b.opponentId === user.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+    .map((b) => toBattleDto(b, user.id));
+
+  return {
+    user: sanitizeUser(user),
+    progress: computeUserProgress(user.id),
+    settings: buildPublicSettings(user.id),
+    studyPlans: db.studyPlans.filter((p) => p.userId === user.id).map(({ userId: _u, ...p }) => p),
+    decks: db.decks.filter((d) => d.userId === user.id).map(({ userId: _u, ...d }) => d),
+    mockExams: db.mockExams.filter((e) => e.userId === user.id).map(({ userId: _u, ...e }) => e),
+    documents: db.documents.filter((d) => d.userId === user.id).map(({ userId: _u, ...d }) => d),
+    conversations: db.conversations.filter((c) => c.userId === user.id).map(({ userId: _u, ...c }) => c),
+    pastPapers,
+    studyGroups: visibleGroups,
+    directConversations,
+    achievementsCatalog: ACHIEVEMENTS_CATALOG,
+    userAchievements: db.userAchievements[user.id] || [],
+    battles,
+    notifications: db.notifications.filter((n) => n.userId === user.id).map(({ userId: _u, ...n }) => n),
+    notificationPrefs: prefs,
+    supportTickets: db.supportTickets.filter((t) => t.userId === user.id).map(({ userId: _u, ...t }) => t),
+    maintenance: {
+      enabled: false,
+      messageEn: "MINDORA is undergoing scheduled maintenance. Please check back shortly.",
+      messageFr: "MINDORA est en maintenance planifiée. Merci de réessayer dans quelques instants.",
+    },
+  };
+}
+
+interface WsClientMeta {
+  ws: WebSocket;
+  userId: string;
+  userName: string;
+  room: string;
+}
+
+const wsRooms = new Map<string, Set<WsClientMeta>>();
+
+function broadcastRoom(
+  room: string,
+  event: string,
+  payload: unknown,
+  excludeUserId?: string
+): void {
+  const clients = wsRooms.get(room);
+  if (!clients || clients.size === 0) return;
+  const serialized = JSON.stringify({ event, payload });
+  for (const client of clients) {
+    if (excludeUserId && client.userId === excludeUserId) continue;
+    if (client.ws.readyState === WebSocket.OPEN) {
+      client.ws.send(serialized);
+    }
+  }
+}
+
+async function generateBattleQuestions(subject: string, level: string, lang: AppLanguage): Promise<StoredBattleQuestion[]> {
+  try {
+    const ai = getAiClient();
+    const langLabel = lang === AppLanguage.FR ? "French" : "English";
+    const response = await ai.models.generateContent({
+      model: MODEL_NAME,
+      contents: `Generate 10 fast-paced quiz battle MCQ questions in ${langLabel} for level "${level}" on subject "${subject}". Each question must have 4 short distinct options, 1 exact correctAnswer matching one option verbatim, a concise 1-sentence explanation, and a topic label.`,
+      config: {
+        responseMimeType: "application/json",
+        responseSchema: {
+          type: Type.ARRAY,
+          items: {
+            type: Type.OBJECT,
+            properties: {
+              prompt: { type: Type.STRING },
+              options: { type: Type.ARRAY, items: { type: Type.STRING } },
+              correctAnswer: { type: Type.STRING },
+              explanation: { type: Type.STRING },
+              topic: { type: Type.STRING },
+            },
+            required: ["prompt", "options", "correctAnswer", "explanation", "topic"],
+          },
+        },
+      },
+    });
+    const parsed = JSON.parse((response.text || "[]").trim()) as Array<{
+      prompt: string;
+      options: string[];
+      correctAnswer: string;
+      explanation: string;
+      topic: string;
+    }>;
+    if (Array.isArray(parsed) && parsed.length >= 10) {
+      return parsed.slice(0, 10).map((q) => ({
+        id: `bq-${crypto.randomUUID().slice(0, 8)}`,
+        prompt: q.prompt,
+        options: q.options.slice(0, 4),
+        correctAnswer: q.correctAnswer,
+        explanation: q.explanation,
+        topic: q.topic || subject,
+        marks: 10,
+      }));
+    }
+  } catch {
+    // Fallback to deterministic curriculum bank when Gemini key is unavailable
+  }
+  return buildFallbackBattleQuestions(subject, 10).map((q) => ({
+    id: `bq-${crypto.randomUUID().slice(0, 8)}`,
+    prompt: q.prompt,
+    options: q.options,
+    correctAnswer: q.correctAnswer,
+    explanation: q.explanation,
+    topic: q.topic,
+    marks: 10,
+  }));
+}
+
+async function startServer() {
+  const app = express();
+  const httpServer = http.createServer(app);
+  app.use(express.json({ limit: "14mb" }));
+
+  app.get("/api/health", (_req: Request, res: Response) => {
+    res.json({ status: "ok", service: "mindora-api" });
+  });
+
+  // Public Settings & Education Levels (P4 + P5)
+  app.get("/api/settings/public", (req: Request, res: Response) => {
+    const auth = getAuthenticatedUser(req);
+    res.json(buildPublicSettings(auth?.user.id));
+  });
+
+  // Public Shared AI Conversation View (P7 + Q5)
+  app.get("/api/ai/shared/:shareId", (req: Request, res: Response) => {
+    const db = getDb();
+    const snapshot = db.sharedChats[req.params.shareId];
+    if (!snapshot) {
+      res.status(404).json({ error: "Shared conversation not found." });
+      return;
+    }
+    const { ownerId: _o, ...publicSnapshot } = snapshot;
+    res.json({ snapshot: publicSnapshot });
+  });
+
+  // Media Uploads Serve (Q3/Q4)
+  app.get("/api/uploads/:filename", (req: Request, res: Response) => {
+    const safeName = path.basename(req.params.filename || "");
+    if (!/^[a-zA-Z0-9._-]+$/.test(safeName)) {
+      res.status(400).json({ error: "Invalid filename." });
+      return;
+    }
+    const filePath = path.join(UPLOADS_DIR, safeName);
+    if (!fs.existsSync(filePath)) {
+      res.status(404).json({ error: "Media file not found." });
+      return;
+    }
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.sendFile(filePath);
+  });
+
+  app.post("/api/media/upload", requireAuth, (req: AuthedRequest, res: Response) => {
+    const { filename = "attachment", mimeType = "", dataBase64 = "" } = (req.body || {}) as {
+      filename?: string;
+      mimeType?: string;
+      dataBase64?: string;
+    };
+
+    let cleanMime = mimeType.trim().toLowerCase();
+    let base64Body = dataBase64.trim();
+    const dataPrefix = /^data:([^;]+);base64,(.+)$/.exec(base64Body);
+    if (dataPrefix) {
+      cleanMime = cleanMime || dataPrefix[1].toLowerCase();
+      base64Body = dataPrefix[2];
+    }
+
+    const allowed =
+      cleanMime.startsWith("image/") ||
+      cleanMime.startsWith("audio/") ||
+      cleanMime === "application/pdf" ||
+      cleanMime === "text/plain";
+    if (!allowed) {
+      res.status(400).json({ error: "Unsupported media type. Use image, audio, or PDF/text." });
+      return;
+    }
+
+    const buf = Buffer.from(base64Body, "base64");
+    if (buf.length === 0 || buf.length > MAX_MEDIA_BYTES) {
+      res.status(400).json({ error: "File must be non-empty and under 8 MB." });
+      return;
+    }
+
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+    const rawExt = path.extname(filename).replace(/[^a-zA-Z0-9.]/g, "").slice(0, 10);
+    const fallbackExt = cleanMime.startsWith("image/")
+      ? `.${cleanMime.split("/")[1]?.split("+")[0] || "png"}`
+      : cleanMime.startsWith("audio/")
+        ? `.${cleanMime.split("/")[1]?.split(";")[0] || "webm"}`
+        : cleanMime === "application/pdf"
+          ? ".pdf"
+          : ".txt";
+    const storedName = `${crypto.randomUUID()}${rawExt || fallbackExt}`;
+    fs.writeFileSync(path.join(UPLOADS_DIR, storedName), buf);
+
+    res.status(201).json({
+      url: `/api/uploads/${storedName}`,
+      mediaName: filename.slice(0, 120),
+      mediaMime: cleanMime,
+      sizeBytes: buf.length,
+    });
+  });
+
+  // --- Auth & OTP Endpoints (P2) ---
+  app.post("/api/auth/register", async (req: Request, res: Response) => {
+    const { name = "", email = "", phone = "", password = "", language = "EN" } = (req.body || {}) as {
+      name?: string;
+      email?: string;
+      phone?: string;
+      password?: string;
+      language?: "EN" | "FR";
+    };
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) {
+      res.status(400).json({ error: "Please provide a valid email address." });
+      return;
+    }
+    if (password.length < 6) {
+      res.status(400).json({ error: "Password must be at least 6 characters." });
+      return;
+    }
+    if (!isValidPhone(phone)) {
+      res.status(400).json({ error: "Invalid phone number format." });
+      return;
+    }
+
+    const db = getDb();
+    const existing = Object.values(db.users).find((u) => u.email === cleanEmail);
+    if (existing) {
+      res.status(409).json({ error: "An account with this email already exists." });
+      return;
+    }
+
+    const user = createNewUserRecord({ name, email: cleanEmail, phone, password });
+    user.language = language === "FR" ? AppLanguage.FR : AppLanguage.EN;
+    db.users[user.id] = user;
+    saveDb();
+
+    try {
+      await issueAndDispatchOtp({
+        userId: user.id,
+        email: user.email,
+        purpose: "verify_email",
+        language: user.language,
+      });
+      res.status(201).json({
+        status: "verification_sent",
+        email: user.email,
+        cooldownSeconds: 60,
+        message: "Verification code dispatched to your email.",
+      });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : "Failed to dispatch verification email.",
+      });
+    }
+  });
+
+  app.post("/api/auth/send-otp", async (req: Request, res: Response) => {
+    const { email = "", language = "EN" } = (req.body || {}) as {
+      email?: string;
+      language?: "EN" | "FR";
+    };
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) {
+      res.status(400).json({ error: "Valid email address is required." });
+      return;
+    }
+    const db = getDb();
+    const user = Object.values(db.users).find((u) => u.email === cleanEmail);
+    if (!user) {
+      res.status(404).json({ error: "No account found for this email address." });
+      return;
+    }
+
+    try {
+      const dispatch = await issueAndDispatchOtp({
+        userId: user.id,
+        email: user.email,
+        purpose: "verify_email",
+        language: language === "FR" ? AppLanguage.FR : user.language,
+      });
+      if (dispatch.cooldownRemainingSec > 0) {
+        res.status(429).json({
+          error: `Please wait ${dispatch.cooldownRemainingSec}s before requesting another code.`,
+          cooldownSeconds: dispatch.cooldownRemainingSec,
+        });
+        return;
+      }
+      res.json({
+        status: "verification_sent",
+        email: user.email,
+        cooldownSeconds: 60,
+        message: "Verification code sent to your email.",
+      });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : "Failed to send verification email.",
+      });
+    }
+  });
+
+  app.post("/api/auth/verify-otp", (req: Request, res: Response) => {
+    const { email = "", code = "" } = (req.body || {}) as { email?: string; code?: string };
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanCode = code.trim();
+    if (!isValidEmail(cleanEmail) || !/^\d{6}$/.test(cleanCode)) {
+      res.status(400).json({ error: "Valid email and 6-digit code are required." });
+      return;
+    }
+
+    const db = getDb();
+    const key = `verify_email:${cleanEmail}`;
+    const challenge = db.otpChallenges[key];
+    if (!challenge) {
+      res.status(401).json({ error: "Invalid or expired verification code." });
+      return;
+    }
+    if (challenge.expiresAt < Date.now()) {
+      delete db.otpChallenges[key];
+      saveDb();
+      res.status(401).json({ error: "Verification code has expired. Please request a new one." });
+      return;
+    }
+    if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
+      delete db.otpChallenges[key];
+      saveDb();
+      res.status(401).json({ error: "Too many invalid attempts. Please request a new code." });
+      return;
+    }
+
+    const ok = verifyOtpHash(cleanCode, challenge.salt, challenge.codeHash);
+    if (!ok) {
+      challenge.attempts += 1;
+      saveDb();
+      res.status(401).json({ error: "Incorrect verification code." });
+      return;
+    }
+
+    const user = db.users[challenge.userId];
+    if (!user) {
+      res.status(404).json({ error: "Account not found." });
+      return;
+    }
+
+    user.emailVerified = true;
+    delete db.otpChallenges[key];
+    saveDb();
+
+    const session = createSessionForUser(user.id);
+    setSessionCookie(req, res, session.token);
+
+    res.json({
+      verified: true,
+      workspace: buildWorkspacePayload(user),
+    });
+  });
+
+  app.post("/api/auth/login", async (req: Request, res: Response) => {
+    const { email = "", password = "" } = (req.body || {}) as {
+      email?: string;
+      password?: string;
+    };
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail) || !password) {
+      res.status(400).json({ error: "Email and password are required." });
+      return;
+    }
+    const db = getDb();
+    const user = Object.values(db.users).find((u) => u.email === cleanEmail);
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      res.status(401).json({ error: "Invalid email or password." });
+      return;
+    }
+
+    if (!user.emailVerified) {
+      try {
+        await issueAndDispatchOtp({
+          userId: user.id,
+          email: user.email,
+          purpose: "verify_email",
+          language: user.language,
+        });
+      } catch {
+        // Ignore resend cooldown error if code was sent recently
+      }
+      res.status(403).json({
+        error: "Please verify your email address before signing in.",
+        needsVerification: true,
+        email: user.email,
+      });
+      return;
+    }
+
+    const session = createSessionForUser(user.id);
+    setSessionCookie(req, res, session.token);
+    res.json({ workspace: buildWorkspacePayload(user) });
+  });
+
+  app.post("/api/auth/logout", (req: Request, res: Response) => {
+    const auth = getAuthenticatedUser(req);
+    if (auth) {
+      const db = getDb();
+      delete db.sessions[auth.token];
+      saveDb();
+    }
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
+  });
+
+  app.get("/api/auth/me", requireAuth, (req: AuthedRequest, res: Response) => {
+    res.json({ user: sanitizeUser(req.user!) });
+  });
+
+  // --- Full Workspace & Progress & Credits (P3) ---
+  app.get("/api/workspace", requireAuth, (req: AuthedRequest, res: Response) => {
+    res.json(buildWorkspacePayload(req.user!));
+  });
+
+  app.get("/api/credits/balance", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    res.json({
+      credits: user.credits,
+      subscriptionTier: user.subscriptionTier,
+      subscriptionExpiresAt: user.subscriptionExpiresAt || null,
+    });
+  });
+
+  app.get("/api/progress/me", requireAuth, (req: AuthedRequest, res: Response) => {
+    res.json(computeUserProgress(req.user!.id));
+  });
+
+  // --- Profile Update & Email Change OTP (P6) ---
+  app.patch("/api/users/me", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const patch = (req.body || {}) as Partial<UserProfile> & { email?: string };
+
+    if (typeof patch.name === "string") {
+      const trimmed = patch.name.trim();
+      if (!trimmed) {
+        res.status(400).json({ error: "Full name cannot be empty." });
+        return;
+      }
+      user.name = trimmed.slice(0, 80);
+    }
+    if (typeof patch.phone === "string") {
+      if (!isValidPhone(patch.phone)) {
+        res.status(400).json({ error: "Invalid phone number format." });
+        return;
+      }
+      user.phone = patch.phone.trim();
+    }
+    if (typeof patch.bio === "string") {
+      if (patch.bio.length > 200) {
+        res.status(400).json({ error: "Bio cannot exceed 200 characters." });
+        return;
+      }
+      user.bio = patch.bio.trim();
+    }
+    if (typeof patch.dateOfBirth === "string") user.dateOfBirth = patch.dateOfBirth.trim();
+    if (typeof patch.city === "string") user.city = patch.city.trim().slice(0, 80);
+    if (typeof patch.country === "string" && patch.country.trim()) user.country = patch.country.trim();
+    if (typeof patch.educationSystem === "string" && patch.educationSystem.trim()) {
+      user.educationSystem = patch.educationSystem.trim();
+    }
+    if (typeof patch.level === "string" && patch.level.trim()) user.level = patch.level.trim();
+    if (typeof patch.specialty === "string") user.specialty = patch.specialty.trim();
+    if (Array.isArray(patch.subjects)) {
+      user.subjects = Array.from(
+        new Set<string>(patch.subjects.map((s: unknown) => String(s).trim()).filter(Boolean))
+      ).slice(0, 24);
+    }
+    if (typeof patch.studyGoal === "string") user.studyGoal = patch.studyGoal;
+    if (typeof patch.targetExamDate === "string") user.targetExamDate = patch.targetExamDate;
+    if (typeof patch.aiStyle === "string" && patch.aiStyle.trim()) user.aiStyle = patch.aiStyle;
+    if (patch.language === AppLanguage.EN || patch.language === AppLanguage.FR) {
+      user.language = patch.language;
+    }
+    if (patch.theme === AppTheme.SYSTEM || patch.theme === AppTheme.LIGHT || patch.theme === AppTheme.DARK) {
+      user.theme = patch.theme;
+    }
+    if (patch.preferences && typeof patch.preferences === "object") {
+      user.preferences = {
+        dailyHours: Math.max(0.5, Math.min(12, Number(patch.preferences.dailyHours || user.preferences.dailyHours))),
+        preferredSlot: patch.preferences.preferredSlot || user.preferences.preferredSlot,
+        remindersEnabled: Boolean(patch.preferences.remindersEnabled),
+      };
+    }
+    if (typeof patch.avatarUrl === "string") {
+      if (patch.avatarUrl.length > 2_000_000) {
+        res.status(400).json({ error: "Avatar image is too large." });
+        return;
+      }
+      user.avatarUrl = patch.avatarUrl;
+    }
+    if (typeof patch.onboardingCompleted === "boolean") {
+      user.onboardingCompleted = patch.onboardingCompleted;
+    }
+
+    let emailVerificationRequired = false;
+    let pendingEmail: string | undefined;
+    if (typeof patch.email === "string") {
+      const nextEmail = patch.email.trim().toLowerCase();
+      if (nextEmail && nextEmail !== user.email) {
+        if (!isValidEmail(nextEmail)) {
+          res.status(400).json({ error: "Invalid email address." });
+          return;
+        }
+        const conflict = Object.values(db.users).find(
+          (u) => u.id !== user.id && u.email === nextEmail
+        );
+        if (conflict) {
+          res.status(409).json({ error: "This email address is already in use." });
+          return;
+        }
+        user.pendingNewEmail = nextEmail;
+        pendingEmail = nextEmail;
+        emailVerificationRequired = true;
+        saveDb();
+        await issueAndDispatchOtp({
+          userId: user.id,
+          email: nextEmail,
+          purpose: "change_email",
+          language: user.language,
+        });
+      }
+    }
+
+    saveDb();
+    res.json({
+      user: sanitizeUser(user),
+      emailVerificationRequired,
+      pendingEmail,
+    });
+  });
+
+  app.post("/api/users/me/verify-email-change", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { code = "" } = (req.body || {}) as { code?: string };
+    const cleanCode = code.trim();
+    const pendingEmail = user.pendingNewEmail;
+    if (!pendingEmail) {
+      res.status(400).json({ error: "No pending email change found." });
+      return;
+    }
+    if (!/^\d{6}$/.test(cleanCode)) {
+      res.status(400).json({ error: "A 6-digit verification code is required." });
+      return;
+    }
+
+    const key = `change_email:${pendingEmail}`;
+    const challenge = db.otpChallenges[key];
+    if (!challenge || challenge.userId !== user.id || challenge.expiresAt < Date.now()) {
+      res.status(401).json({ error: "Invalid or expired verification code." });
+      return;
+    }
+    if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
+      delete db.otpChallenges[key];
+      saveDb();
+      res.status(401).json({ error: "Too many invalid attempts. Request a new code." });
+      return;
+    }
+    if (!verifyOtpHash(cleanCode, challenge.salt, challenge.codeHash)) {
+      challenge.attempts += 1;
+      saveDb();
+      res.status(401).json({ error: "Incorrect verification code." });
+      return;
+    }
+
+    user.email = pendingEmail;
+    delete user.pendingNewEmail;
+    delete db.otpChallenges[key];
+    saveDb();
+    res.json({ user: sanitizeUser(user) });
+  });
+
+  // --- Custom Subjects (P5) ---
+  app.get("/api/users/me/custom-subjects", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const subjects = db.customSubjects
+      .filter((s) => s.userId === req.user!.id)
+      .map(({ userId: _u, ...rest }) => rest);
+    res.json({ subjects });
+  });
+
+  app.post("/api/users/me/custom-subjects", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { name = "", level } = (req.body || {}) as { name?: string; level?: string };
+    const cleanName = name.trim();
+    if (cleanName.length < 2 || cleanName.length > 60) {
+      res.status(400).json({ error: "Subject name must be between 2 and 60 characters." });
+      return;
+    }
+
+    const existsCustom = db.customSubjects.find(
+      (s) => s.userId === user.id && s.name.toLowerCase() === cleanName.toLowerCase()
+    );
+    if (existsCustom) {
+      res.status(200).json({
+        subject: {
+          id: existsCustom.id,
+          name: existsCustom.name,
+          level: existsCustom.level,
+          createdAt: existsCustom.createdAt,
+        },
+        settings: buildPublicSettings(user.id),
+      });
+      return;
+    }
+
+    const created = {
+      id: `csub-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      name: cleanName,
+      level: level?.trim() || user.level,
+      createdAt: todayIsoDate(),
+    };
+    db.customSubjects.push(created);
+    if (!user.subjects.includes(cleanName)) {
+      user.subjects.push(cleanName);
+    }
+    saveDb();
+
+    const { userId: _u, ...publicSubject } = created;
+    res.status(201).json({
+      subject: publicSubject,
+      user: sanitizeUser(user),
+      settings: buildPublicSettings(user.id),
+    });
+  });
+
+  app.delete("/api/users/me/custom-subjects/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const idx = db.customSubjects.findIndex(
+      (s) => s.id === req.params.id && s.userId === user.id
+    );
+    if (idx === -1) {
+      res.status(404).json({ error: "Custom subject not found." });
+      return;
+    }
+    const [removed] = db.customSubjects.splice(idx, 1);
+    user.subjects = user.subjects.filter((sub) => sub !== removed.name);
+    saveDb();
+    res.json({ user: sanitizeUser(user), settings: buildPublicSettings(user.id) });
+  });
+
+  // --- Study Plans & Sessions ---
+  app.post("/api/plans", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const {
+      title = "",
+      examName = "",
+      examDate = "",
+      subjects = [],
+      dailyMinutes = 90,
+    } = (req.body || {}) as {
+      title?: string;
+      examName?: string;
+      examDate?: string;
+      subjects?: string[];
+      dailyMinutes?: number;
+    };
+
+    const chosenSubjects =
+      Array.isArray(subjects) && subjects.length > 0
+        ? subjects
+        : user.subjects.length > 0
+          ? user.subjects
+          : ["Mathematics"];
+    const slots = ["17:00", "18:30", "19:30", "09:00", "16:00"];
+    const totalDays = 7;
+    const planId = `plan-${crypto.randomUUID().slice(0, 8)}`;
+    const sessions: StudySession[] = [];
+
+    for (let day = 0; day < totalDays; day++) {
+      const subject = chosenSubjects[day % chosenSubjects.length];
+      const topicPool = SUBJECT_TOPICS[subject] || [`${subject} Core Syllabus Review`];
+      const topic = topicPool[Math.floor(day / chosenSubjects.length) % topicPool.length];
+      sessions.push({
+        id: `sess-${crypto.randomUUID().slice(0, 8)}`,
+        planId,
+        subject,
+        topic,
+        scheduledDate: isoDateAdd(day),
+        scheduledTime: slots[day % slots.length],
+        durationMinutes: Math.max(25, Math.min(90, Math.round(Number(dailyMinutes || 90) / 2))),
+        status: SessionStatus.SCHEDULED,
+      });
+    }
+
+    const plan: StudyPlan & { userId: string } = {
+      id: planId,
+      userId: user.id,
+      title: title.trim() || `${examName.trim() || "Target Exam"} Plan`,
+      examName: examName.trim() || user.level || "Target Exam",
+      examDate: examDate || user.targetExamDate || isoDateAdd(30),
+      subjects: chosenSubjects,
+      dailyMinutes: Number(dailyMinutes || 90),
+      totalSessions: sessions.length,
+      completedSessions: 0,
+      createdAt: todayIsoDate(),
+      sessions,
+    };
+
+    db.studyPlans.unshift(plan);
+    saveDb();
+    const { userId: _u, ...dto } = plan;
+    res.status(201).json({ plan: dto, progress: computeUserProgress(user.id) });
+  });
+
+  app.delete("/api/plans/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.studyPlans.findIndex(
+      (p) => p.id === req.params.id && p.userId === req.user!.id
+    );
+    if (idx === -1) {
+      res.status(404).json({ error: "Study plan not found." });
+      return;
+    }
+    db.studyPlans.splice(idx, 1);
+    saveDb();
+    res.json({ ok: true, progress: computeUserProgress(req.user!.id) });
+  });
+
+  app.patch("/api/sessions/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { status, notes } = (req.body || {}) as {
+      status?: SessionStatus;
+      notes?: string;
+    };
+
+    let foundSession: StudySession | null = null;
+    for (const plan of db.studyPlans) {
+      if (plan.userId !== user.id) continue;
+      const sess = plan.sessions.find((s) => s.id === req.params.id);
+      if (!sess) continue;
+      const wasCompleted = sess.status === SessionStatus.COMPLETED;
+      if (status) sess.status = status;
+      if (typeof notes === "string") sess.notes = notes;
+      if (status === SessionStatus.COMPLETED && !wasCompleted) {
+        sess.completedAt = todayIsoDate();
+        user.totalMinutesStudied += sess.durationMinutes;
+        user.xp = (user.xp || 0) + 15;
+        recordUserActivity(user, todayIsoDate());
+      }
+      plan.completedSessions = plan.sessions.filter(
+        (x) => x.status === SessionStatus.COMPLETED
+      ).length;
+      foundSession = sess;
+      break;
+    }
+
+    if (!foundSession) {
+      res.status(404).json({ error: "Study session not found." });
+      return;
+    }
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+    res.json({
+      session: foundSession,
+      user: sanitizeUser(user),
+      progress: computeUserProgress(user.id),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  // --- Past Papers & Documents ---
+  app.post("/api/past-papers/:id/toggle-download", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const paper = OFFICIAL_PAST_PAPERS_CATALOG.find((p) => p.id === req.params.id);
+    if (!paper) {
+      res.status(404).json({ error: "Past paper not found." });
+      return;
+    }
+    const list = db.downloadedPaperIds[user.id] || [];
+    const exists = list.includes(paper.id);
+    db.downloadedPaperIds[user.id] = exists
+      ? list.filter((id) => id !== paper.id)
+      : [...list, paper.id];
+    saveDb();
+    res.json({ isDownloaded: !exists });
+  });
+
+  app.post("/api/documents", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const {
+      title = "",
+      subject = "Mathematics",
+      level = user.level || "Upper Sixth",
+      country = user.country || "Cameroon",
+      year,
+      fileType = "PDF",
+      fileSizeKb = 100,
+      excerpt = "",
+    } = (req.body || {}) as Partial<DocumentRecord>;
+
+    if (!title.trim() || !excerpt.trim()) {
+      res.status(400).json({ error: "Document title and content excerpt are required." });
+      return;
+    }
+
+    const doc: DocumentRecord & { userId: string } = {
+      id: `doc-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      title: title.trim(),
+      subject: subject.trim(),
+      level: level.trim(),
+      country: country.trim(),
+      year: year ? Number(year) : new Date().getFullYear(),
+      fileType: String(fileType).toUpperCase(),
+      fileSizeKb: Math.max(1, Number(fileSizeKb || 50)),
+      status: "INDEXED",
+      creditsAwarded: 15,
+      excerpt: excerpt.trim(),
+      uploadedAt: todayIsoDate(),
+    };
+    db.documents.unshift(doc);
+    user.credits += 15;
+    user.xp = (user.xp || 0) + 20;
+    recordUserActivity(user, todayIsoDate());
+
+    const notif = {
+      id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      title: `Document Indexed (+15 Credits)`,
+      titleFr: `Document indexé (+15 crédits)`,
+      body: `"${doc.title}" is now ready for single-document AI RAG.`,
+      bodyFr: `« ${doc.title} » est prêt pour le Tuteur IA RAG.`,
+      category: "SYSTEM" as const,
+      createdAt: todayIsoDate(),
+      read: false,
+      targetRoute: "/documents",
+    };
+    db.notifications.unshift(notif);
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+
+    const { userId: _u, ...docDto } = doc;
+    const { userId: _nu, ...notifDto } = notif;
+    res.status(201).json({
+      document: docDto,
+      notification: notifDto,
+      user: sanitizeUser(user),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  // --- Flashcards & SM-2 ---
+  app.post("/api/flashcards/decks", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { title = "", subject = "Mathematics", description = "" } = (req.body || {}) as {
+      title?: string;
+      subject?: string;
+      description?: string;
+    };
+    if (!title.trim()) {
+      res.status(400).json({ error: "Deck title is required." });
+      return;
+    }
+    const deck: FlashcardDeck & { userId: string } = {
+      id: `deck-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      title: title.trim(),
+      subject: subject.trim(),
+      description: description.trim() || `${subject} spaced repetition deck`,
+      createdAt: todayIsoDate(),
+      cards: [],
+    };
+    db.decks.unshift(deck);
+    saveDb();
+    const { userId: _u, ...dto } = deck;
+    res.status(201).json({ deck: dto });
+  });
+
+  app.post("/api/flashcards/decks/:deckId/cards", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const deck = db.decks.find((d) => d.id === req.params.deckId && d.userId === user.id);
+    if (!deck) {
+      res.status(404).json({ error: "Flashcard deck not found." });
+      return;
+    }
+    const { front = "", back = "", hint } = (req.body || {}) as {
+      front?: string;
+      back?: string;
+      hint?: string;
+    };
+    if (!front.trim() || !back.trim()) {
+      res.status(400).json({ error: "Card front and back are required." });
+      return;
+    }
+    const card: Flashcard = {
+      id: `fc-${crypto.randomUUID().slice(0, 8)}`,
+      deckId: deck.id,
+      front: front.trim(),
+      back: back.trim(),
+      hint: hint?.trim() || undefined,
+      repetitions: 0,
+      intervalDays: 1,
+      easeFactor: 2.5,
+      nextReviewAt: Date.now() - 1000,
+    };
+    deck.cards.push(card);
+    saveDb();
+    res.status(201).json({ card, progress: computeUserProgress(user.id) });
+  });
+
+  app.delete(
+    "/api/flashcards/decks/:deckId/cards/:cardId",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const deck = db.decks.find((d) => d.id === req.params.deckId && d.userId === req.user!.id);
+      if (!deck) {
+        res.status(404).json({ error: "Flashcard deck not found." });
+        return;
+      }
+      deck.cards = deck.cards.filter((c) => c.id !== req.params.cardId);
+      saveDb();
+      res.json({ ok: true, progress: computeUserProgress(req.user!.id) });
+    }
+  );
+
+  app.post(
+    "/api/flashcards/decks/:deckId/cards/:cardId/review",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const deck = db.decks.find((d) => d.id === req.params.deckId && d.userId === user.id);
+      if (!deck) {
+        res.status(404).json({ error: "Flashcard deck not found." });
+        return;
+      }
+      const idx = deck.cards.findIndex((c) => c.id === req.params.cardId);
+      if (idx === -1) {
+        res.status(404).json({ error: "Flashcard not found." });
+        return;
+      }
+      const quality = Number((req.body as { quality?: number })?.quality ?? 3);
+      deck.cards[idx] = Sm2Engine.update(deck.cards[idx], quality);
+      user.flashcardsReviewedCount = (user.flashcardsReviewedCount || 0) + 1;
+      user.xp = (user.xp || 0) + 3;
+      recordUserActivity(user, todayIsoDate());
+      const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+      saveDb();
+      res.json({
+        card: deck.cards[idx],
+        user: sanitizeUser(user),
+        progress: computeUserProgress(user.id),
+        newlyUnlockedAchievements: newlyUnlocked,
+        userAchievements: allUserAchievements,
+      });
+    }
+  );
+
+  app.post("/api/ai/flashcards", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { deckId, subject = "Mathematics", topic = "Core Concepts", count = 5, language } =
+      (req.body || {}) as {
+        deckId?: string;
+        subject?: string;
+        topic?: string;
+        count?: number;
+        language?: "EN" | "FR";
+      };
+    const langLabel = (language || user.language) === "FR" ? "French" : "English";
+    const safeCount = Math.max(2, Math.min(12, Number(count || 5)));
+
+    try {
+      const ai = getAiClient();
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: `Generate ${safeCount} high-yield exam study flashcards in ${langLabel} for student level "${user.level}" in subject "${subject}" focusing on "${topic}". Each card should test recall clearly with a concise question front, accurate answer back, and short memory hint.`,
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                front: { type: Type.STRING },
+                back: { type: Type.STRING },
+                hint: { type: Type.STRING },
+              },
+              required: ["front", "back", "hint"],
+            },
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text || "[]").trim()) as Array<{
+        front: string;
+        back: string;
+        hint?: string;
+      }>;
+      const cardsPayload = Array.isArray(parsed) ? parsed : [];
+
+      if (deckId) {
+        const deck = db.decks.find((d) => d.id === deckId && d.userId === user.id);
+        if (deck) {
+          const createdCards: Flashcard[] = cardsPayload.map((item) => ({
+            id: `fc-ai-${crypto.randomUUID().slice(0, 8)}`,
+            deckId: deck.id,
+            front: item.front,
+            back: item.back,
+            hint: item.hint,
+            repetitions: 0,
+            intervalDays: 1,
+            easeFactor: 2.5,
+            nextReviewAt: Date.now() - 1000,
+          }));
+          deck.cards.push(...createdCards);
+          if (user.credits > 0) user.credits = Math.max(0, user.credits - 2);
+          saveDb();
+          res.json({
+            cards: createdCards,
+            user: sanitizeUser(user),
+            progress: computeUserProgress(user.id),
+          });
+          return;
+        }
+      }
+
+      res.json({ cards: cardsPayload });
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to generate flashcards.";
+      res.status(500).json({ error: errorMessage });
+    }
+  });
+
+  // --- Mock Exams ---
+  app.post("/api/mock-exams", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const {
+      title = "",
+      subject = "Mathematics",
+      difficulty = "Standard",
+      durationMinutes = 15,
+      count = 5,
+      useAi = true,
+      language,
+    } = (req.body || {}) as {
+      title?: string;
+      subject?: string;
+      difficulty?: "Foundation" | "Standard" | "Challenge";
+      durationMinutes?: number;
+      count?: number;
+      useAi?: boolean;
+      language?: "EN" | "FR";
+    };
+
+    const safeCount = Math.max(3, Math.min(10, Number(count || 5)));
+    const lang = language || user.language;
+    const langLabel = lang === "FR" ? "French" : "English";
+    let questions: ExamQuestion[] = [];
+
+    if (useAi) {
+      try {
+        const ai = getAiClient();
+        const response = await ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: `Create ${safeCount} ${difficulty} level multiple-choice exam questions in ${langLabel} tailored to student level "${user.level}" for subject "${subject}". Every question must have exactly 4 distinct options, one exact correctAnswer matching one of the options verbatim, a clear worked explanation, a topic label, and marks (1 to 3).`,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  prompt: { type: Type.STRING },
+                  options: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  correctAnswer: { type: Type.STRING },
+                  explanation: { type: Type.STRING },
+                  topic: { type: Type.STRING },
+                  marks: { type: Type.INTEGER },
+                },
+                required: ["prompt", "options", "correctAnswer", "explanation", "topic", "marks"],
+              },
+            },
+          },
+        });
+        const parsed = JSON.parse((response.text || "[]").trim()) as Array<{
+          prompt: string;
+          options: string[];
+          correctAnswer: string;
+          explanation: string;
+          topic: string;
+          marks: number;
+        }>;
+        questions = (Array.isArray(parsed) ? parsed : []).map((q) => ({
+          id: `q-ai-${crypto.randomUUID().slice(0, 8)}`,
+          prompt: q.prompt,
+          type: QuestionType.MCQ,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          topic: q.topic || subject,
+          marks: Number(q.marks || 2),
+        }));
+      } catch (err: unknown) {
+        const errorMessage = err instanceof Error ? err.message : "Failed to generate mock exam.";
+        res.status(500).json({ error: errorMessage });
+        return;
+      }
+    } else {
+      const topics = SUBJECT_TOPICS[subject] || [`${subject} Fundamentals`];
+      questions = Array.from({ length: safeCount }).map((_, idx) => {
+        const topic = topics[idx % topics.length];
+        return {
+          id: `q-cur-${crypto.randomUUID().slice(0, 8)}`,
+          prompt:
+            lang === AppLanguage.FR
+              ? `[${subject}] Question ${idx + 1} sur « ${topic} » : quelle méthode répond le mieux au barème officiel ?`
+              : `[${subject}] Question ${idx + 1} on "${topic}": which approach satisfies the official mark scheme?`,
+          type: QuestionType.MCQ,
+          options:
+            lang === AppLanguage.FR
+              ? [
+                  `Énoncer la loi fondamentale, poser l'application numérique et vérifier les unités pour ${topic}`,
+                  "Donner uniquement un résultat arrondi sans justification",
+                  "Supposer l'hypothèse sans démonstration",
+                  "Aucune de ces réponses",
+                ]
+              : [
+                  `State the governing principle, substitute SI values, and verify units for ${topic}`,
+                  "Skip definitions and state only a rounded numerical figure",
+                  "Assume conditions hold without justification",
+                  "None of the above",
+                ],
+          correctAnswer:
+            lang === AppLanguage.FR
+              ? `Énoncer la loi fondamentale, poser l'application numérique et vérifier les unités pour ${topic}`
+              : `State the governing principle, substitute SI values, and verify units for ${topic}`,
+          explanation:
+            lang === AppLanguage.FR
+              ? `Le barème officiel attribue l'intégralité des points lorsque le principe, l'application numérique et les unités pour ${topic} sont détaillés.`
+              : `Examiners award full marks when the governing law, substitution, and units for ${topic} are shown explicitly.`,
+          topic,
+          marks: 2,
+        };
+      });
+    }
+
+    const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
+    const exam: MockExam & { userId: string } = {
+      id: `exam-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      title: title.trim() || `${subject} ${difficulty} Mock`,
+      subject,
+      difficulty,
+      durationMinutes: Number(durationMinutes || 15),
+      status: ExamStatus.IN_PROGRESS,
+      totalMarks,
+      startedAt: todayIsoDate(),
+      questions,
+    };
+
+    db.mockExams.unshift(exam);
+    if (useAi && user.credits > 0) user.credits = Math.max(0, user.credits - 3);
+    saveDb();
+
+    const { userId: _u, ...dto } = exam;
+    res.status(201).json({ exam: dto, user: sanitizeUser(user) });
+  });
+
+  app.patch("/api/mock-exams/:id/answers", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const exam = db.mockExams.find((e) => e.id === req.params.id && e.userId === req.user!.id);
+    if (!exam) {
+      res.status(404).json({ error: "Mock exam not found." });
+      return;
+    }
+    const { questionId, answer } = (req.body || {}) as { questionId?: string; answer?: string };
+    const q = exam.questions.find((item) => item.id === questionId);
+    if (!q) {
+      res.status(404).json({ error: "Question not found." });
+      return;
+    }
+    q.userAnswer = answer;
+    saveDb();
+    res.json({ ok: true });
+  });
+
+  app.post("/api/mock-exams/:id/submit", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const exam = db.mockExams.find((e) => e.id === req.params.id && e.userId === user.id);
+    if (!exam) {
+      res.status(404).json({ error: "Mock exam not found." });
+      return;
+    }
+    const { timeSpentSeconds = 0 } = (req.body || {}) as { timeSpentSeconds?: number };
+    const earnedMarks = exam.questions.reduce(
+      (sum, q) =>
+        sum +
+        (q.userAnswer?.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase() ? q.marks : 0),
+      0
+    );
+    const scorePercent = exam.totalMarks > 0 ? Math.round((earnedMarks / exam.totalMarks) * 100) : 0;
+
+    exam.status = ExamStatus.SUBMITTED;
+    exam.earnedMarks = earnedMarks;
+    exam.scorePercent = scorePercent;
+    exam.submittedAt = todayIsoDate();
+    exam.timeSpentSeconds = Number(timeSpentSeconds || 0);
+
+    user.totalMinutesStudied += Math.max(1, Math.round(Number(timeSpentSeconds || 0) / 60));
+    user.xp = (user.xp || 0) + 25 + Math.round(scorePercent / 4);
+    recordUserActivity(user, todayIsoDate());
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+
+    const { userId: _u, ...dto } = exam;
+    res.json({
+      exam: dto,
+      user: sanitizeUser(user),
+      progress: computeUserProgress(user.id),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  // --- Q1 & Q2 & Q3: Study Groups, Moderation, Invite Codes & WhatsApp Messaging ---
+  app.get("/api/study-groups", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const user = req.user!;
+    const subjectQ = String(req.query.subject || "").trim().toLowerCase();
+    const levelQ = String(req.query.level || "").trim().toLowerCase();
+    const languageQ = String(req.query.language || "").trim().toUpperCase();
+    const textQ = String(req.query.q || "").trim().toLowerCase();
+    const officialOnly = req.query.officialOnly === "true";
+
+    const filtered = db.studyGroups
+      .filter((g) => {
+        if (g.deletedAt) return false;
+        if (
+          g.visibility === "private" &&
+          !g.memberIds.includes(user.id) &&
+          user.role !== "admin"
+        ) {
+          return false;
+        }
+        if (officialOnly && !g.isOfficial) return false;
+        if (subjectQ && g.subject.toLowerCase() !== subjectQ) return false;
+        if (levelQ && g.level.toLowerCase() !== levelQ) return false;
+        if ((languageQ === "EN" || languageQ === "FR") && g.language !== languageQ) return false;
+        if (textQ) {
+          const hay = `${g.name} ${g.subject} ${g.level} ${g.description}`.toLowerCase();
+          if (!hay.includes(textQ)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => Number(b.isOfficial) - Number(a.isOfficial));
+
+    res.json({
+      groups: filtered.map((g) => toStudyGroupDto(g, user.id)),
+    });
+  });
+
+  app.get("/api/study-groups/recommended", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const user = req.user!;
+    const userSubjects = new Set((user.subjects || []).map((s) => s.toLowerCase()));
+    const userLevel = (user.level || "").toLowerCase();
+
+    const scored = db.studyGroups
+      .filter((g) => !g.deletedAt && g.visibility !== "private" && !g.bannedUserIds?.includes(user.id))
+      .map((g) => {
+        let score = 0;
+        if (g.isOfficial) score += 3;
+        if (userSubjects.has(g.subject.toLowerCase())) score += 5;
+        if (userLevel && g.level.toLowerCase() === userLevel) score += 4;
+        if (g.language === user.language) score += 2;
+        return { g, score };
+      })
+      .filter((x) => x.score > 0 || x.g.isOfficial)
+      .sort((a, b) => b.score - a.score || b.g.memberIds.length - a.g.memberIds.length)
+      .slice(0, 10)
+      .map((x) => toStudyGroupDto(x.g, user.id));
+
+    res.json({ groups: scored });
+  });
+
+  app.post("/api/study-groups/join-by-code", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const code = String((req.body as { inviteCode?: string })?.inviteCode || "")
+      .trim()
+      .toUpperCase();
+    if (!code) {
+      res.status(400).json({ error: "Invite code is required." });
+      return;
+    }
+    const group = db.studyGroups.find(
+      (g) => !g.deletedAt && g.inviteCode?.toUpperCase() === code
+    );
+    if (!group) {
+      res.status(404).json({ error: "Invalid or expired group invite code." });
+      return;
+    }
+    if (group.bannedUserIds?.includes(user.id)) {
+      res.status(403).json({ error: "You cannot join this study group." });
+      return;
+    }
+    if (!group.memberIds.includes(user.id)) {
+      group.memberIds.push(user.id);
+      group.members[user.id] = {
+        userId: user.id,
+        role: "member",
+        joinedAt: todayIsoDate(),
+        notificationPref: "all",
+      };
+    }
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+    res.json({
+      group: toStudyGroupDto(group, user.id, true),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  app.post("/api/study-groups", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const body = (req.body || {}) as {
+      name?: string;
+      subject?: string;
+      level?: string;
+      language?: AppLanguage;
+      description?: string;
+      rules?: string;
+      visibility?: "public" | "private";
+      coverImageUrl?: string;
+      isOfficial?: boolean;
+    };
+
+    const cleanName = (body.name || "").trim();
+    if (cleanName.length < 3 || cleanName.length > 80) {
+      res.status(400).json({ error: "Group name must be between 3 and 80 characters." });
+      return;
+    }
+
+    const isSiteAdmin = user.role === "admin";
+    if (body.isOfficial === true && !isSiteAdmin) {
+      res.status(403).json({ error: "Only administrators can create official study groups." });
+      return;
+    }
+
+    if (!isSiteAdmin) {
+      const ownActiveGroups = db.studyGroups.filter(
+        (g) => !g.deletedAt && !g.isOfficial && g.createdBy === user.id
+      ).length;
+      if (ownActiveGroups >= MAX_STUDENT_GROUPS) {
+        res.status(400).json({
+          error: `Anti-spam limit reached: you can create up to ${MAX_STUDENT_GROUPS} active study groups.`,
+        });
+        return;
+      }
+    }
+
+    const isOfficial = isSiteAdmin ? body.isOfficial !== false : false;
+    const inviteCode = `MIND-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+    const group: StoredStudyGroup = {
+      id: `grp-${crypto.randomUUID().slice(0, 8)}`,
+      name: cleanName,
+      subject: (body.subject || user.subjects[0] || "Mathematics").trim(),
+      level: (body.level || user.level || "General").trim(),
+      language: body.language === AppLanguage.FR ? AppLanguage.FR : user.language || AppLanguage.EN,
+      description: (body.description || "").trim() || `${body.subject || "Study"} peer group`,
+      coverImageUrl: body.coverImageUrl?.trim() || undefined,
+      rules: body.rules?.trim() || undefined,
+      visibility: body.visibility === "private" ? "private" : "public",
+      isOfficial,
+      inviteCode,
+      createdBy: user.id,
+      createdByName: user.name,
+      createdAt: todayIsoDate(),
+      memberIds: [user.id],
+      members: {
+        [user.id]: {
+          userId: user.id,
+          role: "owner",
+          joinedAt: todayIsoDate(),
+          notificationPref: "all",
+        },
+      },
+      bannedUserIds: [],
+      messages: [],
+    };
+    db.studyGroups.unshift(group);
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+    res.status(201).json({
+      group: toStudyGroupDto(group, user.id, true),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  app.get("/api/study-groups/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    if (group.bannedUserIds?.includes(user.id)) {
+      res.status(403).json({ error: "You do not have access to this study group." });
+      return;
+    }
+    if (
+      group.visibility === "private" &&
+      !group.memberIds.includes(user.id) &&
+      user.role !== "admin"
+    ) {
+      res.status(403).json({ error: "This is a private study group. Join with an invite code." });
+      return;
+    }
+    res.json({ group: toStudyGroupDto(group, user.id, true) });
+  });
+
+  app.patch("/api/study-groups/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    const memberRole = group.members?.[user.id]?.role;
+    const canManage = user.role === "admin" || memberRole === "owner" || memberRole === "admin";
+    if (!canManage) {
+      res.status(403).json({ error: "Only group admins or moderators can update this group." });
+      return;
+    }
+
+    const body = (req.body || {}) as Partial<StoredStudyGroup>;
+    if (typeof body.name === "string" && body.name.trim().length >= 3) {
+      group.name = body.name.trim().slice(0, 80);
+    }
+    if (typeof body.subject === "string" && body.subject.trim()) {
+      group.subject = body.subject.trim();
+    }
+    if (typeof body.level === "string" && body.level.trim()) {
+      group.level = body.level.trim();
+    }
+    if (body.language === AppLanguage.EN || body.language === AppLanguage.FR) {
+      group.language = body.language;
+    }
+    if (typeof body.description === "string") {
+      group.description = body.description.trim();
+    }
+    if (typeof body.rules === "string") {
+      group.rules = body.rules.trim();
+    }
+    if (body.visibility === "public" || body.visibility === "private") {
+      group.visibility = body.visibility;
+    }
+    if (typeof body.coverImageUrl === "string") {
+      group.coverImageUrl = body.coverImageUrl.trim() || undefined;
+    }
+    saveDb();
+    const dto = toStudyGroupDto(group, user.id, true);
+    broadcastRoom(`group:${group.id}`, "group:updated", { groupId: group.id });
+    res.json({ group: dto });
+  });
+
+  app.delete("/api/study-groups/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    const memberRole = group.members?.[user.id]?.role;
+    if (user.role !== "admin" && memberRole !== "owner") {
+      res.status(403).json({ error: "Only the group owner or a site administrator can delete this group." });
+      return;
+    }
+    group.deletedAt = new Date().toISOString();
+    saveDb();
+    broadcastRoom(`group:${group.id}`, "group:deleted", { groupId: group.id });
+    res.json({ ok: true, id: group.id });
+  });
+
+  app.post("/api/study-groups/:id/join", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    if (group.bannedUserIds?.includes(user.id)) {
+      res.status(403).json({ error: "You were removed from this study group." });
+      return;
+    }
+    if (group.visibility === "private" && !group.memberIds.includes(user.id) && user.role !== "admin") {
+      res.status(403).json({ error: "Private groups require an invite code to join." });
+      return;
+    }
+    if (!group.memberIds.includes(user.id)) {
+      group.memberIds.push(user.id);
+      group.members[user.id] = {
+        userId: user.id,
+        role: "member",
+        joinedAt: todayIsoDate(),
+        notificationPref: "all",
+      };
+    }
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+    res.json({
+      group: toStudyGroupDto(group, user.id, true),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  app.post("/api/study-groups/:id/leave", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    group.memberIds = group.memberIds.filter((id) => id !== user.id);
+    delete group.members[user.id];
+    saveDb();
+    res.json({ group: toStudyGroupDto(group, user.id, true) });
+  });
+
+  app.post("/api/study-groups/:id/toggle-join", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    if (group.memberIds.includes(user.id)) {
+      group.memberIds = group.memberIds.filter((id) => id !== user.id);
+      delete group.members[user.id];
+    } else {
+      if (group.bannedUserIds?.includes(user.id)) {
+        res.status(403).json({ error: "You were removed from this study group." });
+        return;
+      }
+      if (group.visibility === "private" && user.role !== "admin") {
+        res.status(403).json({ error: "Private groups require an invite code." });
+        return;
+      }
+      group.memberIds.push(user.id);
+      group.members[user.id] = {
+        userId: user.id,
+        role: "member",
+        joinedAt: todayIsoDate(),
+        notificationPref: "all",
+      };
+    }
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+    res.json({
+      group: toStudyGroupDto(group, user.id, true),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  app.post("/api/study-groups/:id/invite", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    if (!group.memberIds.includes(user.id) && user.role !== "admin") {
+      res.status(403).json({ error: "Join the group before creating an invite link." });
+      return;
+    }
+    const regenerate = Boolean((req.body as { regenerate?: boolean })?.regenerate);
+    const memberRole = group.members?.[user.id]?.role;
+    if ((regenerate && (memberRole === "owner" || memberRole === "admin" || user.role === "admin")) || !group.inviteCode) {
+      group.inviteCode = `MIND-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
+      saveDb();
+    }
+    res.json({
+      inviteCode: group.inviteCode,
+      inviteHashUrl: `#/groups?code=${group.inviteCode}`,
+      group: toStudyGroupDto(group, user.id, true),
+    });
+  });
+
+  app.patch("/api/study-groups/:id/preferences", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group || !group.memberIds.includes(user.id)) {
+      res.status(404).json({ error: "Study group membership not found." });
+      return;
+    }
+    const pref = (req.body as { notificationPref?: "all" | "mentions" | "muted" })?.notificationPref;
+    if (pref === "all" || pref === "mentions" || pref === "muted") {
+      group.members[user.id].notificationPref = pref;
+      saveDb();
+    }
+    res.json({ group: toStudyGroupDto(group, user.id, true) });
+  });
+
+  app.post(
+    "/api/study-groups/:id/members/:targetId/promote",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+      if (!group) {
+        res.status(404).json({ error: "Study group not found." });
+        return;
+      }
+      const actorRole = group.members?.[user.id]?.role;
+      if (user.role !== "admin" && actorRole !== "owner" && actorRole !== "admin") {
+        res.status(403).json({ error: "Insufficient permissions." });
+        return;
+      }
+      const targetId = req.params.targetId;
+      const targetMember = group.members?.[targetId];
+      if (!targetMember) {
+        res.status(404).json({ error: "Target user is not a member." });
+        return;
+      }
+      if (targetMember.role === "owner") {
+        res.status(400).json({ error: "Cannot change group owner role." });
+        return;
+      }
+      const nextRole = (req.body as { role?: "admin" | "member" })?.role === "member" ? "member" : "admin";
+      targetMember.role = nextRole;
+      saveDb();
+      res.json({ group: toStudyGroupDto(group, user.id, true) });
+    }
+  );
+
+  app.post(
+    "/api/study-groups/:id/members/:targetId/ban",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+      if (!group) {
+        res.status(404).json({ error: "Study group not found." });
+        return;
+      }
+      const actorRole = group.members?.[user.id]?.role;
+      if (user.role !== "admin" && actorRole !== "owner" && actorRole !== "admin") {
+        res.status(403).json({ error: "Insufficient permissions." });
+        return;
+      }
+      const targetId = req.params.targetId;
+      if (targetId === group.createdBy) {
+        res.status(400).json({ error: "Cannot ban the group owner." });
+        return;
+      }
+      if (!group.bannedUserIds.includes(targetId)) {
+        group.bannedUserIds.push(targetId);
+      }
+      group.memberIds = group.memberIds.filter((id) => id !== targetId);
+      delete group.members[targetId];
+      saveDb();
+      broadcastRoom(`group:${group.id}`, "group:member_removed", { groupId: group.id, userId: targetId });
+      res.json({ group: toStudyGroupDto(group, user.id, true) });
+    }
+  );
+
+  app.get("/api/study-groups/:id/messages", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    res.json({ group: toStudyGroupDto(group, req.user!.id, true) });
+  });
+
+  app.post("/api/study-groups/:id/messages", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    if (group.bannedUserIds?.includes(user.id)) {
+      res.status(403).json({ error: "You are banned from posting in this group." });
+      return;
+    }
+    const body = (req.body || {}) as {
+      content?: string;
+      messageType?: ChatMessageType;
+      mediaUrl?: string;
+      mediaName?: string;
+      mediaMime?: string;
+      mediaDurationSec?: number;
+      replyToId?: string;
+    };
+    const content = String(body.content || "").trim();
+    const messageType: ChatMessageType = body.messageType || "text";
+    if (!content && !body.mediaUrl) {
+      res.status(400).json({ error: "Message content or attachment is required." });
+      return;
+    }
+
+    if (!group.memberIds.includes(user.id)) {
+      group.memberIds.push(user.id);
+      group.members[user.id] = {
+        userId: user.id,
+        role: "member",
+        joinedAt: todayIsoDate(),
+        notificationPref: "all",
+      };
+    }
+
+    let replyPreview: ReplyQuote | undefined;
+    if (body.replyToId) {
+      const refMsg = group.messages.find((m) => m.id === body.replyToId);
+      if (refMsg) {
+        replyPreview = {
+          id: refMsg.id,
+          senderName: refMsg.senderName,
+          content: refMsg.deletedAt ? "(deleted)" : refMsg.content || refMsg.mediaName || refMsg.messageType,
+          messageType: refMsg.messageType || "text",
+        };
+      }
+    }
+
+    const msg: StoredGroupMessage = {
+      id: `gm-${crypto.randomUUID().slice(0, 8)}`,
+      senderId: user.id,
+      senderName: user.name,
+      senderInitials: getInitials(user.name),
+      senderAvatarUrl: user.avatarUrl,
+      content,
+      messageType,
+      mediaUrl: body.mediaUrl,
+      mediaName: body.mediaName,
+      mediaMime: body.mediaMime,
+      mediaDurationSec: body.mediaDurationSec,
+      replyToId: body.replyToId,
+      replyPreview,
+      readBy: [user.id],
+      timestamp: currentTimeHHMM(),
+    };
+    group.messages.push(msg);
+
+    // Notify unmuted members (respecting preferences)
+    for (const memberId of group.memberIds) {
+      if (memberId === user.id) continue;
+      const memberPref = group.members[memberId]?.notificationPref || "all";
+      const globalPref = db.notificationPrefs[memberId]?.groupMessages ?? true;
+      if (memberPref === "muted" || !globalPref) continue;
+      db.notifications.unshift({
+        id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+        userId: memberId,
+        title: `${group.name}: ${user.name}`,
+        titleFr: `${group.name} : ${user.name}`,
+        body: content || `[${messageType}]`,
+        bodyFr: content || `[${messageType}]`,
+        category: "COMMUNITY",
+        createdAt: todayIsoDate(),
+        read: false,
+        targetRoute: `/groups/${group.id}`,
+      });
+    }
+
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+
+    broadcastRoom(`group:${group.id}`, "message:created", {
+      groupId: group.id,
+      message: toGroupMessageDto(msg, "__ws__"),
+    });
+
+    res.status(201).json({
+      message: toGroupMessageDto(msg, user.id),
+      group: toStudyGroupDto(group, user.id, true),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  app.patch(
+    "/api/study-groups/:id/messages/:msgId",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+      const msg = group?.messages.find((m) => m.id === req.params.msgId && !m.deletedAt);
+      if (!group || !msg) {
+        res.status(404).json({ error: "Message not found." });
+        return;
+      }
+      if (msg.senderId !== user.id) {
+        res.status(403).json({ error: "You can only edit your own messages." });
+        return;
+      }
+      const nextContent = String((req.body as { content?: string })?.content || "").trim();
+      if (!nextContent) {
+        res.status(400).json({ error: "Message content cannot be empty." });
+        return;
+      }
+      msg.content = nextContent;
+      msg.editedAt = currentTimeHHMM();
+      saveDb();
+      broadcastRoom(`group:${group.id}`, "message:updated", {
+        groupId: group.id,
+        message: toGroupMessageDto(msg, "__ws__"),
+      });
+      res.json({
+        message: toGroupMessageDto(msg, user.id),
+        group: toStudyGroupDto(group, user.id, true),
+      });
+    }
+  );
+
+  app.delete(
+    "/api/study-groups/:id/messages/:msgId",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+      const msg = group?.messages.find((m) => m.id === req.params.msgId);
+      if (!group || !msg) {
+        res.status(404).json({ error: "Message not found." });
+        return;
+      }
+      const actorRole = group.members?.[user.id]?.role;
+      const canDelete =
+        msg.senderId === user.id || user.role === "admin" || actorRole === "owner" || actorRole === "admin";
+      if (!canDelete) {
+        res.status(403).json({ error: "Insufficient permissions to delete this message." });
+        return;
+      }
+      msg.deletedAt = new Date().toISOString();
+      msg.content = "";
+      saveDb();
+      broadcastRoom(`group:${group.id}`, "message:deleted", {
+        groupId: group.id,
+        messageId: msg.id,
+        deletedAt: msg.deletedAt,
+      });
+      res.json({ ok: true, group: toStudyGroupDto(group, user.id, true) });
+    }
+  );
+
+  app.post(
+    "/api/study-groups/:id/messages/:msgId/read",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+      if (!group) {
+        res.status(404).json({ error: "Study group not found." });
+        return;
+      }
+      const msg = group.messages.find((m) => m.id === req.params.msgId);
+      if (!msg) {
+        res.status(404).json({ error: "Message not found." });
+        return;
+      }
+      if (!msg.readBy.includes(user.id)) {
+        msg.readBy.push(user.id);
+      }
+      if (group.members?.[user.id]) {
+        group.members[user.id].lastReadAt = new Date().toISOString();
+      }
+      saveDb();
+      broadcastRoom(`group:${group.id}`, "message:read", {
+        groupId: group.id,
+        messageId: msg.id,
+        userId: user.id,
+        readBy: msg.readBy,
+      });
+      res.json({ readBy: msg.readBy });
+    }
+  );
+
+  app.post("/api/study-groups/:id/read-all", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    let changed = false;
+    for (const msg of group.messages) {
+      if (!msg.readBy.includes(user.id)) {
+        msg.readBy.push(user.id);
+        changed = true;
+      }
+    }
+    if (group.members?.[user.id]) {
+      group.members[user.id].lastReadAt = new Date().toISOString();
+    }
+    if (changed) {
+      saveDb();
+      broadcastRoom(`group:${group.id}`, "group:read_all", {
+        groupId: group.id,
+        userId: user.id,
+      });
+    }
+    res.json({ ok: true });
+  });
+
+  // --- Q4: 1-to-1 Peer Search & Direct Messaging (Zero Phone Privacy) ---
+  app.get("/api/users/search", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const friendIds = user.friendIds || [];
+    const results = Object.values(db.users)
+      .filter((u) => {
+        if (u.id === user.id || !u.emailVerified) return false;
+        if (!q) return true;
+        return u.name.toLowerCase().includes(q) || u.level.toLowerCase().includes(q);
+      })
+      .slice(0, 30)
+      .map((u) => toPeerSummary(u, friendIds));
+
+    res.json({ users: results });
+  });
+
+  app.post("/api/users/me/friends/:targetId", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const target = db.users[req.params.targetId];
+    if (!target || target.id === user.id) {
+      res.status(404).json({ error: "Peer not found." });
+      return;
+    }
+    if (!Array.isArray(user.friendIds)) user.friendIds = [];
+    const exists = user.friendIds.includes(target.id);
+    user.friendIds = exists
+      ? user.friendIds.filter((id) => id !== target.id)
+      : [...user.friendIds, target.id];
+    saveDb();
+    res.json({ isFriend: !exists, user: sanitizeUser(user) });
+  });
+
+  app.get("/api/dm/conversations", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const conversations = db.directConversations
+      .filter((c) => c.participantIds.includes(user.id))
+      .map((c) => toDirectConversationDto(c, user.id))
+      .filter((c): c is NonNullable<typeof c> => Boolean(c))
+      .sort((a, b) => b.lastMessageAt.localeCompare(a.lastMessageAt));
+    res.json({ conversations });
+  });
+
+  app.post("/api/dm/conversations", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const recipientId = String((req.body as { recipientId?: string })?.recipientId || "").trim();
+    const recipient = db.users[recipientId];
+    if (!recipient || recipient.id === user.id || !recipient.emailVerified) {
+      res.status(404).json({ error: "Recipient student not found." });
+      return;
+    }
+    let conv = db.directConversations.find(
+      (c) => c.participantIds.includes(user.id) && c.participantIds.includes(recipientId)
+    );
+    if (!conv) {
+      conv = {
+        id: `dm-${crypto.randomUUID().slice(0, 8)}`,
+        participantIds: [user.id, recipientId],
+        createdAt: todayIsoDate(),
+        lastMessageAt: new Date().toISOString(),
+      };
+      db.directConversations.unshift(conv);
+      saveDb();
+    }
+    res.status(201).json({ conversation: toDirectConversationDto(conv, user.id) });
+  });
+
+  app.get("/api/dm/conversations/:id/messages", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const conv = db.directConversations.find(
+      (c) => c.id === req.params.id && c.participantIds.includes(user.id)
+    );
+    if (!conv) {
+      res.status(404).json({ error: "Direct conversation not found." });
+      return;
+    }
+    const messages = db.directMessages
+      .filter((m) => m.conversationId === conv.id)
+      .map((m) => toDirectMessageDto(m, user.id));
+    res.json({
+      conversation: toDirectConversationDto(conv, user.id),
+      messages,
+    });
+  });
+
+  app.post("/api/dm/conversations/:id/messages", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const conv = db.directConversations.find(
+      (c) => c.id === req.params.id && c.participantIds.includes(user.id)
+    );
+    if (!conv) {
+      res.status(404).json({ error: "Direct conversation not found." });
+      return;
+    }
+
+    const body = (req.body || {}) as {
+      content?: string;
+      messageType?: ChatMessageType;
+      mediaUrl?: string;
+      mediaName?: string;
+      mediaMime?: string;
+      mediaDurationSec?: number;
+      replyToId?: string;
+    };
+    const content = String(body.content || "").trim();
+    const messageType: ChatMessageType = body.messageType || "text";
+    if (!content && !body.mediaUrl) {
+      res.status(400).json({ error: "Message content or attachment is required." });
+      return;
+    }
+
+    let replyPreview: ReplyQuote | undefined;
+    if (body.replyToId) {
+      const ref = db.directMessages.find(
+        (m) => m.id === body.replyToId && m.conversationId === conv.id
+      );
+      if (ref) {
+        replyPreview = {
+          id: ref.id,
+          senderName: ref.senderName,
+          content: ref.deletedAt ? "(deleted)" : ref.content || ref.mediaName || ref.messageType,
+          messageType: ref.messageType || "text",
+        };
+      }
+    }
+
+    const msg: StoredDirectMessage = {
+      id: `dmm-${crypto.randomUUID().slice(0, 8)}`,
+      conversationId: conv.id,
+      senderId: user.id,
+      senderName: user.name,
+      senderInitials: getInitials(user.name),
+      senderAvatarUrl: user.avatarUrl,
+      content,
+      messageType,
+      mediaUrl: body.mediaUrl,
+      mediaName: body.mediaName,
+      mediaMime: body.mediaMime,
+      mediaDurationSec: body.mediaDurationSec,
+      replyToId: body.replyToId,
+      replyPreview,
+      timestamp: currentTimeHHMM(),
+    };
+    db.directMessages.push(msg);
+    conv.lastMessageAt = new Date().toISOString();
+    user.dmsSentCount = (user.dmsSentCount || 0) + 1;
+
+    const recipientId = conv.participantIds.find((id) => id !== user.id);
+    if (recipientId) {
+      db.notifications.unshift({
+        id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+        userId: recipientId,
+        title: `New message from ${user.name}`,
+        titleFr: `Nouveau message de ${user.name}`,
+        body: content || `[${messageType}]`,
+        bodyFr: content || `[${messageType}]`,
+        category: "SOCIAL",
+        createdAt: todayIsoDate(),
+        read: false,
+        targetRoute: `/messages/${conv.id}`,
+      });
+    }
+
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+
+    broadcastRoom(`dm:${conv.id}`, "dm:created", {
+      conversationId: conv.id,
+      message: toDirectMessageDto(msg, "__ws__"),
+    });
+
+    res.status(201).json({
+      message: toDirectMessageDto(msg, user.id),
+      conversation: toDirectConversationDto(conv, user.id),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  app.patch(
+    "/api/dm/conversations/:id/messages/:msgId",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const conv = db.directConversations.find(
+        (c) => c.id === req.params.id && c.participantIds.includes(user.id)
+      );
+      const msg = db.directMessages.find(
+        (m) => m.id === req.params.msgId && m.conversationId === req.params.id && !m.deletedAt
+      );
+      if (!conv || !msg) {
+        res.status(404).json({ error: "Direct message not found." });
+        return;
+      }
+      if (msg.senderId !== user.id) {
+        res.status(403).json({ error: "You can only edit your own messages." });
+        return;
+      }
+      const nextContent = String((req.body as { content?: string })?.content || "").trim();
+      if (!nextContent) {
+        res.status(400).json({ error: "Message content cannot be empty." });
+        return;
+      }
+      msg.content = nextContent;
+      msg.editedAt = currentTimeHHMM();
+      saveDb();
+      broadcastRoom(`dm:${conv.id}`, "dm:updated", {
+        conversationId: conv.id,
+        message: toDirectMessageDto(msg, "__ws__"),
+      });
+      res.json({ message: toDirectMessageDto(msg, user.id) });
+    }
+  );
+
+  app.delete(
+    "/api/dm/conversations/:id/messages/:msgId",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const conv = db.directConversations.find(
+        (c) => c.id === req.params.id && c.participantIds.includes(user.id)
+      );
+      const msg = db.directMessages.find(
+        (m) => m.id === req.params.msgId && m.conversationId === req.params.id
+      );
+      if (!conv || !msg) {
+        res.status(404).json({ error: "Direct message not found." });
+        return;
+      }
+      if (msg.senderId !== user.id) {
+        res.status(403).json({ error: "You can only delete your own messages." });
+        return;
+      }
+      msg.deletedAt = new Date().toISOString();
+      msg.content = "";
+      saveDb();
+      broadcastRoom(`dm:${conv.id}`, "dm:deleted", {
+        conversationId: conv.id,
+        messageId: msg.id,
+        deletedAt: msg.deletedAt,
+      });
+      res.json({ ok: true });
+    }
+  );
+
+  app.post("/api/dm/conversations/:id/read", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const conv = db.directConversations.find(
+      (c) => c.id === req.params.id && c.participantIds.includes(user.id)
+    );
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found." });
+      return;
+    }
+    const readAt = new Date().toISOString();
+    let changed = false;
+    for (const msg of db.directMessages) {
+      if (msg.conversationId === conv.id && msg.senderId !== user.id && !msg.readAt) {
+        msg.readAt = readAt;
+        changed = true;
+      }
+    }
+    if (changed) {
+      saveDb();
+      broadcastRoom(`dm:${conv.id}`, "dm:read", {
+        conversationId: conv.id,
+        readerId: user.id,
+        readAt,
+      });
+    }
+    res.json({ ok: true, readAt });
+  });
+
+  // --- Q6: Gamification — Achievements, Peer Battles & Real Leaderboard ---
+  app.get("/api/achievements", requireAuth, (_req: AuthedRequest, res: Response) => {
+    res.json({ catalog: ACHIEVEMENTS_CATALOG });
+  });
+
+  app.get("/api/users/me/achievements", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({
+      catalog: ACHIEVEMENTS_CATALOG,
+      unlocked: db.userAchievements[req.user!.id] || [],
+    });
+  });
+
+  app.get("/api/leaderboard", requireAuth, (req: AuthedRequest, res: Response) => {
+    const rawScope = String(req.query.scope || "global");
+    const scope: "global" | "level" | "subject" =
+      rawScope === "level" || rawScope === "subject" ? rawScope : "global";
+    const filterValue = String(req.query.filter || "").trim() || undefined;
+    const entries = computeLeaderboard({
+      viewerId: req.user!.id,
+      scope,
+      filterValue,
+    });
+    res.json({ scope, entries });
+  });
+
+  app.get("/api/battles", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const user = req.user!;
+    const battles = db.battles
+      .filter((b) => b.challengerId === user.id || b.opponentId === user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((b) => toBattleDto(b, user.id));
+    res.json({ battles });
+  });
+
+  app.post("/api/battles", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { opponentId = "", subject = user.subjects[0] || "Mathematics" } = (req.body || {}) as {
+      opponentId?: string;
+      subject?: string;
+    };
+    const opponent = db.users[opponentId.trim()];
+    if (!opponent || opponent.id === user.id || !opponent.emailVerified) {
+      res.status(404).json({ error: "Select a valid peer student to challenge." });
+      return;
+    }
+    const questions = await generateBattleQuestions(subject, user.level || "Upper Sixth", user.language);
+    const battle: StoredBattle = {
+      id: `btl-${crypto.randomUUID().slice(0, 8)}`,
+      challengerId: user.id,
+      challengerName: user.name,
+      challengerInitials: getInitials(user.name),
+      opponentId: opponent.id,
+      opponentName: opponent.name,
+      opponentInitials: getInitials(opponent.name),
+      subject: subject.trim(),
+      level: user.level || "General",
+      status: "pending",
+      durationSeconds: 300,
+      createdAt: new Date().toISOString(),
+      questions,
+      challengerAnswers: {},
+      opponentAnswers: {},
+      challengerFinished: false,
+      opponentFinished: false,
+      challengerScore: 0,
+      opponentScore: 0,
+    };
+    db.battles.unshift(battle);
+    db.notifications.unshift({
+      id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+      userId: opponent.id,
+      title: `Quiz Battle Challenge from ${user.name}`,
+      titleFr: `Défi Quiz de ${user.name}`,
+      body: `10 questions in ${battle.subject} (5 min). Accept to enter the arena!`,
+      bodyFr: `10 questions en ${battle.subject} (5 min). Acceptez pour entrer dans l'arène !`,
+      category: "BATTLE",
+      createdAt: todayIsoDate(),
+      read: false,
+      targetRoute: `/battles/${battle.id}`,
+    });
+    saveDb();
+    res.status(201).json({ battle: toBattleDto(battle, user.id) });
+  });
+
+  app.get("/api/battles/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const battle = db.battles.find(
+      (b) => b.id === req.params.id && (b.challengerId === user.id || b.opponentId === user.id)
+    );
+    if (!battle) {
+      res.status(404).json({ error: "Battle not found." });
+      return;
+    }
+    res.json({ battle: toBattleDto(battle, user.id) });
+  });
+
+  app.post("/api/battles/:id/accept", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const battle = db.battles.find((b) => b.id === req.params.id && b.opponentId === user.id);
+    if (!battle) {
+      res.status(404).json({ error: "Pending battle invitation not found." });
+      return;
+    }
+    if (battle.status !== "pending") {
+      res.status(400).json({ error: `Battle is already ${battle.status}.` });
+      return;
+    }
+    battle.status = "active";
+    battle.startedAt = new Date().toISOString();
+    saveDb();
+    broadcastRoom(`battle:${battle.id}`, "battle:started", { battleId: battle.id });
+    res.json({ battle: toBattleDto(battle, user.id) });
+  });
+
+  app.post("/api/battles/:id/decline", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const battle = db.battles.find((b) => b.id === req.params.id && b.opponentId === user.id);
+    if (!battle) {
+      res.status(404).json({ error: "Battle not found." });
+      return;
+    }
+    battle.status = "declined";
+    saveDb();
+    broadcastRoom(`battle:${battle.id}`, "battle:declined", { battleId: battle.id });
+    res.json({ battle: toBattleDto(battle, user.id) });
+  });
+
+  app.post("/api/battles/:id/submit-answer", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const battle = db.battles.find(
+      (b) => b.id === req.params.id && (b.challengerId === user.id || b.opponentId === user.id)
+    );
+    if (!battle) {
+      res.status(404).json({ error: "Battle not found." });
+      return;
+    }
+    if (battle.status === "declined") {
+      res.status(400).json({ error: "This battle was declined." });
+      return;
+    }
+
+    const body = (req.body || {}) as {
+      questionId?: string;
+      answer?: string;
+      answers?: Record<string, string>;
+      finish?: boolean;
+    };
+
+    const isChallenger = battle.challengerId === user.id;
+    const answerMap = isChallenger ? battle.challengerAnswers : battle.opponentAnswers;
+    if (body.questionId && typeof body.answer === "string") {
+      answerMap[body.questionId] = body.answer;
+    }
+    if (body.answers && typeof body.answers === "object") {
+      for (const [qid, ans] of Object.entries(body.answers)) {
+        answerMap[qid] = String(ans);
+      }
+    }
+
+    const scoreFor = (answers: Record<string, string>) =>
+      battle.questions.reduce(
+        (acc, q) =>
+          acc +
+          (answers[q.id]?.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase()
+            ? q.marks
+            : 0),
+        0
+      );
+
+    battle.challengerScore = scoreFor(battle.challengerAnswers);
+    battle.opponentScore = scoreFor(battle.opponentAnswers);
+
+    const answeredAll = Object.keys(answerMap).length >= battle.questions.length;
+    if (body.finish || answeredAll) {
+      if (isChallenger) battle.challengerFinished = true;
+      else battle.opponentFinished = true;
+    }
+
+    if (battle.challengerFinished && battle.opponentFinished && battle.status !== "finished") {
+      battle.status = "finished";
+      battle.finishedAt = new Date().toISOString();
+      if (battle.challengerScore > battle.opponentScore) {
+        battle.winnerId = battle.challengerId;
+      } else if (battle.opponentScore > battle.challengerScore) {
+        battle.winnerId = battle.opponentId;
+      } else {
+        battle.winnerId = null;
+      }
+
+      const cUser = db.users[battle.challengerId];
+      const oUser = db.users[battle.opponentId];
+      if (cUser) {
+        cUser.xp = (cUser.xp || 0) + 20 + (battle.winnerId === cUser.id ? 40 : 0);
+        if (battle.winnerId === cUser.id) cUser.battlesWon = (cUser.battlesWon || 0) + 1;
+        recordUserActivity(cUser, todayIsoDate());
+        evaluateAndUnlockAchievements(cUser.id);
+      }
+      if (oUser) {
+        oUser.xp = (oUser.xp || 0) + 20 + (battle.winnerId === oUser.id ? 40 : 0);
+        if (battle.winnerId === oUser.id) oUser.battlesWon = (oUser.battlesWon || 0) + 1;
+        recordUserActivity(oUser, todayIsoDate());
+        evaluateAndUnlockAchievements(oUser.id);
+      }
+    }
+
+    const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    saveDb();
+
+    broadcastRoom(`battle:${battle.id}`, "battle:updated", {
+      battleId: battle.id,
+      status: battle.status,
+      challengerScore: battle.challengerScore,
+      opponentScore: battle.opponentScore,
+      winnerId: battle.winnerId,
+    });
+
+    res.json({
+      battle: toBattleDto(battle, user.id),
+      user: sanitizeUser(user),
+      newlyUnlockedAchievements: newlyUnlocked,
+      userAchievements: allUserAchievements,
+    });
+  });
+
+  // --- Notifications & Support & Subscriptions ---
+  app.post("/api/notifications/:id/read", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const notif = db.notifications.find((n) => n.id === req.params.id && n.userId === req.user!.id);
+    if (notif) {
+      notif.read = true;
+      saveDb();
+    }
+    res.json({ ok: true });
+  });
+
+  app.post("/api/notifications/read-all", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    for (const n of db.notifications) {
+      if (n.userId === req.user!.id) n.read = true;
+    }
+    saveDb();
+    res.json({ ok: true });
+  });
+
+  app.put("/api/notifications/prefs", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    db.notificationPrefs[req.user!.id] = {
+      studyReminders: Boolean(req.body?.studyReminders),
+      flashcardDueAlerts: Boolean(req.body?.flashcardDueAlerts),
+      examCountdown: Boolean(req.body?.examCountdown),
+      groupMessages: Boolean(req.body?.groupMessages),
+      productUpdates: Boolean(req.body?.productUpdates),
+    };
+    saveDb();
+    res.json({ notificationPrefs: db.notificationPrefs[req.user!.id] });
+  });
+
+  app.post("/api/support/tickets", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { subject = "", category = "OTHER", message = "" } = (req.body || {}) as {
+      subject?: string;
+      category?: SupportTicket["category"];
+      message?: string;
+    };
+    if (!subject.trim() || !message.trim()) {
+      res.status(400).json({ error: "Ticket subject and message are required." });
+      return;
+    }
+    const ticket: SupportTicket & { userId: string } = {
+      id: `tkt-${crypto.randomUUID().slice(0, 6)}`,
+      userId: user.id,
+      subject: subject.trim(),
+      category,
+      status: TicketStatus.OPEN,
+      createdAt: todayIsoDate(),
+      updatedAt: todayIsoDate(),
+      replies: [
+        {
+          id: `rep-${crypto.randomUUID().slice(0, 8)}`,
+          author: user.name,
+          isStaff: false,
+          message: message.trim(),
+          createdAt: todayIsoDate(),
+        },
+      ],
+    };
+    db.supportTickets.unshift(ticket);
+    saveDb();
+    const { userId: _u, ...dto } = ticket;
+    res.status(201).json({ ticket: dto });
+  });
+
+  app.post("/api/support/tickets/:id/replies", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const ticket = db.supportTickets.find((t) => t.id === req.params.id && t.userId === user.id);
+    if (!ticket) {
+      res.status(404).json({ error: "Support ticket not found." });
+      return;
+    }
+    const message = String((req.body as { message?: string })?.message || "").trim();
+    if (!message) {
+      res.status(400).json({ error: "Reply message cannot be empty." });
+      return;
+    }
+    ticket.updatedAt = todayIsoDate();
+    ticket.replies.push({
+      id: `rep-${crypto.randomUUID().slice(0, 8)}`,
+      author: user.name,
+      isStaff: false,
+      message,
+      createdAt: todayIsoDate(),
+    });
+    saveDb();
+    const { userId: _u, ...dto } = ticket;
+    res.status(201).json({ ticket: dto });
+  });
+
+  app.post("/api/subscriptions/activate-demo", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const planId = String((req.body as { planId?: string })?.planId || "");
+    const plan = SUBSCRIPTION_PLANS_CATALOG.find((p) => p.id === planId);
+    if (!plan) {
+      res.status(404).json({ error: "Subscription plan not found." });
+      return;
+    }
+    user.subscriptionTier = plan.name;
+    user.credits = Math.max(user.credits, plan.creditsMonthly);
+    user.subscriptionExpiresAt = isoDateAdd(30);
+    saveDb();
+    res.json({ user: sanitizeUser(user) });
+  });
+
+  // --- AI Conversations & ChatGPT-Quality AI Tutor (P7) ---
+  app.post("/api/ai/conversations", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { subject = user.subjects[0] || "Mathematics", mode = "standard", attachedDocumentId } =
+      (req.body || {}) as {
+        subject?: string;
+        mode?: AiTutorMode;
+        attachedDocumentId?: string;
+      };
+    const conv: AiConversation & { userId: string } = {
+      id: `conv-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      title: user.language === AppLanguage.FR ? `Nouvelle session · ${subject}` : `New ${subject} Session`,
+      subject,
+      mode,
+      attachedDocumentId,
+      updatedAt: todayIsoDate(),
+      messages: [],
+    };
+    db.conversations.unshift(conv);
+    saveDb();
+    const { userId: _u, ...dto } = conv;
+    res.status(201).json({ conversation: dto });
+  });
+
+  app.delete("/api/ai/conversations/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    db.conversations = db.conversations.filter(
+      (c) => !(c.id === req.params.id && c.userId === req.user!.id)
+    );
+    saveDb();
+    res.json({ ok: true });
+  });
+
+  app.post("/api/ai/conversations/:id/share", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const conv = db.conversations.find((c) => c.id === req.params.id && c.userId === user.id);
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found." });
+      return;
+    }
+    const shareId = conv.shareId || crypto.randomBytes(6).toString("hex");
+    conv.shareId = shareId;
+    db.sharedChats[shareId] = {
+      shareId,
+      ownerId: user.id,
+      title: conv.title,
+      subject: conv.subject,
+      authorName: user.name,
+      level: user.level || "Student",
+      sharedAt: todayIsoDate(),
+      messages: sanitizeMessagesForShare(conv.messages),
+    };
+    saveDb();
+    const { ownerId: _o, ...publicSnapshot } = db.sharedChats[shareId];
+    res.json({
+      shareId,
+      shareHashUrl: `#/shared/${shareId}`,
+      snapshot: publicSnapshot,
+    });
+  });
+
+  app.delete("/api/ai/shared/:shareId", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const snap = db.sharedChats[req.params.shareId];
+    if (!snap) {
+      res.status(404).json({ error: "Shared link not found." });
+      return;
+    }
+    const ownsConv = db.conversations.some(
+      (c) => c.shareId === req.params.shareId && c.userId === user.id
+    );
+    if (snap.ownerId !== user.id && !ownsConv && user.role !== "admin") {
+      res.status(403).json({ error: "Only the conversation owner can revoke this share link." });
+      return;
+    }
+    delete db.sharedChats[req.params.shareId];
+    for (const c of db.conversations) {
+      if (c.shareId === req.params.shareId) {
+        delete c.shareId;
+      }
+    }
+    saveDb();
+    res.json({ ok: true });
+  });
+
+  app.post("/api/ai/shared/:shareId/import", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const snap = db.sharedChats[req.params.shareId];
+    if (!snap) {
+      res.status(404).json({ error: "Shared conversation not found or revoked." });
+      return;
+    }
+    const imported: AiConversation & { userId: string } = {
+      id: `conv-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      title: `${snap.title} (${snap.authorName})`.slice(0, 60),
+      subject: snap.subject || user.subjects[0] || "Mathematics",
+      mode: "standard",
+      updatedAt: todayIsoDate(),
+      messages: snap.messages.map((m) => ({
+        ...m,
+        id: `msg-imp-${crypto.randomUUID().slice(0, 8)}`,
+      })),
+    };
+    db.conversations.unshift(imported);
+    saveDb();
+    const { userId: _u, ...dto } = imported;
+    res.status(201).json({ conversation: dto });
+  });
+
+  app.post("/api/ai/chat", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const body = (req.body || {}) as {
+      conversationId?: string;
+      message?: string;
+      subject?: string;
+      language?: "EN" | "FR";
+      aiStyle?: string;
+      mode?: AiTutorMode;
+      attachedDocumentId?: string;
+      imageDataUrl?: string;
+      history?: Array<{ role: "user" | "assistant"; content: string }>;
+      stream?: boolean;
+    };
+
+    const message = (body.message || "").trim();
+    const subject = body.subject || "General Studies";
+    const language = body.language === "FR" ? "FR" : "EN";
+    const aiStyle = body.aiStyle || user.aiStyle || "Socratic";
+    const mode: AiTutorMode = body.mode || (body.attachedDocumentId ? "rag_document" : "standard");
+
+    if (!message && !body.imageDataUrl) {
+      res.status(400).json({ error: "Message or exercise image is required." });
+      return;
+    }
+
+    // Resolve strict single-document or contextual RAG
+    const userDocs = db.documents.filter((d) => d.userId === user.id);
+    let selectedDocs: DocumentRecord[] = [];
+    if (body.attachedDocumentId) {
+      const target = userDocs.find((d) => d.id === body.attachedDocumentId);
+      if (!target) {
+        res.status(404).json({ error: "Attached document not found." });
+        return;
+      }
+      selectedDocs = [target];
+    } else if (mode === "standard" && userDocs.length > 0) {
+      const tokens = message
+        .toLowerCase()
+        .split(/[^a-z0-9àâéèêëîïôùûç]+/i)
+        .filter((w) => w.length >= 3);
+      selectedDocs = userDocs
+        .map((doc) => {
+          let score = doc.subject.toLowerCase() === subject.toLowerCase() ? 2 : 0;
+          const hay = `${doc.title} ${doc.subject} ${doc.excerpt}`.toLowerCase();
+          for (const t of tokens) {
+            if (hay.includes(t)) score += 2;
+          }
+          return { doc, score };
+        })
+        .filter((x) => x.score >= 4)
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 2)
+        .map((x) => x.doc);
+    }
+
+    const citationDocs: AiCitationDoc[] = selectedDocs.map((d) => ({
+      id: d.id,
+      title: d.title,
+      subject: d.subject,
+      excerpt: d.excerpt,
+    }));
+
+    let conv = body.conversationId
+      ? db.conversations.find((c) => c.id === body.conversationId && c.userId === user.id)
+      : undefined;
+    if (!conv) {
+      conv = {
+        id: `conv-${crypto.randomUUID().slice(0, 8)}`,
+        userId: user.id,
+        title: (message || `${subject} Session`).slice(0, 42),
+        subject,
+        mode,
+        attachedDocumentId: body.attachedDocumentId,
+        updatedAt: todayIsoDate(),
+        messages: [],
+      };
+      db.conversations.unshift(conv);
+    } else {
+      conv.subject = subject;
+      conv.mode = mode;
+      conv.attachedDocumentId = body.attachedDocumentId;
+      conv.updatedAt = todayIsoDate();
+      if (conv.messages.length === 0 && message) {
+        conv.title = message.slice(0, 42);
+      }
+    }
+
+    const userMsg: AiMessage = {
+      id: `msg-u-${crypto.randomUUID().slice(0, 8)}`,
+      role: "user",
+      content:
+        message ||
+        (language === "FR" ? "Analyse cette image d'exercice." : "Please analyze this exercise image."),
+      timestamp: currentTimeHHMM(),
+      imageDataUrl: body.imageDataUrl,
+      mode,
+      attachedDocumentId: body.attachedDocumentId,
+    };
+
+    const historyItems =
+      Array.isArray(body.history) && body.history.length > 0
+        ? body.history.slice(-10)
+        : conv.messages.slice(-10).map((m) => ({ role: m.role, content: m.content }));
+
+    try {
+      const ai = getAiClient();
+
+      const styleGuide =
+        mode === "socratic"
+          ? "SOCRATIC MODE: Guide the student step by step. Give a clear intuition nudge and 1-2 short guiding questions rather than dumping the entire solution at once unless they explicitly ask for the full worked answer."
+          : aiStyle === "Concise"
+            ? "CONCISE EXAM MODE: Keep explanations crisp, structured with clear formulas, marking-scheme keywords, and exact worked steps."
+            : aiStyle === "Deep"
+              ? "DEEP INTUITIVE MODE: Build crystal-clear intuition and real-world analogies before formal derivations."
+              : "NATURAL CHATGPT-GRADE TUTOR MODE: Warm, encouraging, conversational, remarkably clear, structured with clean spacing, bullet steps, and bold key results when solving problems.";
+
+      const ragInstruction =
+        mode === "rag_document" && citationDocs.length > 0
+          ? `\n\nSTRICT DOCUMENT-ONLY RAG MODE:\nYou MUST answer using ONLY the attached document below. Cite it explicitly as [${citationDocs[0].title}]. If the document does not contain enough information to answer a question, state clearly what is missing from the document instead of inventing details.\n\nAttached Document:\n- [${citationDocs[0].title}] (${citationDocs[0].subject}):\n${citationDocs[0].excerpt}`
+          : citationDocs.length > 0
+            ? `\n\nRelevant Student Study Notes (cite by exact title in brackets when used):\n${citationDocs
+                .map((d) => `- [${d.title}]: ${d.excerpt}`)
+                .join("\n")}`
+            : "";
+
+      const fewShotExamples =
+        language === "FR"
+          ? `\n\nExemples de ton naturel attendu :\n- Élève: "salut"\n  Tuteur: "Salut ${user.name.split(" ")[0]} ! 👋 Ravi de te retrouver. On révise quoi aujourd'hui en ${subject} (${user.level || "ton programme"}) ? Tu peux me poser une question, coller un exercice ou joindre un cours."\n- Élève: "résous 2x² - 5x - 3 = 0"\n  Tuteur: Donne la méthode du discriminant (Δ = b² - 4ac = 25 + 24 = 49), calcule √Δ = 7, puis les deux racines x₁ = 3 et x₂ = -1/2 avec une vérification rapide et une question courte pour vérifier si tout est clair.`
+          : `\n\nExamples of expected natural conversational tone:\n- Student: "hi" / "hello"\n  Tutor: "Hey ${user.name.split(" ")[0]}! Great to study with you today. What are we tackling in ${subject} (${user.level || "your syllabus"})? Ask any concept, paste an equation, or attach a study document."\n- Student: "solve 2x² - 5x - 3 = 0"\n  Tutor: Walk cleanly through Δ = b² - 4ac = 25 + 24 = 49, √Δ = 7, yielding x₁ = 3 and x₂ = -1/2, verify cleanly, and ask a friendly follow-up.`;
+
+      const systemInstruction =
+        `You are MINDORA AI Tutor, a world-class personal academic mentor chatting with ${user.name} ` +
+        `(System: ${user.educationSystem || "General"}, Level: ${user.level || "Student"}, Specialty: ${user.specialty || "General"}, Subject focus: ${subject}). ` +
+        `Always reply naturally in ${language === "FR" ? "French" : "English"}. ` +
+        `Never sound stiff or robotic; adapt to casual greetings warmly and concisely, and give crystal-clear step-by-step explanations with real examples on academic topics. ` +
+        `${styleGuide}${fewShotExamples}${ragInstruction}`;
+
+      const historyBlock =
+        historyItems.length > 0
+          ? `Conversation so far:\n${historyItems
+              .map((m) => `${m.role === "user" ? "Student" : "Tutor"}: ${m.content}`)
+              .join("\n")}\n\n`
+          : "";
+
+      const parts: Array<{ text: string } | { inlineData: { mimeType: string; data: string } }> = [];
+      if (body.imageDataUrl) {
+        const parsed = parseDataUrl(body.imageDataUrl);
+        if (parsed) parts.push({ inlineData: parsed });
+      }
+      parts.push({
+        text: `${historyBlock}Student: ${message || "Please solve and explain the attached exercise image step by step."}`,
+      });
+
+      const toolUsed = body.imageDataUrl
+        ? "Vision Solver"
+        : mode === "rag_document"
+          ? "Document RAG"
+          : mode === "socratic"
+            ? "Socratic Mode"
+            : citationDocs.length > 0
+              ? "Document RAG"
+              : "Mindora Tutor";
+
+      if (body.stream) {
+        res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache, no-transform");
+        res.setHeader("Connection", "keep-alive");
+
+        const streamResp = await ai.models.generateContentStream({
+          model: MODEL_NAME,
+          contents: { parts },
+          config: { systemInstruction },
+        });
+
+        let accumulated = "";
+        for await (const chunk of streamResp) {
+          const text = chunk.text || "";
+          if (text) {
+            accumulated += text;
+            res.write(`data: ${JSON.stringify({ text })}\n\n`);
+          }
+        }
+
+        const assistantMsg: AiMessage = {
+          id: `msg-a-${crypto.randomUUID().slice(0, 8)}`,
+          role: "assistant",
+          content: accumulated || "(Empty response)",
+          timestamp: currentTimeHHMM(),
+          toolUsed,
+          mode,
+          attachedDocumentId: body.attachedDocumentId,
+          citations: citationDocs.map((d) => d.title),
+          citationDocs,
+        };
+        conv.messages.push(userMsg, assistantMsg);
+        if (user.credits > 0) user.credits = Math.max(0, user.credits - 1);
+        user.aiMessageCount = (user.aiMessageCount || 0) + 1;
+        user.xp = (user.xp || 0) + 2;
+        recordUserActivity(user, todayIsoDate());
+        evaluateAndUnlockAchievements(user.id);
+        saveDb();
+
+        res.write(
+          `data: ${JSON.stringify({
+            done: true,
+            conversationId: conv.id,
+            message: assistantMsg,
+            credits: user.credits,
+          })}\n\n`
+        );
+        res.end();
+        return;
+      }
+
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: { parts },
+        config: { systemInstruction },
+      });
+
+      const assistantMsg: AiMessage = {
+        id: `msg-a-${crypto.randomUUID().slice(0, 8)}`,
+        role: "assistant",
+        content: response.text || "",
+        timestamp: currentTimeHHMM(),
+        toolUsed,
+        mode,
+        attachedDocumentId: body.attachedDocumentId,
+        citations: citationDocs.map((d) => d.title),
+        citationDocs,
+      };
+      conv.messages.push(userMsg, assistantMsg);
+      if (user.credits > 0) user.credits = Math.max(0, user.credits - 1);
+      user.aiMessageCount = (user.aiMessageCount || 0) + 1;
+      user.xp = (user.xp || 0) + 2;
+      recordUserActivity(user, todayIsoDate());
+      evaluateAndUnlockAchievements(user.id);
+      saveDb();
+
+      res.json({
+        conversationId: conv.id,
+        text: assistantMsg.content,
+        citations: citationDocs.map((d) => d.title),
+        citationDocs,
+        message: assistantMsg,
+        credits: user.credits,
+      });
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to contact Gemini AI Tutor.";
+      if (res.headersSent) {
+        res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
+        res.end();
+      } else {
+        res.status(500).json({ error: errorMessage });
+      }
+    }
+  });
+
+  if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true, hmr: false },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(__dirname, "dist");
+    app.use(express.static(distPath));
+    app.get("*", (_req: Request, res: Response) => {
+      res.sendFile(path.join(distPath, "index.html"));
+    });
+  }
+
+  // Real-time WebSocket Hub for Study Groups, Direct Messages, and Peer Battles
+  const wss = new WebSocketServer({ noServer: true });
+  httpServer.on("upgrade", (req, socket, head) => {
+    try {
+      const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
+      const pathname = url.pathname;
+      const groupMatch = /^\/api\/study-groups\/([^/]+)\/ws$/.exec(pathname);
+      const dmMatch = /^\/api\/dm\/([^/]+)\/ws$/.exec(pathname);
+      const battleMatch = /^\/api\/battles\/([^/]+)\/ws$/.exec(pathname);
+
+      if (!groupMatch && !dmMatch && !battleMatch) {
+        socket.destroy();
+        return;
+      }
+
+      const auth = getAuthenticatedUserFromIncoming(
+        req,
+        url.searchParams.get("token") || undefined
+      );
+      if (!auth) {
+        socket.write("HTTP/1.1 401 Unauthorized\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+
+      const db = getDb();
+      let room = "";
+      if (groupMatch) {
+        const groupId = groupMatch[1];
+        const grp = db.studyGroups.find((g) => g.id === groupId && !g.deletedAt);
+        if (!grp || grp.bannedUserIds?.includes(auth.user.id)) {
+          socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+          socket.destroy();
+          return;
+        }
+        if (grp.visibility === "private" && !grp.memberIds.includes(auth.user.id)) {
+          socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+          socket.destroy();
+          return;
+        }
+        room = `group:${groupId}`;
+      } else if (dmMatch) {
+        const convId = dmMatch[1];
+        const conv = db.directConversations.find(
+          (c) => c.id === convId && c.participantIds.includes(auth.user.id)
+        );
+        if (!conv) {
+          socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+          socket.destroy();
+          return;
+        }
+        room = `dm:${convId}`;
+      } else if (battleMatch) {
+        const battleId = battleMatch[1];
+        const battle = db.battles.find(
+          (b) =>
+            b.id === battleId &&
+            (b.challengerId === auth.user.id || b.opponentId === auth.user.id)
+        );
+        if (!battle) {
+          socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+          socket.destroy();
+          return;
+        }
+        room = `battle:${battleId}`;
+      }
+
+      wss.handleUpgrade(req, socket, head, (ws) => {
+        const meta: WsClientMeta = {
+          ws,
+          userId: auth.user.id,
+          userName: auth.user.name,
+          room,
+        };
+        if (!wsRooms.has(room)) wsRooms.set(room, new Set());
+        wsRooms.get(room)!.add(meta);
+
+        ws.send(JSON.stringify({ event: "ws:connected", payload: { room, userId: auth.user.id } }));
+
+        ws.on("message", (raw) => {
+          try {
+            const msg = JSON.parse(String(raw)) as { event?: string };
+            if (msg.event === "typing:start" || msg.event === "typing:stop") {
+              broadcastRoom(
+                room,
+                msg.event,
+                { userId: meta.userId, userName: meta.userName },
+                meta.userId
+              );
+            }
+          } catch {
+            // Ignore malformed client WS frames
+          }
+        });
+
+        ws.on("close", () => {
+          wsRooms.get(room)?.delete(meta);
+          if (wsRooms.get(room)?.size === 0) wsRooms.delete(room);
+        });
+      });
+    } catch {
+      socket.destroy();
+    }
+  });
+
+  httpServer.listen(PORT, "0.0.0.0", () => {
+    console.log(`MINDORA server running on http://0.0.0.0:${PORT}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Server failed to start:", err);
+  process.exit(1);
+});

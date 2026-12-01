@@ -1,71 +1,34 @@
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
-:root {
-  --brand-50: #eef2ff;
-  --brand-100: #e0e7ff;
-  --brand-400: #818cf8;
-  --brand-500: #6366f1;
-  --brand-600: #4f46e5;
-  --brand-700: #4338ca;
-  --brand-950: #1e1b4b;
-  --accent-400: #fbbf24;
-  --accent-500: #f59e0b;
-
-  --surface-bg: #ffffff;
-  --surface-card: #ffffff;
-  --surface-variant: #f8fafc;
-  --surface-subtle: #f1f5f9;
-  --border-color: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #64748b;
-  --primary: #4f46e5;
-  --on-primary: #ffffff;
-  --primary-container: #eef2ff;
-  --on-primary-container: #4338ca;
-
-  --success: #10b981;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --info: #3b82f6;
-}
-
-.dark {
-  --surface-bg: #0f172a;
-  --surface-card: #0f172a;
-  --surface-variant: #1e293b;
-  --surface-subtle: #1e293b;
-  --border-color: #334155;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --primary: #818cf8;
-  --on-primary: #020617;
-  --primary-container: #1e1b4b;
-  --on-primary-container: #e0e7ff;
-}
-
 @layer base {
-  html,
-  body,
-  #root {
-    min-height: 100%;
-    background-color: var(--surface-bg);
-    color: var(--text-primary);
-    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
-    -webkit-font-smoothing: antialiased;
+  :root {
+    --mindora-indigo-50: #eef2ff;
+    --mindora-indigo-100: #e0e7ff;
+    --mindora-indigo-400: #818cf8;
+    --mindora-indigo-500: #6366f1;
+    --mindora-indigo-600: #4f46e5;
+    --mindora-indigo-700: #4338ca;
+    --mindora-indigo-950: #1e1b4b;
+    --mindora-amber-400: #fbbf24;
+    --mindora-amber-500: #f59e0b;
+    --mindora-success: #10b981;
+    --mindora-warning: #f59e0b;
+    --mindora-danger: #ef4444;
+    --mindora-info: #3b82f6;
   }
 
-  h1,
-  h2,
-  h3,
-  h4 {
+  html {
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4, .font-display {
     font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   }
 
-  code,
-  pre,
-  .font-mono {
-    font-family: "JetBrains Mono", ui-monospace, monospace;
+  code, pre, .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   }
 }
 
@@ -73,17 +36,39 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes mindora-confetti-fall {
-  0% {
-    transform: translateY(-10px) rotate(0deg);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(320px) rotate(360deg);
-    opacity: 0;
-  }
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
 }
 
-.animate-confetti {
-  animation: mindora-confetti-fall 1.6s linear forwards;
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.55);
+}
+
+/* 3D Flip Card Helpers */
+.perspective-1000 {
+  perspective: 1200px;
+}
+
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
 }

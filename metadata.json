@@ -1,5 +1,10 @@
 {
   "name": "MINDORA",
-  "description": "Bilingual FR/EN AI academic tutor, personalized study planner, past papers library, SM-2 flashcards, and timed mock exams for GCE, BEPC, Probatoire, Baccalauréat, HND, and university preparation.",
-  "requestFramePermissions": []
+  "description": "Smart Exam Prep & AI Study Companion with bilingual EN/FR support, SM-2 spaced repetition flashcards, timed mock exams, past papers, study planner, and Gemini AI Tutor.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

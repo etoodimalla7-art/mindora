@@ -1,0 +1,1101 @@
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Globe,
+  Loader2,
+  MailCheck,
+  Plus,
+  Sparkles,
+  Trash2,
+  Wrench,
+} from "lucide-react";
+import { useMindora } from "../store/MindoraContext";
+import { AppLanguage, OnboardingStep } from "../types/mindora";
+import { tStrings } from "../i18n/translations";
+import { MindoraLogo } from "../components/MindoraComponents";
+
+export const WelcomeScreen: React.FC = () => {
+  const { state, navigate, setLanguage } = useMindora();
+  const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
+  const [slideIdx, setSlideIdx] = useState(0);
+  const slides = s.welcome.slides;
+
+  const featureHighlights = isFr
+    ? [
+        {
+          icon: Calendar,
+          title: "Planning adaptatif",
+          sub: "Séances quotidiennes générées selon vos dates d'examen et matières",
+        },
+        {
+          icon: Sparkles,
+          title: "Tuteur IA & RAG documentaire",
+          sub: "Explications pas à pas, vision photo et réponses basées sur vos cours",
+        },
+        {
+          icon: BookOpen,
+          title: "Fiches SM-2 & Examens Blancs",
+          sub: "Répétition espacée SuperMemo-2 et épreuves chronométrées avec corrigés",
+        },
+      ]
+    : [
+        {
+          icon: Calendar,
+          title: "Adaptive Study Planner",
+          sub: "Daily schedules built around your real exam dates and weak topics",
+        },
+        {
+          icon: Sparkles,
+          title: "AI Tutor & Document RAG",
+          sub: "Step-by-step guidance, photo solver, and answers grounded in your notes",
+        },
+        {
+          icon: BookOpen,
+          title: "SM-2 Flashcards & Mock Exams",
+          sub: "SuperMemo-2 spaced repetition and timed practice exams with mark schemes",
+        },
+      ];
+
+  return (
+    <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
+        <MindoraLogo size="md" />
+        <button
+          type="button"
+          onClick={() =>
+            setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
+          }
+          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+        >
+          <Globe className="h-3.5 w-3.5" />
+          <span>{state.language === AppLanguage.EN ? "Français" : "English"}</span>
+        </button>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-10 px-6 py-8 lg:flex-row lg:items-center lg:gap-14">
+        <div className="flex-1 space-y-6">
+          <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+            {s.tagline}
+          </p>
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+            {slides[slideIdx].title}
+          </h1>
+          <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
+            {slides[slideIdx].desc}
+          </p>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label="Previous slide"
+              onClick={() => setSlideIdx((i) => (i - 1 + slides.length) % slides.length)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <div className="flex items-center gap-1.5">
+              {slides.map((_, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  aria-label={`Slide ${idx + 1}`}
+                  onClick={() => setSlideIdx(idx)}
+                  className={`h-2 rounded-full transition-all ${
+                    idx === slideIdx
+                      ? "w-7 bg-indigo-600 dark:bg-indigo-400"
+                      : "w-2 bg-slate-300 dark:bg-slate-700"
+                  }`}
+                />
+              ))}
+            </div>
+            <button
+              type="button"
+              aria-label="Next slide"
+              onClick={() => setSlideIdx((i) => (i + 1) % slides.length)}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigate("/register")}
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
+            >
+              <span>{s.welcome.ctaStart}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/login")}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+            >
+              {s.welcome.ctaLogin}
+            </button>
+          </div>
+        </div>
+
+        {/* Product Architecture Overview Card (Zero Fabricated Student Stats) */}
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-100 pb-4 dark:border-slate-800">
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+              {isFr ? "MINESEC · MINESUP · International" : "MINESEC · MINESUP · International"}
+            </p>
+            <p className="mt-1 font-display text-lg font-bold text-slate-900 dark:text-white">
+              {isFr
+                ? "Votre espace personnel de réussite"
+                : "Your personal exam mastery workspace"}
+            </p>
+          </div>
+
+          <div className="mt-5 space-y-3">
+            {featureHighlights.map((row) => {
+              const Icon = row.icon;
+              return (
+                <div
+                  key={row.title}
+                  className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/60"
+                >
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                      {row.title}
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{row.sub}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+};
+
+export const LoginScreen: React.FC = () => {
+  const { state, navigate, login } = useMindora();
+  const s = tStrings(state.language);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setErrorMsg(null);
+    setSubmitting(true);
+    const res = await login(email, password);
+    setSubmitting(false);
+    if (!res.ok && res.error) {
+      setErrorMsg(res.error);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <button type="button" onClick={() => navigate("/welcome")} className="mb-6">
+          <MindoraLogo size="sm" />
+        </button>
+
+        <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+          {s.auth.loginTitle}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{s.auth.loginSub}</p>
+
+        {errorMsg && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {s.auth.email}
+            </label>
+            <input
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {s.auth.password}
+            </label>
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{s.auth.signIn}</span>
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
+          {s.auth.noAccount}{" "}
+          <button
+            type="button"
+            onClick={() => navigate("/register")}
+            className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+          >
+            {s.auth.signUp}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export const RegisterScreen: React.FC = () => {
+  const { state, navigate, register } = useMindora();
+  const s = tStrings(state.language);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting) return;
+    setErrorMsg(null);
+    if (password.length < 6) {
+      setErrorMsg(
+        state.language === AppLanguage.FR
+          ? "Le mot de passe doit contenir au moins 6 caractères."
+          : "Password must be at least 6 characters."
+      );
+      return;
+    }
+    setSubmitting(true);
+    const res = await register(name, email, phone, password);
+    setSubmitting(false);
+    if (!res.ok && res.error) {
+      setErrorMsg(res.error);
+    }
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <button type="button" onClick={() => navigate("/welcome")} className="mb-6">
+          <MindoraLogo size="sm" />
+        </button>
+
+        <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+          {s.auth.registerTitle}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{s.auth.registerSub}</p>
+
+        {errorMsg && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {s.auth.fullName}
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={state.language === AppLanguage.FR ? "Ex : Jean Dupont" : "e.g. Jordan Mbarga"}
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {s.auth.email}
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="student@school.edu"
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {s.auth.phone}
+            </label>
+            <input
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="+237 6..."
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {s.auth.password}
+            </label>
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{s.auth.signUp}</span>
+          </button>
+        </form>
+
+        <p className="mt-5 text-center text-sm text-slate-600 dark:text-slate-400">
+          {s.auth.hasAccount}{" "}
+          <button
+            type="button"
+            onClick={() => navigate("/login")}
+            className="font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
+          >
+            {s.auth.signIn}
+          </button>
+        </p>
+      </div>
+    </div>
+  );
+};
+
+export const VerifyOtpScreen: React.FC = () => {
+  const { state, verifyOtp, resendOtp, navigate } = useMindora();
+  const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
+
+  const [digits, setDigits] = useState<string[]>(["", "", "", "", "", ""]);
+  const [cooldown, setCooldown] = useState<number>(60);
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const t = window.setInterval(() => {
+      setCooldown((c) => Math.max(0, c - 1));
+    }, 1000);
+    return () => window.clearInterval(t);
+  }, [cooldown]);
+
+  const code = digits.join("");
+
+  const handleDigitChange = (index: number, raw: string) => {
+    const clean = raw.replace(/\D/g, "");
+    if (!clean) {
+      setDigits((prev) => prev.map((d, i) => (i === index ? "" : d)));
+      return;
+    }
+    if (clean.length > 1) {
+      const chars = clean.slice(0, 6).split("");
+      setDigits((prev) => prev.map((_, i) => chars[i] || ""));
+      const nextFocus = Math.min(5, chars.length - 1);
+      inputRefs.current[nextFocus]?.focus();
+      return;
+    }
+    setDigits((prev) => prev.map((d, i) => (i === index ? clean : d)));
+    if (index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace" && !digits[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting || code.length !== 6) return;
+    setErrorMsg(null);
+    setSubmitting(true);
+    const res = await verifyOtp(code);
+    setSubmitting(false);
+    if (!res.ok && res.error) {
+      setErrorMsg(res.error);
+    }
+  };
+
+  const handleResend = async () => {
+    if (cooldown > 0 || resending) return;
+    setErrorMsg(null);
+    setResending(true);
+    const res = await resendOtp();
+    setResending(false);
+    setCooldown(res.cooldownSeconds || 60);
+  };
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10 dark:bg-slate-950">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <MindoraLogo size="sm" />
+        <div className="mt-5 flex items-center gap-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+          <MailCheck className="h-4 w-4" />
+          <span>{s.auth.codeSentToEmail}</span>
+        </div>
+        <h1 className="mt-2 font-display text-2xl font-bold text-slate-900 dark:text-white">
+          {s.auth.otpTitle}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+          {s.auth.otpSub}{" "}
+          {state.pendingVerificationEmail && (
+            <span className="font-semibold text-slate-800 dark:text-slate-200">
+              ({state.pendingVerificationEmail})
+            </span>
+          )}
+        </p>
+
+        {errorMsg && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="mt-6 space-y-5">
+          <div className="grid grid-cols-6 gap-2">
+            {digits.map((digit, idx) => (
+              <input
+                key={idx}
+                ref={(el) => {
+                  inputRefs.current[idx] = el;
+                }}
+                type="text"
+                inputMode="numeric"
+                autoComplete={idx === 0 ? "one-time-code" : "off"}
+                maxLength={6}
+                aria-label={`Digit ${idx + 1}`}
+                value={digit}
+                onChange={(e) => handleDigitChange(idx, e.target.value)}
+                onKeyDown={(e) => handleKeyDown(idx, e)}
+                className="h-12 w-full rounded-xl border border-slate-300 bg-white text-center font-mono text-xl font-bold text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            ))}
+          </div>
+
+          <button
+            type="submit"
+            disabled={submitting || code.length !== 6}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
+          >
+            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{s.auth.verify}</span>
+          </button>
+        </form>
+
+        <div className="mt-4 flex items-center justify-between text-xs">
+          <button
+            type="button"
+            disabled={cooldown > 0 || resending}
+            onClick={handleResend}
+            className="font-semibold text-indigo-600 hover:underline disabled:text-slate-400 disabled:no-underline dark:text-indigo-400"
+          >
+            {cooldown > 0
+              ? isFr
+                ? `Renvoyer le code (${cooldown}s)`
+                : `Resend code (${cooldown}s)`
+              : s.auth.resendOtp}
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/login")}
+            className="text-slate-500 hover:text-slate-700 dark:text-slate-400"
+          >
+            {s.common.back}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const OnboardingWizardScreen: React.FC = () => {
+  const {
+    state,
+    setLanguage,
+    updateOnboarding,
+    completeOnboarding,
+    addCustomSubject,
+    deleteCustomSubject,
+  } = useMindora();
+  const [step, setStep] = useState<OnboardingStep>(OnboardingStep.LANGUAGE);
+  const [subjectSearch, setSubjectSearch] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  const isFr = state.language === AppLanguage.FR;
+  const user = state.user;
+  const catalog = state.settings;
+
+  const selectedCountry =
+    catalog.countries.find((c) => c.name === user.country) || catalog.countries[0];
+  const systemOptions = catalog.educationSystems.filter((sys) =>
+    selectedCountry.systems.includes(sys.id)
+  );
+  const levelOptions = catalog.educationLevels
+    .filter((lvl) => lvl.systemId === user.educationSystem)
+    .sort((a, b) => a.order - b.order);
+  const specialtyOptions = catalog.specialties.filter((sp) =>
+    sp.categories.includes(
+      (user.educationSystem as "Anglophone" | "Francophone" | "Professional" | "International") ||
+        "Anglophone"
+    )
+  );
+
+  const stepLabels = isFr
+    ? [
+        "Langue",
+        "Pays",
+        "Système",
+        "Niveau",
+        "Spécialité",
+        "Matières",
+        "Objectif",
+        "Date d'examen",
+        "Préférences",
+        "Terminé",
+      ]
+    : [
+        "Language",
+        "Country",
+        "System",
+        "Level",
+        "Specialty",
+        "Subjects",
+        "Study Goal",
+        "Exam Date",
+        "Preferences & AI",
+        "Ready",
+      ];
+
+  const progressPct = Math.round(((step + 1) / 10) * 100);
+
+  const toggleSubject = (subject: string) => {
+    const exists = user.subjects.includes(subject);
+    const next = exists
+      ? user.subjects.filter((x) => x !== subject)
+      : [...user.subjects, subject];
+    updateOnboarding({ subjects: next });
+  };
+
+  const filteredSubjects = catalog.mergedSubjects.filter((subj) =>
+    subj.toLowerCase().includes(subjectSearch.trim().toLowerCase())
+  );
+
+  const exactMatchExists = catalog.mergedSubjects.some(
+    (s) => s.toLowerCase() === subjectSearch.trim().toLowerCase()
+  );
+
+  const handleAddCustomSubject = async () => {
+    const clean = subjectSearch.trim();
+    if (clean.length < 2) return;
+    const ok = await addCustomSubject(clean, user.level);
+    if (ok) {
+      setSubjectSearch("");
+    }
+  };
+
+  const handleFinish = async () => {
+    if (saving) return;
+    setSaving(true);
+    await completeOnboarding();
+    setSaving(false);
+  };
+
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center bg-slate-50 px-4 py-8 dark:bg-slate-950">
+      <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <div className="flex items-center justify-between">
+          <MindoraLogo size="sm" />
+          <span className="text-xs font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
+            {step + 1} / 10 · {stepLabels[step]}
+          </span>
+        </div>
+
+        <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+          <div
+            className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+            style={{ width: `${progressPct}%` }}
+          />
+        </div>
+
+        <div className="mt-7 min-h-[290px]">
+          {step === OnboardingStep.LANGUAGE && (
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Choisissez votre langue" : "Choose your study language"}
+              </h2>
+              <div className="grid gap-3 sm:grid-cols-2">
+                {[
+                  { lang: AppLanguage.EN, title: "English", sub: "GCE O/A-Level, HND, Bachelor, WAEC, IB" },
+                  { lang: AppLanguage.FR, title: "Français", sub: "BEPC, Probatoire, Baccalauréat, BTS, Licence" },
+                ].map((item) => (
+                  <button
+                    key={item.lang}
+                    type="button"
+                    onClick={() => setLanguage(item.lang)}
+                    className={`rounded-2xl border p-4 text-left transition ${
+                      state.language === item.lang
+                        ? "border-indigo-600 bg-indigo-50 dark:border-indigo-400 dark:bg-indigo-950/60"
+                        : "border-slate-200 hover:bg-slate-50 dark:border-slate-800 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <p className="font-display font-bold text-slate-900 dark:text-white">
+                      {item.title}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{item.sub}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === OnboardingStep.COUNTRY && (
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Sélectionnez votre pays" : "Select your country"}
+              </h2>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {catalog.countries.map((c) => (
+                  <button
+                    key={c.code}
+                    type="button"
+                    onClick={() => {
+                      const nextSys = c.systems[0];
+                      const nextLvl =
+                        catalog.educationLevels.find((l) => l.systemId === nextSys)?.name || "";
+                      updateOnboarding({
+                        country: c.name,
+                        educationSystem: nextSys,
+                        level: nextLvl,
+                      });
+                    }}
+                    className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm font-medium transition ${
+                      user.country === c.name
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        : "border-slate-200 text-slate-800 dark:border-slate-800 dark:text-slate-200"
+                    }`}
+                  >
+                    <span>{isFr ? c.nameFr : c.name}</span>
+                    {user.country === c.name && <Check className="h-4 w-4" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === OnboardingStep.SYSTEM && (
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Système éducatif" : "Education system"}
+              </h2>
+              <div className="space-y-2.5">
+                {systemOptions.map((sys) => (
+                  <button
+                    key={sys.id}
+                    type="button"
+                    onClick={() => {
+                      const firstLvl =
+                        catalog.educationLevels.find((l) => l.systemId === sys.id)?.name || "";
+                      updateOnboarding({
+                        educationSystem: sys.id,
+                        level: firstLvl,
+                      });
+                    }}
+                    className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium transition ${
+                      user.educationSystem === sys.id
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        : "border-slate-200 text-slate-800 dark:border-slate-800 dark:text-slate-200"
+                    }`}
+                  >
+                    <span>{isFr ? sys.nameFr : sys.nameEn}</span>
+                    {user.educationSystem === sys.id && <Check className="h-4 w-4 shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === OnboardingStep.LEVEL && (
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Classe ou diplôme visé" : "Current class or degree"}
+              </h2>
+              <div className="grid max-h-[280px] gap-2.5 overflow-y-auto pr-1 sm:grid-cols-2">
+                {levelOptions.map((lvl) => (
+                  <button
+                    key={lvl.id}
+                    type="button"
+                    onClick={() => updateOnboarding({ level: lvl.name })}
+                    className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm ${
+                      user.level === lvl.name
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        : "border-slate-200 text-slate-800 dark:border-slate-800 dark:text-slate-200"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="font-semibold">{isFr ? lvl.nameFr : lvl.name}</p>
+                      <p className="text-[11px] opacity-75">
+                        {lvl.source} · {isFr ? lvl.cycleFr : lvl.cycle}
+                      </p>
+                    </div>
+                    {user.level === lvl.name && <Check className="h-4 w-4 shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === OnboardingStep.SPECIALTY && (
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Filière ou spécialité" : "Academic specialty / track"}
+              </h2>
+              <div className="grid gap-2.5 sm:grid-cols-2">
+                {specialtyOptions.map((sp) => {
+                  const label = isFr ? sp.nameFr : sp.nameEn;
+                  return (
+                    <button
+                      key={sp.id}
+                      type="button"
+                      onClick={() => updateOnboarding({ specialty: label })}
+                      className={`flex items-center justify-between rounded-xl border px-4 py-3 text-left text-xs font-semibold ${
+                        user.specialty === label
+                          ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                          : "border-slate-200 text-slate-800 dark:border-slate-800 dark:text-slate-200"
+                      }`}
+                    >
+                      <span>{label}</span>
+                      {user.specialty === label && <Check className="h-4 w-4 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === OnboardingStep.SUBJECTS && (
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Sélectionnez ou ajoutez vos matières" : "Select or add your subjects"}
+              </h2>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={subjectSearch}
+                  onChange={(e) => setSubjectSearch(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && subjectSearch.trim() && !exactMatchExists) {
+                      e.preventDefault();
+                      handleAddCustomSubject();
+                    }
+                  }}
+                  placeholder={
+                    isFr
+                      ? "Filtrer ou ajouter une matière (ex : Astrophysique)..."
+                      : "Search or add custom subject (e.g. Astrophysics)..."
+                  }
+                  className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                {subjectSearch.trim().length >= 2 && !exactMatchExists && (
+                  <button
+                    type="button"
+                    onClick={handleAddCustomSubject}
+                    className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Ajouter" : "Add"}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid max-h-[230px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                {filteredSubjects.map((subj) => {
+                  const selected = user.subjects.includes(subj);
+                  const customObj = catalog.customSubjects.find(
+                    (cs) => cs.name.toLowerCase() === subj.toLowerCase()
+                  );
+                  return (
+                    <div
+                      key={subj}
+                      className={`flex items-center justify-between rounded-xl border px-3 py-2 text-xs font-medium ${
+                        selected
+                          ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                          : "border-slate-200 text-slate-800 dark:border-slate-800 dark:text-slate-200"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => toggleSubject(subj)}
+                        className="flex flex-1 items-center gap-2 text-left"
+                      >
+                        <span className="truncate">{subj}</span>
+                        {customObj && (
+                          <span className="text-[10px] font-bold uppercase text-amber-600 dark:text-amber-400">
+                            {isFr ? "Perso" : "Custom"}
+                          </span>
+                        )}
+                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {selected && <Check className="h-3.5 w-3.5" />}
+                        {customObj && (
+                          <button
+                            type="button"
+                            onClick={() => deleteCustomSubject(customObj.id)}
+                            aria-label="Delete custom subject"
+                            className="text-slate-400 hover:text-rose-500"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === OnboardingStep.GOAL && (
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Votre objectif principal" : "Your primary study goal"}
+              </h2>
+              <div className="space-y-2.5">
+                {catalog.studyGoals.map((g) => {
+                  const label = isFr ? g.fr : g.en;
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() => updateOnboarding({ studyGoal: label })}
+                      className={`flex w-full items-center justify-between rounded-xl border px-4 py-3 text-left text-sm font-medium ${
+                        user.studyGoal === label
+                          ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                          : "border-slate-200 text-slate-800 dark:border-slate-800 dark:text-slate-200"
+                      }`}
+                    >
+                      <span>{label}</span>
+                      {user.studyGoal === label && <Check className="h-4 w-4 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {step === OnboardingStep.EXAM_DATE && (
+            <div className="space-y-4">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Date cible d'examen" : "Target exam date"}
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                {isFr
+                  ? "MINDORA ajuste votre rythme de révision jusqu'au jour J."
+                  : "MINDORA paces your daily planner and readiness milestones to this date."}
+              </p>
+              <input
+                type="date"
+                value={user.targetExamDate}
+                onChange={(e) => updateOnboarding({ targetExamDate: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+            </div>
+          )}
+
+          {step === OnboardingStep.PREFERENCES && (
+            <div className="space-y-5">
+              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Rythme d'étude & Style du Tuteur IA" : "Study rhythm & AI Tutor style"}
+              </h2>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 dark:text-slate-400">
+                  {isFr ? "Heures par jour" : "Hours per day"}:{" "}
+                  <span className="font-bold text-indigo-600 tabular-nums">
+                    {user.preferences.dailyHours}h
+                  </span>
+                </label>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={6}
+                  step={0.5}
+                  value={user.preferences.dailyHours}
+                  onChange={(e) =>
+                    updateOnboarding({
+                      preferences: { ...user.preferences, dailyHours: Number(e.target.value) },
+                    })
+                  }
+                  className="mt-2 w-full accent-indigo-600"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { id: "Morning", en: "Morning", fr: "Matin" },
+                    { id: "Afternoon", en: "Afternoon", fr: "Après-midi" },
+                    { id: "Evening", en: "Evening", fr: "Soir" },
+                  ] as const
+                ).map((slot) => (
+                  <button
+                    key={slot.id}
+                    type="button"
+                    onClick={() =>
+                      updateOnboarding({
+                        preferences: { ...user.preferences, preferredSlot: slot.id },
+                      })
+                    }
+                    className={`rounded-xl border py-2.5 text-xs font-semibold ${
+                      user.preferences.preferredSlot === slot.id
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        : "border-slate-200 text-slate-700 dark:border-slate-800 dark:text-slate-300"
+                    }`}
+                  >
+                    {isFr ? slot.fr : slot.en}
+                  </button>
+                ))}
+              </div>
+              <div className="space-y-2">
+                {catalog.aiStyles.map((style) => (
+                  <button
+                    key={style.id}
+                    type="button"
+                    onClick={() => updateOnboarding({ aiStyle: style.id })}
+                    className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-xs font-medium ${
+                      user.aiStyle === style.id
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        : "border-slate-200 text-slate-800 dark:border-slate-800 dark:text-slate-200"
+                    }`}
+                  >
+                    <span>{isFr ? style.fr : style.en}</span>
+                    {user.aiStyle === style.id && <Check className="h-4 w-4 shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === OnboardingStep.DONE && (
+            <div className="space-y-3 py-4 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+                <Check className="h-7 w-7" />
+              </div>
+              <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+                {isFr ? "Tout est configuré !" : "You're all set!"}
+              </h2>
+              <p className="text-sm text-slate-600 dark:text-slate-400">
+                {user.country} · {user.educationSystem} · {user.level}
+                {user.specialty ? ` · ${user.specialty}` : ""}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {user.subjects.length > 0
+                  ? user.subjects.join(" · ")
+                  : isFr
+                    ? "Vous pourrez ajouter des matières à tout moment depuis votre profil."
+                    : "You can customize your subjects anytime from your profile."}
+              </p>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+          <button
+            type="button"
+            disabled={step === OnboardingStep.LANGUAGE}
+            onClick={() => setStep((s) => Math.max(0, s - 1) as OnboardingStep)}
+            className="rounded-xl px-4 py-2 text-sm font-semibold text-slate-600 disabled:opacity-30 dark:text-slate-300"
+          >
+            {isFr ? "Précédent" : "Back"}
+          </button>
+          {step < OnboardingStep.DONE ? (
+            <button
+              type="button"
+              onClick={() => setStep((s) => Math.min(9, s + 1) as OnboardingStep)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            >
+              <span>{isFr ? "Continuer" : "Continue"}</span>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleFinish}
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+              <span>{isFr ? "Accéder à MINDORA" : "Enter MINDORA"}</span>
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export const MaintenanceScreen: React.FC = () => {
+  const { state } = useMindora();
+  const msg =
+    state.language === AppLanguage.FR
+      ? state.maintenance.messageFr
+      : state.maintenance.messageEn;
+
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-6 dark:bg-slate-950">
+      <div className="max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950 dark:text-amber-400">
+          <Wrench className="h-6 w-6" />
+        </div>
+        <MindoraLogo size="sm" />
+        <p className="mt-4 text-sm text-slate-600 dark:text-slate-300">{msg}</p>
+      </div>
+    </div>
+  );
+};
