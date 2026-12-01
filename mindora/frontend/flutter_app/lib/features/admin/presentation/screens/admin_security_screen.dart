@@ -1,7 +1,7 @@
 /// Admin Security & Monitoring screen — Phase 7.1.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/admin_security_repository.dart';
@@ -445,8 +445,8 @@ class _OverallStatusCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.1),
-        border: Border.all(color: color.withOpacity(0.5)),
+        color: color.withValues(alpha: 0.1),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -638,7 +638,7 @@ class _AlertCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: _kCard,
           border: Border.all(
-            color: alert.acknowledged ? _kBorder : color.withOpacity(0.6),
+            color: alert.acknowledged ? _kBorder : color.withValues(alpha: 0.6),
             width: alert.acknowledged ? 1 : 1.5,
           ),
           borderRadius: BorderRadius.circular(10),
@@ -781,8 +781,8 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
-        border: Border.all(color: color.withOpacity(0.5)),
+        color: color.withValues(alpha: 0.15),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
@@ -806,8 +806,8 @@ class _ErrorBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _kRed.withOpacity(0.1),
-        border: Border.all(color: _kRed.withOpacity(0.4)),
+        color: _kRed.withValues(alpha: 0.1),
+        border: Border.all(color: _kRed.withValues(alpha: 0.4)),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Row(

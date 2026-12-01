@@ -75,6 +75,8 @@ import com.mindora.app.ui.components.AppBadge
 import com.mindora.app.ui.components.AppEmptyState
 import com.mindora.app.ui.components.AppSurface
 import com.mindora.app.ui.components.BadgeTone
+import com.mindora.app.ui.components.EmptyIllustrationKind
+import com.mindora.app.ui.components.ListSkeleton
 import com.mindora.app.ui.components.MindoraTopBar
 import com.mindora.app.ui.theme.MindoraPalette
 import kotlinx.coroutines.launch
@@ -314,12 +316,15 @@ fun PastPapersScreen(
                 }
             }
 
-            if (filtered.isEmpty()) {
+            if (loading && papers.isEmpty()) {
+                ListSkeleton(count = 4)
+            } else if (filtered.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     AppEmptyState(
                         icon = Icons.Outlined.Description,
                         title = if (isFr) "Aucun sujet trouvé" else "No past papers found",
-                        message = if (isFr) "Essaie d'ajuster les filtres." else "Try adjusting the search or filters."
+                        message = if (isFr) "Essaie d'ajuster les filtres." else "Try adjusting the search or filters.",
+                        illustrationKind = EmptyIllustrationKind.PAPERS
                     )
                 }
             } else {

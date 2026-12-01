@@ -1,10 +1,17 @@
 package com.mindora.app.ui.screens
 
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,29 +25,35 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.BrightnessAuto
+import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.Dns
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.SupportAgent
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
@@ -71,6 +84,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mindora.app.BuildConfig
@@ -84,14 +98,20 @@ import com.mindora.app.ui.components.AppEmptyState
 import com.mindora.app.ui.components.AppSurface
 import com.mindora.app.ui.components.BadgeTone
 import com.mindora.app.ui.components.ConfirmDialog
+import com.mindora.app.ui.components.EmptyIllustrationKind
 import com.mindora.app.ui.components.MindoraTopBar
 import com.mindora.app.ui.theme.MindoraPalette
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileScreen(
     state: MindoraState,
     onVerifyEmail: () -> Unit,
+    onSaveAvatar: suspend (ByteArray) -> Result<String> = { Result.success("") },
     onOpenSubscriptions: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenSupport: () -> Unit,
@@ -99,15 +119,38 @@ fun ProfileScreen(
     onOpenMockExams: () -> Unit,
     onOpenFlashcards: () -> Unit,
     onOpenStudyGroups: () -> Unit,
+    onOpenProgress: () -> Unit = {},
     onOpenOnboarding: () -> Unit,
     onOpenSettings: () -> Unit,
     onSignOut: suspend () -> Unit
 ) {
     val isFr = state.language == AppLanguage.FR
     val user = state.profile
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showSignOutDialog by remember { mutableStateOf(false) }
     val unreadCount = state.notifications.count { !it.isRead }
+
+    val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val compressed = withContext(Dispatchers.IO) {
+                    runCatching {
+                        val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                            ?: return@runCatching null
+                        val bmp = BitmapFactory.decodeByteArray(raw, 0, raw.size) ?: return@runCatching raw
+                        val scaled = Bitmap.createScaledBitmap(bmp, 256, 256, true)
+                        ByteArrayOutputStream().apply {
+                            scaled.compress(Bitmap.CompressFormat.JPEG, 86, this)
+                        }.toByteArray()
+                    }.getOrNull()
+                }
+                if (compressed != null) {
+                    onSaveAvatar(compressed)
+                }
+            }
+        }
+    }
 
     Scaffold(
         topBar = { MindoraTopBar(title = if (isFr) "Profil" else "Profile") }
@@ -122,7 +165,28 @@ fun ProfileScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    AppAvatar(name = user.fullName, size = 76.dp)
+                    Box(contentAlignment = Alignment.BottomEnd) {
+                        AppAvatar(
+                            name = user.fullName,
+                            size = 82.dp,
+                            localImagePath = user.avatarLocalPath
+                        )
+                        Surface(
+                            onClick = { avatarPicker.launch("image/*") },
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(30.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CameraAlt,
+                                    contentDescription = if (isFr) "Changer la photo" else "Change avatar",
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(user.fullName.ifBlank { user.email }, style = MaterialTheme.typography.titleLarge)
                     Text(
@@ -194,6 +258,47 @@ fun ProfileScreen(
                                 else "Available for past paper downloads & study rewards",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
+            item {
+                val achievements = listOf(
+                    Triple(
+                        Icons.Outlined.School,
+                        if (isFr) "Premiers pas" else "First steps",
+                        state.profile.onboardingCompleted || state.sessionsCompleted > 0
+                    ),
+                    Triple(
+                        Icons.Outlined.LocalFireDepartment,
+                        if (isFr) "Série 3 jours" else "3-Day Streak",
+                        state.streakDays >= 3
+                    ),
+                    Triple(
+                        Icons.Outlined.EmojiEvents,
+                        if (isFr) "Examen réussi" else "Exam Achiever",
+                        state.mockExams.any { (it.score ?: 0.0) >= 60.0 }
+                    ),
+                    Triple(
+                        Icons.Outlined.FolderCopy,
+                        if (isFr) "Contributeur" else "Contributor",
+                        state.documents.isNotEmpty()
+                    )
+                )
+                Text(if (isFr) "Mes succès & badges" else "Achievements", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                AppSurface {
+                    FlowRow(
+                        modifier = Modifier.padding(14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        achievements.forEach { (icon, title, unlocked) ->
+                            AppBadge(
+                                label = if (unlocked) "✓ $title" else title,
+                                tone = if (unlocked) BadgeTone.SUCCESS else BadgeTone.NEUTRAL
                             )
                         }
                     }
@@ -289,6 +394,13 @@ fun ProfileScreen(
                         title = if (isFr) "Groupes d'étude" else "Study groups",
                         subtitle = if (isFr) "Discuter en direct par WebSocket" else "Collaborate live with peers",
                         onClick = onOpenStudyGroups
+                    )
+                    HorizontalDivider()
+                    ProfileRow(
+                        icon = Icons.Outlined.TrendingUp,
+                        title = if (isFr) "Progression & Statistiques" else "Progress & Analytics",
+                        subtitle = if (isFr) "XP, série, carte d'activité, maîtrise" else "XP, streaks, activity heatmap, topic mastery",
+                        onClick = onOpenProgress
                     )
                 }
             }
@@ -568,7 +680,8 @@ fun StudyGroupsScreen(
                     message = if (isFr) "Crée un salon pour réviser avec d'autres étudiants."
                     else "Create a room to study live with peers.",
                     actionLabel = if (isFr) "Créer un groupe" else "Create group",
-                    onAction = { showCreate = true }
+                    onAction = { showCreate = true },
+                    illustrationKind = EmptyIllustrationKind.GROUPS
                 )
             }
         } else {
@@ -674,11 +787,14 @@ fun StudyGroupChatScreen(
     onOpenGroup: suspend (String) -> Unit,
     onCloseGroup: () -> Unit,
     onSendMessage: suspend (String, String) -> Unit,
+    onRefreshMessages: suspend (String) -> Unit = {},
+    onLeaveGroup: suspend (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     val isFr = language == AppLanguage.FR
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    var showLeaveDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(groupId) {
         onOpenGroup(groupId)
@@ -716,7 +832,21 @@ fun StudyGroupChatScreen(
                         label = "$presenceCount ${if (isFr) "en ligne" else "online"}",
                         tone = BadgeTone.SUCCESS
                     )
-                    Spacer(modifier = Modifier.width(12.dp))
+                    IconButton(onClick = { scope.launch { onRefreshMessages(groupId) } }) {
+                        Icon(
+                            imageVector = Icons.Outlined.Refresh,
+                            contentDescription = if (isFr) "Actualiser" else "Refresh"
+                        )
+                    }
+                    if (group.isMember) {
+                        IconButton(onClick = { showLeaveDialog = true }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.Logout,
+                                contentDescription = if (isFr) "Quitter le groupe" else "Leave group",
+                                tint = MindoraPalette.Danger
+                            )
+                        }
+                    }
                 }
             )
         }
@@ -785,5 +915,24 @@ fun StudyGroupChatScreen(
                 }
             }
         }
+    }
+
+    if (showLeaveDialog) {
+        ConfirmDialog(
+            title = if (isFr) "Quitter ce groupe ?" else "Leave study group?",
+            message = if (isFr) "Tu pourras rejoindre ${group.name} à nouveau plus tard."
+            else "You can rejoin ${group.name} anytime.",
+            confirmLabel = if (isFr) "Quitter" else "Leave",
+            cancelLabel = if (isFr) "Annuler" else "Cancel",
+            destructive = true,
+            onConfirm = {
+                showLeaveDialog = false
+                scope.launch {
+                    onLeaveGroup(groupId)
+                    onBack()
+                }
+            },
+            onDismiss = { showLeaveDialog = false }
+        )
     }
 }

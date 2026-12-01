@@ -8,13 +8,16 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.errors import NotFoundError, ValidationError
 from app.models.document import (
     DOC_STATUS_APPROVED,
+    DOC_STATUS_ARCHIVED,
     DOC_STATUS_REJECTED,
     DOC_STATUS_UNDER_REVIEW,
     Document,
 )
+from app.models.otp_code import OTPCode
 from app.models.paper import (
     ALLOWED_PAPER_EXTENSIONS,
     ALLOWED_PAPER_MIME_TYPES,
@@ -29,6 +32,12 @@ from app.models.role import UserRole, Role
 from app.models.user import User
 from ai.rag.embedder import index_document
 from app.services.audit_decorator import audit_action
+from app.services.role_service import RoleService
+from app.models.site_engagement import (
+    ContactMessage,
+    NewsletterSubscriber,
+    Review,
+)
 from app.schemas.admin import (
     ActivityStats,
     AdminDocumentRow,
@@ -41,12 +50,16 @@ from app.schemas.admin import (
     PapersStats,
     PromoteResponse,
     RejectResponse,
+    ResetPasswordResponse,
+    SiteInboxStats,
     ToggleActiveResponse,
     UsersStats,
     AdminUserDetailOut,
     SuspendUserRequest,
     BulkActionRequest,
     BulkActionResult,
+    UserRoleUpdateRequest,
+    UserStatusUpdateRequest,
 )
 
 logger = logging.getLogger(__name__)
@@ -76,7 +89,8 @@ class AdminService:
         from app.models.document import Document as D
 
         stmt = select(D).where(
-            D.archived_at.is_(None) if not archived else D.archived_at.isnot(None)
+            D.deleted_at.is_(None),
+            D.archived_at.is_(None) if not archived else D.archived_at.isnot(None),
         )
         if status_filter:
             stmt = stmt.where(D.status == status_filter)
@@ -273,6 +287,34 @@ class AdminService:
             )
         ).scalar_one()
 
+        unread_contact_messages = (
+            await self.session.execute(
+                select(func.count(ContactMessage.id)).where(
+                    ContactMessage.status == "new"
+                )
+            )
+        ).scalar_one()
+        pending_reviews = (
+            await self.session.execute(
+                select(func.count(Review.id)).where(Review.status == "pending")
+            )
+        ).scalar_one()
+        newsletter_subscribers = (
+            await self.session.execute(
+                select(func.count(NewsletterSubscriber.id)).where(
+                    NewsletterSubscriber.status == "active"
+                )
+            )
+        ).scalar_one()
+        recent_newsletter_subscribers = (
+            await self.session.execute(
+                select(func.count(NewsletterSubscriber.id)).where(
+                    NewsletterSubscriber.status == "active",
+                    NewsletterSubscriber.created_at >= week_ago,
+                )
+            )
+        ).scalar_one()
+
         return AdminStatsOut(
             users=UsersStats(
                 total=users_total,
@@ -294,14 +336,42 @@ class AdminService:
                 sessions_today=sessions_today,
                 uploads_today=uploads_today,
             ),
+            site_inbox=SiteInboxStats(
+                unread_contact_messages=unread_contact_messages,
+                pending_reviews=pending_reviews,
+                newsletter_subscribers=newsletter_subscribers,
+                recent_newsletter_subscribers=recent_newsletter_subscribers,
+            ),
         )
 
     # ---------- Users ----------
 
     async def list_users(
-        self, search: str | None, limit: int, offset: int
+        self,
+        search: str | None,
+        limit: int,
+        offset: int,
+        *,
+        role: str | None = None,
+        status: str | None = None,
+        verified: bool | None = None,
     ) -> list[AdminUserRow]:
-        stmt = select(User).order_by(User.created_at.desc())
+        rows, _ = await self.list_users_with_total(
+            search, limit, offset, role=role, status=status, verified=verified
+        )
+        return rows
+
+    async def list_users_with_total(
+        self,
+        search: str | None,
+        limit: int,
+        offset: int,
+        *,
+        role: str | None = None,
+        status: str | None = None,
+        verified: bool | None = None,
+    ) -> tuple[list[AdminUserRow], int]:
+        stmt = select(User).where(User.deleted_at.is_(None))
         if search:
             pattern = f"%{search.strip()}%"
             stmt = stmt.where(
@@ -310,9 +380,229 @@ class AdminService:
                     User.full_name.ilike(pattern),
                 )
             )
-        stmt = stmt.limit(limit).offset(offset)
+        if role == "admin":
+            stmt = stmt.where(User.is_admin.is_(True))
+        elif role == "student":
+            stmt = stmt.where(User.is_admin.is_(False))
+        if status == "active":
+            stmt = stmt.where(User.is_active.is_(True))
+        elif status == "suspended":
+            stmt = stmt.where(User.is_active.is_(False))
+        if verified is True:
+            stmt = stmt.where(User.is_verified.is_(True))
+        elif verified is False:
+            stmt = stmt.where(User.is_verified.is_(False))
+
+        total = (
+            await self.session.execute(select(func.count()).select_from(stmt.subquery()))
+        ).scalar_one()
+
+        stmt = stmt.order_by(User.created_at.desc()).limit(limit).offset(offset)
         rows = (await self.session.execute(stmt)).scalars().all()
-        return [AdminUserRow.model_validate(u) for u in rows]
+        return [AdminUserRow.model_validate(u) for u in rows], int(total)
+
+    @audit_action(
+        action="user.update_status",
+        resource_type="user",
+        resource_id_arg="user_id",
+    )
+    async def update_user_status(
+        self,
+        user_id: uuid.UUID,
+        payload: UserStatusUpdateRequest,
+        admin_id: uuid.UUID | None = None,
+    ) -> AdminUserRow:
+        user = (
+            await self.session.execute(
+                select(User).where(User.id == user_id, User.deleted_at.is_(None))
+            )
+        ).scalar_one_or_none()
+        if not user:
+            raise NotFoundError("User not found.")
+        if payload.is_active is False and user.id == admin_id:
+            raise ValidationError("Cannot suspend yourself.")
+
+        if payload.is_active is not None:
+            user.is_active = payload.is_active
+            if payload.is_active is False:
+                user.suspended_at = datetime.now(timezone.utc)
+                user.suspended_by = admin_id
+                user.suspension_reason = payload.reason or "Suspended by admin"
+            else:
+                user.suspended_at = None
+                user.suspended_by = None
+                user.suspension_reason = None
+
+        if payload.is_verified is not None:
+            user.is_verified = payload.is_verified
+
+        await self.session.commit()
+        await self.session.refresh(user)
+        return AdminUserRow.model_validate(user)
+
+    @audit_action(
+        action="user.update_role",
+        resource_type="user",
+        resource_id_arg="user_id",
+    )
+    async def update_user_role(
+        self,
+        user_id: uuid.UUID,
+        payload: UserRoleUpdateRequest,
+        admin_id: uuid.UUID | None = None,
+    ) -> AdminUserRow:
+        user = (
+            await self.session.execute(
+                select(User).where(User.id == user_id, User.deleted_at.is_(None))
+            )
+        ).scalar_one_or_none()
+        if not user:
+            raise NotFoundError("User not found.")
+        if payload.is_admin is False and user.id == admin_id:
+            raise ValidationError("Cannot remove admin privileges from yourself.")
+
+        if payload.is_admin is not None:
+            user.is_admin = payload.is_admin
+        if payload.role_name and admin_id is not None:
+            await RoleService(self.session).assign_role(
+                user_id=user.id,
+                role_name=payload.role_name,
+                granted_by=admin_id,
+            )
+        await self.session.commit()
+        await self.session.refresh(user)
+        return AdminUserRow.model_validate(user)
+
+    @audit_action(
+        action="user.reset_password",
+        resource_type="user",
+        resource_id_arg="user_id",
+    )
+    async def trigger_password_reset(
+        self,
+        user_id: uuid.UUID,
+        admin_id: uuid.UUID | None = None,
+    ) -> ResetPasswordResponse:
+        import secrets
+
+        user = (
+            await self.session.execute(
+                select(User).where(User.id == user_id, User.deleted_at.is_(None))
+            )
+        ).scalar_one_or_none()
+        if not user:
+            raise NotFoundError("User not found.")
+
+        now = datetime.now(timezone.utc)
+        expires_at = now + timedelta(minutes=settings.OTP_EXPIRES_MINUTES)
+        otp = OTPCode(
+            user_id=user.id,
+            email=user.email,
+            code=f"{secrets.randbelow(1_000_000):06d}",
+            purpose="reset_password",
+            expires_at=expires_at,
+        )
+        self.session.add(otp)
+        await self.session.commit()
+
+        has_smtp = bool(settings.SMTP_USER and settings.SMTP_PASS) or bool(settings.RESEND_API_KEY)
+        delivery_status = "sent" if has_smtp else "BLOQUÉ PAR : service email SMTP"
+        return ResetPasswordResponse(
+            user_id=user.id,
+            email=user.email,
+            reset_initiated=True,
+            delivery_status=delivery_status,
+            expires_at=expires_at,
+        )
+
+    @audit_action(
+        action="user.soft_delete",
+        resource_type="user",
+        resource_id_arg="user_id",
+    )
+    async def soft_delete_user(
+        self,
+        user_id: uuid.UUID,
+        admin_id: uuid.UUID | None = None,
+    ) -> AdminUserRow:
+        user = (
+            await self.session.execute(
+                select(User).where(User.id == user_id, User.deleted_at.is_(None))
+            )
+        ).scalar_one_or_none()
+        if not user:
+            raise NotFoundError("User not found.")
+        if user.id == admin_id:
+            raise ValidationError("Cannot delete your own account.")
+
+        now = datetime.now(timezone.utc)
+        user.deleted_at = now
+        user.is_active = False
+        await self.session.commit()
+        await self.session.refresh(user)
+        return AdminUserRow.model_validate(user)
+
+    @audit_action(
+        action="user.bulk_delete",
+        resource_type="user",
+    )
+    async def bulk_delete_users(
+        self,
+        user_ids: list[uuid.UUID],
+        admin_id: uuid.UUID | None = None,
+    ) -> BulkActionResult:
+        now = datetime.now(timezone.utc)
+        succeeded = 0
+        failed = 0
+        errors: list[str] = []
+        for uid in user_ids:
+            try:
+                if uid == admin_id:
+                    failed += 1
+                    errors.append(f"Skipped self ({uid})")
+                    continue
+                user = (
+                    await self.session.execute(
+                        select(User).where(User.id == uid, User.deleted_at.is_(None))
+                    )
+                ).scalar_one_or_none()
+                if not user:
+                    failed += 1
+                    errors.append(f"Not found: {uid}")
+                    continue
+                user.deleted_at = now
+                user.is_active = False
+                succeeded += 1
+            except Exception as exc:
+                failed += 1
+                errors.append(f"{uid}: {exc}")
+        await self.session.commit()
+        return BulkActionResult(succeeded=succeeded, failed=failed, errors=errors)
+
+    @audit_action(
+        action="document.soft_delete",
+        resource_type="document",
+        resource_id_arg="doc_id",
+    )
+    async def soft_delete_document(
+        self,
+        doc_id: uuid.UUID,
+        admin_id: uuid.UUID | None = None,
+    ) -> dict:
+        doc = (
+            await self.session.execute(
+                select(Document).where(Document.id == doc_id, Document.deleted_at.is_(None))
+            )
+        ).scalar_one_or_none()
+        if not doc:
+            raise NotFoundError("Document not found.")
+        now = datetime.now(timezone.utc)
+        doc.deleted_at = now
+        doc.archived_at = now
+        doc.archived_by = admin_id
+        doc.status = DOC_STATUS_ARCHIVED
+        await self.session.commit()
+        return {"id": str(doc.id), "deleted_at": now.isoformat(), "status": doc.status}
 
     @audit_action(
         action="user.toggle_active",

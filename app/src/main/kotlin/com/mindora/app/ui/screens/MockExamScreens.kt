@@ -63,10 +63,14 @@ import androidx.compose.ui.unit.dp
 import com.mindora.app.data.MockExam
 import com.mindora.app.ui.components.AppBadge
 import com.mindora.app.ui.components.AppEmptyState
+import com.mindora.app.ui.components.AppErrorState
 import com.mindora.app.ui.components.AppProgressRing
 import com.mindora.app.ui.components.AppSurface
 import com.mindora.app.ui.components.BadgeTone
 import com.mindora.app.ui.components.ConfirmDialog
+import com.mindora.app.ui.components.ConfettiBurstOverlay
+import com.mindora.app.ui.components.EmptyIllustrationKind
+import com.mindora.app.ui.components.ListSkeleton
 import com.mindora.app.ui.components.MindoraTopBar
 import com.mindora.app.ui.theme.MindoraPalette
 import kotlinx.coroutines.delay
@@ -101,7 +105,8 @@ fun MockExamsListScreen(
                     title = "No mock exams yet",
                     message = "Generate a personalized timed exam graded on the server.",
                     actionLabel = "Create your first exam",
-                    onAction = onCreateExam
+                    onAction = onCreateExam,
+                    illustrationKind = EmptyIllustrationKind.MOCK_EXAMS
                 )
             }
         } else {
@@ -346,8 +351,16 @@ fun TakeMockExamScreen(
 
     if (exam == null || exam.questions.isEmpty()) {
         Scaffold(topBar = { MindoraTopBar(title = "Mock exam", onBack = onBack) }) { padding ->
-            Box(modifier = Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-                if (loading) CircularProgressIndicator() else Text("Loading exam questions...")
+            if (loading) {
+                ListSkeleton(count = 3, modifier = Modifier.padding(padding))
+            } else {
+                Box(modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp), contentAlignment = Alignment.Center) {
+                    AppErrorState(
+                        message = "Unable to load exam questions.",
+                        isFr = false,
+                        onRetry = { scope.launch { onLoadDetail(examId) } }
+                    )
+                }
             }
         }
         return
@@ -549,8 +562,9 @@ fun MockExamResultsScreen(
         val ringColor = if (isGood) MindoraPalette.Success else MaterialTheme.colorScheme.primary
         val answersByQ = exam.answerResults.associateBy { it.questionId }
 
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -706,6 +720,8 @@ fun MockExamResultsScreen(
                 }
                 Spacer(modifier = Modifier.height(24.dp))
             }
+        }
+        ConfettiBurstOverlay(trigger = isGood)
         }
     }
 }

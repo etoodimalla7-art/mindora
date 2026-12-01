@@ -72,6 +72,7 @@ import com.mindora.app.ui.components.AppBadge
 import com.mindora.app.ui.components.AppEmptyState
 import com.mindora.app.ui.components.AppSurface
 import com.mindora.app.ui.components.BadgeTone
+import com.mindora.app.ui.components.EmptyIllustrationKind
 import com.mindora.app.ui.components.MindoraTopBar
 import com.mindora.app.ui.theme.MindoraPalette
 import kotlinx.coroutines.launch
@@ -329,7 +330,8 @@ fun NotificationsScreen(
                         icon = Icons.Outlined.Notifications,
                         title = if (isFr) "Aucune notification" else "No notifications yet",
                         message = if (isFr) "Tu recevras ici tes rappels et annonces officielles."
-                        else "Your study reminders and updates will appear here."
+                        else "Your study reminders and updates will appear here.",
+                        illustrationKind = EmptyIllustrationKind.NOTIFICATIONS
                     )
                 }
             } else {
@@ -408,7 +410,8 @@ fun SupportTicketsScreen(
                     message = if (isFr) "Un souci avec ton compte ou un paiement ? Écris-nous."
                     else "Need help with your account or payments? Create a ticket.",
                     actionLabel = if (isFr) "Contacter le support" else "Create ticket",
-                    onAction = { showCreate = true }
+                    onAction = { showCreate = true },
+                    illustrationKind = EmptyIllustrationKind.SUPPORT
                 )
             }
         } else {

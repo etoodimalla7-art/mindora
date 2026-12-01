@@ -191,8 +191,8 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={busy}
-              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold cursor-pointer transition-opacity disabled:opacity-60"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              className="w-full min-h-12 px-4 rounded-xl text-sm font-semibold cursor-pointer transition-opacity disabled:opacity-60"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               {busy ? dict.auth.signingIn : dict.auth.signIn}
             </button>
@@ -235,8 +235,8 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={busy || code.length !== 6}
-              className="w-full py-2.5 px-4 rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-60"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              className="w-full min-h-12 px-4 rounded-xl text-sm font-semibold cursor-pointer disabled:opacity-60"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               {busy ? dict.auth.verifying : dict.auth.verifyCode}
             </button>

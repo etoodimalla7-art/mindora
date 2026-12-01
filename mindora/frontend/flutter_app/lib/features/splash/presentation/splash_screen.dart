@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -56,17 +56,17 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
     final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0A0E1A) : Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: Container(
         decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: isDark
-                ? [const Color(0xFF0A0E1A), const Color(0xFF151B2E)]
+                ? [theme.scaffoldBackgroundColor, theme.colorScheme.surfaceContainerHighest]
                 : [
                     theme.colorScheme.primary.withValues(alpha: 0.06),
-                    Colors.white,
+                    theme.scaffoldBackgroundColor,
                   ],
           ),
         ),
@@ -93,7 +93,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                     fontSize: 32,
                     fontWeight: FontWeight.w800,
                     letterSpacing: 8,
-                    color: isDark ? Colors.white : const Color(0xFF0A0E1A),
+                    color: theme.colorScheme.onSurface,
                   ),
                 ).animate().fadeIn(delay: 400.ms, duration: 600.ms),
 
@@ -105,7 +105,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen> {
                   style: TextStyle(
                     fontSize: 14,
                     letterSpacing: 0.5,
-                    color: isDark ? Colors.white70 : Colors.black54,
+                    color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                   ),
                   textAlign: TextAlign.center,
                 ).animate().fadeIn(delay: 800.ms, duration: 600.ms),

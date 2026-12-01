@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Raw color primitives. Never reference these directly from widgets —
 /// always go through [AppTheme] semantic tokens.

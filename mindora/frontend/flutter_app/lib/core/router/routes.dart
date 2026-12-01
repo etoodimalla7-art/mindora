@@ -18,6 +18,9 @@ class AppRoutes {
   static String documentDetail(String id) => '/documents/$id';
   static const String pastPapers = '/past-papers';
   static const String flashcards = '/flashcards';
+  static const String progress = '/progress';
+  static const String notifications = '/notifications';
+  static const String notificationPreferences = '/notifications/preferences';
   static const String profile = '/profile';
 
   // Phase 13 — Study Groups

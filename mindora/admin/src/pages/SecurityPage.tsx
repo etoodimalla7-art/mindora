@@ -160,8 +160,8 @@ export function SecurityPage() {
             />
             <button
               type="submit"
-              className="inline-flex items-center gap-1 px-3 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              className="inline-flex items-center gap-1 px-3 min-h-12 rounded-xl text-xs font-semibold cursor-pointer"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               <Plus className="w-3.5 h-3.5" />
               <span>{dict.common.create}</span>

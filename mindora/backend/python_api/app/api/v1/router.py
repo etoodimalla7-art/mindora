@@ -14,6 +14,7 @@ from app.api.v1 import (
     admin_settings,
     admin_sessions,
     admin_roles,
+    admin_site,
     admin_ws,
     direct_messages,
     direct_messages_ws,
@@ -31,6 +32,7 @@ from app.api.v1 import (
     planner,
     progress,
     settings,
+    site_public,
     study_groups,
     study_groups_ws,
     subscriptions,
@@ -65,6 +67,14 @@ api_router.include_router(
     notifications.router, prefix="/notifications", tags=["notifications"]
 )
 api_router.include_router(support.router, prefix="/support", tags=["support"])
+api_router.add_api_route(
+    "/contact",
+    support.submit_contact_form,
+    methods=["POST"],
+    response_model=support.PublicContactResponse,
+    status_code=201,
+    tags=["contact"],
+)
 api_router.include_router(webhooks.router, prefix="/webhooks", tags=["webhooks"])
 
 # Phase 13 — study groups
@@ -102,3 +112,5 @@ api_router.include_router(admin_support.router, prefix="/admin", tags=["admin-su
 api_router.include_router(admin_security.router, prefix="/admin", tags=["admin-security"])
 api_router.include_router(admin_settings.router, prefix="/admin", tags=["admin-settings"])
 api_router.include_router(admin_sessions.router, prefix="/admin", tags=["admin-sessions"])
+api_router.include_router(admin_site.router, prefix="/admin", tags=["admin-site"])
+api_router.include_router(site_public.router, tags=["site-public"])

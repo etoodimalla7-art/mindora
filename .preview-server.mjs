@@ -2,6 +2,7 @@ import http from 'node:http';
 import net from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
 
 const PORT = Number(process.env.DEFAULT_APP_PORT || 3000);
 const APP_DIR = process.env.APP_DIR || '/app/applet';
@@ -11,6 +12,11 @@ const BACKEND_PORT = Number(process.env.BACKEND_PORT || 8001);
 const APK_CANDIDATES = [
   path.join(APP_DIR, 'app/build/outputs/apk/debug/app-debug.apk'),
   path.join(APP_DIR, '.build-outputs/app-debug.apk'),
+];
+
+const RELEASE_APK_CANDIDATES = [
+  path.join(APP_DIR, 'app/build/outputs/apk/release/app-release.apk'),
+  path.join(APP_DIR, '.build-outputs/app-release.apk'),
 ];
 
 const SITE_DIST = path.join(APP_DIR, 'mindora/site/dist');
@@ -31,10 +37,11 @@ const MIME_TYPES = {
   '.xml': 'application/xml; charset=utf-8',
   '.woff2': 'font/woff2',
   '.webp': 'image/webp',
+  '.apk': 'application/vnd.android.package-archive',
 };
 
-function getApkInfo() {
-  for (const candidate of APK_CANDIDATES) {
+function findFirstExisting(candidates) {
+  for (const candidate of candidates) {
     try {
       const stat = fs.statSync(candidate);
       if (stat.isFile() && stat.size > 0) {
@@ -50,6 +57,14 @@ function getApkInfo() {
     }
   }
   return { ready: false, path: null, sizeBytes: 0, mtime: null };
+}
+
+function getApkInfo() {
+  return findFirstExisting(APK_CANDIDATES);
+}
+
+function getReleaseApkInfo() {
+  return findFirstExisting(RELEASE_APK_CANDIDATES);
 }
 
 function isBackendPath(urlPath) {
@@ -104,18 +119,66 @@ function serveStaticSpa(distDir, relPath, res) {
   return false;
 }
 
+let buildingFrontends = false;
+
+function runBuild(dirName) {
+  return new Promise((resolve) => {
+    const projDir = path.join(APP_DIR, dirName);
+    const cmd = fs.existsSync(path.join(projDir, 'node_modules'))
+      ? 'npm run build'
+      : 'npm install --no-audit --no-fund && npm run build';
+    console.log(`[gateway] Building missing bundle in ${dirName}...`);
+    const child = spawn('sh', ['-c', cmd], { cwd: projDir, stdio: 'inherit' });
+    child.on('exit', (code) => {
+      console.log(`[gateway] ${dirName} build exited with code ${code}`);
+      resolve();
+    });
+  });
+}
+
+async function ensureFrontendsBuilt() {
+  if (buildingFrontends) return;
+  buildingFrontends = true;
+  try {
+    if (!fs.existsSync(path.join(SITE_DIST, 'index.html'))) {
+      await runBuild('mindora/site');
+    }
+    if (!fs.existsSync(path.join(ADMIN_DIST, 'index.html'))) {
+      await runBuild('mindora/admin');
+    }
+  } finally {
+    buildingFrontends = false;
+  }
+}
+
+function sendWarmupPage(res, title) {
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(
+    `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta http-equiv="refresh" content="3"><title>${title}</title></head><body style="font-family:sans-serif;padding:2rem;"><h1>MINDORA</h1><p>Préparation de l'interface en cours…</p></body></html>`
+  );
+}
+
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
 
   if (urlPath === '/health') {
     const apk = getApkInfo();
+    const releaseApk = getReleaseApkInfo();
     res.writeHead(200, { 'Content-Type': 'application/json' });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     res.end(
       JSON.stringify({
         status: 'ok',
         gateway: 'mindora',
-        apkReady: apk.ready,
-        apkSizeBytes: apk.sizeBytes,
+        apkReady: releaseApk.ready || apk.ready,
+        apkSizeBytes: releaseApk.ready ? releaseApk.sizeBytes : apk.sizeBytes,
+        releaseApkReady: releaseApk.ready,
+        releaseApkSizeBytes: releaseApk.sizeBytes,
+        debugApkReady: apk.ready,
+        debugApkSizeBytes: apk.sizeBytes,
         siteReady: fs.existsSync(path.join(SITE_DIST, 'index.html')),
         adminReady: fs.existsSync(path.join(ADMIN_DIST, 'index.html')),
       })
@@ -125,6 +188,28 @@ const server = http.createServer((req, res) => {
 
   if (isBackendPath(urlPath)) {
     proxyHttpToBackend(req, res);
+    return;
+  }
+
+  if (urlPath === '/app-release.apk') {
+    const apk = getReleaseApkInfo();
+    if (!apk.ready || !apk.path) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('Release APK not found');
+      return;
+    }
+    res.writeHead(200, {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Content-Length': apk.sizeBytes,
+      'Content-Disposition': 'attachment; filename="mindora-release.apk"',
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
+    });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
+    fs.createReadStream(apk.path).pipe(res);
     return;
   }
 
@@ -139,7 +224,13 @@ const server = http.createServer((req, res) => {
       'Content-Type': 'application/vnd.android.package-archive',
       'Content-Length': apk.sizeBytes,
       'Content-Disposition': 'attachment; filename="mindora-debug.apk"',
+      'Cache-Control': 'no-cache',
+      'X-Content-Type-Options': 'nosniff',
     });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     fs.createReadStream(apk.path).pipe(res);
     return;
   }
@@ -153,15 +244,27 @@ const server = http.createServer((req, res) => {
   if (urlPath.startsWith('/admin/')) {
     const rel = urlPath.slice('/admin/'.length);
     if (serveStaticSpa(ADMIN_DIST, rel, res)) return;
+    if (buildingFrontends) {
+      sendWarmupPage(res, 'MINDORA Admin');
+      return;
+    }
   }
 
   if (urlPath === '/logo.png' && !fs.existsSync(path.join(SITE_DIST, 'logo.png')) && fs.existsSync(LOGO_FALLBACK)) {
     res.writeHead(200, { 'Content-Type': 'image/png' });
+    if (req.method === 'HEAD') {
+      res.end();
+      return;
+    }
     fs.createReadStream(LOGO_FALLBACK).pipe(res);
     return;
   }
 
   if (serveStaticSpa(SITE_DIST, urlPath, res)) return;
+  if (buildingFrontends) {
+    sendWarmupPage(res, 'MINDORA');
+    return;
+  }
 
   res.writeHead(404, { 'Content-Type': 'text/plain' });
   res.end('Not found');
@@ -188,4 +291,5 @@ server.on('upgrade', (req, socket, head) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`MINDORA unified gateway listening on http://0.0.0.0:${PORT}`);
+  void ensureFrontendsBuilt();
 });

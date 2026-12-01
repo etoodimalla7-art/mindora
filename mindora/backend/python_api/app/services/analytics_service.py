@@ -626,3 +626,147 @@ class AnalyticsService:
             last_login = row.last_login_at.isoformat() if row.last_login_at else ""
             line = f"{email},{created},{verified_str},{role_str},{last_login}\n"
             yield line.encode("utf-8")
+
+    # ============================================================
+    # PHASE D3 — Live activity dashboard snapshot
+    # ============================================================
+
+    async def live_activity(self) -> dict[str, Any]:
+        from app.models.curriculum import QuestionBankItem
+        from app.models.support import SupportTicket
+
+        now = datetime.now(timezone.utc)
+        w5m = now - timedelta(minutes=5)
+        w1h = now - timedelta(hours=1)
+        w24h = now - timedelta(hours=24)
+
+        async def _active_since(cutoff: datetime) -> int:
+            sess_ids = set(
+                (
+                    await self.session.execute(
+                        select(func.distinct(UserSession.user_id)).where(
+                            UserSession.revoked_at.is_(None),
+                            UserSession.created_at >= cutoff,
+                        )
+                    )
+                ).scalars().all()
+            )
+            ev_ids = set(
+                (
+                    await self.session.execute(
+                        select(func.distinct(AnalyticsEvent.user_id)).where(
+                            AnalyticsEvent.user_id.isnot(None),
+                            AnalyticsEvent.occurred_at >= cutoff,
+                        )
+                    )
+                ).scalars().all()
+            )
+            return len(sess_ids | ev_ids)
+
+        active_5m = await _active_since(w5m)
+        active_1h = await _active_since(w1h)
+        active_24h = await _active_since(w24h)
+
+        active_sessions = (
+            await self.session.execute(
+                select(func.count(UserSession.id)).where(
+                    UserSession.revoked_at.is_(None),
+                    UserSession.expires_at > now,
+                )
+            )
+        ).scalar_one()
+
+        exams_in_progress = (
+            await self.session.execute(
+                select(func.count(MockExam.id)).where(
+                    MockExam.status == "in_progress",
+                    MockExam.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one()
+
+        documents_pending = (
+            await self.session.execute(
+                select(func.count(Document.id)).where(
+                    Document.status == DOC_STATUS_UNDER_REVIEW,
+                    Document.archived_at.is_(None),
+                )
+            )
+        ).scalar_one()
+
+        questions_pending = (
+            await self.session.execute(
+                select(func.count(QuestionBankItem.id)).where(
+                    QuestionBankItem.review_status == "pending",
+                    QuestionBankItem.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one()
+
+        tickets_open = (
+            await self.session.execute(
+                select(func.count(SupportTicket.id)).where(
+                    SupportTicket.status.in_(["open", "in_progress"])
+                )
+            )
+        ).scalar_one()
+
+        urgent_tickets = (
+            await self.session.execute(
+                select(func.count(SupportTicket.id)).where(
+                    SupportTicket.status.in_(["open", "in_progress"]),
+                    SupportTicket.priority.in_(["high", "urgent"]),
+                )
+            )
+        ).scalar_one()
+
+        alerts: list[dict[str, Any]] = []
+        if documents_pending > 0:
+            alerts.append(
+                {
+                    "id": "pending-docs",
+                    "severity": "warning",
+                    "code": "documents_pending",
+                    "count": int(documents_pending),
+                    "message": f"{documents_pending} document(s) en attente de modération",
+                }
+            )
+        if questions_pending > 0:
+            alerts.append(
+                {
+                    "id": "pending-questions",
+                    "severity": "info",
+                    "code": "questions_pending",
+                    "count": int(questions_pending),
+                    "message": f"{questions_pending} question(s) en attente de second relecteur",
+                }
+            )
+        if urgent_tickets > 0:
+            alerts.append(
+                {
+                    "id": "urgent-tickets",
+                    "severity": "critical",
+                    "code": "urgent_tickets",
+                    "count": int(urgent_tickets),
+                    "message": f"{urgent_tickets} ticket(s) support haute priorité ouvert(s)",
+                }
+            )
+
+        recent = await self.recent_activity(limit=15)
+
+        return {
+            "generated_at": now.isoformat(),
+            "active_users": {
+                "last_5m": int(active_5m),
+                "last_1h": int(active_1h),
+                "last_24h": int(active_24h),
+            },
+            "active_sessions": int(active_sessions),
+            "exams_in_progress": int(exams_in_progress),
+            "documents_pending": int(documents_pending),
+            "questions_pending": int(questions_pending),
+            "tickets_open": int(tickets_open),
+            "alerts": alerts,
+            "recent_events": recent,
+        }
+

@@ -150,3 +150,15 @@ async def export_users_csv(
         media_type="text/csv",
         headers=headers,
     )
+
+
+@router.get("/activity/live")
+async def live_activity(
+    session: SessionDep,
+    current_user_id: CurrentUserId,
+    _admin: AdminUser,
+) -> dict:
+    """Real-time admin dashboard activity snapshot (5m/1h/24h active users, sessions, exams, alerts)."""
+    await _ensure_analytics_permission(session, current_user_id)
+    return await AnalyticsService(session).live_activity()
+

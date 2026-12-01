@@ -44,6 +44,7 @@ export function ContactPage() {
 
       {ticketId && (
         <div
+          role="status"
           className="p-4 rounded-2xl border flex items-center gap-3 text-sm"
           style={{
             backgroundColor: "var(--success-soft)",
@@ -61,6 +62,7 @@ export function ContactPage() {
 
       {error && (
         <div
+          role="alert"
           className="p-4 rounded-2xl border text-sm"
           style={{
             backgroundColor: "var(--danger-soft)",
@@ -88,7 +90,7 @@ export function ContactPage() {
               minLength={2}
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border text-sm"
+              className="w-full px-3 min-h-12 rounded-xl border text-sm"
               style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}
             />
           </div>
@@ -102,7 +104,7 @@ export function ContactPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border text-sm"
+              className="w-full px-3 min-h-12 rounded-xl border text-sm"
               style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}
             />
           </div>
@@ -117,7 +119,7 @@ export function ContactPage() {
               id="c-cat"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border text-sm"
+              className="w-full px-3 min-h-12 rounded-xl border text-sm"
               style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}
             >
               {dict.contact.categories.map((c) => (
@@ -137,7 +139,7 @@ export function ContactPage() {
               minLength={3}
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border text-sm"
+              className="w-full px-3 min-h-12 rounded-xl border text-sm"
               style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border-subtle)" }}
             />
           </div>
@@ -162,8 +164,8 @@ export function ContactPage() {
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold cursor-pointer"
-          style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+          className="inline-flex items-center gap-2 px-5 min-h-12 rounded-xl text-sm font-semibold cursor-pointer"
+          style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
         >
           <Send className="w-4 h-4" />
           <span>{busy ? dict.contact.sending : dict.contact.send}</span>

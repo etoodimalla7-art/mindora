@@ -10,6 +10,7 @@ import java.util.concurrent.TimeUnit
 
 class ApiClient(
     val tokenStore: TokenStorage,
+    retryBackoffMs: Long = 250L,
     onSessionExpired: () -> Unit
 ) {
     private val refreshClient: OkHttpClient = OkHttpClient.Builder()
@@ -27,6 +28,7 @@ class ApiClient(
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .addInterceptor(RetryInterceptor(maxRetries = 2, initialBackoffMs = retryBackoffMs))
         .addInterceptor(AuthInterceptor(tokenStore))
         .addInterceptor(loggingInterceptor)
         .authenticator(TokenAuthenticator(tokenStore, refreshClient, onSessionExpired))

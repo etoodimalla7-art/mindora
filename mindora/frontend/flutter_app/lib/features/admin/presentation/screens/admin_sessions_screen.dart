@@ -1,7 +1,7 @@
 /// Admin Sessions Center screen — Phase 7.3.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/admin_sessions_repository.dart';
@@ -289,7 +289,7 @@ class _SessionTile extends StatelessWidget {
           CircleAvatar(
             radius: 16,
             backgroundColor:
-                session.isAdmin ? _kAccent.withOpacity(0.2) : _kBorder,
+                session.isAdmin ? _kAccent.withValues(alpha: 0.2) : _kBorder,
             child: Icon(
               session.isAdmin ? Icons.admin_panel_settings : Icons.person,
               size: 16,
@@ -385,8 +385,8 @@ class _Badge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
-        border: Border.all(color: color.withOpacity(0.5)),
+        color: color.withValues(alpha: 0.15),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(

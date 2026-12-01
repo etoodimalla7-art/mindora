@@ -1,7 +1,7 @@
-/// Admin Analytics screen — Phase 6.1.
-///
-/// 4 tabs: Vue d'ensemble · Rétention · Funnel · Rapports.
-import 'package:flutter/material.dart';
+// Admin Analytics screen — Phase 6.1.
+//
+// 4 tabs: Vue d'ensemble · Rétention · Funnel · Rapports.
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -209,7 +209,7 @@ class _RetentionTab extends ConsumerWidget {
                   }),
                   backgroundColor: WidgetStateProperty.resolveWith((states) {
                     if (states.contains(WidgetState.selected)) {
-                      return _kAccent.withOpacity(0.25);
+                      return _kAccent.withValues(alpha: 0.25);
                     }
                     return _kCard;
                   }),
@@ -266,7 +266,7 @@ class _RetentionTab extends ConsumerWidget {
     return Table(
       defaultColumnWidth: const FixedColumnWidth(72),
       border: TableBorder(
-        horizontalInside: BorderSide(color: _kBorder.withOpacity(0.5)),
+        horizontalInside: BorderSide(color: _kBorder.withValues(alpha: 0.5)),
       ),
       children: [
         // Header row
@@ -327,13 +327,13 @@ class _RetentionTab extends ConsumerWidget {
       bg = Colors.transparent;
       fg = _kMuted;
     } else if (pct >= 100) {
-      bg = _kGreen.withOpacity(0.25);
+      bg = _kGreen.withValues(alpha: 0.25);
       fg = _kGreen;
     } else if (pct > 50) {
-      bg = _kAccent.withOpacity(0.25);
+      bg = _kAccent.withValues(alpha: 0.25);
       fg = _kAccent;
     } else if (pct > 0) {
-      bg = _kOrange.withOpacity(0.2);
+      bg = _kOrange.withValues(alpha: 0.2);
       fg = _kOrange;
     } else {
       bg = _kBorder;
@@ -397,7 +397,7 @@ class _FunnelTab extends ConsumerWidget {
                   }),
                   backgroundColor: WidgetStateProperty.resolveWith((states) {
                     if (states.contains(WidgetState.selected)) {
-                      return _kAccent.withOpacity(0.25);
+                      return _kAccent.withValues(alpha: 0.25);
                     }
                     return _kCard;
                   }),
@@ -775,9 +775,9 @@ class _ErrorBox extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _kRed.withOpacity(0.1),
+        color: _kRed.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _kRed.withOpacity(0.4)),
+        border: Border.all(color: _kRed.withValues(alpha: 0.4)),
       ),
       child: Row(
         children: [

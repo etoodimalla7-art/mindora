@@ -16,13 +16,14 @@ import androidx.compose.ui.unit.sp
 import com.mindora.app.data.ThemeModeSetting
 
 object MindoraPalette {
-    // Brand — deep indigo with academic calm (from app_colors.dart)
+    // Brand — deep indigo with academic calm
     val Brand50 = Color(0xFFEEF2FF)
     val Brand100 = Color(0xFFE0E7FF)
     val Brand400 = Color(0xFF818CF8)
     val Brand500 = Color(0xFF6366F1)
     val Brand600 = Color(0xFF4F46E5)
     val Brand700 = Color(0xFF4338CA)
+    val Brand950 = Color(0xFF1E1B4B)
 
     // Accent — warm amber
     val Accent400 = Color(0xFFFBBF24)
@@ -47,6 +48,8 @@ object MindoraPalette {
     val Info = Color(0xFF3B82F6)
 }
 
+fun TextStyle.tabularNumbers(): TextStyle = copy(fontFeatureSettings = "tnum")
+
 private val LightColorScheme = lightColorScheme(
     primary = MindoraPalette.Brand600,
     onPrimary = MindoraPalette.Neutral0,
@@ -69,7 +72,7 @@ private val LightColorScheme = lightColorScheme(
 private val DarkColorScheme = darkColorScheme(
     primary = MindoraPalette.Brand400,
     onPrimary = MindoraPalette.Neutral950,
-    primaryContainer = Color(0xFF1E1B4B),
+    primaryContainer = MindoraPalette.Brand950,
     onPrimaryContainer = MindoraPalette.Brand100,
     secondary = MindoraPalette.Accent500,
     onSecondary = MindoraPalette.Neutral950,

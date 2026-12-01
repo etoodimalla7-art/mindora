@@ -11,6 +11,8 @@ interface AIConfig {
   temperature: number;
   max_tokens: number;
   language: string;
+  ai_configured?: boolean;
+  ai_blocked_reason?: string | null;
   updated_at: string;
 }
 
@@ -123,7 +125,8 @@ export function AiCenterPage() {
       });
       setTestResult(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const msg = err instanceof Error ? err.message : String(err);
+      setError(msg.includes("GEMINI") || msg.includes("503") ? "BLOQUÉ PAR : clé Gemini" : msg);
     }
   };
 
@@ -139,16 +142,31 @@ export function AiCenterPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{dict.ai.title}</h1>
-        <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-          {dict.ai.subtitle}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold">{dict.ai.title}</h1>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            {dict.ai.subtitle}
+          </p>
+        </div>
+        {config && (
+          <div
+            className="px-3 py-2 rounded-lg border text-xs font-mono-code font-semibold"
+            style={{
+              backgroundColor: config.ai_configured === false ? "var(--warning-soft)" : "var(--success-soft)",
+              borderColor: config.ai_configured === false ? "var(--warning)" : "var(--success)",
+              color: config.ai_configured === false ? "var(--warning)" : "var(--success)",
+            }}
+          >
+            {config.ai_configured === false ? config.ai_blocked_reason || "BLOQUÉ PAR : clé Gemini" : dict.ai.configuredBadge}
+          </div>
+        )}
       </div>
 
       {error && (
         <div
-          className="p-3 rounded-xl border text-sm"
+          role="alert"
+          className="p-3 rounded-lg border text-sm"
           style={{ backgroundColor: "var(--danger-soft)", borderColor: "var(--danger)", color: "var(--danger)" }}
         >
           {error}
@@ -156,7 +174,7 @@ export function AiCenterPage() {
       )}
       {statusMsg && (
         <div
-          className="p-3 rounded-xl border text-sm flex items-center gap-2"
+          className="p-3 rounded-lg border text-sm flex items-center gap-2"
           style={{ backgroundColor: "var(--success-soft)", borderColor: "var(--success)", color: "var(--success)" }}
         >
           <CheckCircle2 className="w-4 h-4" />
@@ -245,8 +263,8 @@ export function AiCenterPage() {
             <button
               type="button"
               onClick={publish}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              className="inline-flex items-center gap-2 px-4 min-h-12 rounded-xl text-xs font-semibold cursor-pointer"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               <Rocket className="w-3.5 h-3.5" />
               <span>{dict.ai.publishVersion}</span>
@@ -280,8 +298,8 @@ export function AiCenterPage() {
             />
             <button
               type="submit"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 min-h-12 rounded-xl text-xs font-semibold cursor-pointer"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               <Play className="w-3.5 h-3.5" />
               <span>{dict.ai.runTest}</span>

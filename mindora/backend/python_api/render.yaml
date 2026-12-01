@@ -40,3 +40,5 @@ services:
         sync: false
       - key: S3_SECRET_KEY
         sync: false
+      - key: SENTRY_DSN
+        sync: false

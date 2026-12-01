@@ -44,7 +44,8 @@ data class UserProfile(
     val studyWindows: List<String> = listOf("evening"),
     val explanationStyle: String = "standard",
     val allowNotifications: Boolean = true,
-    val onboardingCompleted: Boolean = false
+    val onboardingCompleted: Boolean = false,
+    val avatarLocalPath: String? = null
 )
 
 data class ExamCountdown(
@@ -100,6 +101,37 @@ data class DashboardData(
     val readinessBreakdown: ReadinessBreakdown,
     val weakTopics: List<WeakTopic>,
     val recentActivity: List<RecentActivity>
+)
+
+data class HeatmapDay(
+    val date: String,
+    val minutes: Int,
+    val sessions: Int,
+    val flashcards: Int,
+    val exams: Int,
+    val activityLevel: Int
+)
+
+data class ProgressRecommendation(
+    val actionType: String,
+    val subject: String,
+    val topic: String,
+    val title: String,
+    val reason: String,
+    val estimatedMinutes: Int,
+    val deepLink: String
+)
+
+data class ProgressAnalyticsSummary(
+    val currentStreak: Int,
+    val longestStreak: Int,
+    val totalXp: Int,
+    val totalMinutes: Int,
+    val sessionsCompleted: Int,
+    val flashcardsReviewed: Int,
+    val examsCompleted: Int,
+    val readinessScore: Int,
+    val readinessBreakdown: ReadinessBreakdown
 )
 
 data class StudySession(

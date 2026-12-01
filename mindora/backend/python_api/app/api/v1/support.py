@@ -15,6 +15,7 @@ from app.schemas.support import (
     TicketRespond,
     TicketRow,
 )
+from app.models.site_engagement import ContactMessage
 from app.services.event_bus import event_bus
 from app.services.support_service import SupportService
 
@@ -95,9 +96,20 @@ async def submit_contact_form(
         message=payload.message,
         category=payload.category,
     )
+    msg_row = ContactMessage(
+        ticket_id=row.id,
+        name=payload.name.strip(),
+        email=payload.email.strip().lower(),
+        category=(payload.category or "general").strip()[:50],
+        subject=payload.subject.strip()[:255],
+        message=payload.message.strip(),
+        status="new",
+    )
+    session.add(msg_row)
+    await session.commit()
     await event_bus.publish(
         "support.contact",
-        {"ticket_id": str(row.id), "subject": row.subject},
+        {"ticket_id": str(row.id), "contact_message_id": str(msg_row.id), "subject": row.subject},
     )
     return PublicContactResponse(
         ticket_id=row.id,

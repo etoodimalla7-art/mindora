@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../tokens/app_colors.dart';
 
 /// Shimmer-effect skeleton loaders for premium loading states.
 ///
@@ -84,9 +86,9 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final baseColor = isDark ? const Color(0xFF1F2937) : const Color(0xFFE5E7EB);
+    final baseColor = isDark ? AppPalette.neutral800 : AppPalette.neutral200;
     final highlightColor =
-        isDark ? const Color(0xFF374151) : const Color(0xFFF3F4F6);
+        isDark ? AppPalette.neutral700 : AppPalette.neutral100;
 
     return AnimatedBuilder(
       animation: _ctrl,

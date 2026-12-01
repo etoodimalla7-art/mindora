@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../../core/design/tokens/app_colors.dart';
 import '../../../../core/design/tokens/app_spacing.dart';
 import '../../../../core/design/widgets/widgets.dart';
 import '../../data/subscription_providers.dart';
@@ -50,14 +51,14 @@ class ManageSubscriptionScreen extends ConsumerWidget {
               children: [
                 AppSurface(
                   padding: const EdgeInsets.all(AppSpacing.xl),
-                  color: const Color(0xFF10B981).withValues(alpha: 0.10),
+                  color: AppPalette.success.withValues(alpha: 0.10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
                         children: [
                           const Icon(Icons.workspace_premium,
-                              color: Color(0xFF10B981), size: 28),
+                              color: AppPalette.success, size: 28),
                           const SizedBox(width: AppSpacing.md),
                           Expanded(
                             child: Text(
@@ -147,7 +148,7 @@ class ManageSubscriptionScreen extends ConsumerWidget {
                                         ? Icons.check_circle
                                         : Icons.error_outline,
                                     color: p.status == 'succeeded'
-                                        ? const Color(0xFF10B981)
+                                        ? AppPalette.success
                                         : theme.colorScheme.error,
                                     size: 20,
                                   ),

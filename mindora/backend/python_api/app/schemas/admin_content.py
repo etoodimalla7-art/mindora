@@ -178,3 +178,111 @@ class AnnouncementOut(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+# ---------- Questions (D1 / D2) ----------
+
+
+class QuestionCreate(BaseModel):
+    chapter_id: uuid.UUID
+    subject_id: uuid.UUID | None = None
+    question_type: str = Field(default="mcq", pattern=r"^(mcq|true_false|text)$")
+    prompt: str = Field(min_length=3, max_length=4000)
+    options: list[str] = Field(default_factory=list)
+    correct_answer: str = Field(min_length=1, max_length=2000)
+    explanation: str | None = Field(default=None, max_length=4000)
+    difficulty: str = Field(default="medium", pattern=r"^(easy|medium|hard)$")
+    points: int = Field(default=1, ge=1, le=100)
+
+
+class QuestionUpdate(BaseModel):
+    question_type: str | None = Field(default=None, pattern=r"^(mcq|true_false|text)$")
+    prompt: str | None = Field(default=None, min_length=3, max_length=4000)
+    options: list[str] | None = None
+    correct_answer: str | None = Field(default=None, min_length=1, max_length=2000)
+    explanation: str | None = Field(default=None, max_length=4000)
+    difficulty: str | None = Field(default=None, pattern=r"^(easy|medium|hard)$")
+    points: int | None = Field(default=None, ge=1, le=100)
+
+
+class QuestionReviewRequest(BaseModel):
+    comment: str | None = Field(default=None, max_length=1000)
+
+
+class QuestionRejectRequest(BaseModel):
+    comment: str = Field(min_length=3, max_length=1000)
+
+
+class QuestionOut(BaseModel):
+    id: uuid.UUID
+    chapter_id: uuid.UUID
+    subject_id: uuid.UUID | None = None
+    question_type: str
+    prompt: str
+    options: list[str] = Field(default_factory=list)
+    correct_answer: str
+    explanation: str | None = None
+    difficulty: str
+    points: int
+    review_status: str
+    reviewed_by: uuid.UUID | None = None
+    reviewed_at: datetime | None = None
+    review_comment: str | None = None
+    review_history: list[dict] = Field(default_factory=list)
+    created_by: uuid.UUID | None = None
+    deleted_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+# ---------- Exam Templates (D1) ----------
+
+
+class ExamTemplateCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=200)
+    subject_id: uuid.UUID | None = None
+    subject: str = Field(min_length=2, max_length=120)
+    exam_system: str = Field(default="BAC", max_length=40)
+    exam_level: str = Field(default="Terminale", max_length=60)
+    question_count: int = Field(default=10, ge=1, le=200)
+    duration_minutes: int = Field(default=60, ge=5, le=360)
+    question_mode: str = Field(default="mixed", pattern=r"^(mcq|true_false|mixed)$")
+    difficulty: str = Field(default="medium", pattern=r"^(easy|medium|hard)$")
+    is_published: bool = True
+
+
+class ExamTemplateUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=200)
+    subject_id: uuid.UUID | None = None
+    subject: str | None = Field(default=None, min_length=2, max_length=120)
+    exam_system: str | None = Field(default=None, max_length=40)
+    exam_level: str | None = Field(default=None, max_length=60)
+    question_count: int | None = Field(default=None, ge=1, le=200)
+    duration_minutes: int | None = Field(default=None, ge=5, le=360)
+    question_mode: str | None = Field(default=None, pattern=r"^(mcq|true_false|mixed)$")
+    difficulty: str | None = Field(default=None, pattern=r"^(easy|medium|hard)$")
+    is_published: bool | None = None
+
+
+class ExamTemplateOut(BaseModel):
+    id: uuid.UUID
+    title: str
+    subject_id: uuid.UUID | None = None
+    subject: str
+    exam_system: str
+    exam_level: str
+    question_count: int
+    duration_minutes: int
+    question_mode: str
+    difficulty: str
+    is_published: bool
+    deleted_at: datetime | None = None
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+

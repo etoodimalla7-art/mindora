@@ -141,8 +141,8 @@ export function PapersPage() {
             <button
               type="button"
               onClick={() => setShowUpload((v) => !v)}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              className="inline-flex items-center gap-2 px-4 min-h-12 rounded-xl text-xs font-semibold cursor-pointer"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               <Plus className="w-4 h-4" />
               <span>{dict.papers.uploadPaper}</span>
@@ -280,8 +280,8 @@ export function PapersPage() {
             <button
               type="submit"
               disabled={uploading || !file}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              className="inline-flex items-center gap-2 px-4 min-h-12 rounded-xl text-xs font-semibold cursor-pointer"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               <Upload className="w-3.5 h-3.5" />
               <span>{uploading ? dict.common.loading : dict.papers.publish}</span>

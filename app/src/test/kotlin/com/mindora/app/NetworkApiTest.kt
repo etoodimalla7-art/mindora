@@ -139,4 +139,83 @@ class NetworkApiTest {
         assertEquals(1, done.toolsUsed.size)
         assertEquals("calculator", done.toolsUsed.first().first)
     }
+
+    @Test
+    fun `progress analytics delete conversation and leave study group endpoints deserialize cleanly`() = runTest {
+        val baseUrl = server.url("/api/v1/").toString()
+        val storage = FakeTokenStorage(baseUrl)
+        storage.accessToken = "live-token"
+        val client = ApiClient(storage) {}
+
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "user_id": "user-1",
+                  "current_streak": 7,
+                  "longest_streak": 12,
+                  "total_xp": 420,
+                  "total_minutes": 315,
+                  "sessions_completed": 9,
+                  "flashcards_reviewed": 64,
+                  "exams_completed": 3,
+                  "readiness_score": 84,
+                  "readiness_breakdown": {"knowledge":0.8,"practice":0.85,"retention":0.78,"consistency":0.9,"weak_topics":0.2},
+                  "weak_topics": [],
+                  "topics": []
+                }
+                """.trimIndent()
+            )
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "days": 30,
+                  "current_streak": 7,
+                  "longest_streak": 12,
+                  "active_days": 14,
+                  "heatmap": [
+                    {"date": "2026-11-30", "minutes": 45, "sessions": 2, "flashcards": 10, "exams": 1, "activity_level": 4}
+                  ]
+                }
+                """.trimIndent()
+            )
+        )
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody(
+                """
+                {
+                  "action_type": "flashcards",
+                  "subject": "Physique",
+                  "topic": "Mécanique",
+                  "title": "Réviser les lois de Newton",
+                  "reason": "12 cartes arrivent à échéance",
+                  "estimated_minutes": 15,
+                  "deep_link": "/flashcards"
+                }
+                """.trimIndent()
+            )
+        )
+        server.enqueue(MockResponse().setResponseCode(204))
+        server.enqueue(MockResponse().setResponseCode(204))
+
+        val me = client.api.getProgressMe()
+        assertEquals(420, me.totalXp)
+        assertEquals(12, me.longestStreak)
+        assertEquals(84, me.readinessScore)
+
+        val hist = client.api.getProgressHistory(30)
+        assertEquals(14, hist.activeDays)
+        assertEquals(4, hist.heatmap.first().activityLevel)
+
+        val rec = client.api.getProgressRecommendation()
+        assertEquals("/flashcards", rec.deepLink)
+
+        val delResp = client.api.deleteAiConversation("conv-42")
+        assertEquals(204, delResp.code())
+
+        val leaveResp = client.api.leaveStudyGroup("grp-7")
+        assertEquals(204, leaveResp.code())
+    }
 }

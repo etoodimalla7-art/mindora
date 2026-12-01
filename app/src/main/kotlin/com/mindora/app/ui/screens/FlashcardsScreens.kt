@@ -52,6 +52,9 @@ import com.mindora.app.ui.components.AppBadge
 import com.mindora.app.ui.components.AppEmptyState
 import com.mindora.app.ui.components.AppSurface
 import com.mindora.app.ui.components.BadgeTone
+import com.mindora.app.ui.components.ConfettiBurstOverlay
+import com.mindora.app.ui.components.EmptyIllustrationKind
+import com.mindora.app.ui.components.ListSkeleton
 import com.mindora.app.ui.components.MindoraTopBar
 import com.mindora.app.ui.theme.MindoraPalette
 import kotlinx.coroutines.launch
@@ -82,7 +85,9 @@ fun FlashcardsScreen(
             )
         }
     ) { padding ->
-        if (decks.isEmpty()) {
+        if (loading && decks.isEmpty()) {
+            ListSkeleton(count = 4, modifier = Modifier.padding(padding))
+        } else if (decks.isEmpty()) {
             Box(
                 modifier = Modifier.fillMaxSize().padding(padding),
                 contentAlignment = Alignment.Center
@@ -96,7 +101,8 @@ fun FlashcardsScreen(
                         "Create your first flashcard deck to start SM-2 spaced repetition."
                     },
                     actionLabel = if (isFr) "Créer un deck" else "Create deck",
-                    onAction = { showCreateDialog = true }
+                    onAction = { showCreateDialog = true },
+                    illustrationKind = EmptyIllustrationKind.FLASHCARDS
                 )
             }
         } else {
@@ -328,8 +334,10 @@ fun FlashcardReviewScreen(
                         "SM-2 intervals have been synced based on your recall confidence."
                     },
                     actionLabel = if (isFr) "Retour aux decks" else "Back to decks",
-                    onAction = onBack
+                    onAction = onBack,
+                    illustrationKind = EmptyIllustrationKind.FLASHCARDS
                 )
+                ConfettiBurstOverlay(trigger = finished && reviewQueue.isNotEmpty())
             }
             return@Scaffold
         }

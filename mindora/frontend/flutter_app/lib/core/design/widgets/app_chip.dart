@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../tokens/app_colors.dart';
 
 enum AppChipTone { neutral, primary, success, warning, danger, info }
 
@@ -76,21 +78,21 @@ class AppChip extends StatelessWidget {
           bg: scheme.primary.withValues(alpha: 0.10),
           fg: scheme.primary,
         ),
-      AppChipTone.success => const _ChipPalette(
-          bg: Color(0x1A10B981),
-          fg: Color(0xFF10B981),
+      AppChipTone.success => _ChipPalette(
+          bg: AppPalette.success.withValues(alpha: 0.12),
+          fg: AppPalette.success,
         ),
-      AppChipTone.warning => const _ChipPalette(
-          bg: Color(0x1AF59E0B),
-          fg: Color(0xFFF59E0B),
+      AppChipTone.warning => _ChipPalette(
+          bg: AppPalette.warning.withValues(alpha: 0.12),
+          fg: AppPalette.warning,
         ),
       AppChipTone.danger => _ChipPalette(
           bg: scheme.error.withValues(alpha: 0.10),
           fg: scheme.error,
         ),
-      AppChipTone.info => const _ChipPalette(
-          bg: Color(0x1A3B82F6),
-          fg: Color(0xFF3B82F6),
+      AppChipTone.info => _ChipPalette(
+          bg: AppPalette.info.withValues(alpha: 0.12),
+          fg: AppPalette.info,
         ),
     };
   }

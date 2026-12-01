@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/admin_ai_repository.dart';
@@ -92,7 +92,7 @@ class _AdminAICenterScreenState extends ConsumerState<AdminAICenterScreen> {
         ],
       ),
     );
-    if (ok != true) {
+    if (ok != true || !mounted) {
       notesCtrl.dispose();
       return;
     }
@@ -160,7 +160,7 @@ class _AdminAICenterScreenState extends ConsumerState<AdminAICenterScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
     try {
@@ -257,7 +257,7 @@ class _AdminAICenterScreenState extends ConsumerState<AdminAICenterScreen> {
                               Expanded(
                                 flex: 2,
                                 child: DropdownButtonFormField<String>(
-                                  value: _model,
+                                  initialValue: _model,
                                   decoration: const InputDecoration(
                                     labelText: 'Modèle',
                                     border: OutlineInputBorder(),

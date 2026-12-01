@@ -1,5 +1,5 @@
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -223,7 +223,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('MCQ'));
+    final mcqBtn = find.text('MCQ');
+    await tester.scrollUntilVisible(
+      mcqBtn,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(mcqBtn);
+    await tester.tap(mcqBtn);
     await tester.pumpAndSettle();
 
     final submitBtn = find.text('Generate exam with AI');
@@ -232,6 +239,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(submitBtn);
+    await tester.pumpAndSettle();
     await tester.tap(submitBtn);
     await tester.pumpAndSettle();
 

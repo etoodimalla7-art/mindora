@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tokens/app_elevation.dart';
 import '../tokens/app_radius.dart';
@@ -31,13 +31,20 @@ class AppSurface extends StatelessWidget {
         border: Border.all(color: theme.colorScheme.outline.withValues(alpha: 0.6)),
         boxShadow: elevated ? AppElevation.sm : AppElevation.none,
       ),
-      child: Padding(padding: padding, child: child),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: borderRadius,
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: padding, child: child),
+      ),
     );
 
     if (onTap == null) return box;
 
     return Material(
-      color: Colors.transparent,
+      type: MaterialType.transparency,
+      borderRadius: borderRadius,
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         borderRadius: borderRadius,
         onTap: onTap,

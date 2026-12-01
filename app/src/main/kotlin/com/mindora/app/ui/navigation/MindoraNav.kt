@@ -1,5 +1,11 @@
 package com.mindora.app.ui.navigation
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +26,8 @@ import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -32,11 +40,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -67,6 +80,7 @@ import com.mindora.app.ui.screens.PastPapersScreen
 import com.mindora.app.ui.screens.PlanDetailScreen
 import com.mindora.app.ui.screens.PlannerScreen
 import com.mindora.app.ui.screens.ProfileScreen
+import com.mindora.app.ui.screens.ProgressAnalyticsScreen
 import com.mindora.app.ui.screens.RegisterScreen
 import com.mindora.app.ui.screens.SettingsScreen
 import com.mindora.app.ui.screens.StudyGroupChatScreen
@@ -78,6 +92,7 @@ import com.mindora.app.ui.screens.SupportTicketsScreen
 import com.mindora.app.ui.screens.TakeMockExamScreen
 import com.mindora.app.ui.screens.VerifyOtpScreen
 import com.mindora.app.ui.screens.WelcomeScreen
+import com.mindora.app.ui.components.MindoraToastBanner
 import com.mindora.app.ui.theme.MindoraPalette
 import kotlinx.coroutines.launch
 
@@ -111,6 +126,7 @@ object Routes {
     const val SUPPORT = "support"
     const val SUPPORT_DETAIL = "support/{ticketId}"
     const val SETTINGS = "settings"
+    const val PROGRESS = "progress"
 }
 
 private data class BottomTab(
@@ -154,9 +170,15 @@ fun MindoraNavHost(store: MindoraStore) {
         }
     }
 
+    var lastBannerIsError by remember { mutableStateOf(false) }
+    val haptics = LocalHapticFeedback.current
+    val unreadNotifs = state.notifications.count { !it.isRead }
+
     LaunchedEffect(state.errorMessage, state.infoMessage) {
+        val isErr = !state.errorMessage.isNullOrBlank()
         val msg = state.errorMessage ?: state.infoMessage
         if (!msg.isNullOrBlank()) {
+            lastBannerIsError = isErr
             snackbarHostState.showSnackbar(msg)
             store.clearBannerMessages()
         }
@@ -175,16 +197,29 @@ fun MindoraNavHost(store: MindoraStore) {
     val showBottomBar = currentRoute in bottomTabs.map { it.route }
 
     Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                MindoraToastBanner(
+                    message = data.visuals.message,
+                    isError = lastBannerIsError
+                )
+            }
+        },
         bottomBar = {
             if (showBottomBar) {
                 NavigationBar {
                     bottomTabs.forEach { tab ->
                         val selected = currentRoute == tab.route
                         val tabLabel = stringResource(tab.labelRes)
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected) 1.12f else 1f,
+                            animationSpec = tween(180),
+                            label = "tabScale"
+                        )
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 navController.navigate(tab.route) {
                                     popUpTo(navController.graph.findStartDestination().id) {
                                         saveState = true
@@ -194,10 +229,23 @@ fun MindoraNavHost(store: MindoraStore) {
                                 }
                             },
                             icon = {
-                                Icon(
-                                    imageVector = if (selected) tab.selectedIcon else tab.icon,
-                                    contentDescription = tabLabel
-                                )
+                                val iconComposable: @Composable () -> Unit = {
+                                    Icon(
+                                        imageVector = if (selected) tab.selectedIcon else tab.icon,
+                                        contentDescription = tabLabel,
+                                        modifier = Modifier.graphicsLayer {
+                                            scaleX = iconScale
+                                            scaleY = iconScale
+                                        }
+                                    )
+                                }
+                                if (tab.route == Routes.PROFILE && unreadNotifs > 0) {
+                                    BadgedBox(badge = { Badge { Text("$unreadNotifs") } }) {
+                                        iconComposable()
+                                    }
+                                } else {
+                                    iconComposable()
+                                }
                             },
                             label = { Text(tabLabel) }
                         )
@@ -233,6 +281,10 @@ fun MindoraNavHost(store: MindoraStore) {
             NavHost(
                 navController = navController,
                 startDestination = initialDest,
+                enterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 12 } },
+                exitTransition = { fadeOut(tween(180)) },
+                popEnterTransition = { fadeIn(tween(220)) + slideInHorizontally(tween(220)) { -it / 12 } },
+                popExitTransition = { fadeOut(tween(180)) + slideOutHorizontally(tween(180)) { it / 12 } },
                 modifier = Modifier.weight(1f)
             ) {
                 composable(Routes.WELCOME) {
@@ -321,13 +373,33 @@ fun MindoraNavHost(store: MindoraStore) {
                         state = state,
                         onRefresh = { store.refreshAllFromServer() },
                         onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
+                        onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onStartSession = { sessionId -> navController.navigate("session/$sessionId") },
                         onOpenAi = { navController.navigate(Routes.AI) },
                         onOpenMockExams = { navController.navigate(Routes.MOCK_EXAMS) },
                         onOpenFlashcards = { navController.navigate(Routes.FLASHCARDS) },
                         onOpenPlanner = { navController.navigate(Routes.PLANNER) },
                         onOpenPastPapers = { navController.navigate(Routes.PAST_PAPERS) },
-                        onOpenStudyGroups = { navController.navigate(Routes.STUDY_GROUPS) }
+                        onOpenStudyGroups = { navController.navigate(Routes.STUDY_GROUPS) },
+                        onOpenProgress = { navController.navigate(Routes.PROGRESS) }
+                    )
+                }
+
+                composable(Routes.PROGRESS) {
+                    ProgressAnalyticsScreen(
+                        state = state,
+                        onRefresh = { store.refreshAllFromServer() },
+                        onNavigateDeepLink = { deepLink ->
+                            val target = when {
+                                deepLink.contains("flashcard") -> Routes.FLASHCARDS
+                                deepLink.contains("mock") || deepLink.contains("exam") -> Routes.MOCK_EXAMS
+                                deepLink.contains("planner") || deepLink.contains("session") -> Routes.PLANNER
+                                deepLink.contains("paper") -> Routes.PAST_PAPERS
+                                else -> Routes.AI
+                            }
+                            navController.navigate(target)
+                        },
+                        onBack = { navController.popBackStack() }
                     )
                 }
 
@@ -342,7 +414,9 @@ fun MindoraNavHost(store: MindoraStore) {
                         onSendVision = { prompt, b64, mime, name -> store.sendAiVisionMessage(prompt, b64, mime, name) },
                         onSendVoiceTranscript = { transcript -> store.sendAiVoiceTranscript(transcript) },
                         onSelectConversation = { id -> store.selectConversation(id) },
-                        onNewConversation = { store.startNewConversation() }
+                        onDeleteConversation = { id -> store.deleteConversation(id) },
+                        onNewConversation = { store.startNewConversation() },
+                        onReportMessage = { id, excerpt, reason -> store.reportAiMessage(id, excerpt, reason) }
                     )
                 }
 
@@ -578,6 +652,8 @@ fun MindoraNavHost(store: MindoraStore) {
                         onOpenGroup = { store.openStudyGroupChat(it) },
                         onCloseGroup = { store.closeStudyGroupChat() },
                         onSendMessage = { gId, content -> store.sendGroupMessage(gId, content) },
+                        onRefreshMessages = { store.refreshStudyGroupMessages(it) },
+                        onLeaveGroup = { store.leaveStudyGroup(it) },
                         onBack = { navController.popBackStack() }
                     )
                 }
@@ -642,6 +718,7 @@ fun MindoraNavHost(store: MindoraStore) {
                                 navController.navigate(Routes.VERIFY_OTP)
                             }
                         },
+                        onSaveAvatar = { bytes -> store.saveLocalAvatar(bytes) },
                         onOpenSubscriptions = { navController.navigate(Routes.SUBSCRIPTIONS) },
                         onOpenNotifications = { navController.navigate(Routes.NOTIFICATIONS) },
                         onOpenSupport = { navController.navigate(Routes.SUPPORT) },
@@ -649,6 +726,7 @@ fun MindoraNavHost(store: MindoraStore) {
                         onOpenMockExams = { navController.navigate(Routes.MOCK_EXAMS) },
                         onOpenFlashcards = { navController.navigate(Routes.FLASHCARDS) },
                         onOpenStudyGroups = { navController.navigate(Routes.STUDY_GROUPS) },
+                        onOpenProgress = { navController.navigate(Routes.PROGRESS) },
                         onOpenOnboarding = { navController.navigate(Routes.ONBOARDING) },
                         onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                         onSignOut = {

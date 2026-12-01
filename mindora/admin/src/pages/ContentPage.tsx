@@ -96,8 +96,8 @@ export function ContentPage() {
         <button
           type="button"
           onClick={() => setShowNew((v) => !v)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-          style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+          className="inline-flex items-center gap-2 px-4 min-h-12 rounded-xl text-xs font-semibold cursor-pointer"
+          style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
         >
           <Plus className="w-4 h-4" />
           <span>{dict.content.addKey}</span>
@@ -169,8 +169,8 @@ export function ContentPage() {
           <div className="md:col-span-2 flex justify-end">
             <button
               type="submit"
-              className="px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              className="px-4 min-h-12 rounded-xl text-xs font-semibold cursor-pointer"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               {dict.common.create}
             </button>

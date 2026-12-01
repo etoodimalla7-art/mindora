@@ -42,9 +42,14 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Mic
+import androidx.compose.material.icons.outlined.StopCircle
 import androidx.compose.material.icons.outlined.VolumeUp
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -81,7 +86,9 @@ import com.mindora.app.data.VoicePlaybackEvent
 import com.mindora.app.ui.components.AppBadge
 import com.mindora.app.ui.components.AppSurface
 import com.mindora.app.ui.components.BadgeTone
+import com.mindora.app.ui.components.ConfirmDialog
 import com.mindora.app.ui.components.MindoraTopBar
+import com.mindora.app.ui.components.SkeletonBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
@@ -107,7 +114,9 @@ fun AiTutorScreen(
     onSendVision: suspend (prompt: String, imageBase64: String, mimeType: String, fileName: String) -> Unit,
     onSendVoiceTranscript: suspend (String) -> Unit,
     onSelectConversation: suspend (String) -> Unit,
-    onNewConversation: () -> Unit
+    onDeleteConversation: suspend (String) -> Unit = {},
+    onNewConversation: () -> Unit,
+    onReportMessage: suspend (messageId: String, excerpt: String, reason: String) -> Unit = { _, _, _ -> }
 ) {
     val isFr = language == AppLanguage.FR
     val context = LocalContext.current
@@ -115,6 +124,9 @@ fun AiTutorScreen(
     var input by remember { mutableStateOf("") }
     var pendingPhoto by remember { mutableStateOf<PendingVisionPhoto?>(null) }
     var showHistorySheet by remember { mutableStateOf(false) }
+    var deletingConv by remember { mutableStateOf<Conversation?>(null) }
+    var speakingMsgId by remember { mutableStateOf<String?>(null) }
+    var reportingMsg by remember { mutableStateOf<ChatMessage?>(null) }
     val listState = rememberLazyListState()
 
     var ttsReady by remember { mutableStateOf(false) }
@@ -324,12 +336,19 @@ fun AiTutorScreen(
                         items(messages, key = { it.id }) { msg ->
                             ChatBubbleItem(
                                 msg = msg,
-                                onSpeak = { text ->
-                                    if (ttsReady) {
+                                isFr = isFr,
+                                isSpeaking = speakingMsgId == msg.id,
+                                onToggleSpeak = { text ->
+                                    if (speakingMsgId == msg.id) {
+                                        tts.stop()
+                                        speakingMsgId = null
+                                    } else if (ttsReady) {
                                         tts.language = if (isFr) Locale.FRENCH else Locale.US
+                                        speakingMsgId = msg.id
                                         tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "msg-${msg.id}")
                                     }
-                                }
+                                },
+                                onReport = { reportingMsg = msg }
                             )
                         }
                         if (sending && messages.lastOrNull()?.content.isNullOrBlank()) {
@@ -357,19 +376,22 @@ fun AiTutorScreen(
                                         shape = RoundedCornerShape(16.dp),
                                         color = MaterialTheme.colorScheme.surfaceVariant
                                     ) {
-                                        Row(
+                                        Column(
                                             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.size(14.dp),
-                                                strokeWidth = 2.dp
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                if (isFr) "Réflexion en cours..." else "Thinking...",
-                                                style = MaterialTheme.typography.bodySmall
-                                            )
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                CircularProgressIndicator(
+                                                    modifier = Modifier.size(14.dp),
+                                                    strokeWidth = 2.dp
+                                                )
+                                                Spacer(modifier = Modifier.width(8.dp))
+                                                Text(
+                                                    if (isFr) "Réflexion en cours..." else "Thinking...",
+                                                    style = MaterialTheme.typography.bodySmall
+                                                )
+                                            }
+                                            SkeletonBox(height = 10.dp, modifier = Modifier.width(150.dp))
                                         }
                                     }
                                 }
@@ -524,6 +546,17 @@ fun AiTutorScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                IconButton(
+                                    onClick = { deletingConv = conv },
+                                    modifier = Modifier.size(36.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Delete,
+                                        contentDescription = if (isFr) "Supprimer" else "Delete conversation",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -532,13 +565,69 @@ fun AiTutorScreen(
             }
         }
     }
+
+    deletingConv?.let { target ->
+        ConfirmDialog(
+            title = if (isFr) "Supprimer cette discussion ?" else "Delete conversation?",
+            message = target.title,
+            confirmLabel = if (isFr) "Supprimer" else "Delete",
+            cancelLabel = if (isFr) "Annuler" else "Cancel",
+            destructive = true,
+            onConfirm = {
+                deletingConv = null
+                scope.launch { onDeleteConversation(target.id) }
+            },
+            onDismiss = { deletingConv = null }
+        )
+    }
+
+    reportingMsg?.let { msg ->
+        var reason by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { reportingMsg = null },
+            title = { Text(if (isFr) "Signaler une réponse" else "Report response") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = if (isFr) "Décris brièvement l'erreur ou le contenu inapproprié."
+                        else "Briefly describe the issue or inaccuracy.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    OutlinedTextField(
+                        value = reason,
+                        onValueChange = { reason = it },
+                        label = { Text(if (isFr) "Motif" else "Reason") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val r = reason.ifBlank { if (isFr) "Réponse incorrecte" else "Inaccurate answer" }
+                        scope.launch { onReportMessage(msg.id, msg.content, r) }
+                        reportingMsg = null
+                    }
+                ) { Text(if (isFr) "Envoyer" else "Submit") }
+            },
+            dismissButton = {
+                TextButton(onClick = { reportingMsg = null }) {
+                    Text(if (isFr) "Annuler" else "Cancel")
+                }
+            }
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChatBubbleItem(
     msg: ChatMessage,
-    onSpeak: (String) -> Unit
+    isFr: Boolean,
+    isSpeaking: Boolean,
+    onToggleSpeak: (String) -> Unit,
+    onReport: () -> Unit
 ) {
     val isUser = msg.isUser
     Row(
@@ -592,18 +681,36 @@ private fun ChatBubbleItem(
                         color = if (isUser) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
                     )
                     if (!isUser && msg.content.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(4.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            IconButton(
-                                onClick = { onSpeak(msg.content) },
-                                modifier = Modifier.size(28.dp)
+                            TextButton(
+                                onClick = { onToggleSpeak(msg.content) },
+                                modifier = Modifier.height(34.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.VolumeUp,
-                                    contentDescription = "Listen",
+                                    imageVector = if (isSpeaking) Icons.Outlined.StopCircle else Icons.Outlined.VolumeUp,
+                                    contentDescription = if (isFr) "Écouter" else "Listen",
                                     tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text(
+                                    text = if (isSpeaking) (if (isFr) "Arrêter" else "Stop") else (if (isFr) "Écouter" else "Listen"),
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                            IconButton(
+                                onClick = onReport,
+                                modifier = Modifier.size(32.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Flag,
+                                    contentDescription = if (isFr) "Signaler" else "Report issue",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }

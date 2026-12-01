@@ -27,6 +27,25 @@ android {
             storePassword = "android"
             keyAlias = "androiddebugkey"
             keyPassword = "android"
+            enableV1Signing = true
+            enableV2Signing = true
+            enableV3Signing = true
+        }
+        val releaseKeystorePath = (project.findProperty("MINDORA_KEYSTORE_PATH") as String?)
+            ?: System.getenv("MINDORA_KEYSTORE_PATH")
+        if (!releaseKeystorePath.isNullOrBlank() && file(releaseKeystorePath).exists()) {
+            create("releaseConfig") {
+                storeFile = file(releaseKeystorePath)
+                storePassword = (project.findProperty("MINDORA_KEYSTORE_PASSWORD") as String?)
+                    ?: System.getenv("MINDORA_KEYSTORE_PASSWORD") ?: ""
+                keyAlias = (project.findProperty("MINDORA_KEY_ALIAS") as String?)
+                    ?: System.getenv("MINDORA_KEY_ALIAS") ?: "mindora"
+                keyPassword = (project.findProperty("MINDORA_KEY_PASSWORD") as String?)
+                    ?: System.getenv("MINDORA_KEY_PASSWORD") ?: ""
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
+            }
         }
     }
 
@@ -37,6 +56,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("releaseConfig") ?: signingConfigs.getByName("debugConfig")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

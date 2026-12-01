@@ -1,7 +1,7 @@
 /// Admin Settings Center screen — Phase 7.2.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/admin_settings_repository.dart';
@@ -348,7 +348,7 @@ class _LanguagesEducationTabState
                         }
                       });
                     },
-                    selectedColor: _kAccent.withOpacity(0.3),
+                    selectedColor: _kAccent.withValues(alpha: 0.3),
                     backgroundColor: _kCard,
                     labelStyle: TextStyle(
                       color: active ? _kAccent : _kMuted,
@@ -649,7 +649,7 @@ class _FeatureFlagTileState extends ConsumerState<_FeatureFlagTile> {
               : Switch(
                   value: widget.flag.enabled,
                   onChanged: _toggle,
-                  activeColor: _kGreen,
+                  activeThumbColor: _kGreen,
                 ),
         ],
       ),
@@ -738,12 +738,12 @@ class _MaintenanceTabState extends ConsumerState<_MaintenanceTab> {
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
                     color: _enabled
-                        ? _kOrange.withOpacity(0.1)
-                        : _kGreen.withOpacity(0.1),
+                        ? _kOrange.withValues(alpha: 0.1)
+                        : _kGreen.withValues(alpha: 0.1),
                     border: Border.all(
                       color: _enabled
-                          ? _kOrange.withOpacity(0.5)
-                          : _kGreen.withOpacity(0.5),
+                          ? _kOrange.withValues(alpha: 0.5)
+                          : _kGreen.withValues(alpha: 0.5),
                     ),
                     borderRadius: BorderRadius.circular(10),
                   ),
@@ -770,7 +770,7 @@ class _MaintenanceTabState extends ConsumerState<_MaintenanceTab> {
                       Switch(
                         value: _enabled,
                         onChanged: (v) => setState(() => _enabled = v),
-                        activeColor: _kOrange,
+                        activeThumbColor: _kOrange,
                       ),
                     ],
                   ),

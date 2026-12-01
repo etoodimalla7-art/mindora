@@ -90,8 +90,8 @@ export function AnalyticsPage() {
         <button
           type="button"
           onClick={exportCsv}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer"
-          style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+          className="inline-flex items-center gap-2 px-4 min-h-12 rounded-xl text-xs font-semibold cursor-pointer"
+          style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
         >
           <Download className="w-4 h-4" />
           <span>{dict.common.exportCsv}</span>

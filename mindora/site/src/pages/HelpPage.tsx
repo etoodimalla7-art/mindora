@@ -22,33 +22,43 @@ export function HelpPage() {
       </div>
 
       <div className="relative">
-        <Search className="w-4 h-4 absolute left-3.5 top-3.5" style={{ color: "var(--text-muted)" }} />
+        <Search className="w-4 h-4 absolute left-3.5 top-4" style={{ color: "var(--text-muted)" }} />
         <input
+          aria-label={dict.help.searchPlaceholder}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="..."
-          className="w-full pl-10 pr-4 py-3 rounded-xl border text-sm outline-none"
+          placeholder={dict.help.searchPlaceholder}
+          className="w-full pl-10 pr-4 min-h-12 rounded-lg border text-sm outline-none"
           style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
         />
       </div>
 
-      <div className="space-y-4">
-        {filtered.map((item) => (
-          <div
-            key={item.q}
-            className="p-5 rounded-2xl border space-y-2"
-            style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
-          >
-            <div className="flex items-start gap-2.5 font-bold text-base">
-              <HelpCircle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--brand)" }} />
-              <span>{item.q}</span>
+      {filtered.length === 0 ? (
+        <div
+          className="p-6 rounded-xl border text-sm text-center"
+          style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)", color: "var(--text-muted)" }}
+        >
+          {dict.help.noResults}
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {filtered.map((item) => (
+            <div
+              key={item.q}
+              className="p-5 rounded-xl border space-y-2"
+              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+            >
+              <div className="flex items-start gap-2.5 font-bold text-base">
+                <HelpCircle className="w-5 h-5 shrink-0 mt-0.5" style={{ color: "var(--brand)" }} />
+                <span>{item.q}</span>
+              </div>
+              <p className="text-sm leading-relaxed pl-7" style={{ color: "var(--text-secondary)" }}>
+                {item.a}
+              </p>
             </div>
-            <p className="text-sm leading-relaxed pl-7" style={{ color: "var(--text-secondary)" }}>
-              {item.a}
-            </p>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

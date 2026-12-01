@@ -1,5 +1,5 @@
 import '../../features/documents/presentation/screens/upload_file_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,9 +10,12 @@ import '../../features/admin/presentation/screens/admin_users_screen.dart';
 import '../../features/admin/presentation/screens/admin_document_detail_screen.dart';
 import '../../features/admin/presentation/screens/admin_moderation_screen.dart';
 import '../../features/ai/presentation/screens/chat_screen.dart';
+import '../../features/auth/data/otp_api.dart';
 import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/register_screen.dart';
 import '../../features/auth/presentation/otp_screen.dart';
+import '../../core/network/api_client.dart';
+import '../../l10n/app_strings.dart';
 import '../../features/documents/presentation/screens/document_detail_screen.dart';
 import '../../features/documents/presentation/screens/documents_home_screen.dart';
 import '../../features/documents/presentation/screens/documents_library_screen.dart';
@@ -29,6 +32,8 @@ import '../../features/mock_exams/presentation/screens/create_mock_exam_screen.d
 import '../../features/mock_exams/presentation/screens/mock_exam_results_screen.dart';
 import '../../features/mock_exams/presentation/screens/mock_exams_list_screen.dart';
 import '../../features/mock_exams/presentation/screens/take_mock_exam_screen.dart';
+import '../../features/notifications/presentation/screens/notification_preferences_screen.dart';
+import '../../features/notifications/presentation/screens/notifications_screen.dart';
 import '../../features/onboarding/presentation/onboarding_screen.dart';
 import '../../features/onboarding/presentation/welcome_screen.dart';
 import '../../features/planner/presentation/screens/create_exam_plan_screen.dart';
@@ -36,6 +41,7 @@ import '../../features/planner/presentation/screens/create_plan_screen.dart';
 import '../../features/planner/presentation/screens/plan_detail_screen.dart';
 import '../../features/planner/presentation/screens/planner_screen.dart';
 import '../../features/profile/presentation/profile_screen.dart';
+import '../../features/progress/presentation/screens/progress_screen.dart';
 import '../../features/study_groups/presentation/screens/group_chat_screen.dart';
 import '../../features/study_groups/presentation/screens/group_members_screen.dart';
 import '../../features/direct_messages/presentation/screens/dm_chat_screen.dart';
@@ -90,7 +96,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.forgotPassword,
         name: 'forgotPassword',
-        builder: (_, __) => const _ForgotPasswordPlaceholder(),
+        builder: (_, __) => const _ForgotPasswordScreen(),
       ),
       GoRoute(
         path: AppRoutes.register,
@@ -126,6 +132,21 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: AppRoutes.debugPush,
         name: 'debugPush',
         builder: (_, __) => const PushDebugScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.progress,
+        name: 'progress',
+        builder: (_, __) => const ProgressScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notifications,
+        name: 'notifications',
+        builder: (_, __) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.notificationPreferences,
+        name: 'notificationPreferences',
+        builder: (_, __) => const NotificationPreferencesScreen(),
       ),
 
       // Documents
@@ -358,20 +379,102 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   );
 });
 
-class _ForgotPasswordPlaceholder extends StatelessWidget {
-  const _ForgotPasswordPlaceholder();
+class _ForgotPasswordScreen extends ConsumerStatefulWidget {
+  const _ForgotPasswordScreen();
+
+  @override
+  ConsumerState<_ForgotPasswordScreen> createState() =>
+      _ForgotPasswordScreenState();
+}
+
+class _ForgotPasswordScreenState extends ConsumerState<_ForgotPasswordScreen> {
+  final _emailCtrl = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendCode() async {
+    final email = _emailCtrl.text.trim();
+    if (!email.contains('@')) {
+      setState(() {
+        _error = AppStrings.of(context).isFr
+            ? 'Entrez une adresse e-mail valide.'
+            : 'Enter a valid email address.';
+      });
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await OtpApi(ref.read(dioProvider)).sendOtp(
+        email: email,
+        purpose: 'reset_password',
+      );
+      if (!mounted) return;
+      context.push(
+        '${AppRoutes.verifyEmail}?email=${Uri.encodeComponent(email)}&purpose=reset_password',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = AppStrings.of(context).isFr
+            ? 'Impossible d’envoyer le code pour le moment.'
+            : 'Could not send reset code right now.';
+      });
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final s = AppStrings.of(context);
+    final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Forgot password')),
-      body: const Center(
+      appBar: AppBar(
+        title: Text(s.isFr ? 'Mot de passe oublié' : 'Forgot password'),
+      ),
+      body: SafeArea(
         child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'Reset password coming soon.\n'
-            'Contact support: support@mindora.dev',
-            textAlign: TextAlign.center,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                s.isFr
+                    ? 'Saisissez votre adresse e-mail pour recevoir un code de vérification à 6 chiffres.'
+                    : 'Enter your email address to receive a 6-digit verification code.',
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: 'Email',
+                  hintText: 'student@mindora.dev',
+                  errorText: _error,
+                ),
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: _busy ? null : _sendCode,
+                child: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(s.isFr ? 'Envoyer le code' : 'Send code'),
+              ),
+            ],
           ),
         ),
       ),

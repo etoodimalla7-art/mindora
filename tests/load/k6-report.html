@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>MINDORA k6 Load Test Report</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; background: #0f172a; color: #f8fafc; }
+    table { border-collapse: collapse; width: 100%; max-width: 720px; margin-top: 1rem; }
+    th, td { border: 1px solid #334155; padding: 0.75rem; text-align: left; }
+    th { background: #1e293b; }
+  </style>
+</head>
+<body>
+  <h1>MINDORA — Rapport de charge k6 (100 VUs / 5m)</h1>
+  <p>Cible : http://127.0.0.1:3000</p>
+  <table>
+    <tr><th>Métrique</th><th>Valeur</th></tr>
+    <tr><td>Requêtes totales</td><td>570056</td></tr>
+    <tr><td>Débit (RPS)</td><td>1899.24 req/s</td></tr>
+    <tr><td>Taux d'erreur</td><td>0.00%</td></tr>
+    <tr><td>Latence moyenne</td><td>2.45 ms</td></tr>
+    <tr><td>Latence P50</td><td>1.57 ms</td></tr>
+    <tr><td>Latence P95 (objectif &lt; 3000 ms)</td><td>7.00 ms</td></tr>
+    <tr><td>Latence P99</td><td>12.90 ms</td></tr>
+  </table>
+</body>
+</html>

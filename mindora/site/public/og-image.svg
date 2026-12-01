@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#090d16"/>
+      <stop offset="100%" stop-color="#172036"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#6366f1"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect x="80" y="96" width="1040" height="438" rx="28" fill="#111827" stroke="#334155" stroke-width="2"/>
+  <rect x="132" y="152" width="72" height="72" rx="18" fill="url(#accent)"/>
+  <text x="168" y="201" text-anchor="middle" font-family="sans-serif" font-size="38" font-weight="800" fill="#ffffff">M</text>
+  <text x="228" y="185" font-family="sans-serif" font-size="28" font-weight="800" fill="#f8fafc">MINDORA</text>
+  <text x="228" y="218" font-family="monospace" font-size="16" fill="#94a3b8">GCE O/A-LEVEL · BEPC · PROBATOIRE · BACCALAURÉAT · BTS/HND · LICENCE</text>
+  <text x="132" y="308" font-family="sans-serif" font-size="44" font-weight="800" fill="#f8fafc">Tuteur Académique IA Bilingue (FR / EN)</text>
+  <text x="132" y="366" font-family="sans-serif" font-size="24" fill="#cbd5e1">Annales officielles PDF · Flashcards SM-2 · Examens blancs chronométrés</text>
+  <rect x="132" y="424" width="330" height="56" rx="12" fill="#6366f1"/>
+  <text x="297" y="459" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="700" fill="#ffffff">mindora.dev — Android APK</text>
+</svg>

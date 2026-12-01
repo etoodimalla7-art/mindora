@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/admin_documents_repository.dart';
@@ -77,7 +77,7 @@ class _AdminModerationScreenState extends ConsumerState<AdminModerationScreen> {
         ],
       ),
     );
-    if (ok != true) {
+    if (ok != true || !mounted) {
       reasonCtrl.dispose();
       return;
     }

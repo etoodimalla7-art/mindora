@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Archive, Check, Download, Eye, RefreshCw, X } from "lucide-react";
+import { Archive, Check, Download, Eye, RefreshCw, Trash2, X } from "lucide-react";
 import { apiDownloadBlob, apiRequest } from "../lib/api";
 import { useI18n } from "../i18n";
 
@@ -104,6 +104,15 @@ export function ModerationPage() {
     try {
       const action = doc.archived_at ? "unarchive" : "archive";
       await apiRequest(`/admin/documents/${doc.id}/${action}`, { method: "POST" });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  const deleteDocument = async (id: string) => {
+    try {
+      await apiRequest(`/admin/documents/${id}`, { method: "DELETE" });
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -347,11 +356,22 @@ export function ModerationPage() {
                       <button
                         type="button"
                         onClick={() => toggleArchive(d)}
-                        className="p-1.5 rounded-lg border cursor-pointer"
+                        className="min-h-12 min-w-12 flex items-center justify-center rounded-lg border cursor-pointer"
                         style={{ borderColor: "var(--border-subtle)" }}
+                        aria-label={d.archived_at ? dict.moderation.unarchive : dict.moderation.archive}
                         title={d.archived_at ? dict.moderation.unarchive : dict.moderation.archive}
                       >
                         <Archive className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteDocument(d.id)}
+                        className="min-h-12 min-w-12 flex items-center justify-center rounded-lg cursor-pointer"
+                        style={{ backgroundColor: "var(--danger-soft)", color: "var(--danger)" }}
+                        aria-label={dict.moderation.delete}
+                        title={dict.moderation.delete}
+                      >
+                        <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
                   </td>
@@ -380,8 +400,8 @@ export function ModerationPage() {
                 <a
                   href={previewUrl}
                   download={previewTitle}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold"
-                  style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+                  className="inline-flex items-center gap-1.5 px-3 min-h-12 rounded-lg text-xs font-semibold"
+                  style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
                 >
                   <Download className="w-3.5 h-3.5" />
                   <span>{dict.moderation.preview}</span>

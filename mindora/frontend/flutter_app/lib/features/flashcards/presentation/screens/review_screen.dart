@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../core/design/tokens/app_colors.dart';
 import '../../../../core/design/tokens/app_spacing.dart';
 import '../../../../core/design/widgets/mindora_app_bar.dart';
 import '../../data/flashcard_providers.dart';
@@ -127,7 +128,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(foregroundColor: Colors.red),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Theme.of(context).colorScheme.error,
+                        ),
                         onPressed: () => _review(1), // Hard
                         child: const Text('Difficile'),
                       ),
@@ -135,7 +138,9 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(foregroundColor: Colors.orange),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppPalette.warning,
+                        ),
                         onPressed: () => _review(3), // Good
                         child: const Text('Bien'),
                       ),
@@ -143,7 +148,10 @@ class _ReviewScreenState extends ConsumerState<ReviewScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: FilledButton(
-                        style: FilledButton.styleFrom(backgroundColor: Colors.green),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppPalette.success,
+                          foregroundColor: AppPalette.neutral0,
+                        ),
                         onPressed: () => _review(5), // Easy
                         child: const Text('Facile'),
                       ),

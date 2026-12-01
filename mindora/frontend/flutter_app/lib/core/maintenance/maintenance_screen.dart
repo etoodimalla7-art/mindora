@@ -1,7 +1,7 @@
 /// Maintenance screen — full-screen block when backend is under maintenance.
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class MaintenanceScreen extends StatelessWidget {
   const MaintenanceScreen({
@@ -66,8 +66,8 @@ class MaintenanceScreen extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   decoration: BoxDecoration(
-                    color: Colors.orange.withOpacity(0.15),
-                    border: Border.all(color: Colors.orange.withOpacity(0.5)),
+                    color: Colors.orange.withValues(alpha: 0.15),
+                    border: Border.all(color: Colors.orange.withValues(alpha: 0.5)),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Row(

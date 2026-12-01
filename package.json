@@ -1,0 +1,16 @@
+{
+  "name": "mindora-platform",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "node .preview-server.mjs",
+    "start": "node .preview-server.mjs",
+    "build": "npm --prefix mindora/site run build && npm --prefix mindora/admin run build",
+    "lint": "./mindora/site/node_modules/.bin/tsc -p mindora/site/tsconfig.json --noEmit && ./mindora/admin/node_modules/.bin/tsc -p mindora/admin/tsconfig.json --noEmit",
+    "test": "npm --prefix mindora/site test && npm --prefix mindora/admin test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
+  }
+}

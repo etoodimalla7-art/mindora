@@ -188,6 +188,49 @@ data class ProgressOverviewDto(
     val topics: List<TopicMasteryDto> = emptyList()
 )
 
+data class UserProgressMeDto(
+    @SerializedName("user_id") val userId: String = "",
+    @SerializedName("current_streak") val currentStreak: Int = 0,
+    @SerializedName("longest_streak") val longestStreak: Int = 0,
+    @SerializedName("total_xp") val totalXp: Int = 0,
+    @SerializedName("total_minutes") val totalMinutes: Int = 0,
+    @SerializedName("sessions_completed") val sessionsCompleted: Int = 0,
+    @SerializedName("flashcards_reviewed") val flashcardsReviewed: Int = 0,
+    @SerializedName("exams_completed") val examsCompleted: Int = 0,
+    @SerializedName("last_activity_date") val lastActivityDate: String? = null,
+    @SerializedName("readiness_score") val readinessScore: Int = 0,
+    @SerializedName("readiness_breakdown") val readinessBreakdown: ReadinessBreakdownDto = ReadinessBreakdownDto(),
+    @SerializedName("weak_topics") val weakTopics: List<WeakTopicDto> = emptyList(),
+    val topics: List<TopicMasteryDto> = emptyList()
+)
+
+data class HeatmapDayDto(
+    val date: String,
+    val minutes: Int = 0,
+    val sessions: Int = 0,
+    val flashcards: Int = 0,
+    val exams: Int = 0,
+    @SerializedName("activity_level") val activityLevel: Int = 0
+)
+
+data class ProgressHistoryDto(
+    val days: Int = 30,
+    @SerializedName("current_streak") val currentStreak: Int = 0,
+    @SerializedName("longest_streak") val longestStreak: Int = 0,
+    @SerializedName("active_days") val activeDays: Int = 0,
+    val heatmap: List<HeatmapDayDto> = emptyList()
+)
+
+data class ProgressRecommendationDto(
+    @SerializedName("action_type") val actionType: String = "",
+    val subject: String = "",
+    val topic: String = "",
+    val title: String = "",
+    val reason: String = "",
+    @SerializedName("estimated_minutes") val estimatedMinutes: Int = 15,
+    @SerializedName("deep_link") val deepLink: String = ""
+)
+
 // --- Planner ---
 
 data class ExamPlanCreateDto(

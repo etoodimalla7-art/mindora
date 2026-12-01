@@ -140,6 +140,7 @@ class Settings(BaseSettings):
 
     # ---------- Observability ----------
     LOG_LEVEL: str = "INFO"
+    SENTRY_DSN: str = ""
 
     @computed_field  # type: ignore[misc]
     @property

@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/design/tokens/app_colors.dart';
 import '../../../../core/design/tokens/app_spacing.dart';
 import '../../../../core/design/widgets/widgets.dart';
 import '../../data/subscription_providers.dart';
@@ -82,7 +83,7 @@ class _PaymentResultScreenState extends ConsumerState<PaymentResultScreen> {
                   height: 96,
                   decoration: BoxDecoration(
                     color: (isSuccess
-                            ? const Color(0xFF10B981)
+                            ? AppPalette.success
                             : theme.colorScheme.primary)
                         .withValues(alpha: 0.12),
                     shape: BoxShape.circle,
@@ -94,7 +95,7 @@ class _PaymentResultScreenState extends ConsumerState<PaymentResultScreen> {
                         : Icons.hourglass_top_rounded,
                     size: 48,
                     color: isSuccess
-                        ? const Color(0xFF10B981)
+                        ? AppPalette.success
                         : theme.colorScheme.primary,
                   ),
                 ),

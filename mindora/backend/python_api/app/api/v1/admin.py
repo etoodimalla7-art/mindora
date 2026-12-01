@@ -27,10 +27,13 @@ from app.schemas.admin import (
     PromoteResponse,
     RejectRequest,
     RejectResponse,
+    ResetPasswordResponse,
     StudentExamAnswerOut,
     StudentExamSummaryOut,
     StudentExamsReadOut,
     ToggleActiveResponse,
+    UserRoleUpdateRequest,
+    UserStatusUpdateRequest,
 )
 from app.services.admin_service import AdminService
 from app.services.audit_service import AuditService
@@ -72,13 +75,72 @@ async def get_stats(session: SessionDep, _admin: AdminUser) -> AdminStatsOut:
 
 @router.get("/users", response_model=list[AdminUserRow])
 async def list_users(
+    response: Response,
     session: SessionDep,
     _admin: AdminUser,
     search: str | None = Query(default=None),
+    role: str | None = Query(default=None),
+    status: str | None = Query(default=None),
+    verified: bool | None = Query(default=None),
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
 ) -> list[AdminUserRow]:
-    return await AdminService(session).list_users(search, limit, offset)
+    rows, total = await AdminService(session).list_users_with_total(
+        search,
+        limit,
+        offset,
+        role=role,
+        status=status,
+        verified=verified,
+    )
+    response.headers["X-Total-Count"] = str(total)
+    return rows
+
+
+@router.patch("/users/{user_id}/status", response_model=AdminUserRow)
+async def update_user_status(
+    user_id: uuid.UUID,
+    payload: UserStatusUpdateRequest,
+    session: SessionDep,
+    _admin: AdminUser,
+) -> AdminUserRow:
+    return await AdminService(session).update_user_status(
+        user_id, payload, admin_id=_admin.id
+    )
+
+
+@router.patch("/users/{user_id}/role", response_model=AdminUserRow)
+async def update_user_role(
+    user_id: uuid.UUID,
+    payload: UserRoleUpdateRequest,
+    session: SessionDep,
+    _admin: AdminUser,
+) -> AdminUserRow:
+    return await AdminService(session).update_user_role(
+        user_id, payload, admin_id=_admin.id
+    )
+
+
+@router.post("/users/{user_id}/reset-password", response_model=ResetPasswordResponse)
+async def trigger_user_password_reset(
+    user_id: uuid.UUID,
+    session: SessionDep,
+    _admin: AdminUser,
+) -> ResetPasswordResponse:
+    return await AdminService(session).trigger_password_reset(
+        user_id, admin_id=_admin.id
+    )
+
+
+@router.delete("/users/{user_id}", response_model=AdminUserRow)
+async def soft_delete_user(
+    user_id: uuid.UUID,
+    session: SessionDep,
+    _admin: AdminUser,
+) -> AdminUserRow:
+    return await AdminService(session).soft_delete_user(
+        user_id, admin_id=_admin.id
+    )
 
 
 @router.post("/users/{user_id}/toggle-active", response_model=ToggleActiveResponse)
@@ -266,6 +328,17 @@ async def bulk_promote(
     )
 
 
+@router.post("/users/bulk-delete", response_model=BulkActionResult)
+async def bulk_delete_users(
+    payload: BulkActionRequest,
+    session: SessionDep,
+    _admin: AdminUser,
+) -> BulkActionResult:
+    return await AdminService(session).bulk_delete_users(
+        payload.user_ids, admin_id=_admin.id
+    )
+
+
 # ---------- Phase 3: Documents enrichis ----------
 
 @router.get("/documents", response_model=list[dict])
@@ -317,6 +390,17 @@ async def unarchive_document(
     _admin: AdminUser,
 ) -> dict:
     return await AdminService(session).unarchive_document(
+        doc_id, admin_id=_admin.id
+    )
+
+
+@router.delete("/documents/{doc_id}")
+async def delete_document(
+    doc_id: uuid.UUID,
+    session: SessionDep,
+    _admin: AdminUser,
+) -> dict:
+    return await AdminService(session).soft_delete_document(
         doc_id, admin_id=_admin.id
     )
 

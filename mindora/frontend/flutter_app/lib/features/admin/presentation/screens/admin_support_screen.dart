@@ -5,9 +5,10 @@
 ///   - Right: ticket detail + messages thread + composer + actions
 library;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../auth/presentation/auth_controller.dart';
 import '../../data/admin_support_repository.dart';
 
 // ---------- Palette (cohérente avec Analytics) ----------
@@ -210,7 +211,7 @@ class _AdminSupportScreenState extends ConsumerState<AdminSupportScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: selected ? _kAccent.withOpacity(0.2) : _kBg,
+          color: selected ? _kAccent.withValues(alpha: 0.2) : _kBg,
           border: Border.all(color: selected ? _kAccent : _kBorder),
           borderRadius: BorderRadius.circular(6),
         ),
@@ -439,8 +440,8 @@ class _StatBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.15),
-        border: Border.all(color: color.withOpacity(0.5)),
+        color: color.withValues(alpha: 0.15),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
@@ -485,7 +486,7 @@ class _TicketTile extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: selected ? _kAccent.withOpacity(0.1) : _kCard,
+            color: selected ? _kAccent.withValues(alpha: 0.1) : _kCard,
             border: Border.all(
               color: selected ? _kAccent : _kBorder,
               width: selected ? 1.5 : 1,
@@ -564,7 +565,7 @@ class _StatusPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.2),
+        color: color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Text(
@@ -864,10 +865,7 @@ class _TicketDetailPanelState extends ConsumerState<_TicketDetailPanel> {
 
 /// Current admin user id — reads from auth session.
 final _myAdminIdProvider = Provider<String?>((ref) {
-  // Accès au session.user.id via authControllerProvider (import externe)
-  // Pour rester local ici, on utilise ref.read sur authControllerProvider
-  // qui est exposé dans features/admin/auth.
-  return null; // Surchargé par une autre approche — placeholder
+  return ref.watch(authControllerProvider).session?.user.id;
 });
 
 class _MessageBubble extends StatelessWidget {
@@ -911,7 +909,7 @@ class _MessageBubble extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                         decoration: BoxDecoration(
-                          color: _kAccent.withOpacity(0.2),
+                          color: _kAccent.withValues(alpha: 0.2),
                           borderRadius: BorderRadius.circular(3),
                         ),
                         child: const Text(
@@ -935,7 +933,7 @@ class _MessageBubble extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: isAdmin ? _kAccent.withOpacity(0.08) : _kCard,
+                    color: isAdmin ? _kAccent.withValues(alpha: 0.08) : _kCard,
                     border: Border.all(color: _kBorder),
                     borderRadius: BorderRadius.circular(8),
                   ),

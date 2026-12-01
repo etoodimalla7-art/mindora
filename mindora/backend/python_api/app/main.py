@@ -19,6 +19,18 @@ logger = get_logger(__name__)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     configure_logging()
+    if settings.SENTRY_DSN.strip():
+        try:
+            import sentry_sdk  # type: ignore
+
+            sentry_sdk.init(
+                dsn=settings.SENTRY_DSN.strip(),
+                environment=settings.APP_ENV,
+                traces_sample_rate=0.1,
+            )
+            logger.info("sentry_initialized", env=settings.APP_ENV)
+        except ImportError:
+            logger.warning("sentry_sdk_not_installed")
     logger.info(
         "app_starting",
         app=settings.APP_NAME,

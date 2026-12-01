@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.TrendingDown
+import androidx.compose.material.icons.outlined.TrendingUp
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -59,11 +60,15 @@ import com.mindora.app.data.MindoraState
 import com.mindora.app.data.StudySession
 import com.mindora.app.ui.components.AppAvatar
 import com.mindora.app.ui.components.AppBadge
+import com.mindora.app.ui.components.AppErrorState
 import com.mindora.app.ui.components.AppProgressRing
 import com.mindora.app.ui.components.AppSurface
 import com.mindora.app.ui.components.BadgeTone
+import com.mindora.app.ui.components.ConfettiBurstOverlay
+import com.mindora.app.ui.components.DashboardSkeleton
 import com.mindora.app.ui.components.MindoraTopBar
 import com.mindora.app.ui.theme.MindoraPalette
+import com.mindora.app.ui.theme.tabularNumbers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -74,13 +79,15 @@ fun HomeScreen(
     state: MindoraState,
     onRefresh: suspend () -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenSettings: () -> Unit,
     onStartSession: (String) -> Unit,
     onOpenAi: () -> Unit,
     onOpenMockExams: () -> Unit,
     onOpenFlashcards: () -> Unit,
     onOpenPlanner: () -> Unit,
     onOpenPastPapers: () -> Unit,
-    onOpenStudyGroups: () -> Unit
+    onOpenStudyGroups: () -> Unit,
+    onOpenProgress: () -> Unit = {}
 ) {
     val isFr = state.language == AppLanguage.FR
     val scope = rememberCoroutineScope()
@@ -119,57 +126,75 @@ fun HomeScreen(
             )
         }
     ) { padding ->
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "$greeting \uD83D\uDC4B",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = if (isFr) "Bienvenue, $firstName" else "Welcome, $firstName",
-                            style = MaterialTheme.typography.headlineSmall
+        val showSkeleton = state.isLoading && state.dashboardData == null && state.plans.isEmpty()
+        val showInitialError = !state.isLoading && !state.errorMessage.isNullOrBlank() && state.dashboardData == null && state.plans.isEmpty()
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        when {
+            showSkeleton -> DashboardSkeleton(modifier = Modifier.fillMaxSize())
+            showInitialError -> Box(
+                modifier = Modifier.fillMaxSize().padding(20.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                AppErrorState(
+                    message = state.errorMessage.orEmpty(),
+                    isFr = isFr,
+                    onRetry = { scope.launch { onRefresh() } },
+                    onOpenSettings = onOpenSettings
+                )
+            }
+            else -> LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = greeting,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = if (isFr) "Bienvenue, $firstName" else "Welcome, $firstName",
+                                style = MaterialTheme.typography.headlineSmall
+                            )
+                        }
+                        AppAvatar(
+                            name = firstName,
+                            size = 44.dp,
+                            localImagePath = state.profile.avatarLocalPath
                         )
                     }
-                    AppAvatar(name = firstName, size = 44.dp)
                 }
-            }
 
-            dashboard.examCountdown?.let { countdown ->
-                item {
-                    AppSurface(
-                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(18.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                dashboard.examCountdown?.let { countdown ->
+                    item {
+                        AppSurface(
+                            containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(56.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(MaterialTheme.colorScheme.primary),
-                                contentAlignment = Alignment.Center
+                            Row(
+                                modifier = Modifier.padding(18.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text(
-                                    text = "${countdown.daysRemaining}",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            }
+                                Box(
+                                    modifier = Modifier
+                                        .size(56.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(MaterialTheme.colorScheme.primary),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "${countdown.daysRemaining}",
+                                        style = MaterialTheme.typography.titleLarge.tabularNumbers(),
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                }
                             Spacer(modifier = Modifier.width(16.dp))
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
@@ -293,9 +318,20 @@ fun HomeScreen(
             }
 
             item {
-                AppSurface {
+                AppSurface(onClick = onOpenProgress) {
                     Column(modifier = Modifier.padding(18.dp)) {
-                        Text(if (isFr) "Préparation à l'examen" else "Exam readiness", style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(if (isFr) "Préparation à l'examen" else "Exam readiness", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = if (isFr) "Détails →" else "Details →",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         Text(
                             text = if (isFr) "Estimation basée sur tes sessions, examens et flashcards"
                             else "An estimate based on sessions, quizzes, and retention",
@@ -430,7 +466,8 @@ fun HomeScreen(
                     Triple(Icons.Outlined.Style, "Flashcards", onOpenFlashcards),
                     Triple(Icons.Outlined.CalendarToday, if (isFr) "Mon planning" else "Open planner", onOpenPlanner),
                     Triple(Icons.Outlined.Description, if (isFr) "Annales PDF" else "Past papers", onOpenPastPapers),
-                    Triple(Icons.Outlined.Groups, if (isFr) "Groupes" else "Study groups", onOpenStudyGroups)
+                    Triple(Icons.Outlined.Groups, if (isFr) "Groupes" else "Study groups", onOpenStudyGroups),
+                    Triple(Icons.Outlined.TrendingUp, if (isFr) "Progression" else "Progress", onOpenProgress)
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     actions.chunked(2).forEach { pair ->
@@ -451,6 +488,9 @@ fun HomeScreen(
                 }
                 Spacer(modifier = Modifier.height(24.dp))
             }
+        }
+        }
+        ConfettiBurstOverlay(trigger = dashboard.streakDays >= 3 && !showSkeleton)
         }
     }
 }

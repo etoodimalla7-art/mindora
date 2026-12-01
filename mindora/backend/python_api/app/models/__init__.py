@@ -3,7 +3,13 @@ from app.models.ai_config import AIConfig, AIConfigVersion
 from app.models.analytics_event import AnalyticsEvent
 from app.models.audit_log import AuditLog
 from app.models.content import ContentString, BroadcastNotification
-from app.models.curriculum import Announcement, Chapter, Subject
+from app.models.curriculum import (
+    Announcement,
+    Chapter,
+    ExamTemplate,
+    QuestionBankItem,
+    Subject,
+)
 from app.models.conversation import Conversation, Message
 from app.models.credit import CreditLedger, Download
 from app.models.direct_message import DirectConversation, DirectMessage
@@ -35,6 +41,12 @@ from app.models.study_group import StudyGroup, StudyGroupMember, GroupMessage
 from app.models.support import SupportMessage, SupportTicket
 from app.models.security import AdminLoginHistory, SecurityAlert
 from app.models.app_settings import AppSetting, FeatureFlag
+from app.models.site_engagement import (
+    ContactMessage,
+    NewsletterSubscriber,
+    Review,
+    SiteEvent,
+)
 
 __all__ = [
     "User",
@@ -92,5 +104,11 @@ __all__ = [
     "Subject",
     "Chapter",
     "Announcement",
+    "QuestionBankItem",
+    "ExamTemplate",
     "ExamReadRequest",
+    "ContactMessage",
+    "Review",
+    "SiteEvent",
+    "NewsletterSubscriber",
 ]

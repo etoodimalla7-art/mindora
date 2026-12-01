@@ -1,8 +1,8 @@
 import React from "react";
-import { Bot, BookOpen, Calendar, Download, FileCheck2, Layers, Users } from "lucide-react";
+import { Bell, BookOpen, Bot, Calendar, Camera, Download, FileCheck2, Layers, ShieldCheck, Users } from "lucide-react";
 import { useI18n } from "../i18n";
 
-const icons = [Bot, BookOpen, FileCheck2, Layers, Calendar, Users];
+const icons = [Bot, Camera, BookOpen, FileCheck2, Layers, Calendar, Users, Bell, ShieldCheck];
 
 export function FeaturesPage() {
   const { dict } = useI18n();
@@ -15,23 +15,23 @@ export function FeaturesPage() {
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {dict.features.items.map((item, idx) => {
           const Icon = icons[idx % icons.length];
           return (
             <div
               key={item.title}
-              className="p-6 rounded-2xl border flex gap-4"
+              className="p-6 rounded-xl border flex gap-4"
               style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
             >
               <div
-                className="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                className="w-11 h-11 rounded-lg flex items-center justify-center shrink-0"
                 style={{ backgroundColor: "var(--brand-soft)", color: "var(--brand)" }}
               >
                 <Icon className="w-5 h-5" />
               </div>
               <div>
-                <h2 className="font-bold text-lg">{item.title}</h2>
+                <h2 className="font-bold text-base">{item.title}</h2>
                 <p className="text-sm mt-1.5 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
                   {item.desc}
                 </p>
@@ -42,7 +42,7 @@ export function FeaturesPage() {
       </div>
 
       <div
-        className="p-8 rounded-2xl border flex flex-wrap items-center justify-between gap-6"
+        className="p-8 rounded-xl border flex flex-wrap items-center justify-between gap-6"
         style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
       >
         <div>
@@ -52,10 +52,10 @@ export function FeaturesPage() {
           </p>
         </div>
         <a
-          href="/app-debug.apk"
-          download="mindora-android.apk"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-semibold"
-          style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+          href="/app-release.apk"
+          download="mindora-release.apk"
+          className="inline-flex items-center gap-2 px-6 min-h-12 rounded-lg text-sm font-semibold"
+          style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
         >
           <Download className="w-4 h-4" />
           <span>{dict.nav.downloadApk}</span>

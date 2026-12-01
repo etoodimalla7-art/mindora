@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/design/tokens/app_colors.dart';
 import '../../../../core/design/tokens/app_spacing.dart';
 import '../../../../core/design/widgets/widgets.dart';
 import '../../data/documents_providers.dart';
@@ -140,14 +141,14 @@ class _StatusBanner extends StatelessWidget {
           'Your document is under review.',
         ),
       'approved' => (
-          const Color(0x1A10B981),
-          const Color(0xFF10B981),
+          AppPalette.success.withValues(alpha: 0.12),
+          AppPalette.success,
           Icons.check_circle,
           'Your document is live and available to other students.',
         ),
       'rejected' => (
-          const Color(0x1AEF4444),
-          const Color(0xFFEF4444),
+          AppPalette.danger.withValues(alpha: 0.12),
+          AppPalette.danger,
           Icons.cancel,
           status.rejectionReason ?? 'Your document was rejected.',
         ),
@@ -190,9 +191,9 @@ class _StepRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final (icon, color) = switch (state) {
-      'done' => (Icons.check_circle, const Color(0xFF10B981)),
+      'done' => (Icons.check_circle, AppPalette.success),
       'in_progress' => (Icons.pending, theme.colorScheme.primary),
-      'failed' => (Icons.cancel, const Color(0xFFEF4444)),
+      'failed' => (Icons.cancel, AppPalette.danger),
       _ => (Icons.radio_button_unchecked, theme.colorScheme.outline),
     };
     return Padding(

@@ -12,11 +12,14 @@ import com.mindora.app.data.Deck
 import com.mindora.app.data.ExamCountdown
 import com.mindora.app.data.Flashcard
 import com.mindora.app.data.GroupMessage
+import com.mindora.app.data.HeatmapDay
 import com.mindora.app.data.MockExam
 import com.mindora.app.data.MockQuestion
 import com.mindora.app.data.MockQuestionOption
 import com.mindora.app.data.NotificationPrefs
 import com.mindora.app.data.PastPaper
+import com.mindora.app.data.ProgressAnalyticsSummary
+import com.mindora.app.data.ProgressRecommendation
 import com.mindora.app.data.ReadinessBreakdown
 import com.mindora.app.data.RecentActivity
 import com.mindora.app.data.StudyGroup
@@ -141,6 +144,42 @@ object ApiModelsMapper {
         minutesStudied = dto.minutesStudied
     )
 
+    fun toProgressSummary(dto: UserProgressMeDto): ProgressAnalyticsSummary = ProgressAnalyticsSummary(
+        currentStreak = dto.currentStreak,
+        longestStreak = dto.longestStreak,
+        totalXp = dto.totalXp,
+        totalMinutes = dto.totalMinutes,
+        sessionsCompleted = dto.sessionsCompleted,
+        flashcardsReviewed = dto.flashcardsReviewed,
+        examsCompleted = dto.examsCompleted,
+        readinessScore = dto.readinessScore,
+        readinessBreakdown = ReadinessBreakdown(
+            knowledge = dto.readinessBreakdown.knowledge,
+            practice = dto.readinessBreakdown.practice,
+            retention = dto.readinessBreakdown.retention,
+            consistency = dto.readinessBreakdown.consistency
+        )
+    )
+
+    fun toHeatmapDay(dto: HeatmapDayDto): HeatmapDay = HeatmapDay(
+        date = dto.date,
+        minutes = dto.minutes,
+        sessions = dto.sessions,
+        flashcards = dto.flashcards,
+        exams = dto.exams,
+        activityLevel = dto.activityLevel
+    )
+
+    fun toProgressRecommendation(dto: ProgressRecommendationDto): ProgressRecommendation = ProgressRecommendation(
+        actionType = dto.actionType,
+        subject = dto.subject,
+        topic = dto.topic,
+        title = dto.title,
+        reason = dto.reason,
+        estimatedMinutes = dto.estimatedMinutes,
+        deepLink = dto.deepLink
+    )
+
     fun toStudySession(dto: StudySessionOutDto): StudySession = StudySession(
         id = dto.id,
         planId = dto.planId.orEmpty(),
@@ -260,11 +299,11 @@ object ApiModelsMapper {
         title = dto.title,
         subject = dto.subject,
         academicLevel = dto.academicLevel.orEmpty(),
-        difficulty = dto.difficulty,
+        difficulty = (dto.difficulty as String?) ?: "medium",
         durationMinutes = dto.durationMinutes,
-        status = dto.status,
+        status = (dto.status as String?) ?: "ready",
         serverQuestionCount = dto.questionCount,
-        questions = dto.questions.map { toMockQuestion(it) },
+        questions = (dto.questions as List<MockQuestionOutDto>?).orEmpty().map { toMockQuestion(it) },
         score = dto.score,
         correctCount = dto.correctCount,
         wrongCount = dto.wrongCount,
@@ -273,7 +312,7 @@ object ApiModelsMapper {
     )
 
     fun applyResults(exam: MockExam, results: MockExamResultsDto): MockExam {
-        val mappedAnswers = results.answers.map { a ->
+        val mappedAnswers = (results.answers as List<AnswerResultDto>?).orEmpty().map { a ->
             AnswerResult(
                 questionId = a.questionId,
                 userAnswer = a.userAnswer,
@@ -282,13 +321,13 @@ object ApiModelsMapper {
                 explanation = a.explanation ?: a.aiFeedback
             )
         }
-        val breakdown = results.topicBreakdown.mapValues { (_, counts) ->
+        val breakdown = (results.topicBreakdown as Map<String, Map<String, Int>>?).orEmpty().mapValues { (_, counts) ->
             TopicStat(
                 total = counts["total"] ?: 0,
                 correct = counts["correct"] ?: 0
             )
         }
-        val answersMap = results.answers
+        val answersMap = (results.answers as List<AnswerResultDto>?).orEmpty()
             .filter { !it.userAnswer.isNullOrBlank() }
             .associate { it.questionId to it.userAnswer!! }
         val resultByQ = mappedAnswers.associateBy { it.questionId }
@@ -297,7 +336,7 @@ object ApiModelsMapper {
             if (r != null) q.copy(correctAnswer = r.correctAnswer, explanation = r.explanation) else q
         }
         return exam.copy(
-            status = results.status,
+            status = (results.status as String?) ?: "graded",
             score = results.score,
             correctCount = results.correctCount,
             wrongCount = results.wrongCount,

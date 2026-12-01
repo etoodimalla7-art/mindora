@@ -1,7 +1,7 @@
 import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/design/tokens/app_spacing.dart';
@@ -563,7 +563,7 @@ class _UploadMetaDialogState extends State<_UploadMetaDialog> {
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<String>(
-              value: _subject,
+              initialValue: _subject,
               decoration: const InputDecoration(labelText: 'Matière'),
               items: [
                 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English',
@@ -574,7 +574,7 @@ class _UploadMetaDialogState extends State<_UploadMetaDialog> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: _examSystem,
+              initialValue: _examSystem,
               decoration: const InputDecoration(labelText: 'Système'),
               items: ['GCE', 'FRANCOPHONE', 'HND', 'BTS']
                   .map((e) => DropdownMenuItem(value: e, child: Text(e)))
@@ -583,7 +583,7 @@ class _UploadMetaDialogState extends State<_UploadMetaDialog> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: _examLevel,
+              initialValue: _examLevel,
               decoration: const InputDecoration(labelText: 'Niveau'),
               items: [
                 'O-Level', 'A-Level', 'BEPC', 'PROBATOIRE', 'BACCALAUREAT',
@@ -702,7 +702,7 @@ class _EditPaperDialogState extends ConsumerState<_EditPaperDialog> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: _subject,
+              initialValue: _subject,
               decoration: const InputDecoration(labelText: 'Matière'),
               items: [
                 'Mathematics', 'Physics', 'Chemistry', 'Biology', 'English',
@@ -713,7 +713,7 @@ class _EditPaperDialogState extends ConsumerState<_EditPaperDialog> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: _examSystem,
+              initialValue: _examSystem,
               decoration: const InputDecoration(labelText: 'Système'),
               items: ['GCE', 'FRANCOPHONE', 'HND', 'BTS']
                   .map((e) => DropdownMenuItem(value: e, child: Text(e)))
@@ -722,7 +722,7 @@ class _EditPaperDialogState extends ConsumerState<_EditPaperDialog> {
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              value: _examLevel,
+              initialValue: _examLevel,
               decoration: const InputDecoration(labelText: 'Niveau'),
               items: [
                 'O-Level', 'A-Level', 'BEPC', 'PROBATOIRE', 'BACCALAUREAT',

@@ -1,14 +1,26 @@
 import React, { useEffect, useState } from "react";
-import { Check, Download } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowRight, Check, Download } from "lucide-react";
 import { useI18n } from "../i18n";
 import { fetchPublicPlans, PublicPlan } from "../lib/api";
 
 export function PricingPage() {
   const { dict } = useI18n();
   const [livePlans, setLivePlans] = useState<PublicPlan[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetchPublicPlans().then(setLivePlans);
+    let active = true;
+    fetchPublicPlans()
+      .then((plans) => {
+        if (active) setLivePlans(plans);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   const paidPlans =
@@ -39,15 +51,30 @@ export function PricingPage() {
         </p>
       </div>
 
+      {loading && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6" aria-busy="true">
+          {[0, 1, 2].map((idx) => (
+            <div
+              key={idx}
+              className="p-6 rounded-xl border space-y-4 animate-pulse"
+              style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+            >
+              <div className="h-5 w-28 rounded" style={{ backgroundColor: "var(--bg-elevated)" }} />
+              <div className="h-8 w-36 rounded" style={{ backgroundColor: "var(--bg-elevated)" }} />
+              <div className="h-24 w-full rounded" style={{ backgroundColor: "var(--bg-elevated)" }} />
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Free Tier */}
         <div
-          className="p-6 rounded-2xl border flex flex-col justify-between space-y-6"
+          className="p-6 rounded-xl border flex flex-col justify-between space-y-6"
           style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
         >
           <div className="space-y-4">
             <h2 className="font-bold text-lg">{dict.pricing.freeTitle}</h2>
-            <div className="flex items-baseline gap-1">
+            <div className="flex items-baseline gap-1 font-mono-code">
               <span className="text-3xl font-extrabold">{dict.pricing.freePrice}</span>
               <span className="text-sm" style={{ color: "var(--text-secondary)" }}>
                 {dict.pricing.freePeriod}
@@ -63,9 +90,9 @@ export function PricingPage() {
             </ul>
           </div>
           <a
-            href="/app-debug.apk"
-            download="mindora-android.apk"
-            className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold border"
+            href="/app-release.apk"
+            download="mindora-release.apk"
+            className="w-full inline-flex items-center justify-center gap-2 px-4 min-h-12 rounded-lg text-xs font-semibold border"
             style={{ borderColor: "var(--border-strong)" }}
           >
             <Download className="w-3.5 h-3.5" />
@@ -73,11 +100,10 @@ export function PricingPage() {
           </a>
         </div>
 
-        {/* Paid Tiers */}
         {paidPlans.map((plan, idx) => (
           <div
             key={plan.code}
-            className="p-6 rounded-2xl border flex flex-col justify-between space-y-6"
+            className="p-6 rounded-xl border flex flex-col justify-between space-y-6"
             style={{
               backgroundColor: "var(--bg-surface)",
               borderColor: idx === 0 ? "var(--brand)" : "var(--border-subtle)",
@@ -87,15 +113,12 @@ export function PricingPage() {
               <div className="flex items-center justify-between gap-2">
                 <h2 className="font-bold text-lg">{plan.name}</h2>
                 {idx === 0 && (
-                  <span
-                    className="px-2.5 py-0.5 rounded-lg text-[11px] font-semibold"
-                    style={{ backgroundColor: "var(--brand-soft)", color: "var(--brand)" }}
-                  >
+                  <span className="text-xs font-mono-code font-semibold uppercase" style={{ color: "var(--brand)" }}>
                     {dict.pricing.popularBadge}
                   </span>
                 )}
               </div>
-              <div className="flex items-baseline gap-1">
+              <div className="flex items-baseline gap-1 font-mono-code">
                 <span className="text-3xl font-extrabold">{plan.priceLabel}</span>
                 <span className="text-sm" style={{ color: "var(--text-secondary)" }}>
                   / {plan.cycleLabel}
@@ -111,16 +134,36 @@ export function PricingPage() {
               </ul>
             </div>
             <a
-              href="/app-debug.apk"
-              download="mindora-android.apk"
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-xs font-semibold"
-              style={{ backgroundColor: "var(--brand)", color: "var(--text-primary)" }}
+              href="/app-release.apk"
+              download="mindora-release.apk"
+              className="w-full inline-flex items-center justify-center gap-2 px-4 min-h-12 rounded-lg text-xs font-semibold"
+              style={{ backgroundColor: "var(--brand)", color: "var(--brand-on)" }}
             >
               <Download className="w-3.5 h-3.5" />
               <span>{dict.pricing.proCta}</span>
             </a>
           </div>
         ))}
+      </div>
+
+      <div
+        className="p-6 rounded-xl border flex flex-wrap items-center justify-between gap-4"
+        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border-subtle)" }}
+      >
+        <div>
+          <h3 className="font-bold text-lg">{dict.pricing.schoolTitle}</h3>
+          <p className="text-sm mt-1" style={{ color: "var(--text-secondary)" }}>
+            {dict.pricing.schoolSubtitle}
+          </p>
+        </div>
+        <Link
+          to="/contact"
+          className="inline-flex items-center gap-2 px-5 min-h-12 rounded-lg text-xs font-semibold border"
+          style={{ borderColor: "var(--border-strong)", color: "var(--brand)" }}
+        >
+          <span>{dict.pricing.schoolCta}</span>
+          <ArrowRight className="w-4 h-4" />
+        </Link>
       </div>
     </div>
   );

@@ -59,6 +59,7 @@ import com.mindora.app.ui.components.AppBadge
 import com.mindora.app.ui.components.AppEmptyState
 import com.mindora.app.ui.components.AppSurface
 import com.mindora.app.ui.components.BadgeTone
+import com.mindora.app.ui.components.EmptyIllustrationKind
 import com.mindora.app.ui.components.MindoraTopBar
 import com.mindora.app.ui.theme.MindoraPalette
 import kotlinx.coroutines.launch
@@ -101,7 +102,8 @@ fun PlannerScreen(
                         "Tell us what examination you are preparing for and we will build your personalized roadmap."
                     },
                     actionLabel = if (isFr) "Créer un plan" else "Create study plan",
-                    onAction = onCreatePlan
+                    onAction = onCreatePlan,
+                    illustrationKind = EmptyIllustrationKind.PLANNER
                 )
             }
         } else {

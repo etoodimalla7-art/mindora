@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/tokens/app_colors.dart';
 import '../../../../core/design/tokens/app_spacing.dart';
 
 class WordCounter extends StatelessWidget {
@@ -50,7 +51,7 @@ class WordCounter extends StatelessWidget {
                 wordsOk ? Icons.check_circle : Icons.edit_note,
                 size: 18,
                 color: wordsOk
-                    ? const Color(0xFF10B981)
+                    ? AppPalette.success
                     : theme.colorScheme.primary,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -59,7 +60,7 @@ class WordCounter extends StatelessWidget {
                     ? '$words words — minimum reached'
                     : '$words / $minWords words',
                 style: theme.textTheme.labelLarge?.copyWith(
-                  color: wordsOk ? const Color(0xFF10B981) : null,
+                  color: wordsOk ? AppPalette.success : null,
                 ),
               ),
               const Spacer(),
@@ -67,7 +68,7 @@ class WordCounter extends StatelessWidget {
                 '$unique unique',
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: uniqueOk
-                      ? const Color(0xFF10B981)
+                      ? AppPalette.success
                       : theme.colorScheme.onSurface.withValues(alpha: 0.5),
                 ),
               ),
@@ -81,7 +82,7 @@ class WordCounter extends StatelessWidget {
               minHeight: 6,
               backgroundColor: theme.colorScheme.surface,
               valueColor: AlwaysStoppedAnimation(
-                wordsOk ? const Color(0xFF10B981) : theme.colorScheme.primary,
+                wordsOk ? AppPalette.success : theme.colorScheme.primary,
               ),
             ),
           ),

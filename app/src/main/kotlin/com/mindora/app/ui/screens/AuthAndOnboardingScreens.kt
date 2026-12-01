@@ -1,5 +1,14 @@
 package com.mindora.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -61,6 +70,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
@@ -69,9 +80,13 @@ import androidx.compose.ui.unit.dp
 import com.mindora.app.data.AppLanguage
 import com.mindora.app.data.MaintenanceStatus
 import com.mindora.app.data.UserProfile
+import com.mindora.app.ui.components.AppBadge
 import com.mindora.app.ui.components.AppSurface
+import com.mindora.app.ui.components.BadgeTone
+import com.mindora.app.ui.components.ConfettiBurstOverlay
 import com.mindora.app.ui.components.MindoraBrandLogo
 import com.mindora.app.ui.components.MindoraTopBar
+import com.mindora.app.ui.components.pressableScale
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -262,11 +277,16 @@ fun WelcomeScreen(
             ) {
                 repeat(slides.size) { index ->
                     val active = pagerState.currentPage == index
+                    val dotWidth by animateDpAsState(
+                        targetValue = if (active) 24.dp else 8.dp,
+                        animationSpec = tween(240),
+                        label = "pagerDot"
+                    )
                     Box(
                         modifier = Modifier
                             .padding(horizontal = 4.dp)
                             .height(8.dp)
-                            .width(if (active) 24.dp else 8.dp)
+                            .width(dotWidth)
                             .clip(CircleShape)
                             .background(
                                 if (active) MaterialTheme.colorScheme.primary
@@ -655,13 +675,19 @@ fun OnboardingWizardScreen(
     val isFr = language == AppLanguage.FR
     val steps = OnboardingStep.entries
     val step = steps[stepIndex]
-    val progress = (stepIndex + 1f) / steps.size.toFloat()
+    val targetProgress = (stepIndex + 1f) / steps.size.toFloat()
+    val animatedProgress by animateFloatAsState(
+        targetValue = targetProgress,
+        animationSpec = tween(320),
+        label = "onboardingProgress"
+    )
+    val haptics = LocalHapticFeedback.current
 
     Scaffold { padding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .padding(24.dp)
         ) {
             Row(
@@ -676,12 +702,14 @@ fun OnboardingWizardScreen(
                     Spacer(modifier = Modifier.width(48.dp))
                 }
                 LinearProgressIndicator(
-                    progress = { progress },
+                    progress = { animatedProgress },
                     modifier = Modifier
                         .weight(1f)
-                        .height(6.dp)
+                        .height(8.dp)
                         .clip(CircleShape)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
+                AppBadge(label = "${stepIndex + 1}/${steps.size}", tone = BadgeTone.PRIMARY)
                 TextButton(onClick = { stepIndex = steps.lastIndex }) {
                     Text(if (isFr) "Passer" else "Skip")
                 }
@@ -697,8 +725,16 @@ fun OnboardingWizardScreen(
             )
             Spacer(modifier = Modifier.height(20.dp))
 
-            Box(modifier = Modifier.weight(1f)) {
-                when (step) {
+            AnimatedContent(
+                targetState = step,
+                transitionSpec = {
+                    (fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 6 })
+                        .togetherWith(fadeOut(tween(160)) + slideOutHorizontally(tween(160)) { -it / 6 })
+                },
+                modifier = Modifier.weight(1f),
+                label = "onboardingStep"
+            ) { currentStep ->
+                when (currentStep) {
                     OnboardingStep.LANGUAGE -> ChoiceList(
                         options = listOf(
                             Triple("en", "English", "Continue in English"),
@@ -930,6 +966,7 @@ fun OnboardingWizardScreen(
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     if (stepIndex < steps.lastIndex) {
                         stepIndex++
                     } else {
@@ -956,6 +993,7 @@ fun OnboardingWizardScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
+                    .pressableScale(enabled = step != OnboardingStep.SUBJECTS || subjects.isNotEmpty())
             ) {
                 if (stepIndex == steps.lastIndex) {
                     Icon(Icons.Outlined.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -965,6 +1003,8 @@ fun OnboardingWizardScreen(
                     Text(if (isFr) "Continuer" else "Continue")
                 }
             }
+        }
+        ConfettiBurstOverlay(trigger = step == OnboardingStep.DONE)
         }
     }
 }
@@ -1001,6 +1041,7 @@ private fun SelectableTile(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
+            .pressableScale()
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(14.dp),
         color = bgColor,

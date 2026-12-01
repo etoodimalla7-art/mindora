@@ -1,7 +1,8 @@
 import 'package:go_router/go_router.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/design/tokens/app_colors.dart';
 import '../../../core/design/tokens/app_spacing.dart';
 import '../../../core/design/widgets/widgets.dart';
 import '../../../core/router/routes.dart';
@@ -59,7 +60,7 @@ class ProfileScreen extends ConsumerWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                           decoration: BoxDecoration(
-                            color: Colors.orange.withValues(alpha: 0.15),
+                            color: AppPalette.warning.withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: const Text(
@@ -67,7 +68,7 @@ class ProfileScreen extends ConsumerWidget {
                             style: TextStyle(
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
-                              color: Colors.orange,
+                              color: AppPalette.warning,
                             ),
                           ),
                         ),
@@ -223,10 +224,18 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const AppDivider(),
                   AppListTile(
+                    title: 'My progress',
+                    subtitle: 'Streaks, heatmap, and topic mastery',
+                    leadingIcon: Icons.insights_outlined,
+                    showChevron: true,
+                    onTap: () => context.push(AppRoutes.progress),
+                  ),
+                  const AppDivider(),
+                  AppListTile(
                     title: 'Notifications',
                     leadingIcon: Icons.notifications_none,
                     showChevron: true,
-                    onTap: () {},
+                    onTap: () => context.push(AppRoutes.notifications),
                   ),
                   const AppDivider(),
                   AppListTile(
@@ -238,9 +247,10 @@ class ProfileScreen extends ConsumerWidget {
                   const AppDivider(),
                   AppListTile(
                     title: 'Help & feedback',
+                    subtitle: 'support@mindora.dev',
                     leadingIcon: Icons.help_outline,
                     showChevron: true,
-                    onTap: () {},
+                    onTap: () => context.push('/ai'),
                   ),
                 ],
               ),

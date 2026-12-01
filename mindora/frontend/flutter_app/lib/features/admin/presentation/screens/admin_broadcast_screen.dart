@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/admin_content_repository.dart';
@@ -158,7 +158,7 @@ class _AdminBroadcastScreenState extends ConsumerState<AdminBroadcastScreen> {
                     children: [
                       Expanded(
                         child: DropdownButtonFormField<String?>(
-                          value: _role,
+                          initialValue: _role,
                           decoration: const InputDecoration(
                             labelText: 'Rôle',
                             border: OutlineInputBorder(),
@@ -177,7 +177,7 @@ class _AdminBroadcastScreenState extends ConsumerState<AdminBroadcastScreen> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: DropdownButtonFormField<String?>(
-                          value: _system,
+                          initialValue: _system,
                           decoration: const InputDecoration(
                             labelText: 'Système',
                             border: OutlineInputBorder(),
@@ -199,7 +199,7 @@ class _AdminBroadcastScreenState extends ConsumerState<AdminBroadcastScreen> {
                   ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String?>(
-                    value: _level,
+                    initialValue: _level,
                     decoration: const InputDecoration(
                       labelText: 'Niveau',
                       border: OutlineInputBorder(),

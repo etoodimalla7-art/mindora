@@ -77,11 +77,19 @@ class ActivityStats(BaseModel):
     uploads_today: int
 
 
+class SiteInboxStats(BaseModel):
+    unread_contact_messages: int = 0
+    pending_reviews: int = 0
+    newsletter_subscribers: int = 0
+    recent_newsletter_subscribers: int = 0
+
+
 class AdminStatsOut(BaseModel):
     users: UsersStats
     documents: DocumentsStats
     papers: PapersStats
     activity: ActivityStats
+    site_inbox: SiteInboxStats = Field(default_factory=SiteInboxStats)
 
 
 # ===== Users management =====
@@ -93,6 +101,8 @@ class AdminUserRow(BaseModel):
     is_active: bool
     is_verified: bool
     is_admin: bool
+    suspended_at: datetime | None = None
+    deleted_at: datetime | None = None
     created_at: datetime
     last_login_at: datetime | None = None
 
@@ -284,3 +294,26 @@ class StudentExamsReadOut(BaseModel):
     justification_request_id: uuid.UUID
     reason: str
     exams: list[StudentExamSummaryOut] = Field(default_factory=list)
+
+
+# ===== Phase D5: User Status, Role & Password Reset =====
+
+
+class UserStatusUpdateRequest(BaseModel):
+    is_active: bool | None = None
+    is_verified: bool | None = None
+    reason: str | None = Field(default=None, max_length=500)
+
+
+class UserRoleUpdateRequest(BaseModel):
+    is_admin: bool | None = None
+    role_name: str | None = Field(default=None, max_length=60)
+
+
+class ResetPasswordResponse(BaseModel):
+    user_id: uuid.UUID
+    email: str
+    reset_initiated: bool
+    delivery_status: str
+    expires_at: datetime
+

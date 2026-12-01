@@ -97,10 +97,10 @@ async function tryRefreshSession(): Promise<StoredAdminSession | null> {
   return refreshingPromise;
 }
 
-export async function apiRequest<T>(
+export async function apiRequestWithMeta<T>(
   path: string,
   options: RequestInit & { skipAuth?: boolean } = {}
-): Promise<T> {
+): Promise<{ data: T; headers: Headers }> {
   const { skipAuth, headers, ...rest } = options;
   const session = loadSession();
   const reqHeaders = new Headers(headers || {});
@@ -146,14 +146,22 @@ export async function apiRequest<T>(
   }
 
   if (res.status === 204) {
-    return undefined as T;
+    return { data: undefined as T, headers: res.headers };
   }
 
   const contentType = res.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
-    return (await res.json()) as T;
+    return { data: (await res.json()) as T, headers: res.headers };
   }
-  return (await res.text()) as unknown as T;
+  return { data: (await res.text()) as unknown as T, headers: res.headers };
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestInit & { skipAuth?: boolean } = {}
+): Promise<T> {
+  const { data } = await apiRequestWithMeta<T>(path, options);
+  return data;
 }
 
 export async function apiDownloadBlob(path: string): Promise<Blob> {

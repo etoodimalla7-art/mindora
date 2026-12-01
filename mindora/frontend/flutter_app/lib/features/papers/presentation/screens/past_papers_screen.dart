@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -12,11 +12,13 @@ final publicPaperApiProvider = Provider<PublicPaperApi>((ref) {
   return PublicPaperApi(ref.watch(dioProvider));
 });
 
-final papersProvider = FutureProvider.family<List<Paper>, Map<String, String?>>((ref, filters) async {
+typedef PaperFilters = ({String? system, String? level, String? subject});
+
+final papersProvider = FutureProvider.family<List<Paper>, PaperFilters>((ref, filters) async {
   return ref.watch(publicPaperApiProvider).listPapers(
-        subject: filters['subject'],
-        examSystem: filters['system'],
-        examLevel: filters['level'],
+        subject: filters.subject,
+        examSystem: filters.system,
+        examLevel: filters.level,
       );
 });
 
@@ -34,7 +36,7 @@ class _PastPapersScreenState extends ConsumerState<PastPapersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final filters = {'system': _system, 'level': _level, 'subject': _subject};
+    final filters = (system: _system, level: _level, subject: _subject);
     final papersAsync = ref.watch(papersProvider(filters));
 
     return Scaffold(
@@ -101,7 +103,10 @@ class _PastPapersScreenState extends ConsumerState<PastPapersScreen> {
                   itemBuilder: (_, i) {
                     final p = papers[i];
                     return ListTile(
-                      leading: const Icon(Icons.picture_as_pdf, color: Colors.red),
+                      leading: Icon(
+                        Icons.picture_as_pdf,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
                       title: Text(p.title),
                       subtitle: Text('${p.subject} · ${p.examSystem} ${p.examLevel} ${p.examYear ?? ""}'),
                       trailing: IconButton(

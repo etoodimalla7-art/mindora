@@ -8,9 +8,15 @@ from datetime import datetime, timezone
 from sqlalchemy import and_, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.errors import NotFoundError, ValidationError
+from app.core.errors import ForbiddenError, NotFoundError, ValidationError
 from app.models.content import BroadcastNotification, ContentString
-from app.models.curriculum import Announcement, Chapter, Subject
+from app.models.curriculum import (
+    Announcement,
+    Chapter,
+    ExamTemplate,
+    QuestionBankItem,
+    Subject,
+)
 from app.models.notification import Notification, NotificationPreference
 from app.models.user import EducationProfile, User
 from app.schemas.admin_content import (
@@ -25,6 +31,12 @@ from app.schemas.admin_content import (
     ContentStringCreate,
     ContentStringOut,
     ContentStringUpdate,
+    ExamTemplateCreate,
+    ExamTemplateOut,
+    ExamTemplateUpdate,
+    QuestionCreate,
+    QuestionOut,
+    QuestionUpdate,
     SubjectCreate,
     SubjectOut,
     SubjectUpdate,
@@ -550,3 +562,352 @@ class ContentService:
         await self.session.commit()
         await self.session.refresh(row)
         return AnnouncementOut.model_validate(row)
+
+    # ---------- Questions (D1 / D2) ----------
+
+    async def list_questions(
+        self,
+        *,
+        chapter_id: uuid.UUID | None = None,
+        subject_id: uuid.UUID | None = None,
+        review_status: str | None = None,
+        include_deleted: bool = False,
+    ) -> list[QuestionOut]:
+        stmt = select(QuestionBankItem).order_by(QuestionBankItem.created_at.desc())
+        if not include_deleted:
+            stmt = stmt.where(QuestionBankItem.deleted_at.is_(None))
+        if chapter_id is not None:
+            stmt = stmt.where(QuestionBankItem.chapter_id == chapter_id)
+        if subject_id is not None:
+            stmt = stmt.where(QuestionBankItem.subject_id == subject_id)
+        if review_status:
+            stmt = stmt.where(QuestionBankItem.review_status == review_status)
+        rows = (await self.session.execute(stmt)).scalars().all()
+        return [QuestionOut.model_validate(r) for r in rows]
+
+    async def create_question(
+        self,
+        payload: QuestionCreate,
+        *,
+        admin_id: uuid.UUID,
+        admin_email: str | None = None,
+    ) -> QuestionOut:
+        chapter = (
+            await self.session.execute(
+                select(Chapter).where(
+                    Chapter.id == payload.chapter_id, Chapter.deleted_at.is_(None)
+                )
+            )
+        ).scalar_one_or_none()
+        if not chapter:
+            raise NotFoundError("Chapter not found.")
+
+        subject_id = payload.subject_id or chapter.subject_id
+        options = payload.options
+        if payload.question_type == "true_false" and not options:
+            options = ["Vrai", "Faux"]
+        if payload.question_type == "mcq" and len(options) < 2:
+            raise ValidationError("MCQ question requires at least 2 options.")
+
+        now = datetime.now(timezone.utc)
+        history_entry = {
+            "action": "created",
+            "by": str(admin_id),
+            "by_email": admin_email,
+            "status": "pending",
+            "comment": "Soumise pour relecture par un second relecteur.",
+            "at": now.isoformat(),
+        }
+        row = QuestionBankItem(
+            chapter_id=payload.chapter_id,
+            subject_id=subject_id,
+            question_type=payload.question_type,
+            prompt=payload.prompt,
+            options=options,
+            correct_answer=payload.correct_answer,
+            explanation=payload.explanation,
+            difficulty=payload.difficulty,
+            points=payload.points,
+            review_status="pending",
+            review_history=[history_entry],
+            created_by=admin_id,
+            updated_by=admin_id,
+        )
+        self.session.add(row)
+        await self.session.flush()
+        await AuditService(self.session).log(
+            admin_id=admin_id,
+            admin_email=admin_email,
+            action="question.create",
+            resource_type="question",
+            resource_id=row.id,
+            after={"chapter_id": str(row.chapter_id), "question_type": row.question_type},
+        )
+        await self.session.commit()
+        await self.session.refresh(row)
+        return QuestionOut.model_validate(row)
+
+    async def update_question(
+        self,
+        question_id: uuid.UUID,
+        payload: QuestionUpdate,
+        *,
+        admin_id: uuid.UUID,
+        admin_email: str | None = None,
+    ) -> QuestionOut:
+        row = (
+            await self.session.execute(
+                select(QuestionBankItem).where(
+                    QuestionBankItem.id == question_id,
+                    QuestionBankItem.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if not row:
+            raise NotFoundError("Question not found.")
+
+        before = {"prompt": row.prompt, "review_status": row.review_status}
+        for field, value in payload.model_dump(exclude_unset=True).items():
+            setattr(row, field, value)
+        now = datetime.now(timezone.utc)
+        row.review_status = "pending"
+        row.updated_by = admin_id
+        row.updated_at = now
+        row.review_history = [
+            *(row.review_history or []),
+            {
+                "action": "edited",
+                "by": str(admin_id),
+                "by_email": admin_email,
+                "status": "pending",
+                "comment": "Question modifiée — nouvelle validation requise.",
+                "at": now.isoformat(),
+            },
+        ]
+        await self.session.flush()
+        await AuditService(self.session).log(
+            admin_id=admin_id,
+            admin_email=admin_email,
+            action="question.update",
+            resource_type="question",
+            resource_id=row.id,
+            before=before,
+            after={"prompt": row.prompt, "review_status": row.review_status},
+        )
+        await self.session.commit()
+        await self.session.refresh(row)
+        return QuestionOut.model_validate(row)
+
+    async def delete_question(
+        self,
+        question_id: uuid.UUID,
+        *,
+        admin_id: uuid.UUID,
+        admin_email: str | None = None,
+    ) -> QuestionOut:
+        row = (
+            await self.session.execute(
+                select(QuestionBankItem).where(
+                    QuestionBankItem.id == question_id,
+                    QuestionBankItem.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if not row:
+            raise NotFoundError("Question not found.")
+
+        now = datetime.now(timezone.utc)
+        row.deleted_at = now
+        row.updated_by = admin_id
+        row.updated_at = now
+        await self.session.flush()
+        await AuditService(self.session).log(
+            admin_id=admin_id,
+            admin_email=admin_email,
+            action="question.delete",
+            resource_type="question",
+            resource_id=row.id,
+            before={"deleted_at": None},
+            after={"deleted_at": now.isoformat()},
+        )
+        await self.session.commit()
+        await self.session.refresh(row)
+        return QuestionOut.model_validate(row)
+
+    async def review_question(
+        self,
+        question_id: uuid.UUID,
+        *,
+        decision: str,
+        comment: str | None,
+        reviewer_id: uuid.UUID,
+        reviewer_email: str | None = None,
+    ) -> QuestionOut:
+        row = (
+            await self.session.execute(
+                select(QuestionBankItem).where(
+                    QuestionBankItem.id == question_id,
+                    QuestionBankItem.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if not row:
+            raise NotFoundError("Question not found.")
+
+        if row.created_by and row.created_by == reviewer_id:
+            raise ForbiddenError(
+                "Un second relecteur différent de l'auteur doit valider ou rejeter la question."
+            )
+
+        now = datetime.now(timezone.utc)
+        before_status = row.review_status
+        row.review_status = decision
+        row.reviewed_by = reviewer_id
+        row.reviewed_at = now
+        row.review_comment = comment
+        row.updated_by = reviewer_id
+        row.updated_at = now
+        row.review_history = [
+            *(row.review_history or []),
+            {
+                "action": decision,
+                "by": str(reviewer_id),
+                "by_email": reviewer_email,
+                "status": decision,
+                "comment": comment or "",
+                "at": now.isoformat(),
+            },
+        ]
+        await self.session.flush()
+        await AuditService(self.session).log(
+            admin_id=reviewer_id,
+            admin_email=reviewer_email,
+            action=f"question.{decision}",
+            resource_type="question",
+            resource_id=row.id,
+            before={"review_status": before_status},
+            after={"review_status": decision, "comment": comment},
+        )
+        await self.session.commit()
+        await self.session.refresh(row)
+        return QuestionOut.model_validate(row)
+
+    # ---------- Exam Templates (D1) ----------
+
+    async def list_exams(self, *, include_deleted: bool = False) -> list[ExamTemplateOut]:
+        stmt = select(ExamTemplate).order_by(ExamTemplate.created_at.desc())
+        if not include_deleted:
+            stmt = stmt.where(ExamTemplate.deleted_at.is_(None))
+        rows = (await self.session.execute(stmt)).scalars().all()
+        return [ExamTemplateOut.model_validate(r) for r in rows]
+
+    async def create_exam(
+        self,
+        payload: ExamTemplateCreate,
+        *,
+        admin_id: uuid.UUID,
+        admin_email: str | None = None,
+    ) -> ExamTemplateOut:
+        row = ExamTemplate(
+            title=payload.title,
+            subject_id=payload.subject_id,
+            subject=payload.subject,
+            exam_system=payload.exam_system,
+            exam_level=payload.exam_level,
+            question_count=payload.question_count,
+            duration_minutes=payload.duration_minutes,
+            question_mode=payload.question_mode,
+            difficulty=payload.difficulty,
+            is_published=payload.is_published,
+            created_by=admin_id,
+            updated_by=admin_id,
+        )
+        self.session.add(row)
+        await self.session.flush()
+        await AuditService(self.session).log(
+            admin_id=admin_id,
+            admin_email=admin_email,
+            action="exam_template.create",
+            resource_type="exam_template",
+            resource_id=row.id,
+            after={"title": row.title, "subject": row.subject},
+        )
+        await self.session.commit()
+        await self.session.refresh(row)
+        return ExamTemplateOut.model_validate(row)
+
+    async def update_exam(
+        self,
+        exam_id: uuid.UUID,
+        payload: ExamTemplateUpdate,
+        *,
+        admin_id: uuid.UUID,
+        admin_email: str | None = None,
+    ) -> ExamTemplateOut:
+        row = (
+            await self.session.execute(
+                select(ExamTemplate).where(
+                    ExamTemplate.id == exam_id,
+                    ExamTemplate.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if not row:
+            raise NotFoundError("Exam template not found.")
+
+        before = {"title": row.title, "duration_minutes": row.duration_minutes}
+        for field, value in payload.model_dump(exclude_unset=True).items():
+            setattr(row, field, value)
+        row.updated_by = admin_id
+        row.updated_at = datetime.now(timezone.utc)
+        await self.session.flush()
+        await AuditService(self.session).log(
+            admin_id=admin_id,
+            admin_email=admin_email,
+            action="exam_template.update",
+            resource_type="exam_template",
+            resource_id=row.id,
+            before=before,
+            after={"title": row.title, "duration_minutes": row.duration_minutes},
+        )
+        await self.session.commit()
+        await self.session.refresh(row)
+        return ExamTemplateOut.model_validate(row)
+
+    async def delete_exam(
+        self,
+        exam_id: uuid.UUID,
+        *,
+        admin_id: uuid.UUID,
+        admin_email: str | None = None,
+    ) -> ExamTemplateOut:
+        row = (
+            await self.session.execute(
+                select(ExamTemplate).where(
+                    ExamTemplate.id == exam_id,
+                    ExamTemplate.deleted_at.is_(None),
+                )
+            )
+        ).scalar_one_or_none()
+        if not row:
+            raise NotFoundError("Exam template not found.")
+
+        now = datetime.now(timezone.utc)
+        row.deleted_at = now
+        row.is_published = False
+        row.updated_by = admin_id
+        row.updated_at = now
+        await self.session.flush()
+        await AuditService(self.session).log(
+            admin_id=admin_id,
+            admin_email=admin_email,
+            action="exam_template.delete",
+            resource_type="exam_template",
+            resource_id=row.id,
+            before={"deleted_at": None},
+            after={"deleted_at": now.isoformat()},
+        )
+        await self.session.commit()
+        await self.session.refresh(row)
+        return ExamTemplateOut.model_validate(row)
+

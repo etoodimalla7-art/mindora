@@ -248,6 +248,53 @@ class AppStrings {
   String get skippedLabel => _t('(skipped)', '(ignorée)');
   String get backToExams => _t('Back to exams', 'Retour aux examens');
   String get newExamLabel => _t('New exam', 'Nouvel examen');
+
+  // C4 — Progress & Notifications
+  String get progressTitle => _t('My progress', 'Ma progression');
+  String get streakDaysLabel => _t('Current streak', 'Série actuelle');
+  String get longestStreakLabel => _t('Best streak', 'Meilleure série');
+  String get totalXpLabel => _t('Total XP', 'XP total');
+  String get studyTimeLabel => _t('Study time', 'Temps d’étude');
+  String get activityHeatmapTitle => _t('Study activity', 'Activité d’étude');
+  String get days30Label => _t('30 days', '30 jours');
+  String get days90Label => _t('90 days', '90 jours');
+  String get activeDaysLabel => _t('active days', 'jours actifs');
+  String get nextBestActionTitle =>
+      _t('Recommended next step', 'Prochaine étape recommandée');
+  String get startActionCta => _t('Start now', 'Commencer');
+  String get topicMasteryTitle => _t('Topic mastery', 'Maîtrise des notions');
+  String get noTopicsYet => _t(
+        'Complete a study session, flashcard review, or mock exam to track mastery.',
+        'Complétez une séance, des flashcards ou un examen blanc pour suivre votre maîtrise.',
+      );
+  String get notificationsTitle => _t('Notifications', 'Notifications');
+  String get notificationPrefsTitle =>
+      _t('Notification preferences', 'Préférences de notification');
+  String get markAllReadLabel => _t('Mark all read', 'Tout marquer lu');
+  String get noNotificationsTitle =>
+      _t('All caught up', 'Aucune notification');
+  String get noNotificationsBody => _t(
+        'Reminders, exam countdowns, and milestones will appear here.',
+        'Les rappels, comptes à rebours d’examen et étapes clés apparaîtront ici.',
+      );
+  String get enableNotificationsLabel =>
+      _t('Enable notifications', 'Activer les notifications');
+  String get sessionRemindersLabel =>
+      _t('Study session reminders', 'Rappels de séances d’étude');
+  String get examCountdownLabel =>
+      _t('Exam countdown alerts', 'Alertes compte à rebours');
+  String get streakRemindersLabel =>
+      _t('Streak protection alerts', 'Alertes de série quotidienne');
+  String get milestonesLabel => _t('Milestones & badges', 'Étapes et badges');
+  String get inactivityNudgesLabel =>
+      _t('Inactivity nudges', 'Rappels après inactivité');
+  String get weakTopicAlertsLabel =>
+      _t('Weak topic alerts', 'Alertes notions fragiles');
+  String get maxPerDayLabel =>
+      _t('Daily notification cap', 'Limite par jour');
+  String get quietHoursLabel => _t('Quiet hours', 'Plages silencieuses');
+  String get preferencesSaved =>
+      _t('Notification preferences saved.', 'Préférences enregistrées.');
 }
 
 class _AppStringsDelegate extends LocalizationsDelegate<AppStrings> {

@@ -58,6 +58,15 @@ interface MindoraApiService {
     @GET("progress/overview")
     suspend fun getProgressOverview(): ProgressOverviewDto
 
+    @GET("progress/me")
+    suspend fun getProgressMe(): UserProgressMeDto
+
+    @GET("progress/history")
+    suspend fun getProgressHistory(@Query("days") days: Int = 30): ProgressHistoryDto
+
+    @GET("progress/recommendation")
+    suspend fun getProgressRecommendation(): ProgressRecommendationDto
+
     // --- Planner ---
     @GET("planner/plans")
     suspend fun listPlans(): List<StudyPlanOutDto>

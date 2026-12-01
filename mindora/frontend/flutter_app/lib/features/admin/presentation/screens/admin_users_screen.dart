@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -53,7 +53,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
         ],
       ),
     );
-    if (ok != true) {
+    if (ok != true || !mounted) {
       reasonCtrl.dispose();
       return;
     }
@@ -105,7 +105,7 @@ class _AdminUsersScreenState extends ConsumerState<AdminUsersScreen> {
         ],
       ),
     );
-    if (ok != true) return;
+    if (ok != true || !mounted) return;
 
     final repo = ref.read(adminUsersRepositoryProvider);
     final messenger = ScaffoldMessenger.of(context);

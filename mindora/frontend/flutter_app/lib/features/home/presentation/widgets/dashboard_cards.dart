@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/design/tokens/app_colors.dart';
 import '../../../../core/design/tokens/app_spacing.dart';
 import '../../../../core/design/widgets/widgets.dart';
 import '../../domain/dashboard_models.dart';
@@ -96,7 +97,7 @@ class StreakCard extends StatelessWidget {
             height: 40,
             decoration: BoxDecoration(
               color: active
-                  ? const Color(0xFFF59E0B).withValues(alpha: 0.14)
+                  ? AppPalette.warning.withValues(alpha: 0.14)
                   : theme.colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(12),
             ),
@@ -105,7 +106,7 @@ class StreakCard extends StatelessWidget {
               Icons.local_fire_department,
               size: 22,
               color: active
-                  ? const Color(0xFFF59E0B)
+                  ? AppPalette.warning
                   : theme.colorScheme.onSurface.withValues(alpha: 0.4),
             ),
           ),
@@ -203,7 +204,7 @@ class TodayFocusCard extends StatelessWidget {
           AppButton(
             label: 'Start session',
             icon: Icons.play_arrow,
-            onPressed: onStart ?? () {},
+            onPressed: onStart,
           ),
         ],
       ),

@@ -1,4 +1,6 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../tokens/app_colors.dart';
 
 enum AppBadgeTone { primary, success, warning, danger, info, neutral }
 
@@ -16,10 +18,22 @@ class AppBadge extends StatelessWidget {
           theme.colorScheme.primary.withValues(alpha: 0.12),
           theme.colorScheme.primary,
         ),
-      AppBadgeTone.success => (const Color(0x1A10B981), const Color(0xFF10B981)),
-      AppBadgeTone.warning => (const Color(0x1AF59E0B), const Color(0xFFF59E0B)),
-      AppBadgeTone.danger => (const Color(0x1AEF4444), const Color(0xFFEF4444)),
-      AppBadgeTone.info => (const Color(0x1A3B82F6), const Color(0xFF3B82F6)),
+      AppBadgeTone.success => (
+          AppPalette.success.withValues(alpha: 0.12),
+          AppPalette.success,
+        ),
+      AppBadgeTone.warning => (
+          AppPalette.warning.withValues(alpha: 0.12),
+          AppPalette.warning,
+        ),
+      AppBadgeTone.danger => (
+          AppPalette.danger.withValues(alpha: 0.12),
+          AppPalette.danger,
+        ),
+      AppBadgeTone.info => (
+          AppPalette.info.withValues(alpha: 0.12),
+          AppPalette.info,
+        ),
       AppBadgeTone.neutral => (
           theme.colorScheme.surfaceContainerHighest,
           theme.colorScheme.onSurface.withValues(alpha: 0.7),

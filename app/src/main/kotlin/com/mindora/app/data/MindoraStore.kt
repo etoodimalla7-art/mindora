@@ -81,6 +81,9 @@ data class MindoraState(
     val sessionsCompleted: Int = 0,
     val mockExamsCompleted: Int = 0,
     val averageExamScore: Double? = null,
+    val progressSummary: ProgressAnalyticsSummary? = null,
+    val activityHeatmap: List<HeatmapDay> = emptyList(),
+    val progressRecommendation: ProgressRecommendation? = null,
     val plans: List<StudyPlan> = emptyList(),
     val conversations: List<Conversation> = emptyList(),
     val activeConversationId: String? = null,
@@ -192,14 +195,19 @@ class MindoraStore(context: Context) {
             )
         }
         val cached = cacheDb.getObject("full_state", CachedSnapshot::class.java)
+        val avatarPath = prefs.getString("avatar_local_path", null)?.takeIf { File(it).exists() }
+        val baseProfile = cached?.profile ?: UserProfile(email = tokenStore.userEmail.orEmpty())
         return MindoraState(
             isAuthenticated = true,
             themeMode = themeMode,
             language = cached?.profile?.preferredLanguage ?: language,
-            profile = cached?.profile ?: UserProfile(email = tokenStore.userEmail.orEmpty()),
+            profile = baseProfile.copy(avatarLocalPath = avatarPath ?: baseProfile.avatarLocalPath),
             streakDays = cached?.streakDays ?: 0,
             creditsBalance = cached?.creditsBalance ?: 0,
             dashboardData = cached?.dashboardData,
+            progressSummary = cached?.progressSummary,
+            activityHeatmap = cached?.activityHeatmap ?: emptyList(),
+            progressRecommendation = cached?.progressRecommendation,
             plans = cached?.plans ?: emptyList(),
             decks = cached?.decks ?: emptyList(),
             mockExams = cached?.mockExams ?: emptyList(),
@@ -217,6 +225,9 @@ class MindoraStore(context: Context) {
             streakDays = s.streakDays,
             creditsBalance = s.creditsBalance,
             dashboardData = s.dashboardData,
+            progressSummary = s.progressSummary,
+            activityHeatmap = s.activityHeatmap,
+            progressRecommendation = s.progressRecommendation,
             plans = s.plans,
             decks = s.decks,
             mockExams = s.mockExams,
@@ -259,6 +270,25 @@ class MindoraStore(context: Context) {
                 language = lang,
                 profile = s.profile.copy(preferredLanguage = lang)
             )
+        }
+    }
+
+    suspend fun saveLocalAvatar(bytes: ByteArray): Result<String> = withContext(Dispatchers.IO) {
+        try {
+            val file = File(appContext.filesDir, "avatar_profile.jpg")
+            file.writeBytes(bytes)
+            prefs.edit().putString("avatar_local_path", file.absolutePath).apply()
+            updateAndCache { s ->
+                s.copy(
+                    profile = s.profile.copy(avatarLocalPath = file.absolutePath),
+                    infoMessage = if (s.language == AppLanguage.FR) "Photo de profil mise à jour" else "Profile avatar updated"
+                )
+            }
+            Result.success(file.absolutePath)
+        } catch (e: Exception) {
+            val msg = extractErrorMessage(e)
+            _state.update { it.copy(errorMessage = msg) }
+            Result.failure(Exception(msg))
         }
     }
 
@@ -464,6 +494,9 @@ class MindoraStore(context: Context) {
                 val meDef = async { runCatching { apiClient.api.getMe() }.getOrNull() }
                 val dashDef = async { runCatching { apiClient.api.getDashboard() }.getOrNull() }
                 val progDef = async { runCatching { apiClient.api.getProgressOverview() }.getOrNull() }
+                val progMeDef = async { runCatching { apiClient.api.getProgressMe() }.getOrNull() }
+                val progHistDef = async { runCatching { apiClient.api.getProgressHistory(30) }.getOrNull() }
+                val progRecDef = async { runCatching { apiClient.api.getProgressRecommendation() }.getOrNull() }
                 val plansDef = async {
                     runCatching {
                         val list = apiClient.api.listPlans()
@@ -495,6 +528,9 @@ class MindoraStore(context: Context) {
                 val me = meDef.await()
                 val dash = dashDef.await()
                 val prog = progDef.await()
+                val progMe = progMeDef.await()
+                val progHist = progHistDef.await()
+                val progRec = progRecDef.await()
                 val rawPlans = plansDef.await()
                 val credits = creditsDef.await()
                 val myDocs = myDocsDef.await()
@@ -535,15 +571,25 @@ class MindoraStore(context: Context) {
                     s.copy(
                         isLoading = false,
                         isOffline = me == null && dash == null,
-                        profile = if (me != null) ApiModelsMapper.toUserProfile(me) else s.profile,
-                        streakDays = prog?.streakDays ?: dash?.streakDays ?: s.streakDays,
+                        profile = if (me != null) {
+                            ApiModelsMapper.toUserProfile(me).copy(
+                                avatarLocalPath = prefs.getString("avatar_local_path", null)?.takeIf { File(it).exists() }
+                                    ?: s.profile.avatarLocalPath
+                            )
+                        } else s.profile,
+                        streakDays = progMe?.currentStreak ?: prog?.streakDays ?: dash?.streakDays ?: s.streakDays,
                         creditsBalance = credits?.balance ?: s.creditsBalance,
                         dashboardData = dash?.let { ApiModelsMapper.toDashboardData(it) } ?: s.dashboardData,
-                        topicMasteries = prog?.topics?.map { ApiModelsMapper.toTopicMastery(it) } ?: s.topicMasteries,
-                        totalMinutesStudied = prog?.totalMinutesStudied ?: s.totalMinutesStudied,
-                        sessionsCompleted = prog?.sessionsCompleted ?: s.sessionsCompleted,
-                        mockExamsCompleted = prog?.mockExamsCompleted ?: s.mockExamsCompleted,
+                        topicMasteries = prog?.topics?.map { ApiModelsMapper.toTopicMastery(it) }
+                            ?: progMe?.topics?.map { ApiModelsMapper.toTopicMastery(it) }
+                            ?: s.topicMasteries,
+                        totalMinutesStudied = progMe?.totalMinutes ?: prog?.totalMinutesStudied ?: s.totalMinutesStudied,
+                        sessionsCompleted = progMe?.sessionsCompleted ?: prog?.sessionsCompleted ?: s.sessionsCompleted,
+                        mockExamsCompleted = progMe?.examsCompleted ?: prog?.mockExamsCompleted ?: s.mockExamsCompleted,
                         averageExamScore = prog?.averageExamScore ?: s.averageExamScore,
+                        progressSummary = progMe?.let { ApiModelsMapper.toProgressSummary(it) } ?: s.progressSummary,
+                        activityHeatmap = progHist?.heatmap?.map { ApiModelsMapper.toHeatmapDay(it) } ?: s.activityHeatmap,
+                        progressRecommendation = progRec?.let { ApiModelsMapper.toProgressRecommendation(it) } ?: s.progressRecommendation,
                         plans = rawPlans?.map { ApiModelsMapper.toStudyPlan(it) } ?: s.plans,
                         documents = if (myDocs != null || libDocs != null) allDocs else s.documents,
                         pastPapers = mappedPapers ?: s.pastPapers,
@@ -1033,6 +1079,23 @@ class MindoraStore(context: Context) {
         }
     }
 
+    suspend fun deleteConversation(id: String) = withContext(Dispatchers.IO) {
+        try {
+            if (!id.startsWith("tmp-")) {
+                apiClient.api.deleteAiConversation(id)
+            }
+            updateAndCache { s ->
+                s.copy(
+                    conversations = s.conversations.filterNot { it.id == id },
+                    activeConversationId = if (s.activeConversationId == id) null else s.activeConversationId,
+                    infoMessage = if (s.language == AppLanguage.FR) "Conversation supprimée" else "Conversation deleted"
+                )
+            }
+        } catch (e: Exception) {
+            _state.update { it.copy(errorMessage = extractErrorMessage(e)) }
+        }
+    }
+
     suspend fun sendAiMessage(prompt: String, attachmentLabel: String? = null) = withContext(Dispatchers.IO) {
         val cleanPrompt = prompt.trim()
         if (cleanPrompt.isEmpty() && attachmentLabel == null) return@withContext
@@ -1279,6 +1342,23 @@ class MindoraStore(context: Context) {
         }
     }
 
+    suspend fun reportAiMessage(messageId: String, excerpt: String, reason: String) = withContext(Dispatchers.IO) {
+        val subj = "AI Tutor Report ($messageId)"
+        val body = "Reason: ${reason.trim()}\nExcerpt: ${excerpt.take(280)}"
+        try {
+            val row = apiClient.api.createTicket(TicketCreateDto(subj, body, "medium"))
+            val mapped = ApiModelsMapper.toSupportTicket(row)
+            _state.update { s ->
+                s.copy(
+                    tickets = listOf(mapped) + s.tickets,
+                    infoMessage = if (s.language == AppLanguage.FR) "Signalement envoyé au support" else "Report submitted to support"
+                )
+            }
+        } catch (e: Exception) {
+            _state.update { it.copy(errorMessage = extractErrorMessage(e)) }
+        }
+    }
+
     // --- Study Groups (REST + WebSockets) ---
 
     suspend fun createStudyGroup(name: String, subject: String, examLevel: String) = withContext(Dispatchers.IO) {
@@ -1304,6 +1384,42 @@ class MindoraStore(context: Context) {
                 s.copy(
                     studyGroups = s.studyGroups.map {
                         if (it.id == groupId) ApiModelsMapper.toStudyGroup(g, it.messages) else it
+                    }
+                )
+            }
+        } catch (e: Exception) {
+            _state.update { it.copy(errorMessage = extractErrorMessage(e)) }
+        }
+    }
+
+    suspend fun leaveStudyGroup(groupId: String) = withContext(Dispatchers.IO) {
+        try {
+            apiClient.api.leaveStudyGroup(groupId)
+            groupWsClient.disconnect()
+            updateAndCache { s ->
+                s.copy(
+                    studyGroups = s.studyGroups.map { g ->
+                        if (g.id == groupId) {
+                            g.copy(isMember = false, memberCount = (g.memberCount - 1).coerceAtLeast(0))
+                        } else g
+                    },
+                    infoMessage = if (s.language == AppLanguage.FR) "Tu as quitté le groupe" else "Left study group"
+                )
+            }
+        } catch (e: Exception) {
+            _state.update { it.copy(errorMessage = extractErrorMessage(e)) }
+        }
+    }
+
+    suspend fun refreshStudyGroupMessages(groupId: String) = withContext(Dispatchers.IO) {
+        try {
+            val msgs = apiClient.api.listGroupMessages(groupId).map {
+                ApiModelsMapper.toGroupMessage(it, _state.value.profile.id)
+            }
+            updateAndCache { s ->
+                s.copy(
+                    studyGroups = s.studyGroups.map { g ->
+                        if (g.id == groupId) g.copy(messages = msgs) else g
                     }
                 )
             }
@@ -1505,6 +1621,9 @@ class MindoraStore(context: Context) {
         val streakDays: Int = 0,
         val creditsBalance: Int = 0,
         val dashboardData: DashboardData? = null,
+        val progressSummary: ProgressAnalyticsSummary? = null,
+        val activityHeatmap: List<HeatmapDay> = emptyList(),
+        val progressRecommendation: ProgressRecommendation? = null,
         val plans: List<StudyPlan> = emptyList(),
         val decks: List<Deck> = emptyList(),
         val mockExams: List<MockExam> = emptyList(),

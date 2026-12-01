@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/design/tokens/app_colors.dart';
 import '../../../../core/design/tokens/app_spacing.dart';
 import '../../../../core/design/widgets/widgets.dart';
 import '../../data/subscription_providers.dart';
@@ -55,11 +56,11 @@ class PlansScreen extends ConsumerWidget {
                 if (currentSub != null && currentSub.isActive) ...[
                   AppSurface(
                     padding: const EdgeInsets.all(AppSpacing.lg),
-                    color: const Color(0xFF10B981).withValues(alpha: 0.10),
+                    color: AppPalette.success.withValues(alpha: 0.10),
                     child: Row(
                       children: [
                         const Icon(Icons.check_circle,
-                            color: Color(0xFF10B981), size: 24),
+                            color: AppPalette.success, size: 24),
                         const SizedBox(width: AppSpacing.md),
                         Expanded(
                           child: Column(
@@ -182,7 +183,7 @@ class _PlanCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.check, size: 16, color: Color(0xFF10B981)),
+                  const Icon(Icons.check, size: 16, color: AppPalette.success),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(feature, style: theme.textTheme.bodyMedium),

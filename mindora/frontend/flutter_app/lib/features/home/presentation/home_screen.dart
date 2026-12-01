@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -222,7 +222,7 @@ class _GetStartedCard extends StatelessWidget {
           AppButton(
             label: 'Create my study plan',
             icon: Icons.auto_awesome,
-            onPressed: () {},
+            onPressed: () => context.push('/planner/create'),
             expand: false,
           ),
         ],
@@ -245,15 +245,16 @@ class _QuickActions extends StatelessWidget {
     final actions = <(IconData, String, VoidCallback)>[
       (Icons.auto_awesome_outlined, 'Ask AI',
           () => router.go('/ai')),
-      (Icons.quiz_outlined, 'Quick quiz', () {}),
+      (Icons.quiz_outlined, 'Mock exams',
+          () => router.push('/mock-exams')),
       (Icons.style_outlined, 'Flashcards',
           () => router.push('/flashcards')),
+      (Icons.insights_outlined, 'Progress',
+          () => router.push('/progress')),
       (Icons.event_outlined, 'Open planner',
           () => router.go('/planner')),
-      (Icons.groups_outlined, 'Study groups',
-          () => router.push('/groups')),
-      (Icons.chat_bubble_outline, 'Messages',
-          () => router.push('/messages')),
+      (Icons.notifications_none, 'Notifications',
+          () => router.push('/notifications')),
     ];
     return GridView.count(
       crossAxisCount: 2,

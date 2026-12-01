@@ -1,104 +1,50 @@
-# Android Release Build
+# Android Release Build & CI Guide (Phase G & H)
 
-## Why this doc exists instead of a finished .apk
+## Active Native Android Project (`com.mindora.app`)
+The production Android application shipped in this repository is built with **Native Kotlin + Jetpack Compose** at the repository root (`/app/build.gradle.kts`, `compileSdk = 36`, `targetSdk = 36`, `minSdk = 24`).
 
-This project has been built entirely inside a sandboxed environment
-with **no Flutter SDK and no access to `storage.googleapis.com`** (the
-domain Flutter's own tooling downloads the Dart SDK and Android
-engine artifacts from — confirmed by actually attempting it: cloning
-`flutter/flutter` from GitHub succeeds, since `github.com` is
-reachable, but `flutter --version` fails at the Dart-SDK-download step
-with a truncated/corrupt archive, because the request to
-`storage.googleapis.com` never reaches the real server). This means
-**no command in this codebase's history has ever run through an
-actual Flutter compiler** — every `.dart` file across all 18 prior
-phases was written to correct syntax and checked for balanced
-braces/parens, never compiled.
+*(Note: `/mindora/frontend/flutter_app/` holds the archival Flutter prototype; Flutter `3.50.1` + `Dart 3.14.0` is verified under `/opt/flutter` with `material_ui` + `cupertino_ui` yielding **0 issues** in `flutter analyze`, while JDK 17 + Gradle 9.3.1 + Android SDK 36 compile the primary native app.)*
 
-What this phase *did* produce, by hand, matching what `flutter create`
-would normally generate automatically: the entire `android/` platform
-directory (previously nonexistent — this project had no native
-Android project at all until now), a release-ready `build.gradle` with
-real signing-config wiring, a correctly-scoped `AndroidManifest.xml`
-(validated as well-formed XML), launch theme resources, and
-`flutter_launcher_icons`/`flutter_native_splash` configuration wired to
-the same `BrandConfig` the app itself reads from.
-
-**The one thing that cannot be verified here**: that this Gradle
-project actually compiles. Follow the steps below on a machine with a
-real Flutter install to find out — and if something doesn't compile,
-it's the first real compiler feedback this codebase has ever received,
-so treat it as genuinely new information, not a re-check of something
-already confirmed working.
-
-## Steps to produce a real release build
-
-### 1. Install prerequisites
-- Flutter SDK (stable channel) — https://docs.flutter.dev/get-started/install
-- Android Studio or just the Android SDK command-line tools, with a
-  recent `platform-tools` and at least one `platforms;android-34`
-  installed
-- A JDK 17 (Android Studio bundles one; `flutter doctor` will tell you
-  if yours doesn't match)
-
-### 2. First-time project setup
+## 1. Local & CI Verification Commands
 ```bash
-cd frontend/mindora_app
-flutter pub get          # this ALSO auto-generates android/local.properties
-```
-If `local.properties` isn't generated automatically for any reason,
-copy `android/local.properties.example` to `android/local.properties`
-and fill in real paths.
+# Run JVM unit & MockWebServer E2E tests
+gradle test --no-daemon
 
-### 3. Generate a real upload keystore (one-time, per app)
+# Build Debug APK (signed with debug.keystore, defaults to configured API_BASE_URL)
+gradle assembleDebug --no-daemon
+
+# Build minified Release APK & Google Play App Bundle (.aab)
+gradle assembleRelease bundleRelease --no-daemon \
+  -PMINDORA_API_URL=https://mindora-w3jv.onrender.com/api/v1/
+```
+
+## 2. Generating & Wiring the Production Upload Keystore (H.1)
+Never commit `.jks` keystores or passwords to Git. Generate the release keystore locally once:
 ```bash
-keytool -genkey -v -keystore ~/upload-keystore.jks \
-  -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+keytool -genkeypair -v \
+  -keystore mindora-release.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 \
+  -alias mindora
 ```
-Then copy `android/key.properties.example` to `android/key.properties`
-and fill in the password/alias/path you just used. **Never commit
-`key.properties` or the `.jks` file** — both are gitignored already.
 
-### 4. Real branding
-A real icon (`assets/brand/icon.png`) and splash image
-(`assets/brand/splash.png`) now exist in the project — the logo you
-provided, saved at both paths and declared in `pubspec.yaml`'s
-`flutter: assets:` list. Generate the actual Android launcher
-icons/splash screens from them:
-  ```bash
-  dart run flutter_launcher_icons
-  dart run flutter_native_splash:create
-  ```
-Still outstanding: change `applicationId` in `android/app/build.gradle`
-from the `com.example.mindora_app` placeholder to a real, owned
-reverse-domain identifier before any Play Store submission — Play
-Store will reject `com.example.*`.
+Then configure either:
+- **Local Gradle / Environment**:
+  - `MINDORA_KEYSTORE_PATH=/secure/path/mindora-release.jks`
+  - `MINDORA_KEYSTORE_PASSWORD=...`
+  - `MINDORA_KEY_ALIAS=mindora`
+  - `MINDORA_KEY_PASSWORD=...`
+- **GitHub Actions CI Secrets** (`.github/workflows/android-release.yml`):
+  - `ANDROID_KEYSTORE_BASE64` (`base64 -w0 mindora-release.jks`)
+  - `ANDROID_KEYSTORE_PASSWORD`
+  - `ANDROID_KEY_ALIAS`
+  - `ANDROID_KEY_PASSWORD`
 
-### 5. Build
-```bash
-flutter build apk --release      # a single universal APK
-# or, for Play Store submission (smaller per-device downloads):
-flutter build appbundle --release
-```
-Output lands at `build/app/outputs/flutter-apk/app-release.apk` or
-`build/app/outputs/bundle/release/app-release.aab`.
+`app/build.gradle.kts` automatically picks up `releaseConfig` when `MINDORA_KEYSTORE_PATH` resolves to an existing file and leaves `isMinifyEnabled = true` + `isShrinkResources = true` (ProGuard/R8) enabled.
 
-### 6. Sanity-check before submitting anywhere
-- Install the APK on a real device (`flutter install` or manually) and
-  click through onboarding, login, and at least one AI chat message —
-  this is the app's first real runtime test of any kind
-- Confirm the app icon and splash screen are the real branding, not
-  Flutter's default
-- Confirm camera/microphone permission prompts appear when using
-  vision/voice mode, and that denying them fails gracefully rather
-  than crashing
+## 3. Outputs
+- Debug APK: `app/build/outputs/apk/debug/app-debug.apk` (also mirrored to `.build-outputs/app-debug.apk` for direct preview/site download)
+- Release APK: `app/build/outputs/apk/release/app-release*.apk`
+- Play Store AAB: `app/build/outputs/bundle/release/app-release.aab`
 
-## Known gaps to close before a real Play Store submission
-- Real app icon/splash images (see step 4) — nothing is at those
-  asset paths yet
-- A real `applicationId` (see step 4)
-- Play Store's data-safety form, privacy policy URL, and store listing
-  — none of which are code changes, but all of which block submission
-- `minSdkVersion 23` was chosen for compatibility with this project's
-  plugin set (`record`, `image_picker`, `audioplayers`); revisit if the
-  target market's device profile needs a lower floor
+## 4. Device Sanity Checks (Blocked in Sandbox)
+Physical device / ADB smoke verification (`adb install -r app-debug.apk`) is **`BLOQUÉ PAR : appareil Android physique / ADB`** inside the container environment (`adb devices` returns 0 devices). Execute on a physical Android device before Internal/Closed testing rollout.

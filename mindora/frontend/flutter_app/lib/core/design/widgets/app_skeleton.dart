@@ -1,5 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
+
+import '../tokens/app_colors.dart';
 
 class AppSkeleton extends StatelessWidget {
   const AppSkeleton({
@@ -16,8 +18,8 @@ class AppSkeleton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final base = isDark ? const Color(0xFF1E293B) : const Color(0xFFE2E8F0);
-    final highlight = isDark ? const Color(0xFF334155) : const Color(0xFFF1F5F9);
+    final base = isDark ? AppPalette.neutral800 : AppPalette.neutral200;
+    final highlight = isDark ? AppPalette.neutral700 : AppPalette.neutral100;
 
     return Shimmer.fromColors(
       baseColor: base,
