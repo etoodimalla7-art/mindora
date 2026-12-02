@@ -58,6 +58,7 @@ import {
   type StoredStudyGroup,
 } from "./server/db";
 import { sendEmail } from "./server/mailer";
+import { buildOtpAuthUri, generateBase32Secret, verifyTotpCode } from "./server/totp";
 import {
   AppLanguage,
   AppTheme,
@@ -66,6 +67,7 @@ import {
   SessionStatus,
   Sm2Engine,
   TicketStatus,
+  isAdminRole,
   type AboutMetadata,
   type AiCitationDoc,
   type AiConversation,
@@ -233,11 +235,68 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
 }
 
 function requireAdmin(req: AuthedRequest, res: Response, next: NextFunction): void {
-  if (!req.user || req.user.role !== "admin") {
+  if (!req.user || !isAdminRole(req.user.role)) {
     res.status(403).json({ error: "Administrator access required." });
     return;
   }
   next();
+}
+
+function inspectVerifiedApk(filePath: string): {
+  valid: boolean;
+  sizeBytes: number;
+  hasManifest: boolean;
+  hasDex: boolean;
+  hasSignature: boolean;
+} {
+  try {
+    const stat = fs.statSync(filePath);
+    if (!stat.isFile() || stat.size < 65536) {
+      return { valid: false, sizeBytes: stat.size, hasManifest: false, hasDex: false, hasSignature: false };
+    }
+    const buf = fs.readFileSync(filePath);
+    const isZip = buf[0] === 0x50 && buf[1] === 0x4b && buf[2] === 0x03 && buf[3] === 0x04;
+    if (!isZip) {
+      return { valid: false, sizeBytes: stat.size, hasManifest: false, hasDex: false, hasSignature: false };
+    }
+    const hasManifest = buf.includes(Buffer.from("AndroidManifest.xml", "latin1"));
+    const hasDex = buf.includes(Buffer.from("classes.dex", "latin1"));
+    const hasV2Sig = buf.includes(Buffer.from("APK Sig Block 42", "latin1"));
+    const hasV1Sig =
+      buf.includes(Buffer.from("META-INF/", "latin1")) &&
+      (buf.includes(Buffer.from(".RSA", "latin1")) ||
+        buf.includes(Buffer.from(".DSA", "latin1")) ||
+        buf.includes(Buffer.from(".EC", "latin1")) ||
+        buf.includes(Buffer.from(".SF", "latin1")));
+    const hasSignature = hasV2Sig || hasV1Sig;
+    return {
+      valid: hasManifest && hasDex && hasSignature,
+      sizeBytes: stat.size,
+      hasManifest,
+      hasDex,
+      hasSignature,
+    };
+  } catch {
+    return { valid: false, sizeBytes: 0, hasManifest: false, hasDex: false, hasSignature: false };
+  }
+}
+
+function resolveVerifiedNativeApk(): { path: string; sizeBytes: number } | null {
+  const candidates = [
+    path.resolve(process.cwd(), "frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk"),
+    path.resolve(process.cwd(), ".build-outputs/app-release.apk"),
+    path.resolve(process.cwd(), "public/app-release.apk"),
+    path.resolve(process.cwd(), "app-release.apk"),
+  ];
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate)) {
+      const check = inspectVerifiedApk(candidate);
+      if (check.valid) {
+        return { path: candidate, sizeBytes: check.sizeBytes };
+      }
+    }
+  }
+  return null;
 }
 
 function normalizeMime(mime: string, filename: string): string {
@@ -505,7 +564,7 @@ function buildWorkspacePayload(user: ServerUser) {
     .filter(
       (g) =>
         !g.deletedAt &&
-        (g.visibility !== "private" || g.memberIds.includes(user.id) || user.role === "admin")
+        (g.visibility !== "private" || g.memberIds.includes(user.id) || isAdminRole(user.role))
     )
     .map((g) => toStudyGroupDto(g, user.id));
 
@@ -887,17 +946,22 @@ async function startServer() {
   });
 
   app.post("/api/auth/login", async (req: Request, res: Response) => {
-    const { email = "", password = "" } = (req.body || {}) as {
+    const { email = "", password = "", totpCode = "" } = (req.body || {}) as {
       email?: string;
       password?: string;
+      totpCode?: string;
     };
     const cleanEmail = email.trim().toLowerCase();
     if (!isValidEmail(cleanEmail) || !password) {
       res.status(400).json({ error: "Email and password are required." });
       return;
     }
-    const db = getDb();
-    const user = Object.values(db.users).find((u) => u.email === cleanEmail);
+    let db = getDb();
+    let user = Object.values(db.users).find((u) => u.email === cleanEmail);
+    if (!user) {
+      db = reloadDbFromDisk();
+      user = Object.values(db.users).find((u) => u.email === cleanEmail);
+    }
     if (!user || !verifyPassword(password, user.passwordHash)) {
       res.status(401).json({ error: "Invalid email or password." });
       return;
@@ -922,9 +986,95 @@ async function startServer() {
       return;
     }
 
+    if (user.totpEnabled && user.totpSecret) {
+      const cleanTotp = String(totpCode || "").trim();
+      if (!cleanTotp) {
+        res.status(403).json({
+          error: "Two-factor authentication code is required.",
+          needsTotp: true,
+          email: user.email,
+        });
+        return;
+      }
+      if (!verifyTotpCode(user.totpSecret, cleanTotp)) {
+        res.status(401).json({
+          error: "Invalid 6-digit authenticator code.",
+          needsTotp: true,
+          email: user.email,
+        });
+        return;
+      }
+    }
+
     const session = createSessionForUser(user.id);
     setSessionCookie(req, res, session.token);
-    res.json({ workspace: buildWorkspacePayload(user) });
+    res.json({
+      token: session.token,
+      workspace: buildWorkspacePayload(user),
+    });
+  });
+
+  app.post("/api/auth/2fa/enable", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const { code = "", rotate = false } = (req.body || {}) as {
+      code?: string;
+      rotate?: boolean;
+    };
+
+    if (!user.totpSecret || rotate) {
+      user.totpSecret = generateBase32Secret();
+      if (rotate) {
+        user.totpEnabled = false;
+      }
+      saveDb();
+    }
+
+    const otpauthUrl = buildOtpAuthUri({
+      secret: user.totpSecret,
+      email: user.email,
+      issuer: "MINDORA",
+    });
+
+    const cleanCode = String(code || "").trim();
+    if (!cleanCode) {
+      res.json({
+        totpEnabled: Boolean(user.totpEnabled),
+        secret: user.totpSecret,
+        otpauthUrl,
+      });
+      return;
+    }
+
+    if (!verifyTotpCode(user.totpSecret, cleanCode)) {
+      res.status(400).json({ error: "Invalid 6-digit authenticator code. Check device clock and retry." });
+      return;
+    }
+
+    user.totpEnabled = true;
+    saveDb();
+    res.json({
+      totpEnabled: true,
+      secret: user.totpSecret,
+      otpauthUrl,
+      user: sanitizeUser(user),
+    });
+  });
+
+  app.post("/api/auth/2fa/disable", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const { password = "", code = "" } = (req.body || {}) as {
+      password?: string;
+      code?: string;
+    };
+    const validPass = Boolean(password) && verifyPassword(password, user.passwordHash);
+    const validTotp = Boolean(user.totpSecret) && Boolean(code) && verifyTotpCode(user.totpSecret!, code);
+    if (!validPass && !validTotp) {
+      res.status(401).json({ error: "Current password or valid 2FA code is required to disable 2FA." });
+      return;
+    }
+    user.totpEnabled = false;
+    saveDb();
+    res.json({ totpEnabled: false, user: sanitizeUser(user) });
   });
 
   app.post("/api/auth/logout", (req: Request, res: Response) => {
@@ -1566,7 +1716,7 @@ async function startServer() {
       res.status(404).json({ error: "Contribution not found." });
       return;
     }
-    if (doc.userId !== req.user!.id && req.user!.role !== "admin") {
+    if (doc.userId !== req.user!.id && !isAdminRole(req.user!.role)) {
       res.status(403).json({ error: "Access denied to this contribution." });
       return;
     }
@@ -2095,7 +2245,7 @@ async function startServer() {
         if (
           g.visibility === "private" &&
           !g.memberIds.includes(user.id) &&
-          user.role !== "admin"
+          !isAdminRole(user.role)
         ) {
           return false;
         }
@@ -2200,7 +2350,7 @@ async function startServer() {
       return;
     }
 
-    const isSiteAdmin = user.role === "admin";
+    const isSiteAdmin = isAdminRole(user.role);
     if (body.isOfficial === true && !isSiteAdmin) {
       res.status(403).json({ error: "Only administrators can create official study groups." });
       return;
@@ -2272,7 +2422,7 @@ async function startServer() {
     if (
       group.visibility === "private" &&
       !group.memberIds.includes(user.id) &&
-      user.role !== "admin"
+      !isAdminRole(user.role)
     ) {
       res.status(403).json({ error: "This is a private study group. Join with an invite code." });
       return;
@@ -2289,7 +2439,7 @@ async function startServer() {
       return;
     }
     const memberRole = group.members?.[user.id]?.role;
-    const canManage = user.role === "admin" || memberRole === "owner" || memberRole === "admin";
+    const canManage = isAdminRole(user.role) || memberRole === "owner" || memberRole === "admin";
     if (!canManage) {
       res.status(403).json({ error: "Only group admins or moderators can update this group." });
       return;
@@ -2335,7 +2485,7 @@ async function startServer() {
       return;
     }
     const memberRole = group.members?.[user.id]?.role;
-    if (user.role !== "admin" && memberRole !== "owner") {
+    if (!isAdminRole(user.role) && memberRole !== "owner") {
       res.status(403).json({ error: "Only the group owner or a site administrator can delete this group." });
       return;
     }
@@ -2357,7 +2507,7 @@ async function startServer() {
       res.status(403).json({ error: "You were removed from this study group." });
       return;
     }
-    if (group.visibility === "private" && !group.memberIds.includes(user.id) && user.role !== "admin") {
+    if (group.visibility === "private" && !group.memberIds.includes(user.id) && !isAdminRole(user.role)) {
       res.status(403).json({ error: "Private groups require an invite code to join." });
       return;
     }
@@ -2409,7 +2559,7 @@ async function startServer() {
         res.status(403).json({ error: "You were removed from this study group." });
         return;
       }
-      if (group.visibility === "private" && user.role !== "admin") {
+      if (group.visibility === "private" && !isAdminRole(user.role)) {
         res.status(403).json({ error: "Private groups require an invite code." });
         return;
       }
@@ -2438,13 +2588,13 @@ async function startServer() {
       res.status(404).json({ error: "Study group not found." });
       return;
     }
-    if (!group.memberIds.includes(user.id) && user.role !== "admin") {
+    if (!group.memberIds.includes(user.id) && !isAdminRole(user.role)) {
       res.status(403).json({ error: "Join the group before creating an invite link." });
       return;
     }
     const regenerate = Boolean((req.body as { regenerate?: boolean })?.regenerate);
     const memberRole = group.members?.[user.id]?.role;
-    if ((regenerate && (memberRole === "owner" || memberRole === "admin" || user.role === "admin")) || !group.inviteCode) {
+    if ((regenerate && (memberRole === "owner" || memberRole === "admin" || isAdminRole(user.role))) || !group.inviteCode) {
       group.inviteCode = `MIND-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
       saveDb();
     }
@@ -2483,7 +2633,7 @@ async function startServer() {
         return;
       }
       const actorRole = group.members?.[user.id]?.role;
-      if (user.role !== "admin" && actorRole !== "owner" && actorRole !== "admin") {
+      if (!isAdminRole(user.role) && actorRole !== "owner" && actorRole !== "admin") {
         res.status(403).json({ error: "Insufficient permissions." });
         return;
       }
@@ -2516,7 +2666,7 @@ async function startServer() {
         return;
       }
       const actorRole = group.members?.[user.id]?.role;
-      if (user.role !== "admin" && actorRole !== "owner" && actorRole !== "admin") {
+      if (!isAdminRole(user.role) && actorRole !== "owner" && actorRole !== "admin") {
         res.status(403).json({ error: "Insufficient permissions." });
         return;
       }
@@ -2701,7 +2851,7 @@ async function startServer() {
       }
       const actorRole = group.members?.[user.id]?.role;
       const canDelete =
-        msg.senderId === user.id || user.role === "admin" || actorRole === "owner" || actorRole === "admin";
+        msg.senderId === user.id || isAdminRole(user.role) || actorRole === "owner" || actorRole === "admin";
       if (!canDelete) {
         res.status(403).json({ error: "Insufficient permissions to delete this message." });
         return;
@@ -3826,18 +3976,14 @@ async function startServer() {
   });
 
   app.get("/api/subscriptions/plans/public", (_req: Request, res: Response) => {
-    const compiledApkPath = path.resolve(
-      process.cwd(),
-      "frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk"
-    );
-    const publicApkPath = path.resolve(process.cwd(), "public/app-release.apk");
-    const hasNativeBinary = fs.existsSync(compiledApkPath) || fs.existsSync(publicApkPath);
+    const verifiedApk = resolveVerifiedNativeApk();
     res.json({
       plans: SUBSCRIPTION_PLANS_CATALOG,
       currency: "XAF",
       betaFreeNotice: true,
       apkDownloadUrl: "/app-release.apk",
-      hasNativeBinary,
+      hasNativeBinary: Boolean(verifiedApk),
+      apkSizeBytes: verifiedApk?.sizeBytes || 0,
     });
   });
 
@@ -3929,92 +4075,49 @@ async function startServer() {
     res.status(201).json({ ok: true, alreadySubscribed: false, subscriber });
   });
 
-  app.get("/app-release.apk", (req: Request, res: Response) => {
-    const compiledApkPath = path.resolve(
-      process.cwd(),
-      "frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk"
-    );
-    const publicApkPath = path.resolve(process.cwd(), "public/app-release.apk");
-    const targetPath = fs.existsSync(compiledApkPath)
-      ? compiledApkPath
-      : fs.existsSync(publicApkPath)
-        ? publicApkPath
-        : null;
+  app.get("/app-debug.apk", (_req: Request, res: Response) => {
+    res.redirect(302, "/app-release.apk");
+  });
 
-    if (targetPath) {
+  app.get("/app.apk", (_req: Request, res: Response) => {
+    res.redirect(302, "/app-release.apk");
+  });
+
+  app.get("/app-release.apk", (req: Request, res: Response) => {
+    const verifiedApk = resolveVerifiedNativeApk();
+    if (verifiedApk) {
       res.setHeader("Content-Type", "application/vnd.android.package-archive");
       res.setHeader("Content-Disposition", 'attachment; filename="mindora-app-release.apk"');
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Accept-Ranges", "bytes");
+      res.setHeader("Cache-Control", "public, max-age=300");
       if (req.method === "HEAD") {
-        const stat = fs.statSync(targetPath);
-        res.setHeader("Content-Length", String(stat.size));
+        res.setHeader("Content-Length", String(verifiedApk.sizeBytes));
         res.status(200).end();
         return;
       }
-      res.sendFile(targetPath);
+      res.sendFile(verifiedApk.path);
       return;
     }
 
-    // Minimal valid ZIP container manifest when Flutter/Android SDK is not present in container
-    const filename = Buffer.from("META-INF/mindora-manifest.txt", "utf8");
-    const content = Buffer.from(
-      `MINDORA Android Package Manifest\nVersion: ${getDb().aboutMetadata.version}\nNote: Built-from-source Flutter APK requires Android SDK & Flutter toolchain.\n`,
-      "utf8"
-    );
-    const crc = 0;
-    const localHeader = Buffer.alloc(30 + filename.length);
-    localHeader.writeUInt32LE(0x04034b50, 0);
-    localHeader.writeUInt16LE(20, 4);
-    localHeader.writeUInt16LE(0, 6);
-    localHeader.writeUInt16LE(0, 8);
-    localHeader.writeUInt16LE(0, 10);
-    localHeader.writeUInt16LE(0, 12);
-    localHeader.writeUInt32LE(crc, 14);
-    localHeader.writeUInt32LE(content.length, 18);
-    localHeader.writeUInt32LE(content.length, 22);
-    localHeader.writeUInt16LE(filename.length, 26);
-    localHeader.writeUInt16LE(0, 28);
-    filename.copy(localHeader, 30);
-
-    const centralOffset = localHeader.length + content.length;
-    const centralHeader = Buffer.alloc(46 + filename.length);
-    centralHeader.writeUInt32LE(0x02014b50, 0);
-    centralHeader.writeUInt16LE(20, 4);
-    centralHeader.writeUInt16LE(20, 6);
-    centralHeader.writeUInt16LE(0, 8);
-    centralHeader.writeUInt16LE(0, 10);
-    centralHeader.writeUInt16LE(0, 12);
-    centralHeader.writeUInt16LE(0, 14);
-    centralHeader.writeUInt32LE(crc, 16);
-    centralHeader.writeUInt32LE(content.length, 20);
-    centralHeader.writeUInt32LE(content.length, 24);
-    centralHeader.writeUInt16LE(filename.length, 28);
-    centralHeader.writeUInt16LE(0, 30);
-    centralHeader.writeUInt16LE(0, 32);
-    centralHeader.writeUInt16LE(0, 34);
-    centralHeader.writeUInt16LE(0, 36);
-    centralHeader.writeUInt32LE(0, 38);
-    centralHeader.writeUInt32LE(0, 42);
-    filename.copy(centralHeader, 46);
-
-    const eocd = Buffer.alloc(22);
-    eocd.writeUInt32LE(0x06054b50, 0);
-    eocd.writeUInt16LE(0, 4);
-    eocd.writeUInt16LE(0, 6);
-    eocd.writeUInt16LE(1, 8);
-    eocd.writeUInt16LE(1, 10);
-    eocd.writeUInt32LE(centralHeader.length, 12);
-    eocd.writeUInt32LE(centralOffset, 16);
-    eocd.writeUInt16LE(0, 20);
-
-    const pkgBuffer = Buffer.concat([localHeader, content, centralHeader, eocd]);
-    res.setHeader("Content-Type", "application/vnd.android.package-archive");
-    res.setHeader("Content-Disposition", 'attachment; filename="mindora-app-release.apk"');
-    res.setHeader("Content-Length", String(pkgBuffer.length));
+    // Do NOT serve a corrupt/unsigned minimal ZIP disguised as an .apk (causes Android "Le fichier a un problème")
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
     if (req.method === "HEAD") {
-      res.status(200).end();
+      res.status(503).end();
       return;
     }
-    res.status(200).send(pkgBuffer);
+    res.status(503).json({
+      error:
+        "No signed native Android APK binary is available yet in this environment. Flutter SDK & Android SDK signing tools are required to compile app-release.apk.",
+      code: "APK_BINARY_UNAVAILABLE",
+      hasNativeBinary: false,
+      expectedPaths: [
+        "frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk",
+        ".build-outputs/app-release.apk",
+        "public/app-release.apk",
+      ],
+    });
   });
 
   // --- AI Conversations & ChatGPT-Quality AI Tutor (P7) ---
@@ -4092,7 +4195,7 @@ async function startServer() {
     const ownsConv = db.conversations.some(
       (c) => c.shareId === req.params.shareId && c.userId === user.id
     );
-    if (snap.ownerId !== user.id && !ownsConv && user.role !== "admin") {
+    if (snap.ownerId !== user.id && !ownsConv && !isAdminRole(user.role)) {
       res.status(403).json({ error: "Only the conversation owner can revoke this share link." });
       return;
     }

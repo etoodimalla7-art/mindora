@@ -7,6 +7,7 @@ import {
   ExamStatus,
   SessionStatus,
   Sm2Engine,
+  isAdminRole,
   type AboutMetadata,
   type AiConversation,
   type AiMessage,
@@ -73,6 +74,8 @@ function getOtpSecret(): string {
 
 export interface ServerUser extends UserProfile {
   passwordHash: string;
+  totpSecret?: string;
+  totpEnabled?: boolean;
   activityDates: string[];
   createdAt: string;
   aiMessageCount?: number;
@@ -575,6 +578,7 @@ export function countUserFollowers(userId: string): {
 export function sanitizeUser(user: ServerUser): UserProfile {
   const {
     passwordHash: _pw,
+    totpSecret: _ts,
     activityDates: _ad,
     createdAt: _ca,
     aiMessageCount: _am,
@@ -591,6 +595,7 @@ export function sanitizeUser(user: ServerUser): UserProfile {
     followersCount,
     followingCount,
     role: user.role || "student",
+    totpEnabled: Boolean(user.totpEnabled),
     friendIds: Array.isArray(user.friendIds) ? user.friendIds : [],
     xp: user.xp || 0,
     battlesWon: user.battlesWon || 0,
@@ -895,7 +900,7 @@ export function toStudyGroupDto(
 ): StudyGroup {
   const db = getDb();
   const viewer = db.users[viewerId];
-  const isSiteAdmin = viewer?.role === "admin";
+  const isSiteAdmin = isAdminRole(viewer?.role);
   const joined = group.memberIds.includes(viewerId);
   const myMember = group.members?.[viewerId];
   const canSeeInvite = joined || isSiteAdmin || group.visibility === "public";

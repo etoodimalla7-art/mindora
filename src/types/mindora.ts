@@ -47,7 +47,10 @@ export enum OnboardingStep {
 }
 
 export type AiTutorMode = "standard" | "rag_document" | "socratic";
-export type UserRole = "student" | "admin";
+export type UserRole = "student" | "admin" | "super_admin";
+export function isAdminRole(role?: string | null): boolean {
+  return role === "admin" || role === "super_admin";
+}
 export type GroupRole = "owner" | "admin" | "member";
 export type ChatMessageType = "text" | "image" | "audio" | "document";
 
@@ -75,6 +78,7 @@ export interface UserProfile {
   role?: UserRole;
   friendIds?: string[];
   emailVerified: boolean;
+  totpEnabled?: boolean;
   pendingNewEmail?: string;
   country: string;
   educationSystem: string;
