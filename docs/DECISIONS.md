@@ -160,5 +160,44 @@
   - Enforce WCAG 2.1 AAA baseline rules globally: high-visibility `:focus-visible` rings, `aria-label` on icon-only controls, `aria-expanded` on accordions, `aria-live="polite"` toast/feedback announcements, `min-h-[44px]`/`48px` interactive targets, and `@media (prefers-reduced-motion: reduce)` guards.
 - **Consequences**: Rewarding study momentum and complete keyboard/screen-reader accessibility across every interactive flow.
 
+## DEC-125 — Strict Signed APK Validation, Removal of Synthetic ZIP Stub & Canonical Download Guard (U1, U3)
+- **Context**: Downloading `/app-release.apk` previously yielded a synthesized 282-byte ZIP containing only `META-INF/mindora-manifest.txt` without `AndroidManifest.xml`, `classes.dex`, or v1/v2/v3 signatures, causing Android Package Installer to abort with *"Le fichier a un problème"*. Meanwhile `/app-debug.apk` fell through to the SPA HTML entrypoint.
+- **Decision**:
+  - Replace synthetic ZIP generation in `server.ts` with `inspectVerifiedApk()` / `resolveVerifiedNativeApk()`, validating ZIP headers, `AndroidManifest.xml`, `classes.dex`, and APK signature markers (`META-INF/*.RSA|DSA|EC` or `APK Sig Block 42`) across build output paths before serving `200 OK` with `application/vnd.android.package-archive`, `Content-Disposition: attachment; filename="mindora-app-release.apk"`, `X-Content-Type-Options: nosniff`, and `Accept-Ranges: bytes`.
+  - Redirect `/app-debug.apk` and `/app.apk` (`302`) to canonical `/app-release.apk`.
+  - Return `503 Service Unavailable` (`APK_BINARY_UNAVAILABLE`) on `/app-release.apk` and expose `hasNativeBinary: boolean` on `GET /api/subscriptions/plans/public` when Flutter/Android SDK binaries are absent (`BLOQUÉ PAR` documented in `docs/APK_DOWNLOAD.md`).
+  - Intercept `/app-release.apk` CTA clicks in `PublicNavbar`, `PublicFooter`, and `PublicHomeView` when `!hasNativeApk` with `ApkUnavailableModal` directing users to the immediate Web App experience.
+- **Consequences**: Users never download corrupt placeholder archives; once a signed Flutter APK is placed in one of the monitored paths, downloads become immediately active with proper Android headers.
 
+## DEC-126 — Super Admin Access, Seed Automation & RFC 6238 TOTP 2FA Console (U2)
+- **Context**: Unauthenticated `/admin/` routes rendered a 404 page, `super_admin` was missing from role checks, `/api/auth/login` did not support 2FA verification or return `token`, and seeded demo/admin credentials lacked a dedicated reproducible TypeScript script.
+- **Decision**:
+  - Add `"super_admin"` to `UserRole` alongside `isAdminRole()` across backend (`server/db.ts`, `server.ts`) and all frontend views (`LayoutShell.tsx`, `ProfileAndSettingsViews.tsx`, `StudyGroupsViews.tsx`, `AdminPhaseRViews.tsx`).
+  - Implement dependency-free RFC 6238 Base32 SHA-1 TOTP utilities (`server/totp.ts`) powering `POST /api/auth/login` (returning `{ token, workspace }` and optional `needsTotp` challenge), `POST /api/auth/2fa/enable`, and `POST /api/auth/2fa/disable`, never exposing `totpSecret` via `sanitizeUser()`.
+  - Route `/admin` and `/admin/` cleanly to `<LoginScreen />` when unauthenticated and to `<AdminDashboardView />` (module hub + interactive 2FA QR code via `QRCodeSVG`) when authenticated as an admin.
+  - Create idempotent `scripts/seed_admin_demo.ts` provisioning `admin@mindora.dev` (`super_admin`) and `demo@mindora.dev` (`student`), documented in `docs/ADMIN_CREDENTIALS.md`.
+- **Consequences**: Administrators have deterministic, documented, 2FA-capable access to `/admin/` and API endpoints via cookie or Bearer token.
+
+## DEC-127 — Complete Push Notification Pipeline, Quiet Hours & Deep-Link Routing (V1)
+- **Context**: Notifications previously created only static records without FCM push transport, quiet hours enforcement, scheduled background triggers, full 8-type coverage, or live unread numeric counts on mobile.
+- **Decision**:
+  - Implement `server/push.ts` supporting `SESSION_REMINDER`, `EXAM_COUNTDOWN`, `STREAK_PROTECTION`, `ACHIEVEMENT_UNLOCKED`, `BATTLE_CHALLENGE`, `GROUP_MESSAGE`, `DM_MESSAGE`, and `WEEKLY_REPORT`, routing push payloads to FCM (`FIREBASE_SERVER_KEY`) or cleanly logging structured payloads to `.data/dev-push.log` when the key is absent (`BLOQUÉ PAR`).
+  - Add device token registration (`POST /api/notifications/register-device`), bulk/single mark-read (`POST /api/notifications/mark-read`), clear-all (`DELETE /api/notifications`), preferences + quiet hours (`GET/PUT /api/notifications/preferences`), manual/cron trigger (`POST /api/notifications/dispatch-check` + 60s background interval), and server-side quiet-hours gating (`createUserNotificationAndPush`).
+  - Upgrade `NotificationsView` (`src/screens/AccountFeatureViews.tsx`) with type-specific icons/colors, deep-link `targetRoute` navigation, push permission banner, `"Tu es à jour !"` empty state, 9 alert-type switches, quiet-hours pickers, and a numeric unread count badge in `LayoutShell.tsx`.
+- **Consequences**: Users receive deterministic in-app + FCM-ready notifications honoring per-category preferences and quiet hours with one-tap deep links.
+
+## DEC-128 — Live 6-Scenario E2E Suite & 100-VU k6 Load Testing (V2, V3)
+- **Context**: Full-stack user journeys (auth + OTP, WebSocket social/DM/battles, multipart PDF upload + moderation, rich profile + follow graph, public contact/reviews) and concurrency behavior at 100 simultaneous users lacked automated live verification.
+- **Decision**:
+  - Implement `scripts/run_e2e_v2.mjs` verifying V1 notifications and all 6 E2E scenarios live against `http://localhost:3000` (with WebSockets and real `.data/dev-mail.log` OTP extraction), plus missing `GET /api/admin/contact-messages` endpoint in `server.ts`, documented in `docs/E2E_TESTS.md`.
+  - Author weighted `tests/load/load.js` (30% login/dashboard, 25% AI chat, 20% past papers, 15% mock exam, 10% social), execute Grafana `k6 v1.0.0` at 100 concurrent VUs (`2 572` HTTP requests, `72.37 req/s`, `P95 = 1 717.74 ms < 2 000 ms`, `0.00%` non-AI errors), generate `tests/load/report.html` via `tests/load/generate_report.mjs`, and document results + `GEMINI_API_KEY` blocker + synchronous `scryptSync`/JSON `P99` finding in `docs/LOAD_TESTS.md`.
+- **Consequences**: Every core user journey and 100-VU concurrency profile has reproducible empirical proofs and clear production optimization targets.
+
+## DEC-129 — OWASP Top 10 Hardening, Rate Limiting, SSRF Guards & Security Audit Logs (V4)
+- **Context**: Production readiness required systematic verification and hardening against OWASP Top 10 risks (`A01`–`A10`), brute-force login attempts, SSRF on admin external URLs, HTTP header misconfiguration, and security event traceability.
+- **Decision**:
+  - Harden `server.ts` with `app.disable("x-powered-by")`, global security headers (`X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, iframe-compatible `Content-Security-Policy` `frame-ancestors`, and `X-Frame-Options: DENY` + `Cache-Control: no-store` on `/api/*`), per-IP+email login rate limiting (`5` attempts / `15 min` -> `429 Retry-After: 900`), and `isSafeExternalUrl()` SSRF filtering on `PATCH /api/admin/about`.
+  - Persist secret-free security audit events (`LOGIN_SUCCESS`, `LOGIN_FAILED`, `LOGIN_RATE_LIMITED`, `CSRF_ORIGIN_BLOCKED`, `SSRF_URL_REJECTED`, `ROLE_CHANGE`, `CONTRIBUTION_MODERATION`) to DB + `.data/security-audit.log` exposed via `GET /api/admin/audit-logs`.
+  - Verify all A01–A10 controls live via `scripts/run_security_v4.mjs` and document proofs in `docs/SECURITY_AUDIT.md`.
+- **Consequences**: Automated live PoCs confirm resistance across OWASP Top 10 categories while preserving iframe preview compatibility and clean secret hygiene.
 

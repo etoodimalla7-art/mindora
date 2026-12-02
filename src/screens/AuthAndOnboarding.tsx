@@ -187,10 +187,14 @@ export const WelcomeScreen: React.FC = () => {
 };
 
 export const LoginScreen: React.FC = () => {
-  const { state, navigate, login } = useMindora();
+  const { state, currentPath, navigate, login } = useMindora();
   const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
+  const isAdminRoute = currentPath.split("?")[0].startsWith("/admin");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [totpCode, setTotpCode] = useState("");
+  const [needsTotp, setNeedsTotp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -199,8 +203,11 @@ export const LoginScreen: React.FC = () => {
     if (submitting) return;
     setErrorMsg(null);
     setSubmitting(true);
-    const res = await login(email, password);
+    const res = await login(email, password, needsTotp ? totpCode : undefined);
     setSubmitting(false);
+    if (res.needsTotp) {
+      setNeedsTotp(true);
+    }
     if (!res.ok && res.error) {
       setErrorMsg(res.error);
     }
@@ -214,9 +221,19 @@ export const LoginScreen: React.FC = () => {
         </button>
 
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
-          {s.auth.loginTitle}
+          {isAdminRoute
+            ? isFr
+              ? "Connexion Console Admin"
+              : "Admin Console Sign In"
+            : s.auth.loginTitle}
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-[#E2E8F0]">{s.auth.loginSub}</p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-[#E2E8F0]">
+          {isAdminRoute
+            ? isFr
+              ? "Connectez-vous avec un compte administrateur MINDORA."
+              : "Sign in with a MINDORA administrator account."
+            : s.auth.loginSub}
+        </p>
 
         {errorMsg && (
           <div
@@ -256,6 +273,27 @@ export const LoginScreen: React.FC = () => {
               className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
+
+          {needsTotp && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                {isFr
+                  ? "Code Authenticator 2FA (6 chiffres)"
+                  : "2FA Authenticator Code (6 digits)"}
+              </label>
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                maxLength={6}
+                autoFocus
+                value={totpCode}
+                onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                placeholder="123456"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-indigo-400 bg-white px-3.5 py-2.5 font-mono text-base font-bold tracking-[0.35em] text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-indigo-700 dark:bg-[#0A0E1A] dark:text-white"
+              />
+            </div>
+          )}
 
           <button
             type="submit"

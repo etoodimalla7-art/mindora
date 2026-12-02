@@ -25,7 +25,13 @@ import { siteStrings, SiteFeatureItem } from "../i18n/site";
 import { usePageSeo } from "../utils/seo";
 import { trackEvent } from "../utils/analytics";
 import { FeaturePhoneMockup, HeroDashboardMockup } from "./PhoneMockups";
-import { IosNotifyModal, PublicFooter, PublicNavbar, ReviewModal } from "./PublicLayout";
+import {
+  ApkUnavailableModal,
+  IosNotifyModal,
+  PublicFooter,
+  PublicNavbar,
+  ReviewModal,
+} from "./PublicLayout";
 
 const FEATURE_ICONS: Record<SiteFeatureItem["mockupType"], React.ComponentType<{ className?: string }>> = {
   ai_tutor: Sparkles,
@@ -43,11 +49,12 @@ const FEATURE_ICONS: Record<SiteFeatureItem["mockupType"], React.ComponentType<{
 const STEP_ICONS = [UserPlus, Sparkles, Trophy];
 
 export const PublicHomeView: React.FC = () => {
-  const { state, navigate, refreshPublicSiteData } = useMindora();
+  const { state, navigate, refreshPublicSiteData, hasNativeApk } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
   const [iosModalOpen, setIosModalOpen] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
+  const [apkModalOpen, setApkModalOpen] = useState(false);
 
   usePageSeo({
     title: copy.seo.home.title,
@@ -139,7 +146,13 @@ export const PublicHomeView: React.FC = () => {
                 <a
                   href="/app-release.apk"
                   download="mindora-app-release.apk"
-                  onClick={() => trackEvent("apk_download_click", { source: "hero" })}
+                  onClick={(e) => {
+                    trackEvent("apk_download_click", { source: "hero", hasNativeApk });
+                    if (!hasNativeApk) {
+                      e.preventDefault();
+                      setApkModalOpen(true);
+                    }
+                  }}
                   className="inline-flex h-14 min-w-[200px] items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 active:scale-[0.98] whitespace-nowrap shrink-0"
                 >
                   <Smartphone className="h-4 w-4" />
@@ -573,7 +586,13 @@ export const PublicHomeView: React.FC = () => {
                 <a
                   href="/app-release.apk"
                   download="mindora-app-release.apk"
-                  onClick={() => trackEvent("apk_download_click", { source: "download_section" })}
+                  onClick={(e) => {
+                    trackEvent("apk_download_click", { source: "download_section", hasNativeApk });
+                    if (!hasNativeApk) {
+                      e.preventDefault();
+                      setApkModalOpen(true);
+                    }
+                  }}
                   className="inline-flex h-14 min-w-[210px] items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50"
                 >
                   <Download className="h-4 w-4" />
@@ -631,6 +650,7 @@ export const PublicHomeView: React.FC = () => {
 
         <IosNotifyModal open={iosModalOpen} onClose={() => setIosModalOpen(false)} />
         <ReviewModal open={reviewModalOpen} onClose={() => setReviewModalOpen(false)} />
+        <ApkUnavailableModal open={apkModalOpen} onClose={() => setApkModalOpen(false)} />
       </div>
     </MotionConfig>
   );

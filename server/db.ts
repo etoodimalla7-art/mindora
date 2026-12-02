@@ -31,6 +31,7 @@ import {
   type MockExam,
   type NewsletterSubscriber,
   type NotificationPrefs,
+  type NotificationType,
   type PeerProfileSummary,
   type ProgressSummary,
   type PublicProfilePayload,
@@ -54,10 +55,17 @@ import {
   DEFAULT_FAQ_ENTRIES,
   DEFAULT_SUPPORT_CONTACTS,
 } from "./catalog";
+import {
+  DEFAULT_NOTIFICATION_PREFS,
+  isWithinQuietHours,
+  sendFcmPush,
+  shouldDeliverNotification,
+} from "./push";
 
 const DATA_DIR = path.resolve(process.cwd(), ".data");
 const DB_FILE = path.join(DATA_DIR, "mindora-db.json");
 const SECRET_FILE = path.join(DATA_DIR, "otp-secret.key");
+const SECURITY_AUDIT_LOG = path.join(DATA_DIR, "security-audit.log");
 export const UPLOADS_DIR = path.join(DATA_DIR, "uploads");
 
 function getOtpSecret(): string {
@@ -77,6 +85,7 @@ export interface ServerUser extends UserProfile {
   totpSecret?: string;
   totpEnabled?: boolean;
   activityDates: string[];
+  lastActivityAt?: string;
   createdAt: string;
   aiMessageCount?: number;
   flashcardsReviewedCount?: number;
@@ -215,6 +224,23 @@ export interface FollowerRecord {
   createdAt: string;
 }
 
+export interface DeviceTokenRecord {
+  userId: string;
+  token: string;
+  platform: string;
+  updatedAt: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  event: string;
+  actorId?: string;
+  actorEmail?: string;
+  ip?: string;
+  details?: string;
+}
+
 export interface MindoraDatabase {
   users: Record<string, ServerUser>;
   sessions: Record<string, SessionRecord>;
@@ -234,6 +260,8 @@ export interface MindoraDatabase {
   battles: StoredBattle[];
   notifications: Array<AppNotification & { userId: string }>;
   notificationPrefs: Record<string, NotificationPrefs>;
+  deviceTokens: DeviceTokenRecord[];
+  auditLogs: AuditLogEntry[];
   supportTickets: Array<SupportTicket & { userId: string }>;
   supportContacts: SupportContact[];
   faqEntries: FaqEntry[];
@@ -263,6 +291,8 @@ const DEFAULT_DB: MindoraDatabase = {
   battles: [],
   notifications: [],
   notificationPrefs: {},
+  deviceTokens: [],
+  auditLogs: [],
   supportTickets: [],
   supportContacts: structuredClone(DEFAULT_SUPPORT_CONTACTS),
   faqEntries: structuredClone(DEFAULT_FAQ_ENTRIES),
@@ -300,6 +330,8 @@ function readDb(): MindoraDatabase {
     if (!Array.isArray(merged.reviews)) merged.reviews = [];
     if (!Array.isArray(merged.contactMessages)) merged.contactMessages = [];
     if (!Array.isArray(merged.newsletterSubscribers)) merged.newsletterSubscribers = [];
+    if (!Array.isArray(merged.deviceTokens)) merged.deviceTokens = [];
+    if (!Array.isArray(merged.auditLogs)) merged.auditLogs = [];
     for (const user of Object.values(merged.users)) {
       if (!user.role) user.role = "student";
       if (!Array.isArray(user.friendIds)) user.friendIds = [];
@@ -462,7 +494,223 @@ export function recordUserActivity(user: ServerUser, dateIso: string = todayIsoD
   if (!user.activityDates.includes(dateIso)) {
     user.activityDates.push(dateIso);
   }
+  user.lastActivityAt = new Date().toISOString();
   user.streakDays = computeStreakDays(user.activityDates);
+}
+
+export function getUserNotificationPrefs(userId: string): NotificationPrefs {
+  const db = getDb();
+  return {
+    ...DEFAULT_NOTIFICATION_PREFS,
+    ...(db.notificationPrefs[userId] || {}),
+  };
+}
+
+export function appendSecurityAuditLog(entry: Omit<AuditLogEntry, "id" | "timestamp">): void {
+  const db = getDb();
+  const full: AuditLogEntry = {
+    id: `aud-${crypto.randomUUID().slice(0, 8)}`,
+    timestamp: new Date().toISOString(),
+    event: entry.event,
+    actorId: entry.actorId,
+    actorEmail: entry.actorEmail,
+    ip: entry.ip,
+    details: entry.details,
+  };
+  db.auditLogs.unshift(full);
+  if (db.auditLogs.length > 1000) {
+    db.auditLogs = db.auditLogs.slice(0, 1000);
+  }
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.appendFileSync(SECURITY_AUDIT_LOG, `${JSON.stringify(full)}\n`, "utf8");
+  } catch {
+    // Non-fatal file log error
+  }
+}
+
+export function createUserNotificationAndPush(params: {
+  userId: string;
+  type: NotificationType;
+  category: AppNotification["category"];
+  title: string;
+  titleFr: string;
+  body: string;
+  bodyFr: string;
+  targetRoute?: string;
+  data?: Record<string, string>;
+  dedupeKey?: string;
+}): (AppNotification & { userId: string }) | null {
+  const db = getDb();
+  const user = db.users[params.userId];
+  if (!user) return null;
+
+  const prefs = getUserNotificationPrefs(params.userId);
+  if (!shouldDeliverNotification(prefs, params.type)) {
+    return null;
+  }
+
+  if (params.dedupeKey) {
+    const exists = db.notifications.some(
+      (n) => n.userId === params.userId && n.data?.dedupeKey === params.dedupeKey
+    );
+    if (exists) return null;
+  }
+
+  const notif: AppNotification & { userId: string } = {
+    id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+    userId: params.userId,
+    type: params.type,
+    title: params.title,
+    titleFr: params.titleFr,
+    body: params.body,
+    bodyFr: params.bodyFr,
+    category: params.category,
+    createdAt: todayIsoDate(),
+    read: false,
+    targetRoute: params.targetRoute,
+    data: {
+      ...(params.data || {}),
+      ...(params.dedupeKey ? { dedupeKey: params.dedupeKey } : {}),
+    },
+  };
+  db.notifications.unshift(notif);
+
+  // Dispatch FCM push asynchronously when not inside quiet hours
+  if (!isWithinQuietHours(prefs)) {
+    const tokens = db.deviceTokens
+      .filter((t) => t.userId === params.userId)
+      .map((t) => t.token);
+    if (tokens.length > 0) {
+      const isFr = user.language === AppLanguage.FR;
+      void sendFcmPush({
+        tokens,
+        title: isFr ? notif.titleFr : notif.title,
+        body: isFr ? notif.bodyFr : notif.body,
+        data: {
+          type: params.type,
+          targetRoute: params.targetRoute || "/notifications",
+          notificationId: notif.id,
+        },
+      });
+    }
+  }
+
+  return notif;
+}
+
+export function evaluateScheduledNotificationsForUser(
+  userId: string,
+  options?: { forceWeeklyReport?: boolean; now?: Date }
+): Array<AppNotification & { userId: string }> {
+  const db = getDb();
+  const user = db.users[userId];
+  if (!user) return [];
+
+  const now = options?.now || new Date();
+  const today = now.toISOString().slice(0, 10);
+  const created: Array<AppNotification & { userId: string }> = [];
+
+  // 1. SESSION_REMINDER — 15 min window before scheduled sessions today
+  const curMinutes = now.getHours() * 60 + now.getMinutes();
+  for (const plan of db.studyPlans) {
+    if (plan.userId !== userId) continue;
+    for (const sess of plan.sessions) {
+      if (sess.status !== SessionStatus.SCHEDULED || sess.scheduledDate !== today) continue;
+      const [hh, mm] = String(sess.scheduledTime || "17:00").split(":").map(Number);
+      if (!Number.isFinite(hh) || !Number.isFinite(mm)) continue;
+      const sessMin = hh * 60 + mm;
+      const diff = sessMin - curMinutes;
+      if (diff >= -5 && diff <= 20) {
+        const n = createUserNotificationAndPush({
+          userId,
+          type: "SESSION_REMINDER",
+          category: "PLANNER",
+          title: `Study session in ${Math.max(1, diff)} min: ${sess.subject}`,
+          titleFr: `Séance dans ${Math.max(1, diff)} min : ${sess.subject}`,
+          body: `${sess.topic} (${sess.durationMinutes} min) starts at ${sess.scheduledTime}.`,
+          bodyFr: `${sess.topic} (${sess.durationMinutes} min) commence à ${sess.scheduledTime}.`,
+          targetRoute: `/session/${sess.id}`,
+          dedupeKey: `sess:${sess.id}:${today}`,
+        });
+        if (n) created.push(n);
+      }
+    }
+  }
+
+  // 2. EXAM_COUNTDOWN — J-7, J-3, J-1 before targetExamDate
+  if (user.targetExamDate) {
+    const targetMs = Date.parse(`${user.targetExamDate}T00:00:00Z`);
+    const todayMs = Date.parse(`${today}T00:00:00Z`);
+    if (Number.isFinite(targetMs) && Number.isFinite(todayMs)) {
+      const daysLeft = Math.round((targetMs - todayMs) / (24 * 60 * 60 * 1000));
+      if (daysLeft === 7 || daysLeft === 3 || daysLeft === 1) {
+        const n = createUserNotificationAndPush({
+          userId,
+          type: "EXAM_COUNTDOWN",
+          category: "EXAM",
+          title: `Exam in J-${daysLeft}!`,
+          titleFr: `Examen dans J-${daysLeft} !`,
+          body: `Your ${user.level || "target"} exam is ${daysLeft} day(s) away. Take a timed mock exam today.`,
+          bodyFr: `Votre examen (${user.level || "cible"}) est dans ${daysLeft} jour(s). Lancez un examen blanc chronométré.`,
+          targetRoute: "/mock-exams",
+          dedupeKey: `exam:${user.targetExamDate}:J-${daysLeft}`,
+        });
+        if (n) created.push(n);
+      }
+    }
+  }
+
+  // 3. STREAK_PROTECTION — 23h without activity
+  const lastActivityMs = user.lastActivityAt
+    ? Date.parse(user.lastActivityAt)
+    : user.activityDates.length > 0
+      ? Date.parse(`${user.activityDates[user.activityDates.length - 1]}T00:00:00Z`)
+      : NaN;
+  const streak = computeStreakDays(user.activityDates);
+  if (
+    streak > 0 &&
+    !user.activityDates.includes(today) &&
+    Number.isFinite(lastActivityMs) &&
+    now.getTime() - lastActivityMs >= 23 * 60 * 60 * 1000
+  ) {
+    const n = createUserNotificationAndPush({
+      userId,
+      type: "STREAK_PROTECTION",
+      category: "PLANNER",
+      title: `Protect your ${streak}-day study streak!`,
+      titleFr: `Protégez votre série de ${streak} jours !`,
+      body: "Complete a quick 5-card flashcard review or ask the AI Tutor before midnight.",
+      bodyFr: "Révisez 5 flashcards ou posez une question au Tuteur IA avant minuit.",
+      targetRoute: "/flashcards",
+      dedupeKey: `streak:${today}`,
+    });
+    if (n) created.push(n);
+  }
+
+  // 4. WEEKLY_REPORT — Sunday evening (UTC/local >= 18:00) or explicit dispatch check
+  const isSundayEvening = now.getDay() === 0 && now.getHours() >= 18;
+  if (isSundayEvening || options?.forceWeeklyReport) {
+    const progress = computeUserProgress(userId);
+    const weekNumber = Math.floor(now.getTime() / (7 * 24 * 60 * 60 * 1000));
+    const n = createUserNotificationAndPush({
+      userId,
+      type: "WEEKLY_REPORT",
+      category: "SYSTEM",
+      title: `Weekly Study Report: ${progress.readinessPercent}% readiness`,
+      titleFr: `Bilan hebdomadaire : ${progress.readinessPercent}% de préparation`,
+      body: `${progress.completedSessions} sessions completed · ${progress.totalMinutesStudied} min studied · ${user.xp || 0} XP.`,
+      bodyFr: `${progress.completedSessions} séances terminées · ${progress.totalMinutesStudied} min étudiées · ${user.xp || 0} XP.`,
+      targetRoute: "/progress",
+      dedupeKey: options?.forceWeeklyReport ? `weekly:${today}` : `weekly:${weekNumber}`,
+    });
+    if (n) created.push(n);
+  }
+
+  if (created.length > 0) {
+    saveDb();
+  }
+  return created;
 }
 
 export function computeUserProgress(userId: string): ProgressSummary {
@@ -1110,17 +1358,17 @@ export function evaluateAndUnlockAchievements(userId: string): {
       user.xp = (user.xp || 0) + item.xpReward;
       newlyUnlocked.push({ ...item, unlockedAt: rec.unlockedAt });
 
-      db.notifications.unshift({
-        id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+      db.userAchievements[userId] = existing;
+      createUserNotificationAndPush({
         userId,
+        type: "ACHIEVEMENT_UNLOCKED",
+        category: "ACHIEVEMENT",
         title: `Achievement Unlocked: ${item.nameEn} (+${item.xpReward} XP)`,
         titleFr: `Succès débloqué : ${item.nameFr} (+${item.xpReward} XP)`,
         body: item.descriptionEn,
         bodyFr: item.descriptionFr,
-        category: "ACHIEVEMENT",
-        createdAt: todayIsoDate(),
-        read: false,
         targetRoute: "/achievements",
+        data: { achievementId: item.id },
       });
     }
   }

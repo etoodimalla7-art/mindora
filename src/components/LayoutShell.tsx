@@ -13,7 +13,7 @@ import {
   WifiOff,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage } from "../types/mindora";
+import { AppLanguage, isAdminRole } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { triggerHaptic } from "../utils/feedback";
 import { MindoraLogo } from "./MindoraComponents";
@@ -188,13 +188,17 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                 </span>
               )}
             </button>
-            {state.user.role === "admin" && (
+            {isAdminRole(state.user.role) && (
               <div className="mt-2.5 space-y-1.5 border-t border-slate-200 pt-2.5 dark:border-[#2D3748]">
                 <p className="px-1 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]">
-                  Admin
+                  {state.user.role === "super_admin" ? "Super Admin" : "Admin"}
                 </p>
                 <div className="grid grid-cols-2 gap-1.5">
                   {[
+                    {
+                      path: "/admin",
+                      label: isFr ? "Console" : "Overview",
+                    },
                     {
                       path: "/admin/study-groups",
                       label: isFr ? "Groupes" : "Groups",
@@ -221,7 +225,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                       type="button"
                       onClick={() => handleNavClick(adm.path)}
                       className={`flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
-                        routePath.startsWith(adm.path)
+                        (adm.path === "/admin" ? routePath === "/admin" : routePath.startsWith(adm.path))
                           ? "border-indigo-500 bg-indigo-600 text-white"
                           : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"
                       }`}
@@ -273,7 +277,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotificationCount > 0 && (
-                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-rose-600" />
+                  <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                    {unreadNotificationCount}
+                  </span>
                 )}
               </button>
               <button

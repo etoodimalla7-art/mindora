@@ -46,6 +46,7 @@ import {
   FollowerSummary,
   PublicProfilePayload,
   SessionStatus,
+  isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
@@ -513,8 +514,13 @@ export const ProfileView: React.FC = () => {
       icon: Trophy,
       label: s.social.leaderboard,
     },
-    ...(state.user.role === "admin"
+    ...(isAdminRole(state.user.role)
       ? [
+          {
+            path: "/admin",
+            icon: Shield,
+            label: isFr ? "Admin — Console & 2FA" : "Admin — Console & 2FA",
+          },
           {
             path: "/admin/contributions",
             icon: Shield,
@@ -652,10 +658,10 @@ export const ProfileView: React.FC = () => {
               <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
                 {state.user.name}
               </h2>
-              {state.user.role === "admin" && (
+              {isAdminRole(state.user.role) && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
                   <Shield className="h-3 w-3" />
-                  Admin
+                  {state.user.role === "super_admin" ? "Super Admin" : "Admin"}
                 </span>
               )}
               {state.user.emailVerified && (

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>MINDORA — Rapport Test de Charge k6 (100 VUs)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0A0E1A; color: #E2E8F0; margin: 0; padding: 32px; }
+    .wrap { max-width: 960px; margin: 0 auto; }
+    h1 { font-size: 28px; margin-bottom: 6px; color: #fff; }
+    .sub { color: #94A3B8; margin-bottom: 24px; font-size: 14px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .card { background: #131824; border: 1px solid #2D3748; border-radius: 14px; padding: 18px; }
+    .label { font-size: 12px; text-transform: uppercase; color: #94A3B8; letter-spacing: 0.05em; }
+    .val { font-size: 26px; font-weight: 800; margin-top: 6px; color: #818CF8; }
+    .ok { color: #34D399; }
+    .warn { color: #FBBF24; }
+    table { width: 100%; border-collapse: collapse; background: #131824; border: 1px solid #2D3748; border-radius: 14px; overflow: hidden; }
+    th, td { text-align: left; padding: 12px 16px; border-bottom: 1px solid #2D3748; font-size: 14px; }
+    th { background: #1E2433; color: #CBD5E1; font-size: 12px; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>MINDORA — Rapport Test de Charge (k6)</h1>
+    <p class="sub">100 utilisateurs virtuels simultanés · Profil pondéré (30% Login/Dashboard · 25% AI Chat · 20% Past Papers · 15% Mock Exam · 10% Social) · Généré le 2026-12-02T10:47:26.516Z</p>
+
+    <div class="grid">
+      <div class="card"><div class="label">Total Requêtes HTTP</div><div class="val">2572</div></div>
+      <div class="card"><div class="label">Débit (req/s)</div><div class="val">72.37 /s</div></div>
+      <div class="card"><div class="label">Latence P95 (Cible &lt; 2000ms)</div><div class="val ok">1717.74 ms</div></div>
+      <div class="card"><div class="label">Erreurs hors clé IA absente</div><div class="val ok">0.00%</div></div>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Métrique</th><th>Valeur mesurée</th><th>Commentaire</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Latence Moyenne (avg)</td><td>1032.68 ms</td><td>Ensemble des endpoints sous 100 VUs</td></tr>
+        <tr><td>Latence Médiane (P50)</td><td>611.06 ms</td><td>50% des requêtes servies sous 611.06 ms</td></tr>
+        <tr><td>Latence P95</td><td>1717.74 ms</td><td>Seuil critique &lt; 2000 ms : PASS</td></tr>
+        <tr><td>Latence P99</td><td>18689.29 ms</td><td>Queue de latence à 100 utilisateurs concurrents</td></tr>
+        <tr><td>Latence Maximum</td><td>30318.05 ms</td><td>Pic maximal observé</td></tr>
+        <tr><td>Taux d'erreur hors IA</td><td>0.00%</td><td>Login, Progress, Past Papers, Mock Exams, Groupes, Notifications</td></tr>
+        <tr><td>Requêtes AI Chat bloquées (500)</td><td>100.00%</td><td>BLOQUÉ PAR : GEMINI_API_KEY non configurée dans le conteneur (HTTP global non-2xx : 14.46%)</td></tr>
+      </tbody>
+    </table>
+  </div>
+</body>
+</html>

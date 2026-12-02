@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertCircle,
   CheckCircle2,
   Download,
   Globe,
   Menu,
   MessageCircle,
+  Smartphone,
   Star,
   X,
 } from "lucide-react";
@@ -15,11 +17,87 @@ import { siteStrings } from "../i18n/site";
 import { MindoraLogo } from "../components/MindoraComponents";
 import { trackEvent } from "../utils/analytics";
 
+export const ApkUnavailableModal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+}> = ({ open, onClose }) => {
+  const { state, navigate } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+
+  if (!open) return null;
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    >
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+              <Smartphone className="h-5 w-5" />
+            </div>
+            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              {isFr ? "APK Android en attente de build signé" : "Signed Android APK Pending Build"}
+            </h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={isFr ? "Fermer" : "Close"}
+            className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+          <p>
+            {isFr
+              ? "Aucun binaire APK Android signé n'est encore compilé sur ce serveur (Flutter SDK et Android SDK apksigner requis). Par sécurité, le serveur bloque les fichiers ZIP incomplets."
+              : "No signed native Android APK binary is compiled in this server environment yet (Flutter SDK & Android SDK apksigner required)."}
+          </p>
+          <div className="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              {isFr
+                ? "Toutes les fonctionnalités (Tuteur IA, Examens blancs, Flashcards SM-2, Groupes, Profil & Battles) sont immédiatement disponibles sur la Web App MINDORA."
+                : "All features (AI Tutor, Mock Exams, SM-2 Flashcards, Groups, Profile & Battles) are immediately available on the MINDORA Web App."}
+            </span>
+          </div>
+        </div>
+
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="h-10 rounded-xl px-4 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+          >
+            {isFr ? "Fermer" : "Close"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              navigate("/register");
+            }}
+            className="h-10 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA]"
+          >
+            {isFr ? "Ouvrir l'app web" : "Open Web App"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay = false }) => {
-  const { state, navigate, setLanguage, currentPath } = useMindora();
+  const { state, navigate, setLanguage, currentPath, hasNativeApk } = useMindora();
   const copy = siteStrings(state.language);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [apkModalOpen, setApkModalOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -123,7 +201,13 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
           <a
             href="/app-release.apk"
             download="mindora-app-release.apk"
-            onClick={() => trackEvent("apk_download_click", { source: "navbar" })}
+            onClick={(e) => {
+              trackEvent("apk_download_click", { source: "navbar", hasNativeApk });
+              if (!hasNativeApk) {
+                e.preventDefault();
+                setApkModalOpen(true);
+              }
+            }}
             className={`hidden h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap shrink-0 transition sm:inline-flex ${
               isTransparent
                 ? "bg-white text-indigo-700 hover:bg-indigo-50"
@@ -178,7 +262,14 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
                 <a
                   href="/app-release.apk"
                   download="mindora-app-release.apk"
-                  onClick={() => trackEvent("apk_download_click", { source: "mobile_nav" })}
+                  onClick={(e) => {
+                    trackEvent("apk_download_click", { source: "mobile_nav", hasNativeApk });
+                    if (!hasNativeApk) {
+                      e.preventDefault();
+                      setMobileOpen(false);
+                      setApkModalOpen(true);
+                    }
+                  }}
                   className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#4F46E5] text-xs font-semibold text-white"
                 >
                   <Download className="h-3.5 w-3.5" />
@@ -189,12 +280,14 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
           </motion.div>
         )}
       </AnimatePresence>
+
+      <ApkUnavailableModal open={apkModalOpen} onClose={() => setApkModalOpen(false)} />
     </header>
   );
 };
 
 export const PublicFooter: React.FC = () => {
-  const { state, navigate, setLanguage, subscribeNewsletter } = useMindora();
+  const { state, navigate, setLanguage, subscribeNewsletter, hasNativeApk } = useMindora();
   const copy = siteStrings(state.language);
   const about = state.aboutMetadata;
   const primaryContact = state.supportContacts[0];
@@ -206,6 +299,7 @@ export const PublicFooter: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [statusErr, setStatusErr] = useState<string | null>(null);
+  const [apkModalOpen, setApkModalOpen] = useState(false);
 
   const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -335,6 +429,13 @@ export const PublicFooter: React.FC = () => {
                 <a
                   href="/app-release.apk"
                   download="mindora-app-release.apk"
+                  onClick={(e) => {
+                    trackEvent("apk_download_click", { source: "footer_link", hasNativeApk });
+                    if (!hasNativeApk) {
+                      e.preventDefault();
+                      setApkModalOpen(true);
+                    }
+                  }}
                   className="hover:text-white"
                 >
                   {copy.footer.links.download}
@@ -488,6 +589,13 @@ export const PublicFooter: React.FC = () => {
               <a
                 href="/app-release.apk"
                 download="mindora-app-release.apk"
+                onClick={(e) => {
+                  trackEvent("apk_download_click", { source: "footer_badge", hasNativeApk });
+                  if (!hasNativeApk) {
+                    e.preventDefault();
+                    setApkModalOpen(true);
+                  }
+                }}
                 className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-left transition hover:border-indigo-500/60"
               >
                 <span className="block text-[11px] font-semibold text-white">
@@ -520,6 +628,8 @@ export const PublicFooter: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <ApkUnavailableModal open={apkModalOpen} onClose={() => setApkModalOpen(false)} />
     </footer>
   );
 };

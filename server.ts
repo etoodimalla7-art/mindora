@@ -24,6 +24,7 @@ import {
 import { parseMultipartRequest } from "./server/multipart";
 import {
   UPLOADS_DIR,
+  appendSecurityAuditLog,
   buildPublicUserProfile,
   buildUserStats,
   computeLeaderboard,
@@ -31,9 +32,12 @@ import {
   countUserFollowers,
   createNewUserRecord,
   createSessionForUser,
+  createUserNotificationAndPush,
   evaluateAndUnlockAchievements,
+  evaluateScheduledNotificationsForUser,
   getDb,
   getInitials,
+  getUserNotificationPrefs,
   hashOtp,
   recordUserActivity,
   reloadDbFromDisk,
@@ -58,6 +62,7 @@ import {
   type StoredStudyGroup,
 } from "./server/db";
 import { sendEmail } from "./server/mailer";
+import { DEFAULT_NOTIFICATION_PREFS, sendFcmPush } from "./server/push";
 import { buildOtpAuthUri, generateBase32Secret, verifyTotpCode } from "./server/totp";
 import {
   AppLanguage,
@@ -101,6 +106,45 @@ const MAX_MEDIA_BYTES = 8 * 1024 * 1024;
 const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
 const MAX_CONTRIBUTE_BYTES = 10 * 1024 * 1024;
+const LOGIN_RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_RATE_LIMIT_MAX_ATTEMPTS = 5;
+
+const loginAttemptsMap = new Map<string, { count: number; resetAt: number }>();
+
+function getClientIp(req: Request): string {
+  const fwd = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+  return fwd || req.ip || req.socket.remoteAddress || "unknown";
+}
+
+function isSafeExternalUrl(rawUrl: string): boolean {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith("https://wa.me/") || trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+      const host = parsed.hostname.toLowerCase();
+      if (
+        host === "localhost" ||
+        host === "0.0.0.0" ||
+        host === "::1" ||
+        host.endsWith(".local") ||
+        host.endsWith(".internal") ||
+        /^127\./.test(host) ||
+        /^10\./.test(host) ||
+        /^192\.168\./.test(host) ||
+        /^169\.254\./.test(host) ||
+        /^172\.(1[6-9]|2\d|3[01])\./.test(host)
+      ) {
+        return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
 
 interface AuthedRequest extends Request {
   user?: ServerUser;
@@ -547,19 +591,14 @@ function buildPublicSettings(userId?: string) {
 }
 
 function buildWorkspacePayload(user: ServerUser) {
+  evaluateScheduledNotificationsForUser(user.id);
   const db = getDb();
   const downloadedIds = new Set(db.downloadedPaperIds[user.id] || []);
   const pastPapers = OFFICIAL_PAST_PAPERS_CATALOG.map((p) => ({
     ...p,
     isDownloaded: downloadedIds.has(p.id),
   }));
-  const prefs = db.notificationPrefs[user.id] || {
-    studyReminders: true,
-    flashcardDueAlerts: true,
-    examCountdown: true,
-    groupMessages: true,
-    productUpdates: false,
-  };
+  const prefs = getUserNotificationPrefs(user.id);
   const visibleGroups = db.studyGroups
     .filter(
       (g) =>
@@ -697,8 +736,25 @@ async function generateBattleQuestions(subject: string, level: string, lang: App
 
 async function startServer() {
   const app = express();
+  app.disable("x-powered-by");
   const httpServer = http.createServer(app);
   app.use(express.json({ limit: "14mb" }));
+
+  // OWASP A05 Security Headers (iframe-compatible CSP for AI Studio workspace)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader("Permissions-Policy", "geolocation=(), camera=(self), microphone=(self)");
+    res.setHeader(
+      "Content-Security-Policy",
+      "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com; object-src 'none'; base-uri 'self'"
+    );
+    if (req.path.startsWith("/api/")) {
+      res.setHeader("X-Frame-Options", "DENY");
+      res.setHeader("Cache-Control", "no-store");
+    }
+    next();
+  });
 
   app.get("/api/health", (_req: Request, res: Response) => {
     res.json({ status: "ok", service: "mindora-api" });
@@ -956,6 +1012,45 @@ async function startServer() {
       res.status(400).json({ error: "Email and password are required." });
       return;
     }
+
+    const clientIp = getClientIp(req);
+    const rateKey = `${clientIp}:${cleanEmail}`;
+    const now = Date.now();
+    const attemptEntry = loginAttemptsMap.get(rateKey);
+    if (attemptEntry && attemptEntry.resetAt > now && attemptEntry.count >= LOGIN_RATE_LIMIT_MAX_ATTEMPTS) {
+      const retrySec = Math.max(1, Math.ceil((attemptEntry.resetAt - now) / 1000));
+      appendSecurityAuditLog({
+        event: "LOGIN_RATE_LIMITED",
+        actorEmail: cleanEmail,
+        ip: clientIp,
+        details: `Too many failed login attempts (retry in ${retrySec}s)`,
+      });
+      saveDb();
+      res.setHeader("Retry-After", String(retrySec));
+      res.status(429).json({
+        error: "Too many login attempts. Please wait 15 minutes before trying again.",
+        retryAfterSeconds: retrySec,
+      });
+      return;
+    }
+
+    const recordFailedAttempt = (reason: string) => {
+      const current = loginAttemptsMap.get(rateKey);
+      if (!current || current.resetAt <= now) {
+        loginAttemptsMap.set(rateKey, { count: 1, resetAt: now + LOGIN_RATE_LIMIT_WINDOW_MS });
+      } else {
+        current.count += 1;
+        loginAttemptsMap.set(rateKey, current);
+      }
+      appendSecurityAuditLog({
+        event: "LOGIN_FAILED",
+        actorEmail: cleanEmail,
+        ip: clientIp,
+        details: reason,
+      });
+      saveDb();
+    };
+
     let db = getDb();
     let user = Object.values(db.users).find((u) => u.email === cleanEmail);
     if (!user) {
@@ -963,6 +1058,7 @@ async function startServer() {
       user = Object.values(db.users).find((u) => u.email === cleanEmail);
     }
     if (!user || !verifyPassword(password, user.passwordHash)) {
+      recordFailedAttempt("Invalid email or password");
       res.status(401).json({ error: "Invalid email or password." });
       return;
     }
@@ -997,6 +1093,7 @@ async function startServer() {
         return;
       }
       if (!verifyTotpCode(user.totpSecret, cleanTotp)) {
+        recordFailedAttempt("Invalid 2FA TOTP code");
         res.status(401).json({
           error: "Invalid 6-digit authenticator code.",
           needsTotp: true,
@@ -1006,6 +1103,14 @@ async function startServer() {
       }
     }
 
+    loginAttemptsMap.delete(rateKey);
+    appendSecurityAuditLog({
+      event: "LOGIN_SUCCESS",
+      actorId: user.id,
+      actorEmail: user.email,
+      ip: clientIp,
+      details: `role=${user.role}`,
+    });
     const session = createSessionForUser(user.id);
     setSessionCookie(req, res, session.token);
     res.json({
@@ -1781,19 +1886,24 @@ async function startServer() {
         author.xp = (author.xp || 0) + 25;
         recordUserActivity(author, todayIsoDate());
         evaluateAndUnlockAchievements(author.id);
-        db.notifications.unshift({
-          id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+        createUserNotificationAndPush({
           userId: author.id,
+          type: "SYSTEM",
+          category: "SYSTEM",
           title: `Contribution Approved (+${creditsToAward} Credits)`,
           titleFr: `Contribution approuvée (+${creditsToAward} crédits)`,
           body: `"${doc.title}" was approved! +${creditsToAward} AI credits added to your account.`,
           bodyFr: `« ${doc.title} » a été approuvé ! +${creditsToAward} crédits IA ajoutés à votre compte.`,
-          category: "SYSTEM",
-          createdAt: todayIsoDate(),
-          read: false,
           targetRoute: `/contribute/${doc.id}?celebrate=1`,
         });
       }
+      appendSecurityAuditLog({
+        event: "ADMIN_APPROVE_CONTRIBUTION",
+        actorId: admin.id,
+        actorEmail: admin.email,
+        ip: getClientIp(req),
+        details: `doc=${doc.id} credits=${creditsToAward}`,
+      });
       saveDb();
 
       const { userId: _u, ...dto } = doc;
@@ -1830,19 +1940,24 @@ async function startServer() {
 
       const author = db.users[doc.userId];
       if (author) {
-        db.notifications.unshift({
-          id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+        createUserNotificationAndPush({
           userId: author.id,
+          type: "SYSTEM",
+          category: "SYSTEM",
           title: `Contribution Needs Changes`,
           titleFr: `Contribution refusée — ajustement requis`,
           body: `"${doc.title}" was rejected: ${doc.rejectionReason}`,
           bodyFr: `« ${doc.title} » a été refusé : ${doc.rejectionReason}`,
-          category: "SYSTEM",
-          createdAt: todayIsoDate(),
-          read: false,
           targetRoute: `/contribute/${doc.id}`,
         });
       }
+      appendSecurityAuditLog({
+        event: "ADMIN_REJECT_CONTRIBUTION",
+        actorId: admin.id,
+        actorEmail: admin.email,
+        ip: getClientIp(req),
+        details: `doc=${doc.id}`,
+      });
       saveDb();
 
       const { userId: _u, ...dto } = doc;
@@ -2766,23 +2881,21 @@ async function startServer() {
     };
     group.messages.push(msg);
 
-    // Notify unmuted members (respecting preferences)
+    // Notify unmuted members (respecting preferences & quiet hours + FCM push)
     for (const memberId of group.memberIds) {
       if (memberId === user.id) continue;
       const memberPref = group.members[memberId]?.notificationPref || "all";
-      const globalPref = db.notificationPrefs[memberId]?.groupMessages ?? true;
-      if (memberPref === "muted" || !globalPref) continue;
-      db.notifications.unshift({
-        id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+      if (memberPref === "muted") continue;
+      createUserNotificationAndPush({
         userId: memberId,
+        type: "GROUP_MESSAGE",
+        category: "COMMUNITY",
         title: `${group.name}: ${user.name}`,
         titleFr: `${group.name} : ${user.name}`,
         body: content || `[${messageType}]`,
         bodyFr: content || `[${messageType}]`,
-        category: "COMMUNITY",
-        createdAt: todayIsoDate(),
-        read: false,
         targetRoute: `/groups/${group.id}`,
+        data: { groupId: group.id },
       });
     }
 
@@ -2995,16 +3108,14 @@ async function startServer() {
       followedId: target.id,
       createdAt: new Date().toISOString(),
     });
-    db.notifications.unshift({
-      id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+    createUserNotificationAndPush({
       userId: target.id,
+      type: "SYSTEM",
+      category: "SOCIAL",
       title: `${user.name} started following you`,
       titleFr: `${user.name} vous suit désormais`,
       body: "View their student profile or send a quick study message.",
       bodyFr: "Consultez son profil étudiant ou envoyez un message.",
-      category: "SOCIAL",
-      createdAt: todayIsoDate(),
-      read: false,
       targetRoute: `/users/${user.id}`,
     });
     saveDb();
@@ -3219,17 +3330,16 @@ async function startServer() {
 
     const recipientId = conv.participantIds.find((id) => id !== user.id);
     if (recipientId) {
-      db.notifications.unshift({
-        id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+      createUserNotificationAndPush({
         userId: recipientId,
+        type: "DM_MESSAGE",
+        category: "SOCIAL",
         title: `New message from ${user.name}`,
         titleFr: `Nouveau message de ${user.name}`,
         body: content || `[${messageType}]`,
         bodyFr: content || `[${messageType}]`,
-        category: "SOCIAL",
-        createdAt: todayIsoDate(),
-        read: false,
         targetRoute: `/messages/${conv.id}`,
+        data: { conversationId: conv.id },
       });
     }
 
@@ -3417,17 +3527,16 @@ async function startServer() {
       opponentScore: 0,
     };
     db.battles.unshift(battle);
-    db.notifications.unshift({
-      id: `notif-${crypto.randomUUID().slice(0, 8)}`,
+    createUserNotificationAndPush({
       userId: opponent.id,
+      type: "BATTLE_CHALLENGE",
+      category: "BATTLE",
       title: `Quiz Battle Challenge from ${user.name}`,
       titleFr: `Défi Quiz de ${user.name}`,
       body: `10 questions in ${battle.subject} (5 min). Accept to enter the arena!`,
       bodyFr: `10 questions en ${battle.subject} (5 min). Acceptez pour entrer dans l'arène !`,
-      category: "BATTLE",
-      createdAt: todayIsoDate(),
-      read: false,
       targetRoute: `/battles/${battle.id}`,
+      data: { battleId: battle.id },
     });
     saveDb();
     res.status(201).json({ battle: toBattleDto(battle, user.id) });
@@ -3577,7 +3686,90 @@ async function startServer() {
     });
   });
 
-  // --- Notifications & Support & Subscriptions ---
+  // --- Notifications (V1: FCM Push, Preferences, Quiet Hours, Scheduled Triggers) ---
+  app.post("/api/notifications/register-device", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { token = "", platform = "web" } = (req.body || {}) as {
+      token?: string;
+      platform?: string;
+    };
+    const cleanToken = String(token).trim();
+    if (cleanToken.length < 8 || cleanToken.length > 512) {
+      res.status(400).json({ error: "A valid device push token (8-512 chars) is required." });
+      return;
+    }
+    const cleanPlatform = String(platform || "web").trim().slice(0, 32) || "web";
+    const existing = db.deviceTokens.find(
+      (d) => d.userId === user.id && d.token === cleanToken
+    );
+    if (existing) {
+      existing.platform = cleanPlatform;
+      existing.updatedAt = new Date().toISOString();
+    } else {
+      db.deviceTokens.unshift({
+        userId: user.id,
+        token: cleanToken,
+        platform: cleanPlatform,
+        updatedAt: new Date().toISOString(),
+      });
+    }
+    saveDb();
+    res.status(201).json({
+      registered: true,
+      platform: cleanPlatform,
+      deviceCount: db.deviceTokens.filter((d) => d.userId === user.id).length,
+    });
+  });
+
+  app.get("/api/notifications", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    evaluateScheduledNotificationsForUser(user.id);
+    const db = getDb();
+    const notifications = db.notifications
+      .filter((n) => n.userId === user.id)
+      .map(({ userId: _u, ...dto }) => dto);
+    const unreadCount = notifications.filter((n) => !n.read).length;
+    res.json({
+      notifications,
+      unreadCount,
+      notificationPrefs: getUserNotificationPrefs(user.id),
+    });
+  });
+
+  app.post("/api/notifications/mark-read", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const { ids = [], all = false } = (req.body || {}) as {
+      ids?: string[];
+      all?: boolean;
+    };
+    const idSet = new Set(Array.isArray(ids) ? ids.map(String) : []);
+    let updated = 0;
+    for (const n of db.notifications) {
+      if (n.userId !== user.id) continue;
+      if (all || idSet.size === 0 || idSet.has(n.id)) {
+        if (!n.read) {
+          n.read = true;
+          updated += 1;
+        }
+      }
+    }
+    saveDb();
+    const unreadCount = db.notifications.filter((n) => n.userId === user.id && !n.read).length;
+    res.json({ ok: true, updated, unreadCount });
+  });
+
+  app.delete("/api/notifications", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const before = db.notifications.length;
+    db.notifications = db.notifications.filter((n) => n.userId !== user.id);
+    const deleted = before - db.notifications.length;
+    saveDb();
+    res.json({ ok: true, deleted, unreadCount: 0 });
+  });
+
   app.post("/api/notifications/:id/read", requireAuth, (req: AuthedRequest, res: Response) => {
     const db = getDb();
     const notif = db.notifications.find((n) => n.id === req.params.id && n.userId === req.user!.id);
@@ -3597,17 +3789,68 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  app.put("/api/notifications/prefs", requireAuth, (req: AuthedRequest, res: Response) => {
+  app.get("/api/notifications/preferences", requireAuth, (req: AuthedRequest, res: Response) => {
+    res.json({ notificationPrefs: getUserNotificationPrefs(req.user!.id) });
+  });
+
+  const updateNotificationPreferencesHandler = (req: AuthedRequest, res: Response) => {
     const db = getDb();
+    const current = getUserNotificationPrefs(req.user!.id);
+    const body = (req.body || {}) as Record<string, unknown>;
+    const validTime = (val: unknown, fallback: string) =>
+      typeof val === "string" && /^\d{2}:\d{2}$/.test(val.trim()) ? val.trim() : fallback;
+
     db.notificationPrefs[req.user!.id] = {
-      studyReminders: Boolean(req.body?.studyReminders),
-      flashcardDueAlerts: Boolean(req.body?.flashcardDueAlerts),
-      examCountdown: Boolean(req.body?.examCountdown),
-      groupMessages: Boolean(req.body?.groupMessages),
-      productUpdates: Boolean(req.body?.productUpdates),
+      ...DEFAULT_NOTIFICATION_PREFS,
+      ...current,
+      ...(typeof body.studyReminders === "boolean" ? { studyReminders: body.studyReminders } : {}),
+      ...(typeof body.flashcardDueAlerts === "boolean" ? { flashcardDueAlerts: body.flashcardDueAlerts } : {}),
+      ...(typeof body.examCountdown === "boolean" ? { examCountdown: body.examCountdown } : {}),
+      ...(typeof body.groupMessages === "boolean" ? { groupMessages: body.groupMessages } : {}),
+      ...(typeof body.productUpdates === "boolean" ? { productUpdates: body.productUpdates } : {}),
+      ...(typeof body.streakProtection === "boolean" ? { streakProtection: body.streakProtection } : {}),
+      ...(typeof body.achievementAlerts === "boolean" ? { achievementAlerts: body.achievementAlerts } : {}),
+      ...(typeof body.battleChallenges === "boolean" ? { battleChallenges: body.battleChallenges } : {}),
+      ...(typeof body.dmMessages === "boolean" ? { dmMessages: body.dmMessages } : {}),
+      ...(typeof body.weeklyReport === "boolean" ? { weeklyReport: body.weeklyReport } : {}),
+      ...(typeof body.quietHoursEnabled === "boolean" ? { quietHoursEnabled: body.quietHoursEnabled } : {}),
+      quietHoursStart: validTime(body.quietHoursStart, current.quietHoursStart || "22:00"),
+      quietHoursEnd: validTime(body.quietHoursEnd, current.quietHoursEnd || "07:00"),
     };
     saveDb();
     res.json({ notificationPrefs: db.notificationPrefs[req.user!.id] });
+  };
+
+  app.put("/api/notifications/preferences", requireAuth, updateNotificationPreferencesHandler);
+  app.put("/api/notifications/prefs", requireAuth, updateNotificationPreferencesHandler);
+
+  app.post("/api/notifications/dispatch-check", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const body = (req.body || {}) as { forceWeeklyReport?: boolean; testPushTitle?: string };
+    const created = evaluateScheduledNotificationsForUser(user.id, {
+      forceWeeklyReport: Boolean(body.forceWeeklyReport),
+    });
+    let pushResult: { deliveredVia: string; tokenCount: number } | undefined;
+    if (body.testPushTitle) {
+      const db = getDb();
+      const tokens = db.deviceTokens.filter((d) => d.userId === user.id).map((d) => d.token);
+      pushResult = await sendFcmPush({
+        tokens,
+        title: String(body.testPushTitle).slice(0, 120),
+        body: "MINDORA push channel check",
+        data: { type: "SYSTEM", targetRoute: "/notifications" },
+      });
+    }
+    const db = getDb();
+    const notifications = db.notifications
+      .filter((n) => n.userId === user.id)
+      .map(({ userId: _u, ...dto }) => dto);
+    res.json({
+      createdCount: created.length,
+      unreadCount: notifications.filter((n) => !n.read).length,
+      notifications,
+      pushResult,
+    });
   });
 
   app.post("/api/support/tickets", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -3887,6 +4130,14 @@ async function startServer() {
     const db = getDb();
     const patch = (req.body || {}) as Partial<AboutMetadata>;
     const current = db.aboutMetadata;
+    if (patch.socialLinks && typeof patch.socialLinks === "object") {
+      for (const [k, rawVal] of Object.entries(patch.socialLinks)) {
+        if (typeof rawVal === "string" && rawVal.trim() && !isSafeExternalUrl(rawVal)) {
+          res.status(400).json({ error: `Invalid or unsafe URL in socialLinks.${k}.` });
+          return;
+        }
+      }
+    }
     db.aboutMetadata = {
       ...current,
       ...(typeof patch.appName === "string" ? { appName: patch.appName.trim() } : {}),
@@ -3904,6 +4155,12 @@ async function startServer() {
         ? { legal: { ...current.legal, ...patch.legal } }
         : {}),
     };
+    appendSecurityAuditLog({
+      event: "ADMIN_UPDATE_ABOUT",
+      actorId: req.user!.id,
+      actorEmail: req.user!.email,
+      ip: getClientIp(req),
+    });
     saveDb();
     res.json({ about: db.aboutMetadata });
   });
@@ -3971,8 +4228,25 @@ async function startServer() {
       return;
     }
     review.status = status;
+    appendSecurityAuditLog({
+      event: "ADMIN_REVIEW_STATUS",
+      actorId: req.user!.id,
+      actorEmail: req.user!.email,
+      ip: getClientIp(req),
+      details: `review=${review.id} status=${status}`,
+    });
     saveDb();
     res.json({ review });
+  });
+
+  app.get("/api/admin/contact-messages", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({ messages: db.contactMessages });
+  });
+
+  app.get("/api/admin/audit-logs", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({ logs: db.auditLogs.slice(0, 200) });
   });
 
   app.get("/api/subscriptions/plans/public", (_req: Request, res: Response) => {
@@ -4617,6 +4891,21 @@ async function startServer() {
       socket.destroy();
     }
   });
+
+  // Background 60s scheduler evaluating session reminders, exam countdown, streak protection, and weekly reports
+  const schedulerInterval = setInterval(() => {
+    try {
+      const db = getDb();
+      for (const user of Object.values(db.users)) {
+        if (user.emailVerified) {
+          evaluateScheduledNotificationsForUser(user.id);
+        }
+      }
+    } catch {
+      // Non-fatal scheduler error
+    }
+  }, 60_000);
+  schedulerInterval.unref();
 
   httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`MINDORA server running on http://0.0.0.0:${PORT}`);

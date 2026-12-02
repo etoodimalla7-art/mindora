@@ -24,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage, GroupMessage, StudyGroup } from "../types/mindora";
+import { AppLanguage, GroupMessage, StudyGroup, isAdminRole } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
   EmptyState,
@@ -73,7 +73,7 @@ export const StudyGroupsView: React.FC = () => {
 
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isSiteAdmin = state.user.role === "admin";
+  const isSiteAdmin = isAdminRole(state.user.role);
 
   const [tab, setTab] = useState<GroupTab>("all");
   const [query, setQuery] = useState("");
@@ -782,7 +782,7 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
 
   const unifiedMessages = mapGroupMessages(group.messages || [], state.user.id);
   const canModerate =
-    state.user.role === "admin" ||
+    isAdminRole(state.user.role) ||
     group.myRole === "owner" ||
     group.myRole === "admin";
   const isMuted = group.myNotificationPref === "muted";
@@ -917,11 +917,11 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
   }
 
   const canManage =
-    state.user.role === "admin" ||
+    isAdminRole(state.user.role) ||
     group.myRole === "owner" ||
     group.myRole === "admin";
   const canDelete =
-    state.user.role === "admin" || group.myRole === "owner";
+    isAdminRole(state.user.role) || group.myRole === "owner";
 
   const copyCode = () => {
     if (!group.inviteCode) return;
@@ -1287,7 +1287,7 @@ export const AdminStudyGroupsView: React.FC = () => {
     fetchStudyGroups();
   }, [fetchStudyGroups]);
 
-  if (state.user.role !== "admin") {
+  if (!isAdminRole(state.user.role)) {
     return (
       <div className="space-y-6">
         <PageHeader

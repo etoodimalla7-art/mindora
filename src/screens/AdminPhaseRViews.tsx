@@ -1,16 +1,26 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowDown,
   ArrowUp,
   Check,
   CheckCircle2,
+  Copy,
   ExternalLink,
+  FileText,
   GripVertical,
+  HelpCircle,
   Info,
+  KeyRound,
+  LifeBuoy,
   MessageSquare,
   Plus,
+  RefreshCw,
   Search,
+  Shield,
+  ShieldCheck,
   Trash2,
+  Users,
   X,
   XCircle,
 } from "lucide-react";
@@ -25,6 +35,7 @@ import {
   FaqCategory,
   FaqEntry,
   SupportContact,
+  isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
@@ -63,6 +74,321 @@ const AdminAccessDenied: React.FC<{ onBack: () => void; onHome: () => void; isFr
   </div>
 );
 
+export const AdminDashboardView: React.FC = () => {
+  const {
+    state,
+    goBack,
+    navigate,
+    adminFetchContributions,
+    setupTwoFactor,
+    disableTwoFactor,
+    showToast,
+  } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+
+  const [pendingDocsCount, setPendingDocsCount] = useState<number | null>(null);
+  const [totpSecret, setTotpSecret] = useState<string>("");
+  const [otpauthUrl, setOtpauthUrl] = useState<string>("");
+  const [totpCode, setTotpCode] = useState<string>("");
+  const [disablePassword, setDisablePassword] = useState<string>("");
+  const [loading2fa, setLoading2fa] = useState<boolean>(false);
+
+  const isAdmin = isAdminRole(state.user.role);
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    adminFetchContributions("PENDING").then((list) => {
+      if (active) setPendingDocsCount(list.length);
+    });
+    return () => {
+      active = false;
+    };
+  }, [adminFetchContributions, isAdmin]);
+
+  if (!isAdmin) {
+    return (
+      <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
+    );
+  }
+
+  const handleLoadOrRotateQr = async (rotate = false) => {
+    if (loading2fa) return;
+    setLoading2fa(true);
+    const res = await setupTwoFactor(undefined, rotate);
+    setLoading2fa(false);
+    if (res.ok && res.secret && res.otpauthUrl) {
+      setTotpSecret(res.secret);
+      setOtpauthUrl(res.otpauthUrl);
+    }
+  };
+
+  const handleActivate2fa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading2fa || totpCode.trim().length < 6) return;
+    setLoading2fa(true);
+    const res = await setupTwoFactor(totpCode.trim(), false);
+    setLoading2fa(false);
+    if (res.ok && res.totpEnabled) {
+      setTotpCode("");
+    }
+  };
+
+  const handleDisable2fa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loading2fa || !disablePassword.trim()) return;
+    setLoading2fa(true);
+    const res = await disableTwoFactor(disablePassword);
+    setLoading2fa(false);
+    if (res.ok) {
+      setDisablePassword("");
+    }
+  };
+
+  const modules = [
+    {
+      path: "/admin/contributions",
+      icon: FileText,
+      title: isFr ? "Modération Documents" : "Document Moderation",
+      desc: isFr
+        ? "Valider ou refuser les cours partagés et créditer les étudiants."
+        : "Approve or reject community study uploads and award AI credits.",
+      badge:
+        pendingDocsCount !== null
+          ? `${pendingDocsCount} ${isFr ? "en attente" : "pending"}`
+          : undefined,
+    },
+    {
+      path: "/admin/study-groups",
+      icon: Users,
+      title: isFr ? "Groupes d'étude officiels" : "Official Study Groups",
+      desc: isFr
+        ? "Créer, modérer et animer les salons officiels par matière."
+        : "Create and moderate official subject study rooms.",
+    },
+    {
+      path: "/admin/support-contacts",
+      icon: LifeBuoy,
+      title: isFr ? "Contacts Support" : "Support Contacts",
+      desc: isFr
+        ? "Gérer les numéros WhatsApp, téléphone et e-mails d'assistance."
+        : "Configure WhatsApp, phone, and email support channels.",
+    },
+    {
+      path: "/admin/faq",
+      icon: HelpCircle,
+      title: isFr ? "Gestion FAQ" : "FAQ Manager",
+      desc: isFr
+        ? "Éditer et publier les questions fréquentes bilingues FR / EN."
+        : "Author and publish bilingual FR / EN help articles.",
+    },
+    {
+      path: "/admin/about",
+      icon: Info,
+      title: isFr ? "Page À propos & Légal" : "About & Legal",
+      desc: isFr
+        ? "Mettre à jour la version, l'équipe, le changelog et les mentions légales."
+        : "Update release notes, team roster, social links, and legal notices.",
+    },
+  ];
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <PageHeader
+        title={isFr ? "Console Administration MINDORA" : "MINDORA Admin Console"}
+        subtitle={`${state.user.name} (${state.user.email}) · ${
+          state.user.role === "super_admin" ? "Super Admin" : "Admin"
+        }`}
+        onBack={goBack}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {modules.map((mod) => {
+          const Icon = mod.icon;
+          return (
+            <MindoraCard key={mod.path} className="flex flex-col justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  {mod.badge && (
+                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 tabular-nums">
+                      {mod.badge}
+                    </span>
+                  )}
+                </div>
+                <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  {mod.title}
+                </h2>
+                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                  {mod.desc}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(mod.path)}
+                className="btn-interactive min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"
+              >
+                {isFr ? "Ouvrir le module" : "Open Module"}
+              </button>
+            </MindoraCard>
+          );
+        })}
+      </div>
+
+      {/* 2FA Authenticator Security Card */}
+      <MindoraCard className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="space-y-1">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-white">
+              <KeyRound className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+              <span>
+                {isFr
+                  ? "Double authentification (2FA TOTP / Google Authenticator)"
+                  : "Two-Factor Authentication (TOTP / Authenticator App)"}
+              </span>
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              {isFr
+                ? "Protégez l'accès administrateur avec un code TOTP à 6 chiffres (RFC 6238)."
+                : "Protect administrator sign-in with a 6-digit RFC 6238 TOTP authenticator code."}
+            </p>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+              state.user.totpEnabled
+                ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+            }`}
+          >
+            {state.user.totpEnabled ? (
+              <>
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>{isFr ? "2FA activée" : "2FA Enabled"}</span>
+              </>
+            ) : (
+              <>
+                <Shield className="h-3.5 w-3.5" />
+                <span>{isFr ? "2FA prête (non exigée au login)" : "2FA Optional (Not enforced)"}</span>
+              </>
+            )}
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={loading2fa}
+            onClick={() => handleLoadOrRotateQr(false)}
+            className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            <KeyRound className="h-3.5 w-3.5" />
+            <span>
+              {otpauthUrl
+                ? isFr
+                  ? "Actualiser le QR 2FA"
+                  : "Refresh 2FA QR"
+                : isFr
+                  ? "Afficher QR & Clé secrète 2FA"
+                  : "Show 2FA QR & Secret Key"}
+            </span>
+          </button>
+          <button
+            type="button"
+            disabled={loading2fa}
+            onClick={() => handleLoadOrRotateQr(true)}
+            className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>{isFr ? "Régénérer le secret" : "Rotate Secret"}</span>
+          </button>
+        </div>
+
+        {otpauthUrl && (
+          <div className="flex flex-col gap-5 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-[#2D3748] dark:bg-[#0A0E1A] sm:flex-row sm:items-center">
+            <div className="shrink-0 self-start rounded-xl bg-white p-3 shadow-xs">
+              <QRCodeSVG value={otpauthUrl} size={140} level="M" />
+            </div>
+            <div className="min-w-0 flex-1 space-y-3">
+              <div>
+                <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                  {isFr
+                    ? "Clé secrète Base32 (Google Authenticator / Authy / 1Password) :"
+                    : "Base32 Secret Key (Google Authenticator / Authy / 1Password):"}
+                </p>
+                <div className="mt-1.5 flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
+                  <code className="flex-1 truncate font-mono text-xs font-bold tracking-wider text-indigo-700 dark:text-indigo-300">
+                    {totpSecret}
+                  </code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(totpSecret);
+                      showToast(isFr ? "Secret 2FA copié" : "2FA secret copied", "success");
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400"
+                  >
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Copier" : "Copy"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {!state.user.totpEnabled && (
+                <form onSubmit={handleActivate2fa} className="flex flex-wrap items-center gap-2">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={totpCode}
+                    onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ""))}
+                    placeholder={isFr ? "Code à 6 chiffres" : "6-digit TOTP code"}
+                    className="min-h-[40px] w-44 rounded-xl border border-slate-300 bg-white px-3 font-mono text-xs font-bold tracking-widest dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                  />
+                  <button
+                    type="submit"
+                    disabled={loading2fa || totpCode.length < 6}
+                    className="btn-interactive min-h-[40px] rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {isFr ? "Valider et activer la 2FA" : "Verify & Enable 2FA"}
+                  </button>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+
+        {state.user.totpEnabled && (
+          <form
+            onSubmit={handleDisable2fa}
+            className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-slate-800"
+          >
+            <input
+              type="password"
+              required
+              value={disablePassword}
+              onChange={(e) => setDisablePassword(e.target.value)}
+              placeholder={
+                isFr ? "Mot de passe actuel pour désactiver la 2FA" : "Current password to disable 2FA"
+              }
+              className="min-h-[40px] min-w-[240px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            />
+            <button
+              type="submit"
+              disabled={loading2fa || !disablePassword.trim()}
+              className="btn-interactive min-h-[40px] rounded-xl border border-rose-200 px-4 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-900 dark:text-rose-400"
+            >
+              {isFr ? "Désactiver 2FA" : "Disable 2FA"}
+            </button>
+          </form>
+        )}
+      </MindoraCard>
+    </div>
+  );
+};
+
 export const AdminSupportContactsView: React.FC = () => {
   const {
     state,
@@ -91,10 +417,10 @@ export const AdminSupportContactsView: React.FC = () => {
   }, [adminFetchSupportContacts]);
 
   useEffect(() => {
-    if (state.user.role === "admin") load();
+    if (isAdminRole(state.user.role)) load();
   }, [load, state.user.role]);
 
-  if (state.user.role !== "admin") {
+  if (!isAdminRole(state.user.role)) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -431,7 +757,7 @@ export const AdminFaqView: React.FC = () => {
   }, [adminFetchFaqs]);
 
   useEffect(() => {
-    if (state.user.role === "admin") load();
+    if (isAdminRole(state.user.role)) load();
   }, [load, state.user.role]);
 
   const filtered = useMemo(
@@ -448,7 +774,7 @@ export const AdminFaqView: React.FC = () => {
     [categoryFilter, faqs, query]
   );
 
-  if (state.user.role !== "admin") {
+  if (!isAdminRole(state.user.role)) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -770,7 +1096,7 @@ export const AdminAboutView: React.FC = () => {
     }
   }, [refreshSupportPublic, state.aboutMetadata]);
 
-  if (state.user.role !== "admin") {
+  if (!isAdminRole(state.user.role)) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -1183,10 +1509,10 @@ export const AdminContributionsView: React.FC = () => {
   }, [adminFetchContributions, filter]);
 
   useEffect(() => {
-    if (state.user.role === "admin") load();
+    if (isAdminRole(state.user.role)) load();
   }, [load, state.user.role]);
 
-  if (state.user.role !== "admin") {
+  if (!isAdminRole(state.user.role)) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -1548,7 +1874,7 @@ export const AdminContributionDetailView: React.FC<{ docId: string }> = ({ docId
     };
   }, [docId, fetchContributionDetail]);
 
-  if (state.user.role !== "admin") {
+  if (!isAdminRole(state.user.role)) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );

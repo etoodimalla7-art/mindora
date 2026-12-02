@@ -612,8 +612,20 @@ export interface SubscriptionPlan {
   featuresFr: string[];
 }
 
+export type NotificationType =
+  | "SESSION_REMINDER"
+  | "EXAM_COUNTDOWN"
+  | "STREAK_PROTECTION"
+  | "ACHIEVEMENT_UNLOCKED"
+  | "BATTLE_CHALLENGE"
+  | "GROUP_MESSAGE"
+  | "DM_MESSAGE"
+  | "WEEKLY_REPORT"
+  | "SYSTEM";
+
 export interface AppNotification {
   id: string;
+  type?: NotificationType;
   title: string;
   titleFr: string;
   body: string;
@@ -630,6 +642,7 @@ export interface AppNotification {
   createdAt: string;
   read: boolean;
   targetRoute?: string;
+  data?: Record<string, string>;
 }
 
 export interface NotificationPrefs {
@@ -638,6 +651,14 @@ export interface NotificationPrefs {
   examCountdown: boolean;
   groupMessages: boolean;
   productUpdates: boolean;
+  streakProtection?: boolean;
+  achievementAlerts?: boolean;
+  battleChallenges?: boolean;
+  dmMessages?: boolean;
+  weeklyReport?: boolean;
+  quietHoursEnabled?: boolean;
+  quietHoursStart?: string;
+  quietHoursEnd?: string;
 }
 
 export interface TicketReply {

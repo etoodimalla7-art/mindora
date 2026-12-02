@@ -41,6 +41,7 @@ import {
   SupportTicket,
   UserAchievement,
   UserProfile,
+  isAdminRole,
 } from "../types/mindora";
 import { DEFAULT_PUBLIC_SETTINGS } from "../data/seedCatalog";
 import { evaluateMathExpression } from "../utils/mathEvaluator";
@@ -201,6 +202,14 @@ function buildEmptyState(): MindoraState {
       examCountdown: true,
       groupMessages: true,
       productUpdates: false,
+      streakProtection: true,
+      achievementAlerts: true,
+      battleChallenges: true,
+      dmMessages: true,
+      weeklyReport: true,
+      quietHoursEnabled: false,
+      quietHoursStart: "22:00",
+      quietHoursEnd: "07:00",
     },
     supportTickets: [],
     supportContacts: [],
@@ -330,6 +339,7 @@ interface MindoraContextValue {
   isLoadingWorkspace: boolean;
   workspaceError: string | null;
   currentPath: string;
+  hasNativeApk: boolean;
   isOffline: boolean;
   toasts: ToastItem[];
   showToast: (message: string, variant?: ToastItem["variant"]) => void;
@@ -350,7 +360,19 @@ interface MindoraContextValue {
   averageExamScore: number | null;
 
   // Auth & Onboarding
-  login: (email: string, password: string) => Promise<{ ok: boolean; needsVerification?: boolean; error?: string }>;
+  login: (
+    email: string,
+    password: string,
+    totpCode?: string
+  ) => Promise<{ ok: boolean; needsVerification?: boolean; needsTotp?: boolean; error?: string }>;
+  setupTwoFactor: (
+    code?: string,
+    rotate?: boolean
+  ) => Promise<{ ok: boolean; totpEnabled?: boolean; secret?: string; otpauthUrl?: string; error?: string }>;
+  disableTwoFactor: (
+    password?: string,
+    code?: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   register: (name: string, email: string, phone: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   verifyOtp: (code: string) => Promise<{ ok: boolean; error?: string }>;
   resendOtp: () => Promise<{ ok: boolean; cooldownSeconds?: number; error?: string }>;
@@ -496,8 +518,12 @@ interface MindoraContextValue {
   // Subscriptions, Notifications, Support
   activatePlanPlaceholder: (planId: string) => Promise<void>;
   markNotificationRead: (id: string) => Promise<void>;
+  markNotificationsReadBulk: (ids: string[], all?: boolean) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
+  clearAllNotifications: () => Promise<void>;
   updateNotificationPrefs: (prefs: NotificationPrefs) => Promise<void>;
+  registerNotificationDevice: (token?: string, platform?: string) => Promise<boolean>;
+  runNotificationDispatchCheck: (forceWeeklyReport?: boolean) => Promise<void>;
   createSupportTicket: (
     subject: string,
     category: SupportTicket["category"],
@@ -564,6 +590,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState<boolean>(true);
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [historyStack, setHistoryStack] = useState<string[]>(() => [getHashRoute()]);
+  const [hasNativeApk, setHasNativeApk] = useState<boolean>(false);
   const [isOffline, setIsOffline] = useState<boolean>(() => !navigator.onLine);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
@@ -616,10 +643,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq").catch(() => ({ faqs: [] })),
         apiFetch<{ about: AboutMetadata }>("/api/about").catch(() => ({ about: null as AboutMetadata | null })),
         apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public").catch(() => ({ reviews: [] })),
-        apiFetch<{ plans: SubscriptionPlan[] }>("/api/subscriptions/plans/public").catch(() => ({
+        apiFetch<{ plans: SubscriptionPlan[]; hasNativeBinary?: boolean }>(
+          "/api/subscriptions/plans/public"
+        ).catch(() => ({
           plans: [],
+          hasNativeBinary: false,
         })),
       ]);
+      setHasNativeApk(Boolean(plansRes.hasNativeBinary));
       setState((prev) => ({
         ...prev,
         settings: publicSettings,
@@ -783,17 +814,32 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Auth & Onboarding
   const login = useCallback(
-    async (email: string, password: string) => {
+    async (email: string, password: string, totpCode?: string) => {
       try {
-        const res = await apiFetch<{ workspace: WorkspacePayload }>("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({ email: email.trim(), password }),
-        });
+        const res = await apiFetch<{ token?: string; workspace: WorkspacePayload }>(
+          "/api/auth/login",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              email: email.trim(),
+              password,
+              totpCode: totpCode ? totpCode.trim() : undefined,
+            }),
+          }
+        );
         applyWorkspace(res.workspace);
-        navigate(res.workspace.user.onboardingCompleted ? "/home" : "/onboarding");
+        const rawPath = currentPath.split("?")[0];
+        const cleanPath = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
+        if (cleanPath === "/admin" || cleanPath.startsWith("/admin/")) {
+          navigate(isAdminRole(res.workspace.user.role) ? cleanPath : "/home");
+        } else {
+          navigate(res.workspace.user.onboardingCompleted ? "/home" : "/onboarding");
+        }
         return { ok: true };
       } catch (err) {
-        const typed = err as Error & { data?: { needsVerification?: boolean; email?: string } };
+        const typed = err as Error & {
+          data?: { needsVerification?: boolean; needsTotp?: boolean; email?: string };
+        };
         if (typed.data?.needsVerification) {
           setState((prev) => ({
             ...prev,
@@ -802,11 +848,79 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           navigate("/verify-otp");
           return { ok: false, needsVerification: true, error: typed.message };
         }
+        if (typed.data?.needsTotp) {
+          return { ok: false, needsTotp: true, error: typed.message };
+        }
         showToast(typed.message, "error");
         return { ok: false, error: typed.message };
       }
     },
-    [applyWorkspace, navigate, showToast]
+    [applyWorkspace, currentPath, navigate, showToast]
+  );
+
+  const setupTwoFactor = useCallback(
+    async (code?: string, rotate: boolean = false) => {
+      try {
+        const res = await apiFetch<{
+          totpEnabled: boolean;
+          secret: string;
+          otpauthUrl: string;
+          user?: UserProfile;
+        }>("/api/auth/2fa/enable", {
+          method: "POST",
+          body: JSON.stringify({ code: code?.trim() || "", rotate }),
+        });
+        if (res.user) {
+          setState((prev) => ({ ...prev, user: res.user! }));
+        }
+        if (code?.trim() && res.totpEnabled) {
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Double authentification 2FA activée !"
+              : "Two-factor authentication enabled!",
+            "success"
+          );
+        }
+        return {
+          ok: true,
+          totpEnabled: res.totpEnabled,
+          secret: res.secret,
+          otpauthUrl: res.otpauthUrl,
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to configure 2FA.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const disableTwoFactor = useCallback(
+    async (password?: string, code?: string) => {
+      try {
+        const res = await apiFetch<{ totpEnabled: boolean; user: UserProfile }>(
+          "/api/auth/2fa/disable",
+          {
+            method: "POST",
+            body: JSON.stringify({ password: password || "", code: code?.trim() || "" }),
+          }
+        );
+        setState((prev) => ({ ...prev, user: res.user }));
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Double authentification 2FA désactivée"
+            : "Two-factor authentication disabled",
+          "info"
+        );
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to disable 2FA.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [showToast, state.language]
   );
 
   const register = useCallback(
@@ -2662,20 +2776,127 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await apiFetch(`/api/notifications/${id}/read`, { method: "POST" }).catch(() => {});
   }, []);
 
+  const markNotificationsReadBulk = useCallback(async (ids: string[], all: boolean = false) => {
+    const idSet = new Set(ids);
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) =>
+        all || idSet.has(n.id) ? { ...n, read: true } : n
+      ),
+    }));
+    await apiFetch("/api/notifications/mark-read", {
+      method: "POST",
+      body: JSON.stringify({ ids, all }),
+    }).catch(() => {});
+  }, []);
+
   const markAllNotificationsRead = useCallback(async () => {
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((n) => ({ ...n, read: true })),
     }));
-    await apiFetch("/api/notifications/read-all", { method: "POST" }).catch(() => {});
+    await apiFetch("/api/notifications/mark-read", {
+      method: "POST",
+      body: JSON.stringify({ all: true }),
+    }).catch(() => {});
   }, []);
+
+  const clearAllNotifications = useCallback(async () => {
+    setState((prev) => ({ ...prev, notifications: [] }));
+    try {
+      await apiFetch("/api/notifications", { method: "DELETE" });
+      showToast(
+        state.language === AppLanguage.FR
+          ? "Notifications effacées."
+          : "Notifications cleared.",
+        "info"
+      );
+    } catch {
+      // Keep optimistic clear or rely on refresh
+    }
+  }, [showToast, state.language]);
 
   const updateNotificationPrefs = useCallback(async (notificationPrefs: NotificationPrefs) => {
     setState((prev) => ({ ...prev, notificationPrefs }));
-    await apiFetch("/api/notifications/prefs", {
-      method: "PUT",
-      body: JSON.stringify(notificationPrefs),
-    }).catch(() => {});
+    const res = await apiFetch<{ notificationPrefs: NotificationPrefs }>(
+      "/api/notifications/preferences",
+      {
+        method: "PUT",
+        body: JSON.stringify(notificationPrefs),
+      }
+    ).catch(() => null);
+    if (res?.notificationPrefs) {
+      setState((prev) => ({ ...prev, notificationPrefs: res.notificationPrefs }));
+    }
+  }, []);
+
+  const registerNotificationDevice = useCallback(
+    async (token?: string, platform: string = "web") => {
+      const generated =
+        token ||
+        (typeof window !== "undefined"
+          ? localStorage.getItem("mindora_push_token") ||
+            `web-fcm-${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}`
+          : `web-fcm-${Date.now()}`);
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem("mindora_push_token", generated);
+        } catch {
+          // Ignore storage errors
+        }
+      }
+      try {
+        await apiFetch("/api/notifications/register-device", {
+          method: "POST",
+          body: JSON.stringify({ token: generated, platform }),
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Notifications push activées sur cet appareil."
+            : "Push notifications enabled on this device.",
+          "success"
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  useEffect(() => {
+    if (!state.isAuthenticated || typeof window === "undefined") return;
+    if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+      const existingToken =
+        localStorage.getItem("mindora_push_token") ||
+        `web-fcm-${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}`;
+      try {
+        localStorage.setItem("mindora_push_token", existingToken);
+      } catch {
+        // Ignore storage errors
+      }
+      apiFetch("/api/notifications/register-device", {
+        method: "POST",
+        body: JSON.stringify({ token: existingToken, platform: "web" }),
+      }).catch(() => {});
+    }
+  }, [state.isAuthenticated]);
+
+  const runNotificationDispatchCheck = useCallback(async (forceWeeklyReport: boolean = false) => {
+    try {
+      const res = await apiFetch<{ notifications: AppNotification[] }>(
+        "/api/notifications/dispatch-check",
+        {
+          method: "POST",
+          body: JSON.stringify({ forceWeeklyReport }),
+        }
+      );
+      if (Array.isArray(res.notifications)) {
+        setState((prev) => ({ ...prev, notifications: res.notifications }));
+      }
+    } catch {
+      // Ignore transient errors
+    }
   }, []);
 
   const createSupportTicket = useCallback(
@@ -3268,13 +3489,17 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const refreshPublicSiteData = useCallback(async () => {
     const [reviewsRes, plansRes, contactsRes, faqRes, aboutRes] = await Promise.all([
       apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public").catch(() => ({ reviews: [] })),
-      apiFetch<{ plans: SubscriptionPlan[] }>("/api/subscriptions/plans/public").catch(() => ({
+      apiFetch<{ plans: SubscriptionPlan[]; hasNativeBinary?: boolean }>(
+        "/api/subscriptions/plans/public"
+      ).catch(() => ({
         plans: [],
+        hasNativeBinary: false,
       })),
       apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts").catch(() => ({ contacts: [] })),
       apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq").catch(() => ({ faqs: [] })),
       apiFetch<{ about: AboutMetadata }>("/api/about").catch(() => ({ about: null as AboutMetadata | null })),
     ]);
+    setHasNativeApk(Boolean(plansRes.hasNativeBinary));
     setState((prev) => ({
       ...prev,
       publicReviews: reviewsRes.reviews || prev.publicReviews,
@@ -3347,6 +3572,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     isLoadingWorkspace,
     workspaceError,
     currentPath,
+    hasNativeApk,
     isOffline,
     toasts,
     showToast,
@@ -3364,6 +3590,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     todaySessions,
     averageExamScore,
     login,
+    setupTwoFactor,
+    disableTwoFactor,
     register,
     verifyOtp,
     resendOtp,
@@ -3433,8 +3661,12 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     fetchLeaderboard,
     activatePlanPlaceholder,
     markNotificationRead,
+    markNotificationsReadBulk,
     markAllNotificationsRead,
+    clearAllNotifications,
     updateNotificationPrefs,
+    registerNotificationDevice,
+    runNotificationDispatchCheck,
     createSupportTicket,
     replySupportTicket,
     uploadAvatarFile,

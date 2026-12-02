@@ -91,6 +91,7 @@ import {
   AdminAboutView,
   AdminContributionDetailView,
   AdminContributionsView,
+  AdminDashboardView,
   AdminFaqView,
   AdminSupportContactsView,
 } from "./screens/AdminPhaseRViews";
@@ -113,7 +114,11 @@ const MindoraRouter: React.FC = () => {
     currentPath,
   } = useMindora();
 
-  const [routePath, queryString] = currentPath.split("?");
+  const [rawRoutePath, queryString] = currentPath.split("?");
+  const routePath =
+    rawRoutePath.length > 1 && rawRoutePath.endsWith("/")
+      ? rawRoutePath.slice(0, -1)
+      : rawRoutePath;
   const searchParams = new URLSearchParams(queryString || "");
 
   if (routePath.startsWith("/shared/")) {
@@ -161,7 +166,9 @@ const MindoraRouter: React.FC = () => {
   };
 
   if (!state.isAuthenticated) {
-    if (routePath === "/login") return <LoginScreen />;
+    if (routePath === "/login" || routePath === "/admin" || routePath.startsWith("/admin/")) {
+      return <LoginScreen />;
+    }
     if (routePath === "/register") return <RegisterScreen />;
     if (routePath === "/verify-otp") return <VerifyOtpScreen />;
 
@@ -253,6 +260,7 @@ const MindoraRouter: React.FC = () => {
       return <GroupChatView groupId={routePath.replace("/groups/", "")} />;
     }
 
+    if (routePath === "/admin") return <AdminDashboardView />;
     if (routePath === "/admin/study-groups") return <AdminStudyGroupsView />;
     if (routePath === "/admin/support-contacts") return <AdminSupportContactsView />;
     if (routePath === "/admin/faq") return <AdminFaqView />;
