@@ -153,7 +153,7 @@ export const PublicHomeView: React.FC = () => {
                       setApkModalOpen(true);
                     }
                   }}
-                  className="inline-flex h-14 min-w-[200px] items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 active:scale-[0.98] whitespace-nowrap shrink-0"
+                  className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 active:scale-[0.98] whitespace-nowrap shrink-0 sm:w-auto sm:min-w-[200px]"
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>{copy.hero.ctaApk}</span>
@@ -593,7 +593,7 @@ export const PublicHomeView: React.FC = () => {
                       setApkModalOpen(true);
                     }
                   }}
-                  className="inline-flex h-14 min-w-[210px] items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50"
+                  className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 sm:w-auto sm:min-w-[210px]"
                 >
                   <Download className="h-4 w-4" />
                   <span>{copy.download.androidCta}</span>

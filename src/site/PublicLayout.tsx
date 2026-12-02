@@ -15,6 +15,7 @@ import { useMindora } from "../store/MindoraContext";
 import { AppLanguage } from "../types/mindora";
 import { siteStrings } from "../i18n/site";
 import { MindoraLogo } from "../components/MindoraComponents";
+import { ResponsiveModal } from "../components/ResponsiveModal";
 import { trackEvent } from "../utils/analytics";
 
 export const ApkUnavailableModal: React.FC<{
@@ -24,55 +25,39 @@ export const ApkUnavailableModal: React.FC<{
   const { state, navigate } = useMindora();
   const isFr = state.language === AppLanguage.FR;
 
-  if (!open) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    <ResponsiveModal
+      open={open}
+      onClose={onClose}
+      title={isFr ? "APK Android en attente de build signé" : "Signed Android APK Pending Build"}
+      closeLabel={isFr ? "Fermer" : "Close"}
+      maxWidthClass="max-w-lg"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
-              <Smartphone className="h-5 w-5" />
-            </div>
-            <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              {isFr ? "APK Android en attente de build signé" : "Signed Android APK Pending Build"}
-            </h3>
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+            <Smartphone className="h-5 w-5" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={isFr ? "Fermer" : "Close"}
-            className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="mt-4 space-y-3 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-          <p>
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             {isFr
               ? "Aucun binaire APK Android signé n'est encore compilé sur ce serveur (Flutter SDK et Android SDK apksigner requis). Par sécurité, le serveur bloque les fichiers ZIP incomplets."
               : "No signed native Android APK binary is compiled in this server environment yet (Flutter SDK & Android SDK apksigner required)."}
           </p>
-          <div className="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>
-              {isFr
-                ? "Toutes les fonctionnalités (Tuteur IA, Examens blancs, Flashcards SM-2, Groupes, Profil & Battles) sont immédiatement disponibles sur la Web App MINDORA."
-                : "All features (AI Tutor, Mock Exams, SM-2 Flashcards, Groups, Profile & Battles) are immediately available on the MINDORA Web App."}
-            </span>
-          </div>
+        </div>
+        <div className="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            {isFr
+              ? "Toutes les fonctionnalités (Tuteur IA, Examens blancs, Flashcards SM-2, Groupes, Profil & Battles) sont immédiatement disponibles sur la Web App MINDORA."
+              : "All features (AI Tutor, Mock Exams, SM-2 Flashcards, Groups, Profile & Battles) are immediately available on the MINDORA Web App."}
+          </span>
         </div>
 
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}
-            className="h-10 rounded-xl px-4 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+            className="min-h-[44px] rounded-xl px-4 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             {isFr ? "Fermer" : "Close"}
           </button>
@@ -82,13 +67,13 @@ export const ApkUnavailableModal: React.FC<{
               onClose();
               navigate("/register");
             }}
-            className="h-10 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA]"
+            className="min-h-[44px] rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA]"
           >
             {isFr ? "Ouvrir l'app web" : "Open Web App"}
           </button>
         </div>
       </div>
-    </div>
+    </ResponsiveModal>
   );
 };
 
@@ -645,79 +630,63 @@ export const IosNotifyModal: React.FC<{
   const [done, setDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  if (!open) return null;
-
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || submitting) return;
     setSubmitting(true);
     setErr(null);
     const res = await subscribeNewsletter(email.trim(), "ios-waitlist");
     setSubmitting(false);
     if (res.ok) {
-      trackEvent("newsletter_signup", { source: "ios_waitlist" });
+      trackEvent("newsletter_signup", { source: "ios-modal" });
       setDone(true);
     } else {
-      setErr(res.error || "Error");
+      setErr(res.error ?? "Could not join waitlist.");
     }
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    <ResponsiveModal
+      open={open}
+      onClose={onClose}
+      title={copy.download.iosModalTitle}
+      subtitle={copy.download.iosModalDesc}
+      closeLabel={copy.nav.closeMenu}
+      maxWidthClass="max-w-lg"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-start justify-between gap-4">
-          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-            {copy.download.iosModalTitle}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={copy.nav.closeMenu}
-            className="rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
+      {done ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
+          {copy.download.iosSuccess}
         </div>
-        <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">{copy.download.iosModalDesc}</p>
-        {done ? (
-          <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-            {copy.download.iosSuccess}
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          <input
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder={copy.download.iosEmailPlaceholder}
+            className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+          />
+          {err && <p className="text-xs text-rose-600">{err}</p>}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              {copy.reviews.cancelCta}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-[44px] rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA] disabled:opacity-50"
+            >
+              {copy.download.iosSubmitCta}
+            </button>
           </div>
-        ) : (
-          <form onSubmit={submit} className="mt-5 space-y-4">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder={copy.download.iosEmailPlaceholder}
-              className="h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            />
-            {err && <p className="text-xs text-rose-600">{err}</p>}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="h-10 rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {copy.reviews.cancelCta}
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="h-10 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA] disabled:opacity-50"
-              >
-                {copy.download.iosSubmitCta}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+        </form>
+      )}
+    </ResponsiveModal>
   );
 };
 
@@ -732,134 +701,113 @@ export const ReviewModal: React.FC<{
   const [submitting, setSubmitting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
-  if (!open) return null;
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!state.isAuthenticated) {
-      onClose();
-      navigate("/login");
-      return;
-    }
-    if (submitting) return;
     setSubmitting(true);
     setErr(null);
-    const res = await submitReview(rating, comment);
+    const res = await submitReview(rating, comment.trim());
     setSubmitting(false);
     if (res.ok) {
       showToast(copy.reviews.submittedNotice, "success");
       setComment("");
+      setRating(5);
       onClose();
     } else {
-      setErr(res.error || copy.reviews.errorNotice);
+      setErr(res.error ?? "Failed to submit review.");
     }
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+    <ResponsiveModal
+      open={open}
+      onClose={onClose}
+      title={copy.reviews.modalTitle}
+      closeLabel={copy.nav.closeMenu}
+      maxWidthClass="max-w-lg"
     >
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-            {copy.reviews.modalTitle}
-          </h3>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={copy.nav.closeMenu}
-            className="rounded-lg p-1 text-slate-400 hover:text-slate-700"
-          >
-            <X className="h-5 w-5" />
-          </button>
+      {!state.isAuthenticated ? (
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {copy.reviews.signInToReview}
+          </p>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              {copy.reviews.cancelCta}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                navigate("/login");
+              }}
+              className="min-h-[44px] rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA]"
+            >
+              {copy.nav.signIn}
+            </button>
+          </div>
         </div>
-
-        {!state.isAuthenticated ? (
-          <div className="mt-4 space-y-4">
-            <p className="text-sm text-slate-600 dark:text-slate-400">
-              {copy.reviews.signInToReview}
-            </p>
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="h-10 rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {copy.reviews.cancelCta}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  navigate("/login");
-                }}
-                className="h-10 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA]"
-              >
-                {copy.nav.signIn}
-              </button>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {copy.reviews.ratingLabel}
+            </label>
+            <div className="mt-2 flex items-center gap-1.5">
+              {[1, 2, 3, 4, 5].map((star) => (
+                <button
+                  key={star}
+                  type="button"
+                  onClick={() => setRating(star)}
+                  aria-label={`${star} stars`}
+                  className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
+                >
+                  <Star
+                    className={`h-6 w-6 ${
+                      star <= rating ? "fill-amber-400 text-amber-400" : "text-slate-300"
+                    }`}
+                  />
+                </button>
+              ))}
             </div>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-4 space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {copy.reviews.ratingLabel}
-              </label>
-              <div className="mt-2 flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <button
-                    key={star}
-                    type="button"
-                    onClick={() => setRating(star)}
-                    aria-label={`${star} stars`}
-                    className="rounded-lg p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800"
-                  >
-                    <Star
-                      className={`h-6 w-6 ${
-                        star <= rating ? "fill-amber-400 text-amber-400" : "text-slate-300"
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {copy.reviews.commentLabel}
-              </label>
-              <textarea
-                rows={4}
-                required
-                minLength={10}
-                maxLength={500}
-                value={comment}
-                onChange={(e) => setComment(e.target.value)}
-                placeholder={copy.reviews.commentPlaceholder}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
-            </div>
-            {err && <p className="text-xs text-rose-600">{err}</p>}
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="h-10 rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {copy.reviews.cancelCta}
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className="h-10 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA] disabled:opacity-50"
-              >
-                {copy.reviews.submitCta}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {copy.reviews.commentLabel}
+            </label>
+            <textarea
+              rows={4}
+              required
+              minLength={10}
+              maxLength={500}
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder={copy.reviews.commentPlaceholder}
+              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+            />
+          </div>
+          {err && <p className="text-xs text-rose-600">{err}</p>}
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="min-h-[44px] rounded-xl px-4 text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              {copy.reviews.cancelCta}
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="min-h-[44px] rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA] disabled:opacity-50"
+            >
+              {copy.reviews.submitCta}
+            </button>
+          </div>
+        </form>
+      )}
+    </ResponsiveModal>
   );
 };

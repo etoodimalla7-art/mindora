@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Activity,
+  AlertTriangle,
   Award,
   BarChart3,
   Bell,
-  BookOpen,
   Camera,
   Check,
   ChevronRight,
   CreditCard,
+  Download,
   ExternalLink,
   Eye,
   FileText,
@@ -18,6 +19,7 @@ import {
   Info,
   LifeBuoy,
   Loader2,
+  Lock,
   LogOut,
   MapPin,
   MessageCircle,
@@ -30,12 +32,12 @@ import {
   Sparkles,
   Sun,
   Swords,
+  Target,
   Trash2,
   Trophy,
   UserCheck,
   UserPlus,
   Users,
-  Volume2,
   X,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
@@ -59,8 +61,100 @@ import {
   ProgressBar,
   ReadinessRing,
 } from "../components/MindoraComponents";
+import { ResponsiveModal } from "../components/ResponsiveModal";
 import { CardListSkeleton, ProfileSkeleton } from "../components/Skeletons";
+import { AchievementBadgeSvg } from "../components/AchievementBadges";
 import { getSoundEnabled, playSuccessSound, setSoundEnabled } from "../utils/feedback";
+
+const DeleteAccountModal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+}> = ({ open, onClose }) => {
+  const { state, deleteAccount, navigate } = useMindora();
+  const s = tStrings(state.language);
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setPassword("");
+      setErr(null);
+      setSubmitting(false);
+    }
+  }, [open]);
+
+  const handleConfirm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!password.trim() || submitting) return;
+    setSubmitting(true);
+    setErr(null);
+    const res = await deleteAccount(password);
+    setSubmitting(false);
+    if (res.ok) {
+      onClose();
+      navigate("/login");
+    } else {
+      setErr(res.error || s.common.loadError);
+    }
+  };
+
+  return (
+    <ResponsiveModal
+      open={open}
+      onClose={onClose}
+      title={s.profile.deleteConfirmTitle}
+      closeLabel={s.common.close}
+      maxWidthClass="max-w-md"
+    >
+      <form onSubmit={handleConfirm} className="space-y-4">
+        <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs leading-relaxed text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+          <p>{s.profile.deleteConfirmPrompt}</p>
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+            {s.auth.password}
+          </label>
+          <input
+            type="password"
+            required
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder={s.profile.enterPassword}
+            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-rose-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+          />
+        </div>
+
+        {err && (
+          <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+            {err}
+          </p>
+        )}
+
+        <div className="flex flex-wrap justify-end gap-2 pt-1">
+          <button
+            type="button"
+            onClick={onClose}
+            className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+          >
+            {s.common.cancel}
+          </button>
+          <button
+            type="submit"
+            disabled={submitting || !password.trim()}
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+          >
+            {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            <span>{s.profile.deleteAccount}</span>
+          </button>
+        </div>
+      </form>
+    </ResponsiveModal>
+  );
+};
 
 export const FollowersModal: React.FC<{
   userId: string;
@@ -453,6 +547,7 @@ export const ProfileView: React.FC = () => {
   const [richData, setRichData] = useState<PublicProfilePayload | null>(null);
   const [loadingRich, setLoadingRich] = useState(true);
   const [followModal, setFollowModal] = useState<"followers" | "following" | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -489,65 +584,8 @@ export const ProfileView: React.FC = () => {
     .toUpperCase()
     .slice(0, 2);
 
-  const menuRows = [
-    { path: "/progress", icon: BarChart3, label: s.profile.progress },
-    {
-      path: "/contribute",
-      icon: BookOpen,
-      label: s.contribute.title,
-      meta: `${state.documents.length}`,
-    },
-    {
-      path: "/achievements",
-      icon: Award,
-      label: s.social.achievements,
-      meta: `${state.userAchievements.length}/${state.achievementsCatalog.length || 12}`,
-    },
-    {
-      path: "/battles",
-      icon: Swords,
-      label: s.social.battles,
-      meta: `${state.user.xp || 0} XP`,
-    },
-    {
-      path: "/leaderboard",
-      icon: Trophy,
-      label: s.social.leaderboard,
-    },
-    ...(isAdminRole(state.user.role)
-      ? [
-          {
-            path: "/admin",
-            icon: Shield,
-            label: isFr ? "Admin — Console & 2FA" : "Admin — Console & 2FA",
-          },
-          {
-            path: "/admin/contributions",
-            icon: Shield,
-            label: isFr ? "Admin — Modération Documents" : "Admin — Document Moderation",
-          },
-          {
-            path: "/admin/study-groups",
-            icon: Shield,
-            label: isFr ? "Admin — Groupes Officiels" : "Admin — Official Groups",
-          },
-          {
-            path: "/admin/support-contacts",
-            icon: Shield,
-            label: isFr ? "Admin — Contacts Support" : "Admin — Support Contacts",
-          },
-          {
-            path: "/admin/faq",
-            icon: Shield,
-            label: isFr ? "Admin — Gestion FAQ" : "Admin — FAQ Manager",
-          },
-          {
-            path: "/admin/about",
-            icon: Shield,
-            label: isFr ? "Admin — Page À propos" : "Admin — About Page",
-          },
-        ]
-      : []),
+  const quickLinks = [
+    { path: "/settings", icon: Settings, label: s.profile.settings },
     {
       path: "/notifications",
       icon: Bell,
@@ -560,9 +598,23 @@ export const ProfileView: React.FC = () => {
       label: s.profile.subscriptions,
       meta: state.user.subscriptionTier,
     },
+    { path: "/progress", icon: BarChart3, label: s.profile.progress },
     { path: "/support", icon: LifeBuoy, label: s.profile.support },
-    { path: "/settings", icon: Settings, label: s.profile.settings },
     { path: "/about", icon: Info, label: s.profile.about },
+    ...(isAdminRole(state.user.role)
+      ? [
+          {
+            path: "/admin",
+            icon: Shield,
+            label: isFr ? "Admin — Console & 2FA" : "Admin — Console & 2FA",
+          },
+          {
+            path: "/admin/contributions",
+            icon: Shield,
+            label: isFr ? "Admin — Modération Documents" : "Admin — Document Moderation",
+          },
+        ]
+      : []),
   ];
 
   const followersCount =
@@ -570,13 +622,16 @@ export const ProfileView: React.FC = () => {
   const followingCount =
     richData?.stats.following_count ?? state.user.followingCount ?? 0;
 
+  const unlockedBadges = (richData?.achievements || []).slice(0, 6);
+  const recentActivities = (richData?.activities || []).slice(0, 3);
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title={s.profile.title} />
 
-      {/* Instagram / LinkedIn Style Header Card */}
-      <MindoraCard className="overflow-hidden p-0">
-        <div className="relative h-40 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-800 sm:h-48">
+      {/* Cover 160px & 80px Avatar Header Card */}
+      <MindoraCard className="overflow-hidden p-0 sm:p-0">
+        <div className="relative h-40 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-800">
           {state.user.coverUrl && (
             <img
               src={state.user.coverUrl}
@@ -595,25 +650,25 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={() => coverInputRef.current?.click()}
-            className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded-xl bg-slate-950/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs hover:bg-slate-950/90"
+            className="absolute bottom-3 right-3 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-slate-950/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs hover:bg-slate-950/90"
           >
             <Camera className="h-3.5 w-3.5" />
             <span>{isFr ? "Couverture" : "Cover"}</span>
           </button>
         </div>
 
-        <div className="px-5 pb-6 sm:px-6">
-          <div className="-mt-12 flex flex-wrap items-end justify-between gap-4">
+        <div className="px-4 pb-5 sm:px-6 sm:pb-6">
+          <div className="-mt-10 flex flex-wrap items-end justify-between gap-3">
             <div className="relative">
               {state.user.avatarUrl ? (
                 <img
                   src={state.user.avatarUrl}
                   alt={state.user.name}
                   referrerPolicy="no-referrer"
-                  className="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-md dark:border-slate-900 dark:bg-slate-900"
+                  className="h-20 w-20 rounded-full border-4 border-white bg-white object-cover shadow-md dark:border-slate-900 dark:bg-slate-900"
                 />
               ) : (
-                <div className="flex h-24 w-24 items-center justify-center rounded-full border-4 border-white bg-indigo-600 font-display text-2xl font-bold text-white shadow-md dark:border-slate-900">
+                <div className="flex h-20 w-20 items-center justify-center rounded-full border-4 border-white bg-indigo-600 font-display text-xl font-bold text-white shadow-md dark:border-slate-900">
                   {initials || "ST"}
                 </div>
               )}
@@ -638,24 +693,24 @@ export const ProfileView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(`/users/${state.user.id}`)}
-                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <Eye className="h-3.5 w-3.5" />
-                <span>{s.profile.viewPublicProfile}</span>
+                <span>{s.profile.viewPublic}</span>
               </button>
               <button
                 type="button"
                 onClick={() => navigate("/profile/edit")}
-                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+                className="btn-interactive min-h-[40px] rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
               >
-                {s.profile.editProfile}
+                {s.profile.editBtn}
               </button>
             </div>
           </div>
 
           <div className="mt-4 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <h2 className="font-display text-xl font-bold text-slate-900 break-words dark:text-white">
                 {state.user.name}
               </h2>
               {isAdminRole(state.user.role) && (
@@ -665,12 +720,12 @@ export const ProfileView: React.FC = () => {
                 </span>
               )}
               {state.user.emailVerified && (
-                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
               )}
             </div>
 
             {state.user.bio && (
-              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
+              <p className="text-sm leading-relaxed text-slate-600 break-words dark:text-slate-300">
                 {state.user.bio}
               </p>
             )}
@@ -678,17 +733,17 @@ export const ProfileView: React.FC = () => {
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400">
               {(state.user.city || state.user.country) && (
                 <span className="inline-flex items-center gap-1">
-                  <MapPin className="h-3.5 w-3.5 text-indigo-500" />
+                  <MapPin className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
                   {[state.user.city, state.user.country].filter(Boolean).join(", ")}
                 </span>
               )}
               {state.user.school && (
                 <span className="inline-flex items-center gap-1">
-                  <GraduationCap className="h-3.5 w-3.5 text-indigo-500" />
+                  <GraduationCap className="h-3.5 w-3.5 shrink-0 text-indigo-500" />
                   {state.user.school}
                 </span>
               )}
-              <span className="font-medium text-indigo-600 dark:text-indigo-400">
+              <span className="font-medium text-indigo-600 dark:text-[#818CF8]">
                 {state.user.level}
                 {state.user.fieldOfStudy ? ` · ${state.user.fieldOfStudy}` : ""}
               </span>
@@ -715,14 +770,14 @@ export const ProfileView: React.FC = () => {
                 </span>{" "}
                 {s.profile.following}
               </button>
-              <span className="font-mono font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
+              <span className="font-mono font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
                 {state.user.credits} {s.common.credits}
               </span>
             </div>
           </div>
 
-          {/* 4 Horizontal Stat Cards */}
-          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 sm:grid-cols-4 dark:border-[#2D3748]">
+          {/* 2x2 Stats Grid */}
+          <div className="mt-5 grid grid-cols-2 gap-3 border-t border-slate-100 pt-5 dark:border-[#2D3748]">
             <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-[#1E2433]">
               <p className="inline-flex items-center justify-center gap-1 font-display text-lg font-bold tabular-nums text-amber-600 dark:text-[#FBBF24]">
                 <Flame className="h-4 w-4" />
@@ -744,35 +799,121 @@ export const ProfileView: React.FC = () => {
             </div>
             <div className="rounded-xl bg-slate-50 p-3 text-center dark:bg-[#1E2433]">
               <p className="font-display text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-                {richData?.stats.battles_won ?? state.user.battlesWon ?? 0}
+                {richData?.stats.xp ?? state.user.xp ?? 0}
               </p>
-              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
-                {isFr ? "Duels gagnés" : "Battles Won"}
-              </p>
+              <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">{s.profile.xpLabel}</p>
             </div>
           </div>
         </div>
       </MindoraCard>
 
-      {/* Rich Profile Tabs: Activity | Achievements | Battles | Groups */}
-      <ProfileRichTabs payload={richData} loading={loadingRich} isFr={isFr} />
+      {/* 3x2 Unlocked Badges Showcase */}
+      <MindoraCard className="space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {s.profile.unlockedBadges}
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate("/achievements")}
+            className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+          >
+            {s.profile.seeAll} →
+          </button>
+        </div>
 
-      <MindoraCard className="divide-y divide-slate-100 p-0 dark:divide-slate-800">
-        {menuRows.map((row) => {
+        {loadingRich ? (
+          <CardListSkeleton cards={2} />
+        ) : unlockedBadges.length === 0 ? (
+          <p className="py-4 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
+            {isFr ? "Aucun badge débloqué pour l'instant." : "No badges unlocked yet."}
+          </p>
+        ) : (
+          <div className="grid grid-cols-3 gap-2.5">
+            {unlockedBadges.map((ach) => (
+              <button
+                key={ach.id}
+                type="button"
+                onClick={() => navigate("/achievements")}
+                className="flex flex-col items-center gap-1.5 rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-center transition hover:border-indigo-300 dark:border-[#2D3748] dark:bg-[#1E2433]"
+              >
+                <AchievementBadgeSvg
+                  code={ach.code || ach.id}
+                  unlocked
+                  className="h-10 w-10 shrink-0"
+                />
+                <p className="line-clamp-2 text-[11px] font-bold leading-tight text-slate-900 dark:text-white">
+                  {isFr ? ach.nameFr : ach.nameEn}
+                </p>
+              </button>
+            ))}
+          </div>
+        )}
+      </MindoraCard>
+
+      {/* Last 3 Recent Activities */}
+      <MindoraCard className="space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {s.profile.recentActivity}
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate("/progress")}
+            className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+          >
+            {s.profile.seeAll} →
+          </button>
+        </div>
+        {loadingRich ? (
+          <CardListSkeleton cards={2} />
+        ) : recentActivities.length === 0 ? (
+          <p className="py-4 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
+            {isFr ? "Aucune activité récente enregistrée." : "No recent study activities yet."}
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100 dark:divide-[#2D3748]">
+            {recentActivities.map((act) => (
+              <button
+                key={act.id}
+                type="button"
+                onClick={() => act.targetRoute && navigate(act.targetRoute)}
+                className="flex w-full items-center justify-between gap-3 py-3 text-left first:pt-0 last:pb-0"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                    {isFr ? act.titleFr : act.title}
+                  </p>
+                  <p className="truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                    {act.subtitle}
+                  </p>
+                </div>
+                <span className="shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
+                  {act.date}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+      </MindoraCard>
+
+      {/* Quick Links */}
+      <MindoraCard className="divide-y divide-slate-100 p-0 sm:p-0 dark:divide-[#2D3748]">
+        {quickLinks.map((row) => {
           const Icon = row.icon;
           return (
             <button
               key={row.path}
               type="button"
               onClick={() => navigate(row.path)}
-              className="flex w-full items-center justify-between px-5 py-4 text-left transition hover:bg-slate-50 dark:hover:bg-slate-800/50"
+              className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
             >
-              <span className="flex items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                <Icon className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <span>{row.label}</span>
+              <span className="flex min-w-0 items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                <Icon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+                <span className="truncate">{row.label}</span>
               </span>
-              <span className="flex items-center gap-2 text-xs font-medium text-slate-500">
-                {row.meta && <span>{row.meta}</span>}
+              <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-500">
+                {row.meta && <span className="tabular-nums">{row.meta}</span>}
                 <ChevronRight className="h-4 w-4" />
               </span>
             </button>
@@ -780,14 +921,30 @@ export const ProfileView: React.FC = () => {
         })}
       </MindoraCard>
 
-      <button
-        type="button"
-        onClick={() => logout()}
-        className="flex w-full items-center justify-center gap-2 rounded-2xl border border-rose-200 bg-white py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-50 dark:border-rose-900 dark:bg-slate-900 dark:hover:bg-rose-950/40"
-      >
-        <LogOut className="h-4 w-4" />
-        <span>{s.profile.signOut}</span>
-      </button>
+      {/* Danger Zone: Logout & Delete Account */}
+      <MindoraCard className="space-y-3 border-rose-200 bg-rose-50/30 p-4 sm:p-5 dark:border-rose-900/60 dark:bg-rose-950/15">
+        <p className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-400">
+          {s.profile.dangerZone}
+        </p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>{s.profile.signOut}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteOpen(true)}
+            className="btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-rose-400 hover:bg-rose-950/50 dark:bg-[#0A0E1A]"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span>{s.profile.deleteAccount}</span>
+          </button>
+        </div>
+      </MindoraCard>
 
       {followModal && (
         <FollowersModal
@@ -796,6 +953,8 @@ export const ProfileView: React.FC = () => {
           onClose={() => setFollowModal(null)}
         />
       )}
+
+      <DeleteAccountModal open={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </div>
   );
 };
@@ -1175,9 +1334,21 @@ export const EditProfileView: React.FC = () => {
     }
   };
 
+  const nameHasHtmlError = /[<>]/.test(name);
+  const bioHasHtmlError = /[<>]/.test(bio);
+  const cityHasHtmlError = /[<>]/.test(city);
+  const schoolHasHtmlError = /[<>]/.test(school);
+  const fieldHasHtmlError = /[<>]/.test(fieldOfStudy);
+  const hasHtmlError =
+    nameHasHtmlError ||
+    bioHasHtmlError ||
+    cityHasHtmlError ||
+    schoolHasHtmlError ||
+    fieldHasHtmlError;
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (saving) return;
+    if (saving || hasHtmlError) return;
     setSaving(true);
     const res = await updateProfile({
       name,
@@ -1350,8 +1521,18 @@ export const EditProfileView: React.FC = () => {
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                aria-invalid={nameHasHtmlError}
+                className={`mt-1.5 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm dark:bg-slate-950 dark:text-white ${
+                  nameHasHtmlError
+                    ? "border-rose-500 focus:border-rose-600"
+                    : "border-slate-300 dark:border-slate-700"
+                }`}
               />
+              {nameHasHtmlError && (
+                <p role="alert" className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {s.profile.htmlInvalidError}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -1405,13 +1586,23 @@ export const EditProfileView: React.FC = () => {
               maxLength={200}
               value={bio}
               onChange={(e) => setBio(e.target.value)}
+              aria-invalid={bioHasHtmlError}
               placeholder={
                 isFr
                   ? "Votre objectif académique ou établissement..."
                   : "Share your exam target or academic focus..."
               }
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className={`mt-1.5 w-full rounded-xl border bg-white p-3 text-sm dark:bg-slate-950 dark:text-white ${
+                bioHasHtmlError
+                  ? "border-rose-500 focus:border-rose-600"
+                  : "border-slate-300 dark:border-slate-700"
+              }`}
             />
+            {bioHasHtmlError && (
+              <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                {s.profile.bioHtmlError}
+              </p>
+            )}
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -1440,9 +1631,19 @@ export const EditProfileView: React.FC = () => {
                 list="cameroon-cities"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
+                aria-invalid={cityHasHtmlError}
                 placeholder={isFr ? "Ex : Yaoundé, Douala..." : "e.g. Yaoundé, Douala..."}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className={`mt-1.5 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm dark:bg-slate-950 dark:text-white ${
+                  cityHasHtmlError
+                    ? "border-rose-500 focus:border-rose-600"
+                    : "border-slate-300 dark:border-slate-700"
+                }`}
               />
+              {cityHasHtmlError && (
+                <p role="alert" className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {s.profile.htmlInvalidError}
+                </p>
+              )}
               <datalist id="cameroon-cities">
                 {(catalog.cameroonCities || []).map((c) => (
                   <option key={c} value={c} />
@@ -1460,11 +1661,21 @@ export const EditProfileView: React.FC = () => {
                 type="text"
                 value={school}
                 onChange={(e) => setSchool(e.target.value)}
+                aria-invalid={schoolHasHtmlError}
                 placeholder={
                   isFr ? "Ex : Lycée Général Leclerc, UY1..." : "e.g. Lycée Leclerc, University of Buea..."
                 }
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className={`mt-1.5 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm dark:bg-slate-950 dark:text-white ${
+                  schoolHasHtmlError
+                    ? "border-rose-500 focus:border-rose-600"
+                    : "border-slate-300 dark:border-slate-700"
+                }`}
               />
+              {schoolHasHtmlError && (
+                <p role="alert" className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {s.profile.htmlInvalidError}
+                </p>
+              )}
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -1474,11 +1685,21 @@ export const EditProfileView: React.FC = () => {
                 type="text"
                 value={fieldOfStudy}
                 onChange={(e) => setFieldOfStudy(e.target.value)}
+                aria-invalid={fieldHasHtmlError}
                 placeholder={
                   isFr ? "Ex : Série C, Génie Logiciel, Médecine..." : "e.g. Pure Science, Computer Science..."
                 }
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className={`mt-1.5 w-full rounded-xl border bg-white px-3.5 py-2.5 text-sm dark:bg-slate-950 dark:text-white ${
+                  fieldHasHtmlError
+                    ? "border-rose-500 focus:border-rose-600"
+                    : "border-slate-300 dark:border-slate-700"
+                }`}
               />
+              {fieldHasHtmlError && (
+                <p role="alert" className="mt-1 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                  {s.profile.htmlInvalidError}
+                </p>
+              )}
             </div>
           </div>
 
@@ -1687,8 +1908,8 @@ export const EditProfileView: React.FC = () => {
             </button>
             <button
               type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+              disabled={saving || bioHasHtmlError}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
             >
               {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>{s.common.save}</span>
@@ -1701,42 +1922,50 @@ export const EditProfileView: React.FC = () => {
 };
 
 export const SettingsView: React.FC = () => {
-  const { state, goBack, navigate, setLanguage, setTheme, updateProfile } = useMindora();
+  const {
+    state,
+    goBack,
+    navigate,
+    setLanguage,
+    setTheme,
+    updateProfile,
+    exportAccountData,
+    logout,
+    refreshSupportPublic,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const [soundEnabled, setSoundState] = useState<boolean>(() => getSoundEnabled());
+  const [exporting, setExporting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [legalModal, setLegalModal] = useState<{ title: string; body: string } | null>(null);
+
+  useEffect(() => {
+    if (!state.aboutMetadata) {
+      refreshSupportPublic();
+    }
+  }, [refreshSupportPublic, state.aboutMetadata]);
+
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    await exportAccountData();
+    setExporting(false);
+  };
+
+  const about = state.aboutMetadata;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title={s.profile.settings} onBack={goBack} />
 
-      <MindoraCard
-        onClick={() => navigate("/support")}
-        className="flex items-center justify-between gap-4 border-indigo-200 bg-indigo-50/40 dark:border-[#2D3748] dark:bg-[#1E2433]"
-      >
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white">
-            <HelpCircle className="h-5 w-5" />
-          </div>
-          <div>
-            <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
-              {s.profile.support}
-            </p>
-            <p className="text-xs text-slate-600 dark:text-[#E2E8F0]">
-              {isFr
-                ? "FAQ, WhatsApp direct, e-mail et tickets de support"
-                : "Searchable FAQ, direct WhatsApp admin, email & tickets"}
-            </p>
-          </div>
-        </div>
-        <ChevronRight className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
-      </MindoraCard>
-
+      {/* 1. Apparence */}
       <MindoraCard className="space-y-4">
         <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-          {isFr ? "Apparence" : "Theme"}
+          {s.settings.groupAppearance}
         </h2>
-        <div className="grid grid-cols-3 gap-2.5">
+
+        <div className="grid grid-cols-3 gap-2">
           {[
             { val: AppTheme.SYSTEM, label: isFr ? "Système" : "System", icon: Monitor },
             { val: AppTheme.LIGHT, label: isFr ? "Clair" : "Light", icon: Sun },
@@ -1749,25 +1978,20 @@ export const SettingsView: React.FC = () => {
                 key={item.val}
                 type="button"
                 onClick={() => setTheme(item.val)}
-                className={`btn-interactive flex min-h-[44px] items-center justify-center gap-2 rounded-xl border py-2.5 text-xs font-semibold ${
+                className={`btn-interactive flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border px-2 py-2.5 text-xs font-semibold ${
                   active
                     ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-[#1E2433] dark:text-[#818CF8]"
                     : "border-slate-200 text-slate-700 dark:border-[#2D3748] dark:text-[#E2E8F0]"
                 }`}
               >
-                <Icon className="h-4 w-4" />
-                <span>{item.label}</span>
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
               </button>
             );
           })}
         </div>
-      </MindoraCard>
 
-      <MindoraCard className="space-y-4">
-        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-          {isFr ? "Langue" : "Language"}
-        </h2>
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2">
           {[
             { val: AppLanguage.EN, label: "English" },
             { val: AppLanguage.FR, label: "Français" },
@@ -1786,67 +2010,225 @@ export const SettingsView: React.FC = () => {
             </button>
           ))}
         </div>
-      </MindoraCard>
 
-      <MindoraCard className="space-y-3">
-        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-          {isFr ? "Style du Tuteur IA" : "AI Tutor Pedagogy Style"}
-        </h2>
-        <select
-          value={state.user.aiStyle}
-          onChange={(e) => updateProfile({ aiStyle: e.target.value })}
-          className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-        >
-          {state.settings.aiStyles.map((st) => (
-            <option key={st.id} value={st.id}>
-              {isFr ? st.fr : st.en}
-            </option>
-          ))}
-        </select>
-      </MindoraCard>
-
-      <MindoraCard className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Volume2 className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
-          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-            {isFr ? "Effets sonores & célébrations" : "Sound Effects & Celebrations"}
-          </h2>
+        <div>
+          <label className="block text-xs font-semibold text-slate-600 dark:text-[#94A3B8]">
+            {isFr ? "Style du Tuteur IA" : "AI Tutor Style"}
+          </label>
+          <select
+            value={state.user.aiStyle}
+            onChange={(e) => updateProfile({ aiStyle: e.target.value })}
+            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+          >
+            {state.settings.aiStyles.map((st) => (
+              <option key={st.id} value={st.id}>
+                {isFr ? st.fr : st.en}
+              </option>
+            ))}
+          </select>
         </div>
+      </MindoraCard>
+
+      {/* 2. Notifications */}
+      <MindoraCard className="space-y-4">
+        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+          {s.settings.groupNotifications}
+        </h2>
         <MindoraSwitch
           checked={soundEnabled}
           onChange={(next) => {
             setSoundState(next);
             setSoundEnabled(next);
-            if (next) {
-              playSuccessSound();
-            }
+            if (next) playSuccessSound();
           }}
-          label={isFr ? "Carillon de réussite" : "Celebration chime"}
-          description={
-            isFr
-              ? "Joue un discret accord synthétisé lors des succès, quiz réussis et badges débloqués."
-              : "Plays a subtle synthesized chime on milestones, quiz wins, and unlocked badges."
-          }
+          label={s.settings.soundEffects}
         />
+        <button
+          type="button"
+          onClick={() => navigate("/notifications")}
+          className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+        >
+          <span className="flex items-center gap-2">
+            <Bell className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+            <span>{s.settings.manageNotifications}</span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-slate-400" />
+        </button>
       </MindoraCard>
 
-      <MindoraCard
-        onClick={() => navigate("/about")}
-        className="flex items-center justify-between gap-4"
-      >
-        <div className="flex items-center gap-3">
-          <Info className="h-5 w-5 text-indigo-600 dark:text-[#818CF8]" />
-          <div>
-            <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
-              {s.profile.about}
-            </p>
-            <p className="font-mono text-xs text-slate-500 dark:text-[#94A3B8]">
-              v{state.aboutMetadata?.version || "1.0.0"}
-            </p>
-          </div>
+      {/* 3. Confidentialité & Données */}
+      <MindoraCard className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Lock className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {s.settings.groupPrivacy}
+          </h2>
         </div>
-        <ChevronRight className="h-4 w-4 text-slate-400" />
+
+        <MindoraSwitch
+          checked={state.user.publicProfile !== false}
+          onChange={(next) => updateProfile({ publicProfile: next })}
+          label={s.profile.publicProfileToggle}
+          description={
+            isFr
+              ? "Votre e-mail et votre numéro restent strictement privés."
+              : "Your email and phone always remain strictly private."
+          }
+        />
+
+        <div className="border-t border-slate-100 pt-3 dark:border-[#2D3748]">
+          <p className="text-xs text-slate-500 dark:text-[#94A3B8]">{s.profile.exportDataDesc}</p>
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={handleExport}
+            className="btn-interactive mt-2.5 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+          >
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            <span>{s.profile.exportData}</span>
+          </button>
+        </div>
       </MindoraCard>
+
+      {/* 4. Compte */}
+      <MindoraCard className="space-y-2.5">
+        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+          {s.settings.groupAccount}
+        </h2>
+        <div className="divide-y divide-slate-100 dark:divide-[#2D3748]">
+          <button
+            type="button"
+            onClick={() => navigate("/profile/edit")}
+            className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-left text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-[#E2E8F0]"
+          >
+            <span>{s.profile.editProfile}</span>
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/support")}
+            className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-left text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-[#E2E8F0]"
+          >
+            <span className="flex items-center gap-2">
+              <HelpCircle className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+              <span>{s.profile.support}</span>
+            </span>
+            <ChevronRight className="h-4 w-4 text-slate-400" />
+          </button>
+          {isAdminRole(state.user.role) && (
+            <button
+              type="button"
+              onClick={() => navigate("/admin")}
+              className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-left text-xs font-semibold text-indigo-600 dark:text-[#818CF8]"
+            >
+              <span className="flex items-center gap-2">
+                <Shield className="h-4 w-4" />
+                <span>{isFr ? "Console d'administration" : "Admin Console"}</span>
+              </span>
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+        <div className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2 dark:border-[#2D3748]">
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="btn-interactive inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>{s.profile.signOut}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setDeleteOpen(true)}
+            className="btn-interactive inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-slate-900 px-4 py-2 text-xs font-semibold text-rose-400 hover:bg-rose-950/50 dark:bg-[#0A0E1A]"
+          >
+            <Trash2 className="h-4 w-4" />
+            <span>{s.profile.deleteAccount}</span>
+          </button>
+        </div>
+      </MindoraCard>
+
+      {/* 5. À propos & Légal */}
+      <MindoraCard className="space-y-3.5">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {s.settings.groupAbout}
+          </h2>
+          <span className="font-mono text-xs text-slate-500 dark:text-[#94A3B8]">
+            v{about?.version || "1.0.0"}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate("/about")}
+          className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+        >
+          <span className="flex items-center gap-2">
+            <Info className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+            <span>{s.profile.about}</span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-slate-400" />
+        </button>
+
+        {about && (
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() =>
+                setLegalModal({
+                  title: s.settings.legalPrivacy,
+                  body: isFr ? about.legal.privacyPolicyFr : about.legal.privacyPolicyEn,
+                })
+              }
+              className="min-h-[40px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+            >
+              {s.settings.legalPrivacy}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setLegalModal({
+                  title: s.settings.legalTerms,
+                  body: isFr ? about.legal.termsOfServiceFr : about.legal.termsOfServiceEn,
+                })
+              }
+              className="min-h-[40px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+            >
+              {s.settings.legalTerms}
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setLegalModal({
+                  title: s.settings.legalCookies,
+                  body: isFr ? about.legal.cookiesNoticeFr : about.legal.cookiesNoticeEn,
+                })
+              }
+              className="min-h-[40px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+            >
+              {s.settings.legalCookies}
+            </button>
+          </div>
+        )}
+      </MindoraCard>
+
+      <ResponsiveModal
+        open={Boolean(legalModal)}
+        onClose={() => setLegalModal(null)}
+        title={legalModal?.title || ""}
+        closeLabel={s.common.close}
+        maxWidthClass="max-w-lg"
+      >
+        {legalModal && (
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+            {legalModal.body}
+          </p>
+        )}
+      </ResponsiveModal>
+
+      <DeleteAccountModal open={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </div>
   );
 };
@@ -2028,6 +2410,17 @@ export const AboutView: React.FC = () => {
         )}
       </MindoraCard>
 
+      {/* Dedicated Mission Section (W8) */}
+      <MindoraCard className="space-y-3 border-indigo-200 bg-indigo-50/50 p-5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+        <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-white">
+          <Target className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+          <span>{s.about.missionTitle}</span>
+        </h2>
+        <p className="text-sm leading-relaxed text-slate-700 dark:text-[#E2E8F0]">
+          {s.about.missionBody}
+        </p>
+      </MindoraCard>
+
       {about && about.team.length > 0 && (
         <MindoraCard className="space-y-4">
           <h2 className="flex items-center gap-2 font-display text-base font-bold text-slate-900 dark:text-white">
@@ -2139,33 +2532,19 @@ export const AboutView: React.FC = () => {
         </MindoraCard>
       )}
 
-      <ModalContainer
+      <ResponsiveModal
         open={Boolean(legalModal)}
         onClose={() => setLegalModal(null)}
         title={legalModal?.title || "Legal"}
+        closeLabel={s.common.close}
         maxWidthClass="max-w-lg"
       >
         {legalModal && (
-          <div>
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-[#2D3748]">
-              <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                {legalModal.title}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setLegalModal(null)}
-                aria-label={isFr ? "Fermer" : "Close"}
-                className="btn-interactive flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433] dark:hover:text-slate-200"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="mt-4 max-h-[65vh] overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
-              {legalModal.body}
-            </p>
-          </div>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+            {legalModal.body}
+          </p>
         )}
-      </ModalContainer>
+      </ResponsiveModal>
     </div>
   );
 };

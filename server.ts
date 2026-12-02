@@ -25,8 +25,19 @@ import { parseMultipartRequest } from "./server/multipart";
 import {
   UPLOADS_DIR,
   appendSecurityAuditLog,
+  buildAdminAnalyticsCsv,
+  buildAdminGroupsSummary,
+  buildAdminUserActivity,
+  buildAdminUserSummary,
   buildPublicUserProfile,
   buildUserStats,
+  collectAdminMessages,
+  computeAdminAnalyticsEngagement,
+  computeAdminAnalyticsFunnel,
+  computeAdminAnalyticsOverview,
+  computeAdminAnalyticsRetention,
+  computeAdminMetrics,
+  computeAdminOverview,
   computeLeaderboard,
   computeUserProgress,
   countUserFollowers,
@@ -39,11 +50,17 @@ import {
   getInitials,
   getUserNotificationPrefs,
   hashOtp,
+  isValidAnalyticsEventName,
+  parseAnalyticsPeriod,
+  pushAdminActivityEvent,
+  recordAnalyticsEvent,
   recordUserActivity,
+  registerAdminActivityListener,
   reloadDbFromDisk,
   sanitizeMessagesForShare,
   sanitizeUser,
   saveDb,
+  stripHtmlBrackets,
   toBattleDto,
   toDirectConversationDto,
   toDirectMessageDto,
@@ -63,6 +80,12 @@ import {
 } from "./server/db";
 import { sendEmail } from "./server/mailer";
 import { DEFAULT_NOTIFICATION_PREFS, sendFcmPush } from "./server/push";
+import {
+  attachSentryErrorHandler,
+  captureException,
+  initSentry,
+  isSentryEnabled,
+} from "./server/sentry";
 import { buildOtpAuthUri, generateBase32Secret, verifyTotpCode } from "./server/totp";
 import {
   AppLanguage,
@@ -79,6 +102,7 @@ import {
   type AiMessage,
   type AiTutorMode,
   type ChatMessageType,
+  type ContentReport,
   type DocumentRecord,
   type ExamQuestion,
   type FaqCategory,
@@ -86,7 +110,9 @@ import {
   type Flashcard,
   type FlashcardDeck,
   type MockExam,
+  type QuizDifficulty,
   type ReplyQuote,
+  type ReportTargetType,
   type StudyPlan,
   type StudySession,
   type SupportContact,
@@ -234,8 +260,10 @@ function getAuthenticatedUserFromIncoming(
     if (!sess) return null;
   }
   if (sess.expiresAt < Date.now()) {
-    delete db.sessions[token];
-    saveDb();
+    if (!sess.refreshExpiresAt || sess.refreshExpiresAt < Date.now()) {
+      delete db.sessions[token];
+      saveDb();
+    }
     return null;
   }
   const user = db.users[sess.userId];
@@ -271,6 +299,10 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
   const auth = getAuthenticatedUser(req);
   if (!auth) {
     res.status(401).json({ error: "Authentication required." });
+    return;
+  }
+  if (auth.user.suspended) {
+    res.status(403).json({ error: "Your account has been suspended by an administrator." });
     return;
   }
   req.user = auth.user;
@@ -626,7 +658,15 @@ function buildWorkspacePayload(user: ServerUser) {
     decks: db.decks.filter((d) => d.userId === user.id).map(({ userId: _u, ...d }) => d),
     mockExams: db.mockExams.filter((e) => e.userId === user.id).map(({ userId: _u, ...e }) => e),
     documents: db.documents.filter((d) => d.userId === user.id).map(({ userId: _u, ...d }) => d),
-    conversations: db.conversations.filter((c) => c.userId === user.id).map(({ userId: _u, ...c }) => c),
+    conversations: db.conversations
+      .filter((c) => c.userId === user.id)
+      .map(({ userId: _u, ...c }) => ({
+        ...c,
+        lastMessagePreview:
+          c.lastMessagePreview ||
+          c.messages?.[c.messages.length - 1]?.content?.replace(/\s+/g, " ").trim().slice(0, 80) ||
+          "",
+      })),
     pastPapers,
     studyGroups: visibleGroups,
     directConversations,
@@ -735,10 +775,12 @@ async function generateBattleQuestions(subject: string, level: string, lang: App
 }
 
 async function startServer() {
+  initSentry();
   const app = express();
   app.disable("x-powered-by");
   const httpServer = http.createServer(app);
   app.use(express.json({ limit: "14mb" }));
+  registerAdminActivityListener((ev) => broadcastRoom("admin:feed", "activity:created", ev));
 
   // OWASP A05 Security Headers (iframe-compatible CSP for AI Studio workspace)
   app.use((req: Request, res: Response, next: NextFunction) => {
@@ -757,7 +799,50 @@ async function startServer() {
   });
 
   app.get("/api/health", (_req: Request, res: Response) => {
-    res.json({ status: "ok", service: "mindora-api" });
+    res.json({
+      status: "ok",
+      service: "mindora-api",
+      sentryEnabled: isSentryEnabled(),
+      uptimeSeconds: Math.round(process.uptime()),
+    });
+  });
+
+  app.get("/api/v1/health/ready", (_req: Request, res: Response) => {
+    const db = getDb();
+    res.json({
+      status: "ready",
+      service: "mindora-api",
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.round(process.uptime()),
+      usersLoaded: Object.keys(db.users).length,
+      sentryEnabled: isSentryEnabled(),
+    });
+  });
+
+  // X1: Closed-list User Analytics Events Persistence
+  app.post("/api/analytics/events", (req: Request, res: Response) => {
+    const auth = getAuthenticatedUser(req);
+    const body = (req.body || {}) as {
+      event?: unknown;
+      properties?: Record<string, unknown>;
+      sessionId?: unknown;
+      anonymousId?: unknown;
+    };
+    if (!isValidAnalyticsEventName(body.event)) {
+      res.status(400).json({ error: "Unknown or disallowed analytics event name." });
+      return;
+    }
+    const record = recordAnalyticsEvent({
+      event: body.event,
+      userId: auth?.user.id || null,
+      userName: auth?.user.name,
+      sessionId: typeof body.sessionId === "string" ? body.sessionId : undefined,
+      anonymousId: typeof body.anonymousId === "string" ? body.anonymousId : undefined,
+      source: "client",
+      properties: body.properties,
+    });
+    saveDb();
+    res.status(201).json({ ok: true, event: record });
   });
 
   // Public Settings & Education Levels (P4 + P5)
@@ -856,6 +941,10 @@ async function startServer() {
       language?: "EN" | "FR";
     };
     const cleanEmail = email.trim().toLowerCase();
+    if (/[<>]/.test(name)) {
+      res.status(400).json({ error: "Name cannot contain HTML characters (< or >)." });
+      return;
+    }
     if (!isValidEmail(cleanEmail)) {
       res.status(400).json({ error: "Please provide a valid email address." });
       return;
@@ -876,9 +965,16 @@ async function startServer() {
       return;
     }
 
-    const user = createNewUserRecord({ name, email: cleanEmail, phone, password });
+    const user = createNewUserRecord({ name: stripHtmlBrackets(name), email: cleanEmail, phone, password });
     user.language = language === "FR" ? AppLanguage.FR : AppLanguage.EN;
     db.users[user.id] = user;
+    pushAdminActivityEvent({
+      type: "auth_register",
+      actorId: user.id,
+      actorName: user.name,
+      summary: `${user.name} registered a new account`,
+      summaryFr: `${user.name} a créé un nouveau compte`,
+    });
     saveDb();
 
     try {
@@ -997,6 +1093,9 @@ async function startServer() {
 
     res.json({
       verified: true,
+      token: session.token,
+      accessToken: session.token,
+      refreshToken: session.refreshToken,
       workspace: buildWorkspacePayload(user),
     });
   });
@@ -1062,6 +1161,10 @@ async function startServer() {
       res.status(401).json({ error: "Invalid email or password." });
       return;
     }
+    if (user.suspended) {
+      res.status(403).json({ error: "Your account has been suspended by an administrator." });
+      return;
+    }
 
     if (!user.emailVerified) {
       try {
@@ -1104,6 +1207,14 @@ async function startServer() {
     }
 
     loginAttemptsMap.delete(rateKey);
+    recordUserActivity(user, todayIsoDate());
+    pushAdminActivityEvent({
+      type: "auth_login",
+      actorId: user.id,
+      actorName: user.name,
+      summary: `${user.name} signed in`,
+      summaryFr: `${user.name} s'est connecté`,
+    });
     appendSecurityAuditLog({
       event: "LOGIN_SUCCESS",
       actorId: user.id,
@@ -1115,7 +1226,59 @@ async function startServer() {
     setSessionCookie(req, res, session.token);
     res.json({
       token: session.token,
+      accessToken: session.token,
+      refreshToken: session.refreshToken,
       workspace: buildWorkspacePayload(user),
+    });
+  });
+
+  app.post("/api/auth/refresh", (req: Request, res: Response) => {
+    const body = (req.body || {}) as { refreshToken?: string };
+    const providedRefresh = String(body.refreshToken || "").trim();
+    const cookies = parseCookiesFromHeader(req.headers.cookie);
+    const cookieSid = cookies[SESSION_COOKIE] || "";
+    const db = getDb();
+
+    let foundEntry: [string, (typeof db.sessions)[string]] | undefined;
+    if (providedRefresh) {
+      foundEntry = Object.entries(db.sessions).find(
+        ([, s]) => Boolean(s.refreshToken) && s.refreshToken === providedRefresh
+      );
+    } else if (cookieSid && db.sessions[cookieSid]) {
+      foundEntry = [cookieSid, db.sessions[cookieSid]];
+    }
+
+    if (!foundEntry) {
+      res.status(401).json({ error: "Invalid or expired refresh token." });
+      return;
+    }
+
+    const [oldToken, oldSess] = foundEntry;
+    const refreshDeadline = oldSess.refreshExpiresAt ?? oldSess.expiresAt;
+    if (refreshDeadline < Date.now()) {
+      delete db.sessions[oldToken];
+      saveDb();
+      clearSessionCookie(req, res);
+      res.status(401).json({ error: "Refresh token has expired." });
+      return;
+    }
+
+    const user = db.users[oldSess.userId];
+    if (!user) {
+      delete db.sessions[oldToken];
+      saveDb();
+      res.status(401).json({ error: "Account no longer exists." });
+      return;
+    }
+
+    delete db.sessions[oldToken];
+    const nextSession = createSessionForUser(user.id);
+    setSessionCookie(req, res, nextSession.token);
+    res.json({
+      token: nextSession.token,
+      accessToken: nextSession.token,
+      refreshToken: nextSession.refreshToken,
+      user: sanitizeUser(user),
     });
   });
 
@@ -1184,11 +1347,22 @@ async function startServer() {
 
   app.post("/api/auth/logout", (req: Request, res: Response) => {
     const auth = getAuthenticatedUser(req);
+    const db = getDb();
+    let changed = false;
     if (auth) {
-      const db = getDb();
       delete db.sessions[auth.token];
-      saveDb();
+      changed = true;
     }
+    const refreshTok = String((req.body as { refreshToken?: string } | undefined)?.refreshToken || "").trim();
+    if (refreshTok) {
+      for (const [tok, s] of Object.entries(db.sessions)) {
+        if (s.refreshToken === refreshTok) {
+          delete db.sessions[tok];
+          changed = true;
+        }
+      }
+    }
+    if (changed) saveDb();
     clearSessionCookie(req, res);
     res.json({ ok: true });
   });
@@ -1222,6 +1396,10 @@ async function startServer() {
     const patch = (req.body || {}) as Partial<UserProfile> & { email?: string };
 
     if (typeof patch.name === "string") {
+      if (/[<>]/.test(patch.name)) {
+        res.status(400).json({ error: "Full name cannot contain HTML characters (< or >)." });
+        return;
+      }
       const trimmed = patch.name.trim();
       if (!trimmed) {
         res.status(400).json({ error: "Full name cannot be empty." });
@@ -1237,6 +1415,10 @@ async function startServer() {
       user.phone = patch.phone.trim();
     }
     if (typeof patch.bio === "string") {
+      if (/[<>]/.test(patch.bio)) {
+        res.status(400).json({ error: "Bio cannot contain HTML characters (< or >)." });
+        return;
+      }
       if (patch.bio.length > 200) {
         res.status(400).json({ error: "Bio cannot exceed 200 characters." });
         return;
@@ -1244,10 +1426,28 @@ async function startServer() {
       user.bio = patch.bio.trim();
     }
     if (typeof patch.dateOfBirth === "string") user.dateOfBirth = patch.dateOfBirth.trim();
-    if (typeof patch.city === "string") user.city = patch.city.trim().slice(0, 100);
+    if (typeof patch.city === "string") {
+      if (/[<>]/.test(patch.city)) {
+        res.status(400).json({ error: "City cannot contain HTML characters (< or >)." });
+        return;
+      }
+      user.city = patch.city.trim().slice(0, 100);
+    }
     if (typeof patch.country === "string" && patch.country.trim()) user.country = patch.country.trim().slice(0, 100);
-    if (typeof patch.school === "string") user.school = patch.school.trim().slice(0, 200);
-    if (typeof patch.fieldOfStudy === "string") user.fieldOfStudy = patch.fieldOfStudy.trim().slice(0, 200);
+    if (typeof patch.school === "string") {
+      if (/[<>]/.test(patch.school)) {
+        res.status(400).json({ error: "School cannot contain HTML characters (< or >)." });
+        return;
+      }
+      user.school = patch.school.trim().slice(0, 200);
+    }
+    if (typeof patch.fieldOfStudy === "string") {
+      if (/[<>]/.test(patch.fieldOfStudy)) {
+        res.status(400).json({ error: "Field of study cannot contain HTML characters (< or >)." });
+        return;
+      }
+      user.fieldOfStudy = patch.fieldOfStudy.trim().slice(0, 200);
+    }
     if (typeof patch.publicProfile === "boolean") user.publicProfile = patch.publicProfile;
     if (typeof patch.educationSystem === "string" && patch.educationSystem.trim()) {
       user.educationSystem = patch.educationSystem.trim();
@@ -1328,6 +1528,74 @@ async function startServer() {
       emailVerificationRequired,
       pendingEmail,
     });
+  });
+
+  app.get("/api/users/me/export", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      profile: sanitizeUser(user),
+      studyPlans: db.studyPlans.filter((p) => p.userId === user.id),
+      flashcardDecks: db.decks.filter((d) => d.userId === user.id),
+      mockExams: db.mockExams.filter((e) => e.userId === user.id),
+      documents: db.documents.filter((d) => d.userId === user.id),
+      aiConversations: db.conversations.filter((c) => c.userId === user.id),
+      notifications: db.notifications.filter((n) => n.userId === user.id),
+      notificationPreferences: getUserNotificationPrefs(user.id),
+      achievements: db.userAchievements[user.id] || [],
+      supportTickets: db.supportTickets.filter((t) => t.userId === user.id),
+      joinedGroupIds: db.studyGroups.filter((g) => !g.deletedAt && g.memberIds.includes(user.id)).map((g) => g.id),
+    };
+    res.setHeader("Content-Disposition", `attachment; filename="mindora-data-${user.id}.json"`);
+    res.json(payload);
+  });
+
+  app.delete("/api/users/me", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const { password = "" } = (req.body || {}) as { password?: string };
+    if (!password || !verifyPassword(password, user.passwordHash)) {
+      res.status(401).json({ error: "Valid current password is required to delete your account." });
+      return;
+    }
+
+    const db = getDb();
+    const uid = user.id;
+    const email = user.email;
+
+    for (const [tok, sess] of Object.entries(db.sessions)) {
+      if (sess.userId === uid) delete db.sessions[tok];
+    }
+    db.followers = db.followers.filter((f) => f.followerId !== uid && f.followedId !== uid);
+    db.customSubjects = db.customSubjects.filter((s) => s.userId !== uid);
+    db.studyPlans = db.studyPlans.filter((p) => p.userId !== uid);
+    db.decks = db.decks.filter((d) => d.userId !== uid);
+    db.mockExams = db.mockExams.filter((e) => e.userId !== uid);
+    db.documents = db.documents.filter((d) => d.userId !== uid);
+    db.conversations = db.conversations.filter((c) => c.userId !== uid);
+    db.notifications = db.notifications.filter((n) => n.userId !== uid);
+    delete db.notificationPrefs[uid];
+    db.deviceTokens = db.deviceTokens.filter((t) => t.userId !== uid);
+    delete db.userAchievements[uid];
+    db.supportTickets = db.supportTickets.filter((t) => t.userId !== uid);
+    delete db.downloadedPaperIds[uid];
+    for (const grp of db.studyGroups) {
+      grp.memberIds = grp.memberIds.filter((id) => id !== uid);
+      if (grp.members) delete grp.members[uid];
+    }
+    delete db.users[uid];
+
+    appendSecurityAuditLog({
+      event: "ACCOUNT_DELETED",
+      actorId: uid,
+      actorEmail: email,
+      ip: getClientIp(req),
+      details: "Self-service account deletion verified with password",
+    });
+
+    saveDb();
+    clearSessionCookie(req, res);
+    res.json({ ok: true });
   });
 
   app.post("/api/users/me/verify-email-change", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -1886,6 +2154,17 @@ async function startServer() {
         author.xp = (author.xp || 0) + 25;
         recordUserActivity(author, todayIsoDate());
         evaluateAndUnlockAchievements(author.id);
+        recordAnalyticsEvent({
+          event: "contribution_approved",
+          userId: author.id,
+          userName: author.name,
+          source: "server",
+          properties: {
+            documentId: doc.id,
+            subject: doc.subject,
+            creditsAwarded: creditsToAward,
+          },
+        });
         createUserNotificationAndPush({
           userId: author.id,
           type: "SYSTEM",
@@ -2287,6 +2566,231 @@ async function startServer() {
     res.status(201).json({ exam: dto, user: sanitizeUser(user) });
   });
 
+  // --- W6: Quiz Generator (by Subject OR Uploaded Document) ---
+  app.post("/api/quiz/generate", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const body = (req.body || {}) as {
+      source?: "subject" | "document";
+      subjectId?: string;
+      documentId?: string;
+      difficulty?: QuizDifficulty;
+      count?: number;
+    };
+
+    const source = body.source === "document" ? "document" : "subject";
+    const difficulty: QuizDifficulty =
+      body.difficulty === "easy" || body.difficulty === "hard" ? body.difficulty : "medium";
+    const safeCount = Math.max(3, Math.min(10, Number(body.count || 5)));
+    const examDifficulty: MockExam["difficulty"] =
+      difficulty === "easy" ? "Foundation" : difficulty === "hard" ? "Challenge" : "Standard";
+    const langLabel = user.language === AppLanguage.FR ? "French" : "English";
+
+    let subjectName = (body.subjectId || user.subjects[0] || "Mathematics").trim();
+    let title = "";
+    let questions: ExamQuestion[] = [];
+
+    if (source === "document") {
+      const docId = String(body.documentId || "").trim();
+      const doc = db.documents.find((d) => d.id === docId && d.userId === user.id);
+      if (!doc) {
+        res.status(404).json({ error: "Selected document not found." });
+        return;
+      }
+      subjectName = doc.subject || subjectName;
+      title = `${doc.title} — Quiz`;
+
+      let docContext = String(doc.excerpt || "").trim();
+      if (doc.fileUrl && doc.fileUrl.startsWith("/api/uploads/")) {
+        const storedName = path.basename(doc.fileUrl);
+        const absFile = path.join(UPLOADS_DIR, storedName);
+        if (fs.existsSync(absFile) && (doc.mimeType === "text/plain" || doc.fileType === "TXT")) {
+          const fileText = fs.readFileSync(absFile, "utf8").trim();
+          if (fileText.length > docContext.length) {
+            docContext = fileText.slice(0, 6000);
+          }
+        }
+      }
+      if (!docContext || docContext.length < 12) {
+        res.status(400).json({ error: "Uploaded document has no readable text content to generate a quiz from." });
+        return;
+      }
+
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(503).json({
+          error:
+            user.language === AppLanguage.FR
+              ? "GEMINI_API_KEY est requise côté serveur pour générer un quiz à partir d'un document importé."
+              : "GEMINI_API_KEY is required on the server to generate questions from an uploaded document.",
+        });
+        return;
+      }
+
+      try {
+        const ai = getAiClient();
+        const response = await ai.models.generateContent({
+          model: MODEL_NAME,
+          contents:
+            `Create exactly ${safeCount} ${difficulty} multiple-choice quiz questions in ${langLabel} strictly grounded in the uploaded document below.\n` +
+            `Document Title: ${doc.title} (Subject: ${subjectName})\n` +
+            `Document Content:\n${docContext.slice(0, 5000)}\n\n` +
+            `Each question must have 4 distinct options, one exact correctAnswer matching an option verbatim, a concise explanation citing the document concept, a topic tag, and marks (1-3).`,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  prompt: { type: Type.STRING },
+                  options: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  correctAnswer: { type: Type.STRING },
+                  explanation: { type: Type.STRING },
+                  topic: { type: Type.STRING },
+                  marks: { type: Type.INTEGER },
+                },
+                required: ["prompt", "options", "correctAnswer", "explanation", "topic", "marks"],
+              },
+            },
+          },
+        });
+        const parsed = JSON.parse((response.text || "[]").trim()) as Array<{
+          prompt: string;
+          options: string[];
+          correctAnswer: string;
+          explanation: string;
+          topic: string;
+          marks: number;
+        }>;
+        questions = (Array.isArray(parsed) ? parsed : []).slice(0, safeCount).map((q) => ({
+          id: `q-doc-${crypto.randomUUID().slice(0, 8)}`,
+          prompt: q.prompt,
+          type: QuestionType.MCQ,
+          options: (q.options || []).slice(0, 4),
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          topic: q.topic || doc.title,
+          marks: Math.max(1, Math.min(3, Number(q.marks || 2))),
+        }));
+      } catch (err: unknown) {
+        res.status(502).json({
+          error: err instanceof Error ? err.message : "Failed to generate document quiz via AI.",
+        });
+        return;
+      }
+    } else {
+      title =
+        user.language === AppLanguage.FR
+          ? `Quiz ${subjectName} (${difficulty})`
+          : `${subjectName} Quiz (${difficulty})`;
+
+      if (process.env.GEMINI_API_KEY) {
+        try {
+          const ai = getAiClient();
+          const response = await ai.models.generateContent({
+            model: MODEL_NAME,
+            contents: `Create exactly ${safeCount} ${difficulty} level multiple-choice quiz questions in ${langLabel} for student level "${user.level}" on subject "${subjectName}". Each question must have 4 distinct options, 1 exact correctAnswer matching an option verbatim, a clear explanation, topic, and marks (1 to 3).`,
+            config: {
+              responseMimeType: "application/json",
+              responseSchema: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    prompt: { type: Type.STRING },
+                    options: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    correctAnswer: { type: Type.STRING },
+                    explanation: { type: Type.STRING },
+                    topic: { type: Type.STRING },
+                    marks: { type: Type.INTEGER },
+                  },
+                  required: ["prompt", "options", "correctAnswer", "explanation", "topic", "marks"],
+                },
+              },
+            },
+          });
+          const parsed = JSON.parse((response.text || "[]").trim()) as Array<{
+            prompt: string;
+            options: string[];
+            correctAnswer: string;
+            explanation: string;
+            topic: string;
+            marks: number;
+          }>;
+          questions = (Array.isArray(parsed) ? parsed : []).slice(0, safeCount).map((q) => ({
+            id: `q-sub-${crypto.randomUUID().slice(0, 8)}`,
+            prompt: q.prompt,
+            type: QuestionType.MCQ,
+            options: (q.options || []).slice(0, 4),
+            correctAnswer: q.correctAnswer,
+            explanation: q.explanation,
+            topic: q.topic || subjectName,
+            marks: Math.max(1, Math.min(3, Number(q.marks || 2))),
+          }));
+        } catch {
+          // Fall back cleanly to curated curriculum bank below
+        }
+      }
+
+      if (questions.length === 0) {
+        const bank = buildFallbackBattleQuestions(subjectName, safeCount);
+        questions = bank.map((q) => ({
+          id: `q-bank-${crypto.randomUUID().slice(0, 8)}`,
+          prompt: q.prompt,
+          type: QuestionType.MCQ,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          topic: q.topic,
+          marks: 2,
+        }));
+      }
+    }
+
+    if (questions.length === 0) {
+      res.status(500).json({ error: "No quiz questions could be prepared." });
+      return;
+    }
+
+    const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
+    const exam: MockExam & { userId: string } = {
+      id: `quiz-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      title,
+      subject: subjectName,
+      difficulty: examDifficulty,
+      durationMinutes: Math.max(5, questions.length * 2),
+      status: ExamStatus.IN_PROGRESS,
+      totalMarks,
+      startedAt: todayIsoDate(),
+      questions,
+    };
+    db.mockExams.unshift(exam);
+    if (process.env.GEMINI_API_KEY && user.credits > 0) {
+      user.credits = Math.max(0, user.credits - 1);
+    }
+    recordUserActivity(user, todayIsoDate());
+    pushAdminActivityEvent({
+      type: "quiz_generated",
+      actorId: user.id,
+      actorName: user.name,
+      targetId: exam.id,
+      targetLabel: exam.title,
+      summary: `${user.name} generated a ${difficulty} ${source} quiz (${subjectName})`,
+      summaryFr: `${user.name} a généré un quiz ${difficulty} (${subjectName})`,
+    });
+    saveDb();
+
+    const { userId: _u, ...dto } = exam;
+    res.status(201).json({
+      quizId: exam.id,
+      examId: exam.id,
+      exam: dto,
+      questions: dto.questions,
+      user: sanitizeUser(user),
+    });
+  });
+
   app.patch("/api/mock-exams/:id/answers", requireAuth, (req: AuthedRequest, res: Response) => {
     const db = getDb();
     const exam = db.mockExams.find((e) => e.id === req.params.id && e.userId === req.user!.id);
@@ -2332,6 +2836,15 @@ async function startServer() {
     user.xp = (user.xp || 0) + 25 + Math.round(scorePercent / 4);
     recordUserActivity(user, todayIsoDate());
     const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    pushAdminActivityEvent({
+      type: "exam_submitted",
+      actorId: user.id,
+      actorName: user.name,
+      targetId: exam.id,
+      targetLabel: exam.title,
+      summary: `${user.name} submitted ${exam.title} (${scorePercent}%)`,
+      summaryFr: `${user.name} a terminé ${exam.title} (${scorePercent}%)`,
+    });
     saveDb();
 
     const { userId: _u, ...dto } = exam;
@@ -2618,6 +3131,10 @@ async function startServer() {
       res.status(404).json({ error: "Study group not found." });
       return;
     }
+    if (group.suspended) {
+      res.status(403).json({ error: "This study group has been suspended by an administrator." });
+      return;
+    }
     if (group.bannedUserIds?.includes(user.id)) {
       res.status(403).json({ error: "You were removed from this study group." });
       return;
@@ -2819,6 +3336,10 @@ async function startServer() {
       res.status(404).json({ error: "Study group not found." });
       return;
     }
+    if (group.suspended) {
+      res.status(403).json({ error: "This study group has been suspended by an administrator." });
+      return;
+    }
     if (group.bannedUserIds?.includes(user.id)) {
       res.status(403).json({ error: "You are banned from posting in this group." });
       return;
@@ -2900,6 +3421,16 @@ async function startServer() {
     }
 
     const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    recordUserActivity(user, todayIsoDate());
+    pushAdminActivityEvent({
+      type: "group_message",
+      actorId: user.id,
+      actorName: user.name,
+      targetId: group.id,
+      targetLabel: group.name,
+      summary: `${user.name} posted in ${group.name}`,
+      summaryFr: `${user.name} a envoyé un message dans ${group.name}`,
+    });
     saveDb();
 
     broadcastRoom(`group:${group.id}`, "message:created", {
@@ -3344,6 +3875,15 @@ async function startServer() {
     }
 
     const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
+    recordUserActivity(user, todayIsoDate());
+    pushAdminActivityEvent({
+      type: "dm_message",
+      actorId: user.id,
+      actorName: user.name,
+      targetId: conv.id,
+      summary: `${user.name} sent a direct message`,
+      summaryFr: `${user.name} a envoyé un message privé`,
+    });
     saveDb();
 
     broadcastRoom(`dm:${conv.id}`, "dm:created", {
@@ -3655,13 +4195,31 @@ async function startServer() {
       const oUser = db.users[battle.opponentId];
       if (cUser) {
         cUser.xp = (cUser.xp || 0) + 20 + (battle.winnerId === cUser.id ? 40 : 0);
-        if (battle.winnerId === cUser.id) cUser.battlesWon = (cUser.battlesWon || 0) + 1;
+        if (battle.winnerId === cUser.id) {
+          cUser.battlesWon = (cUser.battlesWon || 0) + 1;
+          recordAnalyticsEvent({
+            event: "battle_won",
+            userId: cUser.id,
+            userName: cUser.name,
+            source: "server",
+            properties: { battleId: battle.id, subject: battle.subject, score: battle.challengerScore },
+          });
+        }
         recordUserActivity(cUser, todayIsoDate());
         evaluateAndUnlockAchievements(cUser.id);
       }
       if (oUser) {
         oUser.xp = (oUser.xp || 0) + 20 + (battle.winnerId === oUser.id ? 40 : 0);
-        if (battle.winnerId === oUser.id) oUser.battlesWon = (oUser.battlesWon || 0) + 1;
+        if (battle.winnerId === oUser.id) {
+          oUser.battlesWon = (oUser.battlesWon || 0) + 1;
+          recordAnalyticsEvent({
+            event: "battle_won",
+            userId: oUser.id,
+            userName: oUser.name,
+            source: "server",
+            properties: { battleId: battle.id, subject: battle.subject, score: battle.opponentScore },
+          });
+        }
         recordUserActivity(oUser, todayIsoDate());
         evaluateAndUnlockAchievements(oUser.id);
       }
@@ -4249,6 +4807,506 @@ async function startServer() {
     res.json({ logs: db.auditLogs.slice(0, 200) });
   });
 
+  // --- W9: Admin Total Control (Overview, Live Activity, Groups, Messages, Reports, Users, Metrics) ---
+  app.post("/api/reports", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const body = (req.body || {}) as {
+      targetType?: ReportTargetType;
+      targetId?: string;
+      parentId?: string;
+      reason?: string;
+    };
+    const allowedTypes: ReportTargetType[] = [
+      "group",
+      "group_message",
+      "dm_message",
+      "document",
+      "user",
+    ];
+    if (!body.targetType || !allowedTypes.includes(body.targetType) || !body.targetId?.trim()) {
+      res.status(400).json({ error: "Valid targetType and targetId are required." });
+      return;
+    }
+    const cleanReason = String(body.reason || "").trim().slice(0, 400);
+    if (cleanReason.length < 3) {
+      res.status(400).json({ error: "Please provide a reason for the report." });
+      return;
+    }
+
+    let preview = "";
+    let reportedUserId: string | undefined;
+    let reportedUserName: string | undefined;
+
+    if (body.targetType === "group") {
+      const grp = db.studyGroups.find((g) => g.id === body.targetId);
+      if (grp) {
+        preview = `${grp.name} (${grp.subject})`;
+        reportedUserId = grp.createdBy;
+        reportedUserName = grp.createdByName;
+      }
+    } else if (body.targetType === "group_message") {
+      for (const grp of db.studyGroups) {
+        const msg = (grp.messages || []).find((m) => m.id === body.targetId);
+        if (msg) {
+          preview = msg.content || msg.mediaName || "[attachment]";
+          reportedUserId = msg.senderId;
+          reportedUserName = msg.senderName;
+          msg.flagged = true;
+          msg.flaggedReason = cleanReason;
+          msg.flaggedAt = new Date().toISOString();
+          msg.flaggedBy = user.id;
+          break;
+        }
+      }
+    } else if (body.targetType === "dm_message") {
+      const msg = db.directMessages.find((m) => m.id === body.targetId);
+      if (msg) {
+        preview = msg.content || msg.mediaName || "[attachment]";
+        reportedUserId = msg.senderId;
+        reportedUserName = msg.senderName;
+        msg.flagged = true;
+        msg.flaggedReason = cleanReason;
+        msg.flaggedAt = new Date().toISOString();
+        msg.flaggedBy = user.id;
+      }
+    } else if (body.targetType === "document") {
+      const doc = db.documents.find((d) => d.id === body.targetId);
+      if (doc) {
+        preview = `${doc.title} (${doc.subject})`;
+        reportedUserId = doc.userId;
+        reportedUserName = doc.authorName;
+      }
+    } else if (body.targetType === "user") {
+      const targetUser = db.users[body.targetId];
+      if (targetUser) {
+        preview = `${targetUser.name} (${targetUser.level})`;
+        reportedUserId = targetUser.id;
+        reportedUserName = targetUser.name;
+      }
+    }
+
+    const report: ContentReport = {
+      id: `rep-${crypto.randomUUID().slice(0, 8)}`,
+      targetType: body.targetType,
+      targetId: body.targetId.trim(),
+      parentId: body.parentId,
+      reportedUserId,
+      reportedUserName,
+      reporterId: user.id,
+      reporterName: user.name,
+      preview: stripHtmlBrackets(preview).slice(0, 160),
+      reason: stripHtmlBrackets(cleanReason),
+      status: "pending",
+      createdAt: new Date().toISOString(),
+    };
+
+    db.reports.unshift(report);
+    pushAdminActivityEvent({
+      type: "report_created",
+      actorId: user.id,
+      actorName: user.name,
+      targetId: report.id,
+      targetLabel: report.targetType,
+      summary: `${user.name} submitted a ${report.targetType} report`,
+      summaryFr: `${user.name} a envoyé un signalement (${report.targetType})`,
+    });
+    saveDb();
+    res.status(201).json({ report });
+  });
+
+  app.get("/api/admin/overview", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    res.json(computeAdminOverview());
+  });
+
+  app.get("/api/admin/activity/feed", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const typeFilter = String(req.query.type || "").trim();
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const events = db.adminActivityFeed.filter((ev) => {
+      if (typeFilter && typeFilter !== "all" && ev.type !== typeFilter) return false;
+      if (q) {
+        const hay = `${ev.actorName} ${ev.summary} ${ev.summaryFr} ${ev.targetLabel || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    res.json({ events: events.slice(0, 200) });
+  });
+
+  app.get("/api/admin/groups", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    res.json({ groups: buildAdminGroupsSummary() });
+  });
+
+  app.patch(
+    "/api/admin/groups/:id/suspend",
+    requireAuth,
+    requireAdmin,
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+      if (!group) {
+        res.status(404).json({ error: "Study group not found." });
+        return;
+      }
+      const nextSuspended =
+        typeof (req.body as { suspended?: boolean })?.suspended === "boolean"
+          ? Boolean((req.body as { suspended?: boolean }).suspended)
+          : !Boolean(group.suspended);
+      group.suspended = nextSuspended;
+      group.suspendedAt = nextSuspended ? new Date().toISOString() : undefined;
+      pushAdminActivityEvent({
+        type: "group_suspended",
+        actorId: req.user!.id,
+        actorName: req.user!.name,
+        targetId: group.id,
+        targetLabel: group.name,
+        summary: `Admin ${nextSuspended ? "suspended" : "restored"} group ${group.name}`,
+        summaryFr: `Admin a ${nextSuspended ? "suspendu" : "réactivé"} le groupe ${group.name}`,
+      });
+      saveDb();
+      res.json({ group: toStudyGroupDto(group, req.user!.id, true), groups: buildAdminGroupsSummary() });
+    }
+  );
+
+  app.delete("/api/admin/groups/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+    if (!group) {
+      res.status(404).json({ error: "Study group not found." });
+      return;
+    }
+    group.deletedAt = new Date().toISOString();
+    pushAdminActivityEvent({
+      type: "group_suspended",
+      actorId: req.user!.id,
+      actorName: req.user!.name,
+      targetId: group.id,
+      targetLabel: group.name,
+      summary: `Admin deleted group ${group.name}`,
+      summaryFr: `Admin a supprimé le groupe ${group.name}`,
+    });
+    saveDb();
+    broadcastRoom(`group:${group.id}`, "group:deleted", { groupId: group.id });
+    res.json({ ok: true, id: group.id });
+  });
+
+  app.get(
+    "/api/admin/groups/:id/messages",
+    requireAuth,
+    requireAdmin,
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+      if (!group) {
+        res.status(404).json({ error: "Study group not found." });
+        return;
+      }
+      res.json({
+        group: toStudyGroupDto(group, req.user!.id, true),
+        messages: (group.messages || []).map((m) => toGroupMessageDto(m, req.user!.id)),
+      });
+    }
+  );
+
+  app.get("/api/admin/messages", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const kind = String(req.query.kind || "all");
+    const flaggedOnly = req.query.flagged === "true";
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const all = collectAdminMessages();
+    const filtered = all.filter((m) => {
+      if (kind !== "all" && m.kind !== kind) return false;
+      if (flaggedOnly && !m.flagged) return false;
+      if (q) {
+        const hay = `${m.senderName} ${m.containerName} ${m.content}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    res.json({ messages: filtered.slice(0, 250) });
+  });
+
+  app.post(
+    "/api/admin/messages/:id/flag",
+    requireAuth,
+    requireAdmin,
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const reason = String((req.body as { reason?: string })?.reason || "Flagged by moderator").trim();
+      for (const grp of db.studyGroups) {
+        const msg = (grp.messages || []).find((m) => m.id === req.params.id);
+        if (msg) {
+          msg.flagged = !msg.flagged;
+          msg.flaggedReason = msg.flagged ? reason.slice(0, 200) : undefined;
+          msg.flaggedAt = msg.flagged ? new Date().toISOString() : undefined;
+          msg.flaggedBy = msg.flagged ? req.user!.id : undefined;
+          saveDb();
+          res.json({ ok: true, id: msg.id, flagged: msg.flagged });
+          return;
+        }
+      }
+      const dm = db.directMessages.find((m) => m.id === req.params.id);
+      if (dm) {
+        dm.flagged = !dm.flagged;
+        dm.flaggedReason = dm.flagged ? reason.slice(0, 200) : undefined;
+        dm.flaggedAt = dm.flagged ? new Date().toISOString() : undefined;
+        dm.flaggedBy = dm.flagged ? req.user!.id : undefined;
+        saveDb();
+        res.json({ ok: true, id: dm.id, flagged: dm.flagged });
+        return;
+      }
+      res.status(404).json({ error: "Message not found." });
+    }
+  );
+
+  app.delete("/api/admin/messages/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    for (const grp of db.studyGroups) {
+      const msg = (grp.messages || []).find((m) => m.id === req.params.id);
+      if (msg) {
+        msg.deletedAt = new Date().toISOString();
+        msg.content = "";
+        saveDb();
+        broadcastRoom(`group:${grp.id}`, "message:deleted", {
+          groupId: grp.id,
+          messageId: msg.id,
+          deletedAt: msg.deletedAt,
+        });
+        res.json({ ok: true, id: msg.id });
+        return;
+      }
+    }
+    const dm = db.directMessages.find((m) => m.id === req.params.id);
+    if (dm) {
+      dm.deletedAt = new Date().toISOString();
+      dm.content = "";
+      saveDb();
+      broadcastRoom(`dm:${dm.conversationId}`, "dm:deleted", {
+        conversationId: dm.conversationId,
+        messageId: dm.id,
+        deletedAt: dm.deletedAt,
+      });
+      res.json({ ok: true, id: dm.id });
+      return;
+    }
+    res.status(404).json({ error: "Message not found." });
+  });
+
+  app.get("/api/admin/reports", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const status = String(req.query.status || "all");
+    const reports = db.reports.filter((r) => status === "all" || r.status === status);
+    res.json({ reports });
+  });
+
+  app.patch("/api/admin/reports/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const report = db.reports.find((r) => r.id === req.params.id);
+    if (!report) {
+      res.status(404).json({ error: "Report not found." });
+      return;
+    }
+    const body = (req.body || {}) as {
+      status?: "resolved" | "rejected";
+      action?: "dismissed" | "content_deleted" | "user_suspended" | "user_banned" | "group_suspended";
+      adminNote?: string;
+    };
+    const nextStatus = body.status === "rejected" ? "rejected" : "resolved";
+    report.status = nextStatus;
+    report.resolutionAction = body.action || (nextStatus === "rejected" ? "dismissed" : "content_deleted");
+    report.adminNote = body.adminNote ? stripHtmlBrackets(body.adminNote).slice(0, 300) : undefined;
+    report.resolvedAt = new Date().toISOString();
+    report.resolvedBy = req.user!.id;
+
+    if (nextStatus === "resolved") {
+      if (report.resolutionAction === "content_deleted") {
+        if (report.targetType === "group_message") {
+          for (const grp of db.studyGroups) {
+            const msg = (grp.messages || []).find((m) => m.id === report.targetId);
+            if (msg) {
+              msg.deletedAt = new Date().toISOString();
+              msg.content = "";
+            }
+          }
+        } else if (report.targetType === "dm_message") {
+          const dm = db.directMessages.find((m) => m.id === report.targetId);
+          if (dm) {
+            dm.deletedAt = new Date().toISOString();
+            dm.content = "";
+          }
+        } else if (report.targetType === "group") {
+          const grp = db.studyGroups.find((g) => g.id === report.targetId);
+          if (grp) grp.deletedAt = new Date().toISOString();
+        }
+      } else if (report.resolutionAction === "group_suspended") {
+        const grp = db.studyGroups.find((g) => g.id === report.targetId);
+        if (grp) {
+          grp.suspended = true;
+          grp.suspendedAt = new Date().toISOString();
+        }
+      } else if (
+        (report.resolutionAction === "user_suspended" || report.resolutionAction === "user_banned") &&
+        report.reportedUserId
+      ) {
+        const target = db.users[report.reportedUserId];
+        if (target && !isAdminRole(target.role)) {
+          target.suspended = true;
+          target.suspendedReason = report.adminNote || report.reason;
+        }
+      }
+    }
+
+    pushAdminActivityEvent({
+      type: "report_resolved",
+      actorId: req.user!.id,
+      actorName: req.user!.name,
+      targetId: report.id,
+      targetLabel: report.resolutionAction,
+      summary: `Admin marked report ${report.id} as ${nextStatus}`,
+      summaryFr: `Admin a traité le signalement ${report.id} (${nextStatus})`,
+    });
+    saveDb();
+    res.json({ report });
+  });
+
+  app.get("/api/admin/users", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const roleFilter = String(req.query.role || "all");
+    const statusFilter = String(req.query.status || "all");
+    const users = Object.values(db.users)
+      .map((u) => buildAdminUserSummary(u))
+      .filter((u) => {
+        if (roleFilter !== "all" && u.role !== roleFilter) return false;
+        if (statusFilter === "suspended" && !u.suspended) return false;
+        if (statusFilter === "active" && u.suspended) return false;
+        if (q) {
+          const hay = `${u.name} ${u.email} ${u.level} ${u.school || ""} ${u.city || ""}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .sort((a, b) => (b.lastActivityAt || b.createdAt || "").localeCompare(a.lastActivityAt || a.createdAt || ""));
+    res.json({ users });
+  });
+
+  app.get(
+    "/api/admin/users/:id/activity",
+    requireAuth,
+    requireAdmin,
+    (req: AuthedRequest, res: Response) => {
+      const payload = buildAdminUserActivity(req.params.id);
+      if (!payload) {
+        res.status(404).json({ error: "User not found." });
+        return;
+      }
+      res.json(payload);
+    }
+  );
+
+  app.patch(
+    "/api/admin/users/:id/suspend",
+    requireAuth,
+    requireAdmin,
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const target = db.users[req.params.id];
+      if (!target) {
+        res.status(404).json({ error: "User not found." });
+        return;
+      }
+      if (target.id === req.user!.id) {
+        res.status(400).json({ error: "You cannot suspend your own admin account." });
+        return;
+      }
+      const body = (req.body || {}) as { suspended?: boolean; reason?: string };
+      const nextSuspended =
+        typeof body.suspended === "boolean" ? body.suspended : !Boolean(target.suspended);
+      target.suspended = nextSuspended;
+      target.suspendedReason = nextSuspended
+        ? stripHtmlBrackets(body.reason || "Suspended by administrator").slice(0, 200)
+        : undefined;
+      if (nextSuspended) {
+        for (const [tok, sess] of Object.entries(db.sessions)) {
+          if (sess.userId === target.id) {
+            delete db.sessions[tok];
+          }
+        }
+      }
+      pushAdminActivityEvent({
+        type: "user_suspended",
+        actorId: req.user!.id,
+        actorName: req.user!.name,
+        targetId: target.id,
+        targetLabel: target.name,
+        summary: `Admin ${nextSuspended ? "suspended" : "restored"} user ${target.name}`,
+        summaryFr: `Admin a ${nextSuspended ? "suspendu" : "réactivé"} ${target.name}`,
+      });
+      saveDb();
+      res.json({ user: buildAdminUserSummary(target) });
+    }
+  );
+
+  app.get("/api/admin/metrics", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    res.json(computeAdminMetrics());
+  });
+
+  // --- X2: Real-Time Admin Analytics Endpoints ---
+  app.get("/api/admin/analytics/overview", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const period = parseAnalyticsPeriod(req.query.period);
+    res.json(computeAdminAnalyticsOverview(period));
+  });
+
+  app.get("/api/admin/analytics/retention", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const period = parseAnalyticsPeriod(req.query.period);
+    res.json(computeAdminAnalyticsRetention(period));
+  });
+
+  app.get("/api/admin/analytics/funnel", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const period = parseAnalyticsPeriod(req.query.period);
+    res.json(computeAdminAnalyticsFunnel(period));
+  });
+
+  app.get("/api/admin/analytics/engagement", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const period = parseAnalyticsPeriod(req.query.period);
+    res.json(computeAdminAnalyticsEngagement(period));
+  });
+
+  app.get("/api/admin/analytics/events", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const typeFilter = typeof req.query.type === "string" ? req.query.type.trim() : "all";
+    const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+    const period = parseAnalyticsPeriod(req.query.period || "30d");
+    const limit = Math.min(300, Math.max(10, Number(req.query.limit) || 120));
+    const days = period === "90d" ? 90 : period === "30d" ? 30 : 7;
+    const cutoffMs = Date.now() - days * 24 * 60 * 60 * 1000;
+
+    const events = db.analyticsEvents
+      .filter((ev) => {
+        const ts = Date.parse(ev.timestamp);
+        if (Number.isFinite(ts) && ts < cutoffMs) return false;
+        if (typeFilter !== "all" && ev.event !== typeFilter) return false;
+        if (q) {
+          const hay = `${ev.event} ${ev.userName || ""} ${ev.userId || ""} ${JSON.stringify(ev.properties)}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      })
+      .slice(0, limit);
+
+    res.json({ events, totalStored: db.analyticsEvents.length });
+  });
+
+  app.get("/api/admin/analytics/export", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const kind = req.query.kind === "users" ? "users" : "events";
+    const period = parseAnalyticsPeriod(req.query.period || "30d");
+    const csv = buildAdminAnalyticsCsv(kind, period);
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="mindora-analytics-${kind}-${period}.csv"`);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.send(csv);
+  });
+
   app.get("/api/subscriptions/plans/public", (_req: Request, res: Response) => {
     const verifiedApk = resolveVerifiedNativeApk();
     res.json({
@@ -4394,7 +5452,7 @@ async function startServer() {
     });
   });
 
-  // --- AI Conversations & ChatGPT-Quality AI Tutor (P7) ---
+  // --- AI Conversations & ChatGPT-Quality AI Tutor (P7 + W1.4 Dedup) ---
   app.post("/api/ai/conversations", requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     const db = getDb();
@@ -4404,6 +5462,24 @@ async function startServer() {
         mode?: AiTutorMode;
         attachedDocumentId?: string;
       };
+
+    // W1.4: Reuse an existing empty conversation so repeated "Nouvelle session" entries do not pile up
+    const existingEmpty = db.conversations.find(
+      (c) => c.userId === user.id && (!c.messages || c.messages.length === 0)
+    );
+    if (existingEmpty) {
+      existingEmpty.subject = subject;
+      existingEmpty.mode = mode;
+      existingEmpty.attachedDocumentId = attachedDocumentId;
+      existingEmpty.title =
+        user.language === AppLanguage.FR ? `Nouvelle session · ${subject}` : `New ${subject} Session`;
+      existingEmpty.updatedAt = todayIsoDate();
+      saveDb();
+      const { userId: _u, ...dto } = existingEmpty;
+      res.status(200).json({ conversation: dto, reused: true });
+      return;
+    }
+
     const conv: AiConversation & { userId: string } = {
       id: `conv-${crypto.randomUUID().slice(0, 8)}`,
       userId: user.id,
@@ -4411,6 +5487,7 @@ async function startServer() {
       subject,
       mode,
       attachedDocumentId,
+      lastMessagePreview: "",
       updatedAt: todayIsoDate(),
       messages: [],
     };
@@ -4709,19 +5786,40 @@ async function startServer() {
           citationDocs,
         };
         conv.messages.push(userMsg, assistantMsg);
+        if (conv.messages.length <= 2) {
+          conv.title = (message || `${subject} (${toolUsed})`).replace(/\s+/g, " ").trim().slice(0, 42);
+        }
+        conv.lastMessagePreview = assistantMsg.content.replace(/\s+/g, " ").trim().slice(0, 80);
+        conv.updatedAt = todayIsoDate();
         if (user.credits > 0) user.credits = Math.max(0, user.credits - 1);
         user.aiMessageCount = (user.aiMessageCount || 0) + 1;
         user.xp = (user.xp || 0) + 2;
         recordUserActivity(user, todayIsoDate());
         evaluateAndUnlockAchievements(user.id);
+        pushAdminActivityEvent({
+          type: "ai_message",
+          actorId: user.id,
+          actorName: user.name,
+          targetId: conv.id,
+          targetLabel: subject,
+          summary: `${user.name} asked AI Tutor (${subject})`,
+          summaryFr: `${user.name} a posé une question au Tuteur IA (${subject})`,
+        });
         saveDb();
 
+        const estimatedTokens = Math.max(
+          1,
+          Math.ceil((message.length + assistantMsg.content.length) / 4)
+        );
         res.write(
           `data: ${JSON.stringify({
             done: true,
             conversationId: conv.id,
+            title: conv.title,
+            lastMessagePreview: conv.lastMessagePreview,
             message: assistantMsg,
             credits: user.credits,
+            tokens: estimatedTokens,
           })}\n\n`
         );
         res.end();
@@ -4746,22 +5844,44 @@ async function startServer() {
         citationDocs,
       };
       conv.messages.push(userMsg, assistantMsg);
+      if (conv.messages.length <= 2) {
+        conv.title = (message || `${subject} (${toolUsed})`).replace(/\s+/g, " ").trim().slice(0, 42);
+      }
+      conv.lastMessagePreview = assistantMsg.content.replace(/\s+/g, " ").trim().slice(0, 80);
+      conv.updatedAt = todayIsoDate();
       if (user.credits > 0) user.credits = Math.max(0, user.credits - 1);
       user.aiMessageCount = (user.aiMessageCount || 0) + 1;
       user.xp = (user.xp || 0) + 2;
       recordUserActivity(user, todayIsoDate());
       evaluateAndUnlockAchievements(user.id);
+      pushAdminActivityEvent({
+        type: "ai_message",
+        actorId: user.id,
+        actorName: user.name,
+        targetId: conv.id,
+        targetLabel: subject,
+        summary: `${user.name} asked AI Tutor (${subject})`,
+        summaryFr: `${user.name} a posé une question au Tuteur IA (${subject})`,
+      });
       saveDb();
+
+      const totalTokens =
+        (response as { usageMetadata?: { totalTokenCount?: number } }).usageMetadata?.totalTokenCount ||
+        Math.max(1, Math.ceil((message.length + assistantMsg.content.length) / 4));
 
       res.json({
         conversationId: conv.id,
+        title: conv.title,
+        lastMessagePreview: conv.lastMessagePreview,
         text: assistantMsg.content,
         citations: citationDocs.map((d) => d.title),
         citationDocs,
         message: assistantMsg,
         credits: user.credits,
+        tokens: totalTokens,
       });
     } catch (err: unknown) {
+      captureException(err, { route: "/api/ai/chat", userId: user.id, subject });
       const errorMessage = err instanceof Error ? err.message : "Failed to contact Gemini AI Tutor.";
       if (res.headersSent) {
         res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
@@ -4787,6 +5907,8 @@ async function startServer() {
     });
   }
 
+  attachSentryErrorHandler(app);
+
   // Real-time WebSocket Hub for Study Groups, Direct Messages, and Peer Battles
   const wss = new WebSocketServer({ noServer: true });
   httpServer.on("upgrade", (req, socket, head) => {
@@ -4796,8 +5918,9 @@ async function startServer() {
       const groupMatch = /^\/api\/study-groups\/([^/]+)\/ws$/.exec(pathname);
       const dmMatch = /^\/api\/dm\/([^/]+)\/ws$/.exec(pathname);
       const battleMatch = /^\/api\/battles\/([^/]+)\/ws$/.exec(pathname);
+      const adminFeedMatch = pathname === "/api/admin/feed/ws";
 
-      if (!groupMatch && !dmMatch && !battleMatch) {
+      if (!groupMatch && !dmMatch && !battleMatch && !adminFeedMatch) {
         socket.destroy();
         return;
       }
@@ -4811,10 +5934,22 @@ async function startServer() {
         socket.destroy();
         return;
       }
+      if (auth.user.suspended) {
+        socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+        socket.destroy();
+        return;
+      }
 
       const db = getDb();
       let room = "";
-      if (groupMatch) {
+      if (adminFeedMatch) {
+        if (!isAdminRole(auth.user.role)) {
+          socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+          socket.destroy();
+          return;
+        }
+        room = "admin:feed";
+      } else if (groupMatch) {
         const groupId = groupMatch[1];
         const grp = db.studyGroups.find((g) => g.id === groupId && !g.deletedAt);
         if (!grp || grp.bannedUserIds?.includes(auth.user.id)) {
@@ -4913,6 +6048,7 @@ async function startServer() {
 }
 
 startServer().catch((err) => {
+  captureException(err, { phase: "startup" });
   console.error("Server failed to start:", err);
   process.exit(1);
 });

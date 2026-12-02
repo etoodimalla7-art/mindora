@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
@@ -18,6 +18,7 @@ import { useMindora } from "../store/MindoraContext";
 import { AppLanguage } from "../types/mindora";
 import { triggerHaptic } from "../utils/feedback";
 import { EmptyIllustration, EmptyIllustrationType } from "./EmptyIllustrations";
+import { ResponsiveModal } from "./ResponsiveModal";
 
 export const MindoraLogo: React.FC<{
   size?: "sm" | "md" | "lg";
@@ -57,8 +58,8 @@ export const PageHeader: React.FC<{
   onBack?: () => void;
   actions?: React.ReactNode;
 }> = ({ title, subtitle, onBack, actions }) => (
-  <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div className="flex min-w-0 items-start gap-3">
+  <header className="mb-5 flex flex-col gap-3 sm:mb-6 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+    <div className="flex min-w-0 flex-1 items-start gap-3">
       {onBack && (
         <button
           type="button"
@@ -72,18 +73,18 @@ export const PageHeader: React.FC<{
           <ArrowLeft className="h-4 w-4" />
         </button>
       )}
-      <div className="min-w-0">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-[1.75rem]">
+      <div className="min-w-0 flex-1">
+        <h1 className="font-display text-[length:var(--text-h1)] font-bold leading-tight tracking-tight text-slate-900 break-words dark:text-white">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+          <p className="mt-1 text-sm leading-relaxed text-slate-600 break-words dark:text-[#E2E8F0]">
             {subtitle}
           </p>
         )}
       </div>
     </div>
-    {actions && <div className="flex shrink-0 items-center gap-2.5">{actions}</div>}
+    {actions && <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:shrink-0">{actions}</div>}
   </header>
 );
 
@@ -118,7 +119,7 @@ export const MindoraCard: React.FC<{
       onKeyDown={onClick ? handleKeyDown : undefined}
       role={onClick ? "button" : undefined}
       tabIndex={onClick ? 0 : undefined}
-      className={`rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-[#2D3748] dark:bg-[#131824] dark:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.5)] ${interactive} ${className}`}
+      className={`min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:p-6 dark:border-[#2D3748] dark:bg-[#131824] dark:shadow-[0_10px_28px_-8px_rgba(0,0,0,0.5)] ${interactive} ${className}`}
     >
       {children}
     </div>
@@ -147,15 +148,15 @@ export const MindoraSwitch: React.FC<{
         triggerHaptic(10);
         onChange(!checked);
       }}
-      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 ${
+      className={`relative inline-flex h-6 w-10 shrink-0 cursor-pointer items-center rounded-full p-1 transition-colors duration-200 ${
         checked
           ? "bg-indigo-600 dark:bg-[#818CF8]"
           : "bg-slate-300 dark:bg-[#2D3748]"
       }`}
     >
       <span
-        className={`h-5 w-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-          checked ? "translate-x-5" : "translate-x-0"
+        className={`h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+          checked ? "translate-x-4" : "translate-x-0"
         }`}
       />
     </button>
@@ -168,45 +169,17 @@ export const ModalContainer: React.FC<{
   title?: string;
   maxWidthClass?: string;
   children: React.ReactNode;
-}> = ({ open, onClose, title, maxWidthClass = "max-w-lg", children }) => {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose, open]);
-
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          onClick={onClose}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-xs"
-          role="dialog"
-          aria-modal="true"
-          aria-label={title || "Dialog"}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 6 }}
-            transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            onClick={(e) => e.stopPropagation()}
-            className={`w-full ${maxWidthClass} rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-[#2D3748] dark:bg-[#131824]`}
-          >
-            {children}
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-};
+}> = ({ open, onClose, title, maxWidthClass = "max-w-[640px]", children }) => (
+  <ResponsiveModal
+    open={open}
+    onClose={onClose}
+    title={title}
+    maxWidthClass={maxWidthClass}
+    showHeader={false}
+  >
+    {children}
+  </ResponsiveModal>
+);
 
 export const ReadinessRing: React.FC<{
   percent: number;

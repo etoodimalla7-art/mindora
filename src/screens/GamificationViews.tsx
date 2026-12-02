@@ -28,11 +28,14 @@ import {
 } from "../components/MindoraComponents";
 import { CardListSkeleton } from "../components/Skeletons";
 import { triggerConfetti, triggerHaptic } from "../utils/feedback";
+import { getAccessToken } from "../utils/authStorage";
+import { AchievementBadgeSvg } from "../components/AchievementBadges";
 
 export const AchievementsView: React.FC = () => {
   const { state, goBack } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
 
   const unlockedMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -45,108 +48,147 @@ export const AchievementsView: React.FC = () => {
   const unlockedCount = unlockedMap.size;
   const totalCount = state.achievementsCatalog.length;
 
+  const filteredAchievements = useMemo(() => {
+    return state.achievementsCatalog.filter((ach) => {
+      const isUnlocked = unlockedMap.has(ach.id);
+      if (filter === "unlocked") return isUnlocked;
+      if (filter === "locked") return !isUnlocked;
+      return true;
+    });
+  }, [filter, state.achievementsCatalog, unlockedMap]);
+
+  const tabs: Array<{ id: "all" | "unlocked" | "locked"; label: string; count: number }> = [
+    { id: "all", label: s.achievements.filterAll, count: totalCount },
+    { id: "unlocked", label: s.achievements.filterUnlocked, count: unlockedCount },
+    { id: "locked", label: s.achievements.filterLocked, count: Math.max(0, totalCount - unlockedCount) },
+  ];
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={s.social.achievements}
-        subtitle={
-          isFr
-            ? `${unlockedCount}/${totalCount} badges débloqués · ${state.user.xp || 0} XP cumulés`
-            : `${unlockedCount}/${totalCount} badges unlocked · ${state.user.xp || 0} total XP`
-        }
+        subtitle={`${unlockedCount}/${totalCount} ${s.achievements.progressSummary} · ${state.user.xp || 0} ${s.achievements.totalXp}`}
         onBack={goBack}
       />
 
-      <MindoraCard className="flex flex-wrap items-center justify-between gap-4">
+      <MindoraCard className="flex flex-wrap items-center justify-between gap-4 p-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
-            <Award className="h-6 w-6" />
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-[#818CF8]">
+            <Award className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            <p className="text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
               {isFr ? "Expérience & Progression" : "Experience & Mastery"}
             </p>
-            <p className="font-display text-2xl font-bold tabular-nums text-slate-900 dark:text-white">
-              {state.user.xp || 0} XP
+            <p className="font-display text-xl font-bold tabular-nums text-slate-900 dark:text-white">
+              {unlockedCount}/{totalCount} {s.achievements.progressSummary} · {state.user.xp || 0} XP
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-6 text-sm">
+        <div className="flex items-center gap-5 text-xs">
           <div>
-            <p className="font-display text-lg font-bold tabular-nums text-amber-600 dark:text-amber-400">
+            <p className="font-display text-base font-bold tabular-nums text-amber-600 dark:text-[#FBBF24]">
               {state.user.streakDays}d
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{s.home.streak}</p>
+            <p className="text-slate-500 dark:text-[#94A3B8]">{s.home.streak}</p>
           </div>
           <div>
-            <p className="font-display text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
-              {unlockedCount}/{totalCount}
+            <p className="font-display text-base font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              {Math.round(totalCount > 0 ? (unlockedCount / totalCount) * 100 : 0)}%
             </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {isFr ? "Débloqués" : "Unlocked"}
+            <p className="text-slate-500 dark:text-[#94A3B8]">
+              {isFr ? "Complétion" : "Complete"}
             </p>
           </div>
         </div>
       </MindoraCard>
 
-      {totalCount === 0 ? (
+      {/* Filter Tabs */}
+      <div className="flex flex-wrap gap-2">
+        {tabs.map((tab) => {
+          const active = filter === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setFilter(tab.id)}
+              className={`btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                active
+                  ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                  : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span className="font-mono text-[11px] opacity-75 tabular-nums">{tab.count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {filteredAchievements.length === 0 ? (
         <EmptyState
           illustration="achievements"
-          title={isFr ? "Catalogue de succès vide" : "No achievements configured"}
+          title={
+            totalCount === 0
+              ? isFr
+                ? "Catalogue de succès vide"
+                : "No achievements configured"
+              : isFr
+                ? "Aucun badge dans ce filtre"
+                : "No badges in this filter"
+          }
           description={
             isFr
-              ? "Terminez des séances d'étude pour débloquer vos premiers badges."
-              : "Complete study sessions and quizzes to earn achievements."
+              ? "Terminez des séances d'étude, quiz et duels pour débloquer vos badges."
+              : "Complete study sessions, quizzes, and duels to unlock your badges."
           }
         />
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {state.achievementsCatalog.map((ach) => {
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {filteredAchievements.map((ach) => {
             const unlockedAt = unlockedMap.get(ach.id);
             const isUnlocked = Boolean(unlockedAt);
             return (
               <MindoraCard
                 key={ach.id}
-                className={
+                className={`flex min-h-[120px] flex-col justify-between gap-2.5 p-3.5 ${
                   isUnlocked
                     ? "border-emerald-200 dark:border-emerald-800/80"
-                    : "opacity-80"
-                }
+                    : "opacity-85"
+                }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div
-                    className={`flex h-11 w-11 items-center justify-center rounded-2xl text-xl ${
-                      isUnlocked
-                        ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                        : "bg-slate-100 text-slate-400 dark:bg-slate-800 dark:text-slate-500"
-                    }`}
-                  >
-                    {ach.icon}
-                  </div>
-                  <span className="font-mono text-xs font-bold tabular-nums text-indigo-600 dark:text-indigo-400">
+                <div className="flex items-start justify-between gap-2">
+                  <AchievementBadgeSvg
+                    code={ach.code || ach.id}
+                    unlocked={isUnlocked}
+                    className="h-10 w-10 shrink-0"
+                  />
+                  <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-indigo-600 dark:text-[#818CF8]">
                     +{ach.xpReward} XP
                   </span>
                 </div>
 
-                <h2 className="mt-3 font-display text-base font-bold text-slate-900 dark:text-white">
-                  {isFr ? ach.nameFr : ach.nameEn}
-                </h2>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {isFr ? ach.descriptionFr : ach.descriptionEn}
-                </p>
+                <div className="min-w-0">
+                  <h2 className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
+                    {isFr ? ach.nameFr : ach.nameEn}
+                  </h2>
+                  <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-600 dark:text-[#94A3B8]">
+                    {isFr ? ach.descriptionFr : ach.descriptionEn}
+                  </p>
+                </div>
 
-                <div className="mt-4 flex items-center gap-1.5 border-t border-slate-100 pt-3 text-xs font-semibold dark:border-slate-800">
+                <div className="flex items-center gap-1 border-t border-slate-100 pt-2 text-[11px] font-semibold dark:border-[#2D3748]">
                   {isUnlocked ? (
                     <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      <span>
-                        {isFr ? "Débloqué le" : "Unlocked"} {unlockedAt}
+                      <CheckCircle2 className="h-3 w-3 shrink-0" />
+                      <span className="truncate">
+                        {s.achievements.unlockedBadge} · {unlockedAt}
                       </span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-slate-400 dark:text-slate-500">
-                      <Lock className="h-3.5 w-3.5" />
-                      <span>{isFr ? "Verrouillé" : "Locked"}</span>
+                      <Lock className="h-3 w-3 shrink-0" />
+                      <span>{s.achievements.lockedBadge}</span>
                     </span>
                   )}
                 </div>
@@ -489,7 +531,9 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
 
   useEffect(() => {
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${window.location.host}/api/battles/${battleId}/ws`);
+    const tok = getAccessToken();
+    const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
+    const ws = new WebSocket(`${proto}//${window.location.host}/api/battles/${battleId}/ws${qs}`);
     ws.onmessage = (ev) => {
       try {
         const packet = JSON.parse(String(ev.data)) as { event: string };

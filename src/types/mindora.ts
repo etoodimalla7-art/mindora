@@ -99,6 +99,9 @@ export interface UserProfile {
   totalMinutesStudied: number;
   xp?: number;
   battlesWon?: number;
+  suspended?: boolean;
+  suspendedReason?: string;
+  lastActivityAt?: string;
 }
 
 export interface FollowerSummary {
@@ -398,6 +401,7 @@ export interface AiConversation {
   mode?: AiTutorMode;
   attachedDocumentId?: string;
   shareId?: string;
+  lastMessagePreview?: string;
   updatedAt: string;
   messages: AiMessage[];
 }
@@ -446,6 +450,9 @@ export interface GroupMessage {
   replyPreview?: ReplyQuote;
   editedAt?: string;
   deletedAt?: string;
+  flagged?: boolean;
+  flaggedReason?: string;
+  flaggedAt?: string;
   readBy: string[];
   timestamp: string;
   isMe: boolean;
@@ -471,6 +478,8 @@ export interface StudyGroup {
   myNotificationPref?: "all" | "mentions" | "muted";
   members?: GroupMemberSummary[];
   bannedUserIds?: string[];
+  suspended?: boolean;
+  suspendedAt?: string;
   createdAt?: string;
   messages: GroupMessage[];
 }
@@ -507,6 +516,9 @@ export interface DirectMessage {
   replyPreview?: ReplyQuote;
   editedAt?: string;
   deletedAt?: string;
+  flagged?: boolean;
+  flaggedReason?: string;
+  flaggedAt?: string;
   readAt?: string;
   timestamp: string;
   isMe: boolean;
@@ -843,3 +855,287 @@ export const Sm2Engine = {
     return card.nextReviewAt <= nowMs;
   },
 };
+
+export type QuizDifficulty = "easy" | "medium" | "hard";
+
+export interface QuizGenerateRequest {
+  source: "subject" | "document";
+  subjectId?: string;
+  documentId?: string;
+  difficulty: QuizDifficulty;
+  count?: number;
+}
+
+export interface QuizGenerateResponse {
+  quizId: string;
+  examId: string;
+  exam: MockExam;
+  questions: ExamQuestion[];
+  user?: UserProfile;
+}
+
+export type ReportTargetType = "group" | "group_message" | "dm_message" | "document" | "user";
+export type ReportStatus = "pending" | "resolved" | "rejected";
+
+export interface ContentReport {
+  id: string;
+  targetType: ReportTargetType;
+  targetId: string;
+  parentId?: string;
+  reportedUserId?: string;
+  reportedUserName?: string;
+  reporterId: string;
+  reporterName: string;
+  preview?: string;
+  reason: string;
+  status: ReportStatus;
+  resolutionAction?: "dismissed" | "content_deleted" | "user_suspended" | "user_banned" | "group_suspended";
+  adminNote?: string;
+  createdAt: string;
+  resolvedAt?: string;
+  resolvedBy?: string;
+}
+
+export interface AdminActivityEvent {
+  id: string;
+  type:
+    | "auth_login"
+    | "auth_register"
+    | "ai_message"
+    | "exam_submitted"
+    | "quiz_generated"
+    | "group_message"
+    | "dm_message"
+    | "document_uploaded"
+    | "document_moderated"
+    | "battle_created"
+    | "support_ticket"
+    | "report_created"
+    | "report_resolved"
+    | "user_suspended"
+    | "group_suspended";
+  actorId?: string;
+  actorName: string;
+  targetId?: string;
+  targetLabel?: string;
+  summary: string;
+  summaryFr: string;
+  createdAt: string;
+}
+
+export interface AdminOverviewPayload {
+  activeUsers24h: number;
+  totalUsers: number;
+  aiMessagesToday: number;
+  groupsActiveCount: number;
+  pendingReportsCount: number;
+  pendingDocsCount: number;
+  creditsConsumedToday: number;
+  dailyActiveUsers7d: Array<{ date: string; label: string; count: number }>;
+  recentActivity: AdminActivityEvent[];
+}
+
+export interface AdminGroupSummary {
+  id: string;
+  name: string;
+  subject: string;
+  level: string;
+  visibility: "public" | "private";
+  isOfficial?: boolean;
+  memberCount: number;
+  messageCount: number;
+  flaggedCount: number;
+  suspended: boolean;
+  suspendedAt?: string;
+  createdByName?: string;
+  createdAt?: string;
+  lastMessageAt?: string;
+}
+
+export interface AdminMessageRecord {
+  id: string;
+  kind: "group" | "dm";
+  containerId: string;
+  containerName: string;
+  senderId?: string;
+  senderName: string;
+  content: string;
+  messageType: ChatMessageType;
+  flagged: boolean;
+  flaggedReason?: string;
+  flaggedAt?: string;
+  deletedAt?: string;
+  timestamp: string;
+}
+
+export interface AdminUserSummary {
+  id: string;
+  name: string;
+  email: string;
+  initials: string;
+  avatarUrl?: string;
+  role: UserRole;
+  level: string;
+  educationSystem: string;
+  country: string;
+  city?: string;
+  school?: string;
+  planId: string;
+  credits: number;
+  xp: number;
+  streakDays: number;
+  suspended: boolean;
+  suspendedReason?: string;
+  groupsCount: number;
+  documentsCount: number;
+  aiMessagesCount: number;
+  createdAt?: string;
+  lastActivityAt?: string;
+}
+
+export interface AdminUserActivityPayload {
+  user: AdminUserSummary;
+  bio: string;
+  fieldOfStudy?: string;
+  activities: AdminActivityEvent[];
+  groups: Array<{ id: string; name: string; subject: string; role: GroupRole; suspended: boolean }>;
+  messages: AdminMessageRecord[];
+  documents: DocumentRecord[];
+}
+
+export interface AdminMetricsPayload {
+  dau: number;
+  wau: number;
+  mau: number;
+  retentionJ1Percent: number;
+  retentionJ7Percent: number;
+  retentionJ30Percent: number;
+  onboardingFunnel: Array<{ step: string; stepFr: string; count: number; percent: number }>;
+  paidSubscribersCount: number;
+  freeToPaidPercent: number;
+  suspendedOrDeletedCount: number;
+  churnPercent: number;
+  topSubjects: Array<{ subject: string; count: number }>;
+}
+
+export const ANALYTICS_EVENT_NAMES = [
+  "signup_started",
+  "signup_completed",
+  "onboarding_completed",
+  "login_success",
+  "login_failed",
+  "dashboard_viewed",
+  "home_viewed",
+  "ai_chat_started",
+  "ai_chat_completed",
+  "mock_exam_started",
+  "mock_exam_completed",
+  "flashcard_reviewed",
+  "flashcard_deck_created",
+  "past_paper_viewed",
+  "past_paper_downloaded",
+  "study_group_joined",
+  "study_group_message_sent",
+  "dm_sent",
+  "battle_started",
+  "battle_won",
+  "achievement_unlocked",
+  "contribution_uploaded",
+  "contribution_approved",
+  "purchase_completed",
+  "subscription_started",
+  "subscription_cancelled",
+  "pageview",
+  "apk_download_click",
+  "newsletter_signup",
+  "contact_form_submit",
+] as const;
+
+export type AnalyticsEventName = (typeof ANALYTICS_EVENT_NAMES)[number];
+export type AnalyticsPeriod = "7d" | "30d" | "90d";
+
+export interface AnalyticsEventRecord {
+  id: string;
+  event: AnalyticsEventName;
+  userId?: string | null;
+  userName?: string;
+  anonymousId?: string;
+  sessionId?: string;
+  source?: "client" | "server";
+  properties: Record<string, string | number | boolean>;
+  timestamp: string;
+}
+
+export interface AdminAnalyticsOverview {
+  period: AnalyticsPeriod;
+  totalUsers: number;
+  newUsers: {
+    h24: number;
+    d7: number;
+    d30: number;
+  };
+  activeUsers: {
+    m5: number;
+    h1: number;
+    h24: number;
+    d7: number;
+    d30: number;
+  };
+  dau: number;
+  wau: number;
+  mau: number;
+  activeSessions: number;
+  retentionJ7Percent: number;
+  funnelConversionPercent: number;
+  revenue: {
+    configured: boolean;
+    totalXaf: number;
+    paidSubscribersCount: number;
+    freeToPaidPercent: number;
+  };
+  activeSeries: Array<{ date: string; label: string; count: number }>;
+}
+
+export interface AdminAnalyticsRetention {
+  period: AnalyticsPeriod;
+  summary: {
+    j1Percent: number;
+    j7Percent: number;
+    j30Percent: number;
+  };
+  cohorts: Array<{
+    weekLabel: string;
+    size: number;
+    j1Percent: number;
+    j7Percent: number;
+    j14Percent: number;
+    j30Percent: number;
+  }>;
+}
+
+export interface AdminAnalyticsFunnel {
+  period: AnalyticsPeriod;
+  steps: Array<{
+    key: "signup" | "onboarding" | "first_chat" | "first_mock_exam";
+    label: string;
+    labelFr: string;
+    count: number;
+    conversionFromStartPercent: number;
+    stepConversionPercent: number;
+  }>;
+  overallConversionPercent: number;
+}
+
+export interface AdminAnalyticsEngagement {
+  period: AnalyticsPeriod;
+  avgSessionMinutes: number;
+  avgSessionsPerUser: number;
+  totalEvents: number;
+  topFeatures: Array<{
+    feature: string;
+    featureFr: string;
+    count: number;
+    percent: number;
+  }>;
+}
+

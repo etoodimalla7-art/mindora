@@ -10,8 +10,10 @@ import {
   Flame,
   Hourglass,
   LifeBuoy,
+  Mail,
   MessageCircle,
   Moon,
+  Phone,
   Plus,
   RefreshCw,
   Swords,
@@ -329,25 +331,25 @@ export const NotificationsView: React.FC = () => {
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-start gap-3">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
                     <div
                       className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.tone}`}
                     >
                       <Icon className="h-4 w-4" />
                     </div>
-                    <div className="space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex items-center gap-2">
                         {!n.read && (
                           <span
                             aria-label={isFr ? "Non lue" : "Unread"}
-                            className="h-2 w-2 rounded-full bg-indigo-600 dark:bg-indigo-400"
+                            className="h-2 w-2 shrink-0 rounded-full bg-indigo-600 dark:bg-indigo-400"
                           />
                         )}
-                        <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                        <p className="font-display text-sm font-bold text-slate-900 break-words dark:text-white">
                           {isFr ? n.titleFr : n.title}
                         </p>
                       </div>
-                      <p className="text-xs text-slate-600 dark:text-slate-400">
+                      <p className="text-xs text-slate-600 break-words dark:text-slate-400">
                         {isFr ? n.bodyFr : n.body}
                       </p>
                       {n.targetRoute && (
@@ -572,7 +574,7 @@ export const SupportView: React.FC = () => {
                     <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
                       {isFr ? contact.roleFr : contact.role}
                     </p>
-                    <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-1.5 break-all text-xs text-slate-500 dark:text-slate-400">
                       {contact.phone} · {contact.email}
                     </p>
                   </div>
@@ -583,24 +585,27 @@ export const SupportView: React.FC = () => {
                         href={waUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                        className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
                       >
+                        <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                         <span>WhatsApp</span>
                       </a>
                     )}
                     {contact.email && (
                       <a
                         href={`mailto:${contact.email}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                        className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                       >
+                        <Mail className="h-3.5 w-3.5 shrink-0" />
                         <span>Email</span>
                       </a>
                     )}
                     {telHref && (
                       <a
                         href={`tel:${telHref}`}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                        className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                       >
+                        <Phone className="h-3.5 w-3.5 shrink-0" />
                         <span>{isFr ? "Appeler" : "Call"}</span>
                       </a>
                     )}
@@ -842,17 +847,17 @@ export const TicketDetailView: React.FC<{ ticketId: string }> = ({ ticketId }) =
         ))}
       </div>
 
-      <form onSubmit={handleReply} className="flex gap-2">
+      <form onSubmit={handleReply} className="flex flex-wrap gap-2 sm:flex-nowrap">
         <input
           type="text"
           value={reply}
           onChange={(e) => setReply(e.target.value)}
           placeholder={isFr ? "Ajouter une réponse..." : "Write a reply..."}
-          className="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
         />
         <button
           type="submit"
-          className="rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
+          className="min-h-[44px] w-full shrink-0 rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 sm:w-auto"
         >
           {isFr ? "Envoyer" : "Reply"}
         </button>

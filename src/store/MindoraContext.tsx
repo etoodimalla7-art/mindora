@@ -2,7 +2,20 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   AboutMetadata,
   AchievementCatalogItem,
+  AdminActivityEvent,
+  AdminAnalyticsEngagement,
+  AdminAnalyticsFunnel,
+  AdminAnalyticsOverview,
+  AdminAnalyticsRetention,
   AdminContributionItem,
+  AdminGroupSummary,
+  AdminMessageRecord,
+  AdminMetricsPayload,
+  AdminOverviewPayload,
+  AdminUserActivityPayload,
+  AdminUserSummary,
+  AnalyticsEventRecord,
+  AnalyticsPeriod,
   AiConversation,
   AiMessage,
   AiTutorMode,
@@ -11,6 +24,7 @@ import {
   AppTheme,
   BattleRecord,
   ChatMessageType,
+  ContentReport,
   DirectConversation,
   DirectMessage,
   DocumentRecord,
@@ -29,6 +43,9 @@ import {
   PublicProfilePayload,
   PublicReviewRecord,
   PublicSettingsCatalog,
+  QuizGenerateRequest,
+  QuizGenerateResponse,
+  ReportTargetType,
   SessionStatus,
   SharedChatSnapshot,
   Sm2Engine,
@@ -46,6 +63,14 @@ import {
 import { DEFAULT_PUBLIC_SETTINGS } from "../data/seedCatalog";
 import { evaluateMathExpression } from "../utils/mathEvaluator";
 import { triggerConfetti, triggerHaptic } from "../utils/feedback";
+import {
+  clearAuthTokens,
+  getAccessToken,
+  getRefreshToken,
+  hydrateTokensFromNative,
+  persistAuthTokens,
+} from "../utils/authStorage";
+import { identifyUser, resetAnalytics, trackEvent } from "../utils/analytics";
 
 const UI_PREF_KEY = "mindora_ui_prefs_v2";
 
@@ -240,6 +265,91 @@ function currentTimeHHMM(): string {
   return d.toTimeString().slice(0, 5);
 }
 
+let refreshInFlight: Promise<string | null> | null = null;
+let onAuthExpiredHandler: (() => void) | null = null;
+
+async function refreshAccessTokenSingleFlight(): Promise<string | null> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const refreshToken = getRefreshToken();
+      const resp = await fetch("/api/auth/refresh", {
+        method: "POST",
+        credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Requested-With": "mindora-web",
+        },
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+      });
+      if (!resp.ok) {
+        await clearAuthTokens();
+        onAuthExpiredHandler?.();
+        return null;
+      }
+      const data = (await resp.json().catch(() => ({}))) as {
+        token?: string;
+        accessToken?: string;
+        refreshToken?: string;
+      };
+      const nextAccess = data.accessToken || data.token || null;
+      if (!nextAccess) {
+        await clearAuthTokens();
+        onAuthExpiredHandler?.();
+        return null;
+      }
+      await persistAuthTokens(nextAccess, data.refreshToken);
+      return nextAccess;
+    } catch {
+      return null;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+const NO_REFRESH_PATHS = [
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/verify-otp",
+  "/api/auth/send-otp",
+  "/api/auth/refresh",
+  "/api/auth/logout",
+];
+
+async function authFetchRaw(url: string, options: RequestInit = {}): Promise<Response> {
+  const makeHeaders = (token: string | null): Headers => {
+    const headers = new Headers(options.headers || {});
+    headers.set("X-Requested-With", "mindora-web");
+    if (token && !headers.has("Authorization")) {
+      headers.set("Authorization", `Bearer ${token}`);
+    }
+    return headers;
+  };
+
+  let resp = await fetch(url, {
+    ...options,
+    headers: makeHeaders(getAccessToken()),
+    credentials: "include",
+  });
+
+  if (resp.status === 401 && !NO_REFRESH_PATHS.some((p) => url.startsWith(p))) {
+    const refreshed = await refreshAccessTokenSingleFlight();
+    if (refreshed) {
+      resp = await fetch(url, {
+        ...options,
+        headers: makeHeaders(refreshed),
+        credentials: "include",
+      });
+    } else {
+      await clearAuthTokens();
+      onAuthExpiredHandler?.();
+    }
+  }
+  return resp;
+}
+
 async function apiFetch<T = unknown>(
   url: string,
   options: RequestInit = {}
@@ -255,10 +365,9 @@ async function apiFetch<T = unknown>(
   let lastErr: unknown;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     try {
-      const resp = await fetch(url, {
+      const resp = await authFetchRaw(url, {
         ...options,
         headers,
-        credentials: "include",
       });
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
@@ -291,11 +400,9 @@ async function apiFetch<T = unknown>(
 }
 
 async function apiFormFetch<T = unknown>(url: string, formData: FormData): Promise<T> {
-  const resp = await fetch(url, {
+  const resp = await authFetchRaw(url, {
     method: "POST",
     body: formData,
-    headers: { "X-Requested-With": "mindora-web" },
-    credentials: "include",
   });
   const data = await resp.json().catch(() => ({}));
   if (!resp.ok) {
@@ -377,6 +484,8 @@ interface MindoraContextValue {
   verifyOtp: (code: string) => Promise<{ ok: boolean; error?: string }>;
   resendOtp: () => Promise<{ ok: boolean; cooldownSeconds?: number; error?: string }>;
   logout: () => Promise<void>;
+  exportAccountData: () => Promise<boolean>;
+  deleteAccount: (password: string) => Promise<{ ok: boolean; error?: string }>;
   updateOnboarding: (patch: Partial<UserProfile>) => void;
   completeOnboarding: () => Promise<boolean>;
 
@@ -422,7 +531,7 @@ interface MindoraContextValue {
   reviewCard: (deckId: string, cardId: string, quality: number) => Promise<void>;
   generateAiFlashcards: (deckId: string, topic: string, count: number) => Promise<boolean>;
 
-  // Mock Exams
+  // Mock Exams & Quiz Generator (W6)
   createMockExam: (input: {
     title: string;
     subject: string;
@@ -431,6 +540,7 @@ interface MindoraContextValue {
     count: number;
     useAi: boolean;
   }) => Promise<string | null>;
+  generateQuiz: (input: QuizGenerateRequest) => Promise<QuizGenerateResponse | null>;
   saveExamAnswer: (examId: string, questionId: string, answer: string) => Promise<void>;
   submitMockExam: (examId: string, timeSpentSeconds: number) => Promise<void>;
 
@@ -581,6 +691,50 @@ interface MindoraContextValue {
     email: string,
     source?: string
   ) => Promise<{ ok: boolean; alreadySubscribed?: boolean; error?: string }>;
+
+  // W9 — User Reports & Admin Total Control
+  submitContentReport: (input: {
+    targetType: ReportTargetType;
+    targetId: string;
+    parentId?: string;
+    reason: string;
+  }) => Promise<boolean>;
+  adminFetchOverview: () => Promise<AdminOverviewPayload | null>;
+  adminFetchActivityFeed: (params?: { type?: string; q?: string }) => Promise<AdminActivityEvent[]>;
+  adminFetchGroups: () => Promise<AdminGroupSummary[]>;
+  adminToggleSuspendGroup: (groupId: string, suspended?: boolean) => Promise<AdminGroupSummary[] | null>;
+  adminDeleteGroup: (groupId: string) => Promise<boolean>;
+  adminFetchGroupMessages: (groupId: string) => Promise<{ group: StudyGroup; messages: GroupMessage[] } | null>;
+  adminFetchMessages: (params?: { kind?: string; flagged?: boolean; q?: string }) => Promise<AdminMessageRecord[]>;
+  adminFlagMessage: (messageId: string, reason?: string) => Promise<boolean | null>;
+  adminDeleteMessage: (messageId: string) => Promise<boolean>;
+  adminFetchReports: (status?: string) => Promise<ContentReport[]>;
+  adminResolveReport: (
+    id: string,
+    input: {
+      status: "resolved" | "rejected";
+      action?: ContentReport["resolutionAction"];
+      adminNote?: string;
+    }
+  ) => Promise<ContentReport | null>;
+  adminFetchUsers: (params?: { q?: string; role?: string; status?: string }) => Promise<AdminUserSummary[]>;
+  adminFetchUserActivity: (userId: string) => Promise<AdminUserActivityPayload | null>;
+  adminToggleSuspendUser: (
+    userId: string,
+    suspended?: boolean,
+    reason?: string
+  ) => Promise<AdminUserSummary | null>;
+  adminFetchMetrics: () => Promise<AdminMetricsPayload | null>;
+  adminFetchAnalyticsOverview: (period?: AnalyticsPeriod) => Promise<AdminAnalyticsOverview | null>;
+  adminFetchAnalyticsRetention: (period?: AnalyticsPeriod) => Promise<AdminAnalyticsRetention | null>;
+  adminFetchAnalyticsFunnel: (period?: AnalyticsPeriod) => Promise<AdminAnalyticsFunnel | null>;
+  adminFetchAnalyticsEngagement: (period?: AnalyticsPeriod) => Promise<AdminAnalyticsEngagement | null>;
+  adminFetchAnalyticsEvents: (params?: {
+    type?: string;
+    q?: string;
+    period?: AnalyticsPeriod;
+  }) => Promise<{ events: AnalyticsEventRecord[]; totalStored: number }>;
+  adminDownloadAnalyticsCsv: (kind: "events" | "users", period?: AnalyticsPeriod) => Promise<boolean>;
 }
 
 const MindoraContext = createContext<MindoraContextValue | null>(null);
@@ -597,6 +751,15 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const currentPath = historyStack[historyStack.length - 1] || "/welcome";
 
   const applyWorkspace = useCallback((payload: WorkspacePayload) => {
+    if (payload.user?.id) {
+      identifyUser(payload.user.id, {
+        role: payload.user.role,
+        level: payload.user.level,
+        educationSystem: payload.user.educationSystem,
+        country: payload.user.country,
+        subscriptionTier: payload.user.subscriptionTier,
+      });
+    }
     setState((prev) => {
       const nextConvs = payload.conversations || [];
       const activeId =
@@ -637,6 +800,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setIsLoadingWorkspace(true);
     setWorkspaceError(null);
     try {
+      await hydrateTokensFromNative();
       const [publicSettings, contactsRes, faqRes, aboutRes, reviewsRes, plansRes] = await Promise.all([
         apiFetch<PublicSettingsCatalog>("/api/settings/public"),
         apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts").catch(() => ({ contacts: [] })),
@@ -700,6 +864,28 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setIsLoadingWorkspace(false);
     }
   }, [applyWorkspace]);
+
+  useEffect(() => {
+    onAuthExpiredHandler = () => {
+      setState((prev) => {
+        if (!prev.isAuthenticated) return prev;
+        return {
+          ...buildEmptyState(),
+          language: prev.language,
+          theme: prev.theme,
+          settings: prev.settings,
+          supportContacts: prev.supportContacts,
+          faqEntries: prev.faqEntries,
+          aboutMetadata: prev.aboutMetadata,
+          publicReviews: prev.publicReviews,
+          publicPlans: prev.publicPlans,
+        };
+      });
+    };
+    return () => {
+      onAuthExpiredHandler = null;
+    };
+  }, []);
 
   useEffect(() => {
     refreshWorkspace();
@@ -816,18 +1002,25 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const login = useCallback(
     async (email: string, password: string, totpCode?: string) => {
       try {
-        const res = await apiFetch<{ token?: string; workspace: WorkspacePayload }>(
-          "/api/auth/login",
-          {
-            method: "POST",
-            body: JSON.stringify({
-              email: email.trim(),
-              password,
-              totpCode: totpCode ? totpCode.trim() : undefined,
-            }),
-          }
-        );
+        const res = await apiFetch<{
+          token?: string;
+          accessToken?: string;
+          refreshToken?: string;
+          workspace: WorkspacePayload;
+        }>("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: email.trim(),
+            password,
+            totpCode: totpCode ? totpCode.trim() : undefined,
+          }),
+        });
+        await persistAuthTokens(res.accessToken || res.token, res.refreshToken);
         applyWorkspace(res.workspace);
+        trackEvent("login_success", {
+          role: res.workspace.user.role,
+          educationSystem: res.workspace.user.educationSystem,
+        });
         const rawPath = currentPath.split("?")[0];
         const cleanPath = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
         if (cleanPath === "/admin" || cleanPath.startsWith("/admin/")) {
@@ -851,6 +1044,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (typed.data?.needsTotp) {
           return { ok: false, needsTotp: true, error: typed.message };
         }
+        trackEvent("login_failed", { reason: typed.message.slice(0, 80) });
         showToast(typed.message, "error");
         return { ok: false, error: typed.message };
       }
@@ -941,6 +1135,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           isAuthenticated: false,
           pendingVerificationEmail: res.email,
         }));
+        trackEvent("signup_completed", { language: state.language });
         navigate("/verify-otp");
         showToast(
           state.language === AppLanguage.FR
@@ -970,13 +1165,17 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { ok: false, error: msg };
       }
       try {
-        const res = await apiFetch<{ verified: boolean; workspace: WorkspacePayload }>(
-          "/api/auth/verify-otp",
-          {
-            method: "POST",
-            body: JSON.stringify({ email, code: code.trim() }),
-          }
-        );
+        const res = await apiFetch<{
+          verified: boolean;
+          token?: string;
+          accessToken?: string;
+          refreshToken?: string;
+          workspace: WorkspacePayload;
+        }>("/api/auth/verify-otp", {
+          method: "POST",
+          body: JSON.stringify({ email, code: code.trim() }),
+        });
+        await persistAuthTokens(res.accessToken || res.token, res.refreshToken);
         applyWorkspace(res.workspace);
         navigate(res.workspace.user.onboardingCompleted ? "/home" : "/onboarding");
         showToast(
@@ -1020,19 +1219,92 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [showToast, state.language, state.pendingVerificationEmail]);
 
   const logout = useCallback(async () => {
+    const refreshToken = getRefreshToken();
     try {
-      await apiFetch("/api/auth/logout", { method: "POST" });
+      await apiFetch("/api/auth/logout", {
+        method: "POST",
+        body: JSON.stringify(refreshToken ? { refreshToken } : {}),
+      });
     } catch {
       // Ignore network errors on logout
     }
+    await clearAuthTokens();
+    resetAnalytics();
     setState((prev) => ({
       ...buildEmptyState(),
       language: prev.language,
       theme: prev.theme,
       settings: prev.settings,
+      supportContacts: prev.supportContacts,
+      faqEntries: prev.faqEntries,
+      aboutMetadata: prev.aboutMetadata,
+      publicReviews: prev.publicReviews,
+      publicPlans: prev.publicPlans,
     }));
     navigate("/welcome");
   }, [navigate]);
+
+  const exportAccountData = useCallback(async () => {
+    try {
+      const payload = await apiFetch<Record<string, unknown>>("/api/users/me/export");
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mindora-export-${state.user.id || "account"}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(
+        state.language === AppLanguage.FR
+          ? "Données exportées au format JSON"
+          : "Personal data exported as JSON",
+        "success"
+      );
+      return true;
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Export failed.", "error");
+      return false;
+    }
+  }, [showToast, state.language, state.user.id]);
+
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      try {
+        await apiFetch("/api/users/me", {
+          method: "DELETE",
+          body: JSON.stringify({ password }),
+        });
+        await clearAuthTokens();
+        resetAnalytics();
+        setState((prev) => ({
+          ...buildEmptyState(),
+          language: prev.language,
+          theme: prev.theme,
+          settings: prev.settings,
+          supportContacts: prev.supportContacts,
+          faqEntries: prev.faqEntries,
+          aboutMetadata: prev.aboutMetadata,
+          publicReviews: prev.publicReviews,
+          publicPlans: prev.publicPlans,
+        }));
+        navigate("/welcome");
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Compte supprimé définitivement."
+            : "Account permanently deleted.",
+          "info"
+        );
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to delete account.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [navigate, showToast, state.language]
+  );
 
   const updateOnboarding = useCallback((patch: Partial<UserProfile>) => {
     setState((prev) => ({
@@ -1060,6 +1332,12 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }),
       });
       setState((prev) => ({ ...prev, user: res.user }));
+      trackEvent("onboarding_completed", {
+        country: res.user.country,
+        educationSystem: res.user.educationSystem,
+        level: res.user.level,
+        subjectsCount: res.user.subjects.length,
+      });
       await refreshWorkspace();
       triggerConfetti("grand");
       triggerHaptic([20, 40, 20]);
@@ -1380,6 +1658,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             p.id === paperId ? { ...p, isDownloaded: res.isDownloaded } : p
           ),
         }));
+        if (res.isDownloaded) {
+          trackEvent("past_paper_downloaded", { paperId });
+        }
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to save paper.", "error");
       }
@@ -1415,6 +1696,10 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           notifications: res.notification ? [res.notification, ...prev.notifications] : prev.notifications,
           user: res.user,
         }));
+        trackEvent("contribution_uploaded", {
+          subject: input.subject,
+          fileType: input.fileType,
+        });
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
         showToast(
           state.language === AppLanguage.FR
@@ -1440,6 +1725,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           body: JSON.stringify({ title, subject, description }),
         });
         setState((prev) => ({ ...prev, decks: [res.deck, ...prev.decks] }));
+        trackEvent("flashcard_deck_created", { subject });
         showToast(state.language === AppLanguage.FR ? "Paquet créé" : "Flashcard deck created", "success");
         return res.deck.id;
       } catch (err) {
@@ -1519,6 +1805,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ),
         }));
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
+        trackEvent("flashcard_reviewed", { deckId, quality });
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to save review.", "error");
       }
@@ -1588,6 +1875,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           mockExams: [res.exam, ...prev.mockExams],
           user: res.user,
         }));
+        trackEvent("mock_exam_started", {
+          subject: input.subject,
+          difficulty: input.difficulty,
+          count: input.count,
+        });
         return res.exam.id;
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to create mock exam.", "error");
@@ -1644,6 +1936,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           mockExams: prev.mockExams.map((e) => (e.id === examId ? res.exam : e)),
         }));
         const score = res.exam.scorePercent ?? 0;
+        trackEvent("mock_exam_completed", {
+          subject: res.exam.subject,
+          score,
+          timeSpentSeconds,
+        });
         if (score >= 70) {
           triggerConfetti(score >= 90 ? "grand" : "standard");
           triggerHaptic([20, 40, 20]);
@@ -1662,19 +1959,59 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [handleAchievementRewards, showToast, state.language]
   );
 
+  const generateQuiz = useCallback(
+    async (input: QuizGenerateRequest): Promise<QuizGenerateResponse | null> => {
+      try {
+        const res = await apiFetch<QuizGenerateResponse>("/api/quiz/generate", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => ({
+          ...prev,
+          mockExams: [res.exam, ...prev.mockExams],
+          user: res.user || prev.user,
+        }));
+        trackEvent("mock_exam_started", {
+          source: input.source,
+          subject: res.exam.subject,
+          difficulty: input.difficulty,
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? `Quiz prêt (${res.questions.length} questions)`
+            : `Quiz ready (${res.questions.length} questions)`,
+          "success"
+        );
+        return res;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to generate quiz.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
   // AI Tutor
   const createConversation = useCallback(
     async (subject = "Mathematics", mode: AiTutorMode = "standard", attachedDocumentId?: string) => {
       try {
-        const res = await apiFetch<{ conversation: AiConversation }>("/api/ai/conversations", {
-          method: "POST",
-          body: JSON.stringify({ subject, mode, attachedDocumentId }),
+        const res = await apiFetch<{ conversation: AiConversation; reused?: boolean }>(
+          "/api/ai/conversations",
+          {
+            method: "POST",
+            body: JSON.stringify({ subject, mode, attachedDocumentId }),
+          }
+        );
+        setState((prev) => {
+          const exists = prev.conversations.some((c) => c.id === res.conversation.id);
+          return {
+            ...prev,
+            conversations: exists
+              ? prev.conversations.map((c) => (c.id === res.conversation.id ? res.conversation : c))
+              : [res.conversation, ...prev.conversations],
+            activeConversationId: res.conversation.id,
+          };
         });
-        setState((prev) => ({
-          ...prev,
-          conversations: [res.conversation, ...prev.conversations],
-          activeConversationId: res.conversation.id,
-        }));
         return res.conversation.id;
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to create conversation.", "error");
@@ -1877,13 +2214,17 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ),
       }));
 
+      trackEvent("ai_chat_started", {
+        subject: input.subject,
+        mode: input.mode || "standard",
+        hasImage: Boolean(input.imageDataUrl),
+      });
+
       try {
-        const res = await fetch("/api/ai/chat", {
+        const res = await authFetchRaw("/api/ai/chat", {
           method: "POST",
-          credentials: "include",
           headers: {
             "Content-Type": "application/json",
-            "X-Requested-With": "mindora-web",
           },
           body: JSON.stringify({
             conversationId: targetConvId,
@@ -1917,6 +2258,10 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         let accumulated = "";
         let finalizedMessage: AiMessage | null = null;
         let updatedCredits: number | undefined;
+        let completedTokens: number | undefined;
+
+        let finalizedTitle: string | undefined;
+        let finalizedPreview: string | undefined;
 
         while (true) {
           const { done, value } = await reader.read();
@@ -1933,8 +2278,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
               text?: string;
               error?: string;
               done?: boolean;
+              title?: string;
+              lastMessagePreview?: string;
               message?: AiMessage;
               credits?: number;
+              tokens?: number;
             };
             if (parsed.error) throw new Error(parsed.error);
             if (parsed.text) {
@@ -1945,6 +2293,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
                   c.id === targetConvId
                     ? {
                         ...c,
+                        lastMessagePreview: accumulated.replace(/\s+/g, " ").trim().slice(0, 80),
                         messages: c.messages.map((m) =>
                           m.id === assistantMsgId ? { ...m, content: accumulated } : m
                         ),
@@ -1956,9 +2305,20 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             if (parsed.done) {
               if (parsed.message) finalizedMessage = parsed.message;
               if (typeof parsed.credits === "number") updatedCredits = parsed.credits;
+              if (typeof parsed.tokens === "number") completedTokens = parsed.tokens;
+              if (parsed.title) finalizedTitle = parsed.title;
+              if (parsed.lastMessagePreview) finalizedPreview = parsed.lastMessagePreview;
             }
           }
         }
+
+        const resolvedMsg = finalizedMessage || {
+          ...placeholderAssistant,
+          content: accumulated || "(Empty response)",
+          isStreaming: false,
+        };
+        const resolvedPreview =
+          finalizedPreview || resolvedMsg.content.replace(/\s+/g, " ").trim().slice(0, 80);
 
         setState((prev) => ({
           ...prev,
@@ -1970,19 +2330,19 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             c.id === targetConvId
               ? {
                   ...c,
-                  messages: c.messages.map((m) =>
-                    m.id === assistantMsgId
-                      ? finalizedMessage || {
-                          ...m,
-                          content: accumulated || "(Empty response)",
-                          isStreaming: false,
-                        }
-                      : m
-                  ),
+                  title: finalizedTitle || c.title,
+                  lastMessagePreview: resolvedPreview,
+                  messages: c.messages.map((m) => (m.id === assistantMsgId ? resolvedMsg : m)),
                 }
               : c
           ),
         }));
+
+        trackEvent("ai_chat_completed", {
+          subject: input.subject,
+          mode: input.mode || "standard",
+          tokens: completedTokens ?? Math.max(1, Math.round(resolvedMsg.content.length / 4)),
+        });
       } catch (err) {
         const msg = err instanceof Error ? err.message : "Failed to reach AI Tutor.";
         setState((prev) => ({
@@ -2210,6 +2570,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...prev,
           studyGroups: prev.studyGroups.map((g) => (g.id === groupId ? res.group : g)),
         }));
+        if (res.group.joined) {
+          trackEvent("study_group_joined", { groupId, subject: res.group.subject });
+        }
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to update group membership.", "error");
@@ -2235,6 +2598,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             ? prev.studyGroups.map((g) => (g.id === res.group.id ? res.group : g))
             : [res.group, ...prev.studyGroups],
         }));
+        trackEvent("study_group_joined", { groupId: res.group.id, via: "invite_code" });
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
         showToast(
           state.language === AppLanguage.FR ? "Groupe rejoint !" : "Joined study group!",
@@ -2357,6 +2721,10 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...prev,
           studyGroups: prev.studyGroups.map((g) => (g.id === groupId ? res.group : g)),
         }));
+        trackEvent("study_group_message_sent", {
+          groupId,
+          messageType: payload.messageType || "text",
+        });
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to send message.", "error");
@@ -2567,6 +2935,10 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             c.id === conversationId ? res.conversation : c
           ),
         }));
+        trackEvent("dm_sent", {
+          conversationId,
+          messageType: input.messageType || "text",
+        });
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
         return res.message;
       } catch (err) {
@@ -2629,6 +3001,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           body: JSON.stringify({ opponentId, subject }),
         });
         setState((prev) => ({ ...prev, battles: [res.battle, ...prev.battles] }));
+        trackEvent("battle_started", { battleId: res.battle.id, subject });
         showToast(
           state.language === AppLanguage.FR
             ? "Défi envoyé à votre pair !"
@@ -2749,12 +3122,19 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const activatePlanPlaceholder = useCallback(
     async (planId: string) => {
+      const prevTier = state.user.subscriptionTier;
       try {
         const res = await apiFetch<{ user: UserProfile }>("/api/subscriptions/activate-demo", {
           method: "POST",
           body: JSON.stringify({ planId }),
         });
         setState((prev) => ({ ...prev, user: res.user }));
+        if (res.user.subscriptionTier === "Starter" && prevTier !== "Starter") {
+          trackEvent("subscription_cancelled", { previousPlan: prevTier });
+        } else if (res.user.subscriptionTier !== "Starter") {
+          trackEvent("subscription_started", { plan: res.user.subscriptionTier });
+          trackEvent("purchase_completed", { plan: res.user.subscriptionTier });
+        }
         showToast(
           state.language === AppLanguage.FR
             ? `Offre ${res.user.subscriptionTier} activée (paiement simulé).`
@@ -2765,7 +3145,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         showToast(err instanceof Error ? err.message : "Failed to update plan.", "error");
       }
     },
-    [showToast, state.language]
+    [showToast, state.language, state.user.subscriptionTier]
   );
 
   const markNotificationRead = useCallback(async (id: string) => {
@@ -3018,12 +3398,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const unfollowUser = useCallback(
     async (userId: string) => {
       try {
-        const resp = await fetch(`/api/users/${userId}/follow`, {
+        await apiFetch(`/api/users/${userId}/follow`, {
           method: "DELETE",
-          headers: { "X-Requested-With": "mindora-web" },
-          credentials: "include",
         });
-        if (!resp.ok) throw new Error("Failed to unfollow user.");
         setState((prev) => ({
           ...prev,
           user: {
@@ -3138,12 +3515,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const adminDeleteSupportContact = useCallback(
     async (id: string) => {
       try {
-        const resp = await fetch(`/api/admin/support/contacts/${id}`, {
+        await apiFetch(`/api/admin/support/contacts/${id}`, {
           method: "DELETE",
-          headers: { "X-Requested-With": "mindora-web" },
-          credentials: "include",
         });
-        if (!resp.ok) throw new Error("Failed to delete contact.");
         await refreshSupportPublic();
         showToast(state.language === AppLanguage.FR ? "Contact supprimé" : "Contact deleted", "info");
         return true;
@@ -3223,12 +3597,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const adminDeleteFaq = useCallback(
     async (id: string) => {
       try {
-        const resp = await fetch(`/api/admin/faq/${id}`, {
+        await apiFetch(`/api/admin/faq/${id}`, {
           method: "DELETE",
-          headers: { "X-Requested-With": "mindora-web" },
-          credentials: "include",
         });
-        if (!resp.ok) throw new Error("Failed to delete FAQ.");
         await refreshSupportPublic();
         showToast(state.language === AppLanguage.FR ? "FAQ supprimée" : "FAQ deleted", "info");
         return true;
@@ -3293,6 +3664,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...prev,
           documents: [res.document, ...prev.documents],
         }));
+        trackEvent("contribution_uploaded", {
+          documentId: res.document.id,
+          subject: res.document.subject,
+          fileType: res.document.fileType,
+        });
         showToast(
           state.language === AppLanguage.FR
             ? `Document envoyé (+${res.credits_potential} crédits potentiels après validation)`
@@ -3396,6 +3772,377 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to reject contribution.", "error");
         return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  // W9 — User Reports & Admin Total Control Actions
+  const submitContentReport = useCallback(
+    async (input: {
+      targetType: ReportTargetType;
+      targetId: string;
+      parentId?: string;
+      reason: string;
+    }) => {
+      try {
+        await apiFetch("/api/reports", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Signalement transmis aux modérateurs"
+            : "Report submitted to moderators",
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to submit report.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchOverview = useCallback(async () => {
+    try {
+      return await apiFetch<AdminOverviewPayload>("/api/admin/overview");
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminFetchActivityFeed = useCallback(
+    async (params?: { type?: string; q?: string }) => {
+      try {
+        const qs = new URLSearchParams();
+        if (params?.type && params.type !== "all") qs.set("type", params.type);
+        if (params?.q) qs.set("q", params.q);
+        const suffix = qs.toString() ? `?${qs.toString()}` : "";
+        const res = await apiFetch<{ events: AdminActivityEvent[] }>(
+          `/api/admin/activity/feed${suffix}`
+        );
+        return res.events;
+      } catch {
+        return [];
+      }
+    },
+    []
+  );
+
+  const adminFetchGroups = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ groups: AdminGroupSummary[] }>("/api/admin/groups");
+      return res.groups;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminToggleSuspendGroup = useCallback(
+    async (groupId: string, suspended?: boolean) => {
+      try {
+        const res = await apiFetch<{ groups: AdminGroupSummary[] }>(
+          `/api/admin/groups/${groupId}/suspend`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(typeof suspended === "boolean" ? { suspended } : {}),
+          }
+        );
+        showToast(
+          state.language === AppLanguage.FR ? "Statut du groupe mis à jour" : "Group status updated",
+          "success"
+        );
+        return res.groups;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update group.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminDeleteGroup = useCallback(
+    async (groupId: string) => {
+      try {
+        await apiFetch(`/api/admin/groups/${groupId}`, { method: "DELETE" });
+        setState((prev) => ({
+          ...prev,
+          studyGroups: prev.studyGroups.filter((g) => g.id !== groupId),
+        }));
+        showToast(
+          state.language === AppLanguage.FR ? "Groupe supprimé" : "Group deleted",
+          "info"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete group.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchGroupMessages = useCallback(async (groupId: string) => {
+    try {
+      return await apiFetch<{ group: StudyGroup; messages: GroupMessage[] }>(
+        `/api/admin/groups/${groupId}/messages`
+      );
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminFetchMessages = useCallback(
+    async (params?: { kind?: string; flagged?: boolean; q?: string }) => {
+      try {
+        const qs = new URLSearchParams();
+        if (params?.kind && params.kind !== "all") qs.set("kind", params.kind);
+        if (params?.flagged) qs.set("flagged", "true");
+        if (params?.q) qs.set("q", params.q);
+        const suffix = qs.toString() ? `?${qs.toString()}` : "";
+        const res = await apiFetch<{ messages: AdminMessageRecord[] }>(`/api/admin/messages${suffix}`);
+        return res.messages;
+      } catch {
+        return [];
+      }
+    },
+    []
+  );
+
+  const adminFlagMessage = useCallback(
+    async (messageId: string, reason?: string) => {
+      try {
+        const res = await apiFetch<{ flagged: boolean }>(`/api/admin/messages/${messageId}/flag`, {
+          method: "POST",
+          body: JSON.stringify({ reason }),
+        });
+        showToast(
+          res.flagged
+            ? state.language === AppLanguage.FR
+              ? "Message marqué"
+              : "Message flagged"
+            : state.language === AppLanguage.FR
+              ? "Marquage retiré"
+              : "Flag cleared",
+          "info"
+        );
+        return res.flagged;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to flag message.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminDeleteMessage = useCallback(
+    async (messageId: string) => {
+      try {
+        await apiFetch(`/api/admin/messages/${messageId}`, { method: "DELETE" });
+        showToast(
+          state.language === AppLanguage.FR ? "Message supprimé" : "Message deleted",
+          "info"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete message.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchReports = useCallback(async (status?: string) => {
+    try {
+      const suffix = status && status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+      const res = await apiFetch<{ reports: ContentReport[] }>(`/api/admin/reports${suffix}`);
+      return res.reports;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminResolveReport = useCallback(
+    async (
+      id: string,
+      input: {
+        status: "resolved" | "rejected";
+        action?: ContentReport["resolutionAction"];
+        adminNote?: string;
+      }
+    ) => {
+      try {
+        const res = await apiFetch<{ report: ContentReport }>(`/api/admin/reports/${id}`, {
+          method: "PATCH",
+          body: JSON.stringify(input),
+        });
+        showToast(
+          state.language === AppLanguage.FR ? "Signalement traité" : "Report updated",
+          "success"
+        );
+        return res.report;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to resolve report.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchUsers = useCallback(
+    async (params?: { q?: string; role?: string; status?: string }) => {
+      try {
+        const qs = new URLSearchParams();
+        if (params?.q) qs.set("q", params.q);
+        if (params?.role && params.role !== "all") qs.set("role", params.role);
+        if (params?.status && params.status !== "all") qs.set("status", params.status);
+        const suffix = qs.toString() ? `?${qs.toString()}` : "";
+        const res = await apiFetch<{ users: AdminUserSummary[] }>(`/api/admin/users${suffix}`);
+        return res.users;
+      } catch {
+        return [];
+      }
+    },
+    []
+  );
+
+  const adminFetchUserActivity = useCallback(async (userId: string) => {
+    try {
+      return await apiFetch<AdminUserActivityPayload>(`/api/admin/users/${userId}/activity`);
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminToggleSuspendUser = useCallback(
+    async (userId: string, suspended?: boolean, reason?: string) => {
+      try {
+        const res = await apiFetch<{ user: AdminUserSummary }>(
+          `/api/admin/users/${userId}/suspend`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({
+              ...(typeof suspended === "boolean" ? { suspended } : {}),
+              ...(reason ? { reason } : {}),
+            }),
+          }
+        );
+        showToast(
+          res.user.suspended
+            ? state.language === AppLanguage.FR
+              ? "Utilisateur suspendu"
+              : "User suspended"
+            : state.language === AppLanguage.FR
+              ? "Utilisateur réactivé"
+              : "User restored",
+          "success"
+        );
+        return res.user;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update user status.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchMetrics = useCallback(async () => {
+    try {
+      return await apiFetch<AdminMetricsPayload>("/api/admin/metrics");
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminFetchAnalyticsOverview = useCallback(async (period: AnalyticsPeriod = "7d") => {
+    try {
+      return await apiFetch<AdminAnalyticsOverview>(
+        `/api/admin/analytics/overview?period=${encodeURIComponent(period)}`
+      );
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminFetchAnalyticsRetention = useCallback(async (period: AnalyticsPeriod = "30d") => {
+    try {
+      return await apiFetch<AdminAnalyticsRetention>(
+        `/api/admin/analytics/retention?period=${encodeURIComponent(period)}`
+      );
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminFetchAnalyticsFunnel = useCallback(async (period: AnalyticsPeriod = "7d") => {
+    try {
+      return await apiFetch<AdminAnalyticsFunnel>(
+        `/api/admin/analytics/funnel?period=${encodeURIComponent(period)}`
+      );
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminFetchAnalyticsEngagement = useCallback(async (period: AnalyticsPeriod = "7d") => {
+    try {
+      return await apiFetch<AdminAnalyticsEngagement>(
+        `/api/admin/analytics/engagement?period=${encodeURIComponent(period)}`
+      );
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminFetchAnalyticsEvents = useCallback(
+    async (params?: { type?: string; q?: string; period?: AnalyticsPeriod }) => {
+      try {
+        const qs = new URLSearchParams();
+        if (params?.type && params.type !== "all") qs.set("type", params.type);
+        if (params?.q) qs.set("q", params.q);
+        if (params?.period) qs.set("period", params.period);
+        const suffix = qs.toString() ? `?${qs.toString()}` : "";
+        return await apiFetch<{ events: AnalyticsEventRecord[]; totalStored: number }>(
+          `/api/admin/analytics/events${suffix}`
+        );
+      } catch {
+        return { events: [], totalStored: 0 };
+      }
+    },
+    []
+  );
+
+  const adminDownloadAnalyticsCsv = useCallback(
+    async (kind: "events" | "users", period: AnalyticsPeriod = "30d") => {
+      try {
+        const resp = await authFetchRaw(
+          `/api/admin/analytics/export?kind=${encodeURIComponent(kind)}&period=${encodeURIComponent(
+            period
+          )}`
+        );
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const csvText = await resp.text();
+        const blob = new Blob([csvText], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `mindora-analytics-${kind}-${period}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Export CSV téléchargé"
+            : "Analytics CSV exported",
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "CSV export failed.", "error");
+        return false;
       }
     },
     [showToast, state.language]
@@ -3596,6 +4343,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     verifyOtp,
     resendOtp,
     logout,
+    exportAccountData,
+    deleteAccount,
     updateOnboarding,
     completeOnboarding,
     setLanguage,
@@ -3615,6 +4364,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     deleteCard,
     reviewCard,
     generateAiFlashcards,
+    generateQuiz,
     createMockExam,
     saveExamAnswer,
     submitMockExam,
@@ -3698,6 +4448,28 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     submitReview,
     submitContactMessage,
     subscribeNewsletter,
+    submitContentReport,
+    adminFetchOverview,
+    adminFetchActivityFeed,
+    adminFetchGroups,
+    adminToggleSuspendGroup,
+    adminDeleteGroup,
+    adminFetchGroupMessages,
+    adminFetchMessages,
+    adminFlagMessage,
+    adminDeleteMessage,
+    adminFetchReports,
+    adminResolveReport,
+    adminFetchUsers,
+    adminFetchUserActivity,
+    adminToggleSuspendUser,
+    adminFetchMetrics,
+    adminFetchAnalyticsOverview,
+    adminFetchAnalyticsRetention,
+    adminFetchAnalyticsFunnel,
+    adminFetchAnalyticsEngagement,
+    adminFetchAnalyticsEvents,
+    adminDownloadAnalyticsCsv,
   };
 
   return <MindoraContext.Provider value={value}>{children}</MindoraContext.Provider>;

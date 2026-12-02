@@ -8,7 +8,9 @@ import {
   FolderUp,
   GraduationCap,
   Layers,
+  Loader2,
   Search,
+  Sparkles,
   Swords,
   Trophy,
   Users,
@@ -25,61 +27,77 @@ import {
 } from "../components/MindoraComponents";
 import { CardListSkeleton } from "../components/Skeletons";
 import { triggerConfetti } from "../utils/feedback";
+import { trackEvent } from "../utils/analytics";
 
 export const LearnHubView: React.FC = () => {
   const { state, navigate, totalDueFlashcards } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState<"all" | "exams" | "practice" | "community">("all");
 
   const cards = [
     {
       path: "/past-papers",
+      category: "exams" as const,
       icon: FileText,
       title: s.learn.pastPapers,
       desc: s.learn.pastPapersDesc,
-      meta: `${state.pastPapers.length} ${isFr ? "sujets" : "papers"}`,
+      meta: `${state.pastPapers.length}`,
     },
     {
       path: "/flashcards",
+      category: "practice" as const,
       icon: Layers,
       title: s.learn.flashcards,
       desc: s.learn.flashcardsDesc,
-      meta: `${totalDueFlashcards} ${isFr ? "à réviser" : "due now"}`,
+      meta: `${totalDueFlashcards}`,
     },
     {
       path: "/mock-exams",
+      category: "exams" as const,
       icon: GraduationCap,
       title: s.learn.mockExams,
       desc: s.learn.mockExamsDesc,
-      meta: `${state.mockExams.length} ${isFr ? "épreuves" : "exams"}`,
+      meta: `${state.mockExams.length}`,
+    },
+    {
+      path: "/quiz/generate",
+      category: "practice" as const,
+      icon: Sparkles,
+      title: s.quiz.title,
+      desc: s.quiz.subtitle,
+      meta: "IA",
     },
     {
       path: "/documents",
+      category: "practice" as const,
       icon: FolderUp,
       title: s.learn.documents,
       desc: s.learn.documentsDesc,
-      meta: `${state.documents.length} ${isFr ? "indexés" : "indexed"}`,
+      meta: `${state.documents.length}`,
     },
     {
       path: "/groups",
+      category: "community" as const,
       icon: Users,
       title: s.learn.studyGroups,
       desc: s.learn.studyGroupsDesc,
-      meta: `${state.studyGroups.filter((g) => g.joined).length} ${isFr ? "rejoints" : "joined"}`,
+      meta: `${state.studyGroups.filter((g) => g.joined).length}`,
     },
     {
       path: "/battles",
+      category: "community" as const,
       icon: Swords,
       title: s.social.battles,
       desc: isFr
         ? "Duels chronométrés de 10 questions entre pairs"
         : "10-question timed quiz duels against classmates",
-      meta: `${state.battles.filter((b) => b.status === "pending" || b.status === "active").length} ${
-        isFr ? "actifs" : "active"
-      }`,
+      meta: `${state.battles.filter((b) => b.status === "pending" || b.status === "active").length}`,
     },
     {
       path: "/achievements",
+      category: "community" as const,
       icon: Award,
       title: s.social.achievements,
       desc: isFr
@@ -89,6 +107,7 @@ export const LearnHubView: React.FC = () => {
     },
     {
       path: "/leaderboard",
+      category: "community" as const,
       icon: Trophy,
       title: s.social.leaderboard,
       desc: isFr
@@ -98,37 +117,128 @@ export const LearnHubView: React.FC = () => {
     },
   ];
 
+  const filterChips = [
+    { id: "all" as const, label: s.learn.filterAll },
+    { id: "exams" as const, label: s.learn.filterExams },
+    { id: "practice" as const, label: s.learn.filterPractice },
+    { id: "community" as const, label: s.learn.filterCommunity },
+  ];
+
+  const filteredCards = cards.filter((item) => {
+    const matchCat = category === "all" || item.category === category;
+    const matchQ =
+      !query.trim() ||
+      `${item.title} ${item.desc}`.toLowerCase().includes(query.trim().toLowerCase());
+    return matchCat && matchQ;
+  });
+
   return (
     <div className="space-y-6">
       <PageHeader title={s.learn.title} subtitle={s.learn.subtitle} />
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((item) => {
-          const Icon = item.icon;
-          return (
-            <MindoraCard
-              key={item.path}
-              onClick={() => navigate(item.path)}
-              className="flex flex-col justify-between gap-4"
-            >
-              <div className="flex items-start justify-between">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-indigo-400">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <span className="font-mono text-xs font-semibold text-indigo-600 tabular-nums dark:text-indigo-400">
-                  {item.meta}
-                </span>
-              </div>
-              <div>
-                <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                  {item.title}
-                </h2>
-                <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">{item.desc}</p>
-              </div>
-            </MindoraCard>
-          );
-        })}
+      {/* Search + Interactive Filter Chips */}
+      <div className="space-y-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={s.learn.searchPlaceholder}
+            aria-label={s.learn.searchPlaceholder}
+            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {filterChips.map((chip) => {
+            const active = category === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setCategory(chip.id)}
+                className={`btn-interactive min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                  active
+                    ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
+
+      {/* Level Recommendation Banner */}
+      <MindoraCard className="border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]">
+              {s.learn.recommendedForYou} · {state.user.level}
+            </p>
+            <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
+              {totalDueFlashcards > 0
+                ? isFr
+                  ? `${totalDueFlashcards} fiches SM-2 à réviser aujourd'hui`
+                  : `${totalDueFlashcards} SM-2 flashcards due today`
+                : isFr
+                  ? "Lancez un examen blanc chronométré pour évaluer votre niveau"
+                  : "Launch a timed mock exam to benchmark your readiness"}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate(totalDueFlashcards > 0 ? "/flashcards" : "/mock-exams/create")}
+            className="btn-interactive min-h-[40px] shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+          >
+            {s.learn.open} →
+          </button>
+        </div>
+      </MindoraCard>
+
+      {filteredCards.length === 0 ? (
+        <EmptyState
+          illustration="learn"
+          title={isFr ? "Aucun module trouvé" : "No matching tools"}
+          description={
+            isFr
+              ? "Essayez un autre mot-clé ou affichez toutes les catégories."
+              : "Try a different keyword or switch back to all categories."
+          }
+        />
+      ) : (
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredCards.map((item) => {
+            const Icon = item.icon;
+            return (
+              <MindoraCard
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className="flex flex-col justify-between gap-3.5 p-4 sm:p-5"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-[#818CF8]">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <span className="shrink-0 font-mono text-xs font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                    {item.meta}
+                  </span>
+                </div>
+                <div className="min-w-0">
+                  <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                    {item.title}
+                  </h2>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
+                    {item.desc}
+                  </p>
+                </div>
+              </MindoraCard>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 };
@@ -163,7 +273,7 @@ export const PastPapersView: React.FC = () => {
       <PageHeader title={s.learn.pastPapers} subtitle={s.learn.pastPapersDesc} onBack={goBack} />
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[220px] flex-1">
+        <div className="relative w-full flex-1 sm:min-w-[220px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
@@ -242,6 +352,11 @@ export const PastPapersView: React.FC = () => {
                     onClick={() => {
                       setPreviewPaper(paper);
                       setShowMarkScheme(false);
+                      trackEvent("past_paper_viewed", {
+                        paperId: paper.id,
+                        subject: paper.subject,
+                        year: paper.year,
+                      });
                     }}
                     className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
                   >
@@ -918,7 +1033,7 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                       }
                     }}
                     placeholder={isFr ? "Ajouter un tag + Entrée" : "Add tag + Enter"}
-                    className="min-w-[140px] flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    className="min-w-0 w-full flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:min-w-[140px]"
                   />
                 </div>
               </div>
@@ -1095,10 +1210,218 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
             <p className="mb-1 font-bold text-slate-900 dark:text-white">
               {isFr ? "Résumé / Contenu extrait" : "Summary / Extracted Excerpt"}
             </p>
-            <pre className="whitespace-pre-wrap font-sans">{doc.excerpt}</pre>
+            <pre className="overflow-x-auto whitespace-pre-wrap break-words font-sans">{doc.excerpt}</pre>
           </div>
         )}
       </MindoraCard>
     </div>
   );
 };
+
+export const QuizGeneratorView: React.FC = () => {
+  const { state, goBack, navigate, generateQuiz } = useMindora();
+  const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
+
+  const [source, setSource] = useState<"subject" | "document">("subject");
+  const [subjectId, setSubjectId] = useState<string>(
+    state.user.subjects[0] || state.settings.mergedSubjects[0] || "Mathematics"
+  );
+  const [documentId, setDocumentId] = useState<string>(state.documents[0]?.id || "");
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [count, setCount] = useState<number>(5);
+  const [generating, setGenerating] = useState<boolean>(false);
+  const [errorMsg, setErrorMsg] = useState<string>("");
+
+  const handleGenerate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (generating) return;
+    if (source === "document" && !documentId) {
+      setErrorMsg(s.quiz.noDocsHint);
+      return;
+    }
+    setErrorMsg("");
+    setGenerating(true);
+    const res = await generateQuiz({
+      source,
+      subjectId: source === "subject" ? subjectId : undefined,
+      documentId: source === "document" ? documentId : undefined,
+      difficulty,
+      count,
+    });
+    setGenerating(false);
+    if (res?.examId) {
+      navigate(`/mock-exams/take/${res.examId}`);
+    } else {
+      setErrorMsg(
+        isFr
+          ? "La génération a échoué. Vérifiez vos crédits ou le document choisi."
+          : "Quiz generation failed. Please verify your credits or selected document."
+      );
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <PageHeader title={s.quiz.title} subtitle={s.quiz.subtitle} onBack={goBack} />
+
+      <MindoraCard className="space-y-5 p-5 sm:p-6">
+        <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-[#0A0E1A]">
+          <button
+            type="button"
+            onClick={() => {
+              setSource("subject");
+              setErrorMsg("");
+            }}
+            className={`min-h-[40px] rounded-lg px-3 py-2 text-xs font-bold transition ${
+              source === "subject"
+                ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]"
+                : "text-slate-600 dark:text-[#94A3B8]"
+            }`}
+          >
+            {s.quiz.tabSubject}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSource("document");
+              setErrorMsg("");
+            }}
+            className={`min-h-[40px] rounded-lg px-3 py-2 text-xs font-bold transition ${
+              source === "document"
+                ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]"
+                : "text-slate-600 dark:text-[#94A3B8]"
+            }`}
+          >
+            {s.quiz.tabDocument}
+          </button>
+        </div>
+
+        <form onSubmit={handleGenerate} className="space-y-5">
+          {source === "subject" ? (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                {s.quiz.selectSubject}
+              </label>
+              <select
+                value={subjectId}
+                onChange={(e) => setSubjectId(e.target.value)}
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              >
+                {state.settings.mergedSubjects.map((subj) => (
+                  <option key={subj} value={subj}>
+                    {subj}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : state.documents.length === 0 ? (
+            <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+              <p>{s.quiz.noDocsHint}</p>
+              <button
+                type="button"
+                onClick={() => navigate("/documents")}
+                className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+              >
+                <FolderUp className="h-3.5 w-3.5" />
+                <span>{s.quiz.openDocs}</span>
+              </button>
+            </div>
+          ) : (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                {s.quiz.selectDocument}
+              </label>
+              <select
+                value={documentId}
+                onChange={(e) => setDocumentId(e.target.value)}
+                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              >
+                {state.documents.map((doc) => (
+                  <option key={doc.id} value={doc.id}>
+                    {doc.title} ({doc.subject})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+              {s.quiz.difficulty}
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: "easy", label: s.quiz.easy },
+                  { id: "medium", label: s.quiz.medium },
+                  { id: "hard", label: s.quiz.hard },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDifficulty(opt.id)}
+                  className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                    difficulty === opt.id
+                      ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                      : "border-slate-200 bg-white text-slate-700 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+              {s.quiz.questionCount}
+            </label>
+            <div className="grid grid-cols-4 gap-2">
+              {[3, 5, 8, 10].map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => setCount(num)}
+                  className={`min-h-[42px] rounded-xl border font-mono text-xs font-bold tabular-nums transition ${
+                    count === num
+                      ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                      : "border-slate-200 bg-white text-slate-700 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+                  }`}
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {errorMsg && (
+            <p role="alert" className="rounded-xl bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300">
+              {errorMsg}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={generating || (source === "document" && !documentId)}
+            className="btn-interactive inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+          >
+            {generating ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                <span>{s.quiz.generatingBtn}</span>
+              </>
+            ) : (
+              <>
+                <Sparkles className="h-4 w-4" />
+                <span>{s.quiz.generateBtn}</span>
+              </>
+            )}
+          </button>
+        </form>
+      </MindoraCard>
+    </div>
+  );
+};
+

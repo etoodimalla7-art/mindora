@@ -1,13 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
+  Activity,
   ArrowDown,
   ArrowUp,
+  BarChart3,
   Check,
   CheckCircle2,
   Copy,
   ExternalLink,
   FileText,
+  Flag,
   GripVertical,
   HelpCircle,
   Info,
@@ -15,6 +18,7 @@ import {
   LifeBuoy,
   MessageSquare,
   Plus,
+  Radio,
   RefreshCw,
   Search,
   Shield,
@@ -30,6 +34,7 @@ import {
   AboutMetadata,
   AboutTeamMember,
   AdminContributionItem,
+  AdminOverviewPayload,
   AppLanguage,
   DocumentRecord,
   FaqCategory,
@@ -79,14 +84,15 @@ export const AdminDashboardView: React.FC = () => {
     state,
     goBack,
     navigate,
-    adminFetchContributions,
+    adminFetchOverview,
     setupTwoFactor,
     disableTwoFactor,
     showToast,
   } = useMindora();
+  const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
-  const [pendingDocsCount, setPendingDocsCount] = useState<number | null>(null);
+  const [overview, setOverview] = useState<AdminOverviewPayload | null>(null);
   const [totpSecret, setTotpSecret] = useState<string>("");
   const [otpauthUrl, setOtpauthUrl] = useState<string>("");
   const [totpCode, setTotpCode] = useState<string>("");
@@ -98,13 +104,13 @@ export const AdminDashboardView: React.FC = () => {
   useEffect(() => {
     if (!isAdmin) return;
     let active = true;
-    adminFetchContributions("PENDING").then((list) => {
-      if (active) setPendingDocsCount(list.length);
+    adminFetchOverview().then((data) => {
+      if (active && data) setOverview(data);
     });
     return () => {
       active = false;
     };
-  }, [adminFetchContributions, isAdmin]);
+  }, [adminFetchOverview, isAdmin]);
 
   if (!isAdmin) {
     return (
@@ -147,6 +153,68 @@ export const AdminDashboardView: React.FC = () => {
 
   const modules = [
     {
+      path: "/admin/activity",
+      icon: Activity,
+      title: s.admin.liveFeed,
+      desc: isFr
+        ? "Flux temps réel des connexions, prompts IA, examens et modérations."
+        : "Real-time stream of logins, AI chats, exams, and moderation actions.",
+    },
+    {
+      path: "/admin/groups",
+      icon: Users,
+      title: s.admin.groups,
+      desc: isFr
+        ? "Inspecter tous les groupes, lire leurs messages et suspendre en un clic."
+        : "Inspect all public/private groups, messages, and suspend or delete.",
+      badge: overview ? `${overview.groupsActiveCount} ${isFr ? "actifs" : "active"}` : undefined,
+    },
+    {
+      path: "/admin/messages",
+      icon: MessageSquare,
+      title: s.admin.messages,
+      desc: isFr
+        ? "Modérer et filtrer les messages groupes et discussions privées."
+        : "Search, flag, and moderate group and direct messages.",
+    },
+    {
+      path: "/admin/reports",
+      icon: Flag,
+      title: s.admin.reports,
+      desc: isFr
+        ? "File des signalements utilisateurs avec actions de sanction directe."
+        : "Review user content reports and enforce moderation actions.",
+      badge:
+        overview && overview.pendingReportsCount > 0
+          ? `${overview.pendingReportsCount} ${isFr ? "en attente" : "pending"}`
+          : undefined,
+    },
+    {
+      path: "/admin/users",
+      icon: Shield,
+      title: s.admin.users,
+      desc: isFr
+        ? "Inspecteur utilisateurs complet : profil, activité, groupes, messages, docs."
+        : "Full user inspector: profile, activity, groups, messages, and documents.",
+      badge: overview ? `${overview.totalUsers}` : undefined,
+    },
+    {
+      path: "/admin/analytics",
+      icon: BarChart3,
+      title: isFr ? "Analytics & Rétention" : "Analytics & Retention",
+      desc: isFr
+        ? "KPIs DAU/WAU/MAU, cohortes heatmap, entonnoir, top features et exports CSV."
+        : "DAU/WAU/MAU KPIs, retention cohort heatmap, conversion funnel, and CSV exports.",
+    },
+    {
+      path: "/admin/metrics",
+      icon: BarChart3,
+      title: s.admin.metrics,
+      desc: isFr
+        ? "DAU, WAU, MAU, rétention J1/J7/J30, entonnoir et conversion payante."
+        : "DAU/WAU/MAU, D1/D7/D30 retention, onboarding funnel, and conversion.",
+    },
+    {
       path: "/admin/contributions",
       icon: FileText,
       title: isFr ? "Modération Documents" : "Document Moderation",
@@ -154,17 +222,17 @@ export const AdminDashboardView: React.FC = () => {
         ? "Valider ou refuser les cours partagés et créditer les étudiants."
         : "Approve or reject community study uploads and award AI credits.",
       badge:
-        pendingDocsCount !== null
-          ? `${pendingDocsCount} ${isFr ? "en attente" : "pending"}`
+        overview && overview.pendingDocsCount > 0
+          ? `${overview.pendingDocsCount} ${isFr ? "en attente" : "pending"}`
           : undefined,
     },
     {
       path: "/admin/study-groups",
       icon: Users,
-      title: isFr ? "Groupes d'étude officiels" : "Official Study Groups",
+      title: isFr ? "Groupes officiels" : "Official Study Groups",
       desc: isFr
-        ? "Créer, modérer et animer les salons officiels par matière."
-        : "Create and moderate official subject study rooms.",
+        ? "Créer et animer les salons officiels par matière."
+        : "Create and curate official subject study rooms.",
     },
     {
       path: "/admin/support-contacts",
@@ -192,6 +260,11 @@ export const AdminDashboardView: React.FC = () => {
     },
   ];
 
+  const maxChartCount = Math.max(
+    1,
+    ...(overview?.dailyActiveUsers7d || []).map((d) => d.count)
+  );
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <PageHeader
@@ -202,6 +275,127 @@ export const AdminDashboardView: React.FC = () => {
         onBack={goBack}
       />
 
+      {/* 6 KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[
+          {
+            label: isFr ? "Actifs 24h" : "Active 24h",
+            val: overview ? overview.activeUsers24h : "—",
+            accent: "text-indigo-600 dark:text-[#818CF8]",
+          },
+          {
+            label: isFr ? "Utilisateurs" : "Total Users",
+            val: overview ? overview.totalUsers : "—",
+            accent: "text-slate-900 dark:text-white",
+          },
+          {
+            label: isFr ? "Prompts IA (24h)" : "AI Prompts (24h)",
+            val: overview ? overview.aiMessagesToday : "—",
+            accent: "text-violet-600 dark:text-violet-400",
+          },
+          {
+            label: isFr ? "Groupes actifs" : "Active Groups",
+            val: overview ? overview.groupsActiveCount : "—",
+            accent: "text-emerald-600 dark:text-emerald-400",
+          },
+          {
+            label: isFr ? "Signalements" : "Reports Pending",
+            val: overview ? overview.pendingReportsCount : "—",
+            accent: "text-rose-600 dark:text-rose-400",
+          },
+          {
+            label: isFr ? "Crédits / Docs" : "Credits Today",
+            val: overview ? overview.creditsConsumedToday : "—",
+            accent: "text-amber-600 dark:text-[#FBBF24]",
+          },
+        ].map((kpi) => (
+          <MindoraCard key={kpi.label} className="p-3.5 text-center">
+            <p className={`font-display text-xl font-bold tabular-nums ${kpi.accent}`}>
+              {kpi.val}
+            </p>
+            <p className="mt-0.5 truncate text-[11px] font-semibold text-slate-500 dark:text-[#94A3B8]">
+              {kpi.label}
+            </p>
+          </MindoraCard>
+        ))}
+      </div>
+
+      {/* 7-Day Activity Bar Chart & Live Feed Snapshot */}
+      {overview && (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <MindoraCard className="space-y-3 p-4 sm:p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                {isFr ? "Utilisateurs actifs (7 jours)" : "Daily Active Users (7 Days)"}
+              </h2>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/metrics")}
+                className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+              >
+                {s.admin.metrics} →
+              </button>
+            </div>
+            <div className="grid h-36 grid-cols-7 items-end gap-2 pt-2">
+              {overview.dailyActiveUsers7d.map((day) => {
+                const heightPct = Math.max(8, Math.round((day.count / maxChartCount) * 100));
+                return (
+                  <div key={day.date} className="flex h-full flex-col items-center justify-end gap-1.5">
+                    <span className="font-mono text-[10px] font-bold text-slate-500 tabular-nums dark:text-[#94A3B8]">
+                      {day.count}
+                    </span>
+                    <div
+                      className="w-full max-w-[32px] rounded-t-lg bg-indigo-600 transition-all dark:bg-[#818CF8]"
+                      style={{ height: `${heightPct}%` }}
+                    />
+                    <span className="truncate text-[10px] font-semibold text-slate-500 dark:text-[#94A3B8]">
+                      {day.label}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </MindoraCard>
+
+          <MindoraCard className="space-y-3 p-4 sm:p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="flex items-center gap-1.5 font-display text-sm font-bold text-slate-900 dark:text-white">
+                <Radio className="h-3.5 w-3.5 text-emerald-500" />
+                <span>{s.admin.liveFeed}</span>
+              </h2>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/activity")}
+                className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+              >
+                {isFr ? "Tout voir" : "Open Feed"} →
+              </button>
+            </div>
+            {overview.recentActivity.length === 0 ? (
+              <p className="py-6 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
+                {isFr ? "Aucune activité récente enregistrée." : "No recent events recorded."}
+              </p>
+            ) : (
+              <div className="divide-y divide-slate-100 dark:divide-[#2D3748]">
+                {overview.recentActivity.slice(0, 5).map((ev) => (
+                  <div key={ev.id} className="flex items-center justify-between gap-2 py-2 text-xs">
+                    <p className="min-w-0 truncate text-slate-700 dark:text-[#E2E8F0]">
+                      <span className="font-bold text-slate-900 dark:text-white">
+                        {ev.actorName}
+                      </span>{" "}
+                      · {isFr ? ev.summaryFr : ev.summary}
+                    </p>
+                    <span className="shrink-0 font-mono text-[10px] text-slate-400 tabular-nums">
+                      {ev.createdAt.slice(11, 16)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </MindoraCard>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {modules.map((mod) => {
           const Icon = mod.icon;
@@ -209,11 +403,11 @@ export const AdminDashboardView: React.FC = () => {
             <MindoraCard key={mod.path} className="flex flex-col justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]">
                     <Icon className="h-5 w-5" />
                   </div>
                   {mod.badge && (
-                    <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 tabular-nums">
+                    <span className="rounded-lg bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 tabular-nums">
                       {mod.badge}
                     </span>
                   )}
@@ -221,7 +415,7 @@ export const AdminDashboardView: React.FC = () => {
                 <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
                   {mod.title}
                 </h2>
-                <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
+                <p className="text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
                   {mod.desc}
                 </p>
               </div>
@@ -373,7 +567,7 @@ export const AdminDashboardView: React.FC = () => {
               placeholder={
                 isFr ? "Mot de passe actuel pour désactiver la 2FA" : "Current password to disable 2FA"
               }
-              className="min-h-[40px] min-w-[240px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="min-h-[40px] w-full flex-1 rounded-xl border border-slate-300 bg-white px-3 text-xs dark:border-slate-700 dark:bg-slate-900 dark:text-white sm:min-w-[240px]"
             />
             <button
               type="submit"
@@ -835,7 +1029,7 @@ export const AdminFaqView: React.FC = () => {
       />
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative min-w-[200px] flex-1">
+        <div className="relative w-full flex-1 sm:min-w-[200px]">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="text"

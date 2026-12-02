@@ -227,7 +227,7 @@ export const AiTutorView: React.FC = () => {
   );
 
   return (
-    <div className="flex h-[calc(100vh-8.5rem)] flex-col md:h-[calc(100vh-4rem)]">
+    <div className="flex min-w-0 h-[calc(100vh-8.5rem)] flex-col md:h-[calc(100vh-4rem)]">
       <PageHeader
         title={s.ai.title}
         subtitle={`${s.ai.subtitle} · ${state.documents.length} ${isFr ? "cours" : "docs"}`}
@@ -295,8 +295,15 @@ export const AiTutorView: React.FC = () => {
                     onClick={() => selectConversation(conv.id)}
                     className="min-w-0 flex-1 text-left"
                   >
-                    <p className="truncate font-semibold">{conv.title}</p>
-                    <p className="mt-0.5 text-[11px] opacity-75">{conv.subject}</p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate font-semibold">{conv.title}</p>
+                      <span className="shrink-0 font-mono text-[10px] opacity-60 tabular-nums">
+                        {conv.updatedAt}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[11px] opacity-75">
+                      {conv.lastMessagePreview || conv.subject}
+                    </p>
                   </button>
                   <button
                     type="button"
@@ -313,7 +320,7 @@ export const AiTutorView: React.FC = () => {
         </aside>
 
         {/* Chat Area */}
-        <section className="flex min-h-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]">
+        <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]">
           {/* Subject & Mode Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[#2D3748]">
             <div className="flex flex-wrap items-center gap-2">
@@ -538,8 +545,8 @@ export const AiTutorView: React.FC = () => {
           )}
 
           {/* Composer */}
-          <div className="border-t border-slate-100 p-3 dark:border-[#2D3748]">
-            <div className="flex items-end gap-2">
+          <div className="border-t border-slate-100 p-2.5 sm:p-3 dark:border-[#2D3748]">
+            <div className="flex items-end gap-1.5 sm:gap-2">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -552,7 +559,7 @@ export const AiTutorView: React.FC = () => {
                 onClick={() => setShowDocPicker(true)}
                 title={s.ai.attachDoc}
                 aria-label={s.ai.attachDoc}
-                className={`btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${
+                className={`btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border transition ${
                   attachedDocId
                     ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]"
                     : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
@@ -565,7 +572,7 @@ export const AiTutorView: React.FC = () => {
                 onClick={() => fileInputRef.current?.click()}
                 title={s.ai.attachImage}
                 aria-label={s.ai.attachImage}
-                className="btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <ImagePlus className="h-4 w-4" />
               </button>
@@ -574,7 +581,7 @@ export const AiTutorView: React.FC = () => {
                 onClick={toggleVoiceInput}
                 title={s.ai.voiceInput}
                 aria-label={s.ai.voiceInput}
-                className={`btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${
+                className={`btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border transition ${
                   listening
                     ? "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/60"
                     : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
@@ -593,14 +600,14 @@ export const AiTutorView: React.FC = () => {
                   }
                 }}
                 placeholder={listening ? s.ai.listening : s.ai.placeholder}
-                className="max-h-32 min-h-[44px] flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                className="max-h-32 min-h-[40px] sm:min-h-[44px] min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white sm:px-3.5 sm:py-2.5"
               />
               <button
                 type="button"
                 disabled={isSending || (!inputText.trim() && !imageDataUrl)}
                 onClick={() => handleSend()}
                 aria-label={s.ai.send}
-                className="btn-interactive inline-flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                className="btn-interactive inline-flex h-10 sm:h-11 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 sm:px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
               >
                 {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                 <span className="hidden sm:inline">{s.ai.send}</span>
@@ -794,7 +801,7 @@ export const AiTutorView: React.FC = () => {
       {/* Mobile History Drawer */}
       {showHistoryDrawer && (
         <div className="fixed inset-0 z-50 flex bg-slate-950/50 lg:hidden">
-          <div className="flex w-72 flex-col bg-white p-4 dark:bg-slate-900">
+          <div className="flex w-72 max-w-[85vw] flex-col bg-white p-4 dark:bg-slate-900">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">{s.ai.history}</h3>
               <button
@@ -821,8 +828,15 @@ export const AiTutorView: React.FC = () => {
                       : "text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                   }`}
                 >
-                  <p className="truncate font-semibold">{conv.title}</p>
-                  <p className="text-[11px] opacity-75">{conv.subject}</p>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="truncate font-semibold">{conv.title}</p>
+                    <span className="shrink-0 font-mono text-[10px] opacity-60 tabular-nums">
+                      {conv.updatedAt}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate text-[11px] opacity-75">
+                    {conv.lastMessagePreview || conv.subject}
+                  </p>
                 </button>
               ))}
             </div>

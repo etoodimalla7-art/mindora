@@ -51,6 +51,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
         "/past-papers",
         "/flashcards",
         "/mock-exams",
+        "/quiz",
         "/documents",
         "/contribute",
         "/groups",
@@ -200,8 +201,32 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                       label: isFr ? "Console" : "Overview",
                     },
                     {
-                      path: "/admin/study-groups",
+                      path: "/admin/activity",
+                      label: isFr ? "Activité" : "Activity",
+                    },
+                    {
+                      path: "/admin/groups",
                       label: isFr ? "Groupes" : "Groups",
+                    },
+                    {
+                      path: "/admin/messages",
+                      label: "Messages",
+                    },
+                    {
+                      path: "/admin/reports",
+                      label: isFr ? "Signal." : "Reports",
+                    },
+                    {
+                      path: "/admin/users",
+                      label: isFr ? "Users" : "Users",
+                    },
+                    {
+                      path: "/admin/analytics",
+                      label: "Analytics",
+                    },
+                    {
+                      path: "/admin/metrics",
+                      label: isFr ? "Métriques" : "Metrics",
                     },
                     {
                       path: "/admin/contributions",
@@ -224,7 +249,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                       key={adm.path}
                       type="button"
                       onClick={() => handleNavClick(adm.path)}
-                      className={`flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
+                      className={`flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
                         (adm.path === "/admin" ? routePath === "/admin" : routePath.startsWith(adm.path))
                           ? "border-indigo-500 bg-indigo-600 text-white"
                           : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"
@@ -241,30 +266,30 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
         </aside>
 
         {/* Main Content Area */}
-        <div className="flex min-h-screen flex-1 flex-col">
+        <div className="flex min-h-screen min-w-0 w-full flex-1 flex-col overflow-x-hidden">
           {/* Mobile Top Bar */}
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden">
             <button
               type="button"
               onClick={() => handleNavClick("/home")}
               aria-label="MINDORA Home"
-              className="min-h-[44px] flex items-center"
+              className="flex min-h-[44px] min-w-0 shrink items-center"
             >
               <MindoraLogo size="sm" />
             </button>
-            <div className="flex items-center gap-1.5">
-              <span className="mr-1 font-mono text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+            <div className="flex shrink-0 items-center gap-1">
+              <span className="max-w-[68px] truncate font-mono text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
                 {state.user.credits} cr
               </span>
               <button
                 type="button"
                 onClick={() => handleNavClick("/messages")}
                 aria-label={s.nav.messages}
-                className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <MessageCircle className="h-4 w-4" />
                 {unreadDmCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                  <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
                     {unreadDmCount}
                   </span>
                 )}
@@ -273,11 +298,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                 type="button"
                 onClick={() => handleNavClick("/notifications")}
                 aria-label={s.profile.notifications}
-                className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <Bell className="h-4 w-4" />
                 {unreadNotificationCount > 0 && (
-                  <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                  <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
                     {unreadNotificationCount}
                   </span>
                 )}
@@ -289,7 +314,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                   setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN);
                 }}
                 aria-label={isFr ? "Changer de langue" : "Switch language"}
-                className="inline-flex h-11 min-w-11 items-center justify-center rounded-xl border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+                className="inline-flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 px-2 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
               >
                 {state.language}
               </button>
@@ -301,13 +326,13 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
               role="status"
               className="flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-xs font-semibold text-slate-950"
             >
-              <WifiOff className="h-3.5 w-3.5" />
-              <span>{s.common.offlineBanner}</span>
+              <WifiOff className="h-3.5 w-3.5 shrink-0" />
+              <span className="truncate">{s.common.offlineBanner}</span>
             </div>
           )}
 
           {/* Screen transitions (T11) */}
-          <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-6 pb-24 sm:px-6 md:pb-8">
+          <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-5 pb-20 sm:px-6 md:px-8 md:py-6 md:pb-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={routePath}
@@ -315,6 +340,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="min-w-0"
               >
                 {children}
               </motion.div>
@@ -322,10 +348,10 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
           </main>
         </div>
 
-        {/* Fluid Mobile Bottom Navigation (T8: 5 core tabs, >= 48px touch targets, animated indicator) */}
+        {/* Fluid Mobile Bottom Navigation (W2: min 56px height, 5 core tabs, 24px icons, 11px labels) */}
         <nav
           aria-label={isFr ? "Navigation mobile" : "Mobile navigation"}
-          className="fixed inset-x-0 bottom-0 z-40 grid h-16 grid-cols-5 items-center border-t border-slate-200 bg-white/95 px-1 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 grid min-h-[56px] grid-cols-5 items-center border-t border-slate-200 bg-white/95 px-1 pb-safe backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden"
         >
           {mobileBottomNavItems.map((item) => {
             const Icon = item.icon;
@@ -337,7 +363,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                 onClick={() => handleNavClick(item.path)}
                 aria-current={active ? "page" : undefined}
                 aria-label={item.label}
-                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] transition-colors duration-150 ${
+                className={`relative flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl py-1 text-[11px] leading-tight transition-colors duration-150 ${
                   active
                     ? "font-bold text-indigo-600 dark:text-[#818CF8]"
                     : "font-medium text-slate-500 hover:text-slate-800 dark:text-[#94A3B8] dark:hover:text-[#E2E8F0]"
@@ -352,18 +378,18 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                 )}
                 <div className="relative">
                   <Icon
-                    className={`h-5 w-5 transition-transform duration-150 ${
-                      active ? "scale-110 fill-indigo-600/15 dark:fill-[#818CF8]/20" : ""
+                    className={`h-6 w-6 transition-transform duration-150 ${
+                      active ? "scale-105 fill-indigo-600/15 dark:fill-[#818CF8]/20" : ""
                     }`}
-                    strokeWidth={active ? 2.4 : 1.8}
+                    strokeWidth={active ? 2.3 : 1.8}
                   />
                   {item.badge && item.badge > 0 ? (
-                    <span className="absolute -right-2.5 -top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                    <span className="absolute -right-2.5 -top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
                       {item.badge}
                     </span>
                   ) : null}
                 </div>
-                <span className="max-w-full truncate px-0.5">{item.label}</span>
+                <span className="max-w-full truncate px-0.5 text-[11px]">{item.label}</span>
               </button>
             );
           })}

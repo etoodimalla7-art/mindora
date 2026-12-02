@@ -21,6 +21,7 @@ import { AppLanguage, OnboardingStep } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { MindoraLogo } from "../components/MindoraComponents";
 import { triggerHaptic } from "../utils/feedback";
+import { trackEvent } from "../utils/analytics";
 
 export const WelcomeScreen: React.FC = () => {
   const { state, navigate, setLanguage } = useMindora();
@@ -329,6 +330,13 @@ export const RegisterScreen: React.FC = () => {
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const startedRef = useRef(false);
+
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    trackEvent("signup_started", { language: state.language });
+  }, [state.language]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

@@ -52,6 +52,7 @@ import {
   DocumentsView,
   LearnHubView,
   PastPapersView,
+  QuizGeneratorView,
 } from "./screens/LearnAndPapersViews";
 import { FlashcardReviewView, FlashcardsListView } from "./screens/FlashcardsViews";
 import {
@@ -95,6 +96,19 @@ import {
   AdminFaqView,
   AdminSupportContactsView,
 } from "./screens/AdminPhaseRViews";
+import {
+  AdminActivityView,
+  AdminGroupsControlView,
+  AdminMessagesModerationView,
+  AdminMetricsView,
+  AdminReportsView,
+  AdminUserDetailView,
+  AdminUsersListView,
+} from "./screens/AdminControlViews";
+import {
+  AdminAnalyticsEventsView,
+  AdminAnalyticsView,
+} from "./screens/AdminAnalyticsViews";
 import { AppLanguage } from "./types/mindora";
 
 const PublicPageFallback: React.FC = () => (
@@ -104,6 +118,42 @@ const PublicPageFallback: React.FC = () => (
     </div>
   </div>
 );
+
+const RedirectToLogin: React.FC = () => {
+  const { navigate } = useMindora();
+  React.useEffect(() => {
+    navigate("/login");
+  }, [navigate]);
+  return <LoginScreen />;
+};
+
+const PROTECTED_ROUTE_PREFIXES = [
+  "/home",
+  "/ai",
+  "/planner",
+  "/session/",
+  "/learn",
+  "/past-papers",
+  "/documents",
+  "/contribute",
+  "/flashcards",
+  "/mock-exams",
+  "/quiz",
+  "/messages",
+  "/groups",
+  "/achievements",
+  "/battles",
+  "/leaderboard",
+  "/subscriptions",
+  "/notifications",
+  "/support",
+  "/profile",
+  "/users/",
+  "/settings",
+  "/progress",
+  "/onboarding",
+  "/admin",
+];
 
 const MindoraRouter: React.FC = () => {
   const {
@@ -172,6 +222,13 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/register") return <RegisterScreen />;
     if (routePath === "/verify-otp") return <VerifyOtpScreen />;
 
+    const isProtected = PROTECTED_ROUTE_PREFIXES.some(
+      (prefix) => routePath === prefix || routePath.startsWith(`${prefix}/`) || (prefix.endsWith("/") && routePath.startsWith(prefix))
+    );
+    if (isProtected) {
+      return <RedirectToLogin />;
+    }
+
     const pub =
       renderPublicStandalone() ||
       (routePath === "/help" ? (
@@ -239,6 +296,7 @@ const MindoraRouter: React.FC = () => {
 
     if (routePath === "/mock-exams") return <MockExamsListView />;
     if (routePath === "/mock-exams/create") return <CreateMockExamView />;
+    if (routePath === "/quiz/generate" || routePath === "/quiz") return <QuizGeneratorView />;
     if (routePath.startsWith("/mock-exams/take/")) {
       return <TakeMockExamView examId={routePath.replace("/mock-exams/take/", "")} />;
     }
@@ -261,7 +319,18 @@ const MindoraRouter: React.FC = () => {
     }
 
     if (routePath === "/admin") return <AdminDashboardView />;
+    if (routePath === "/admin/activity") return <AdminActivityView />;
+    if (routePath === "/admin/groups") return <AdminGroupsControlView />;
     if (routePath === "/admin/study-groups") return <AdminStudyGroupsView />;
+    if (routePath === "/admin/messages") return <AdminMessagesModerationView />;
+    if (routePath === "/admin/reports") return <AdminReportsView />;
+    if (routePath === "/admin/users") return <AdminUsersListView />;
+    if (routePath.startsWith("/admin/users/")) {
+      return <AdminUserDetailView userId={routePath.replace("/admin/users/", "")} />;
+    }
+    if (routePath === "/admin/metrics") return <AdminMetricsView />;
+    if (routePath === "/admin/analytics") return <AdminAnalyticsView />;
+    if (routePath === "/admin/analytics/events") return <AdminAnalyticsEventsView />;
     if (routePath === "/admin/support-contacts") return <AdminSupportContactsView />;
     if (routePath === "/admin/faq") return <AdminFaqView />;
     if (routePath === "/admin/about") return <AdminAboutView />;

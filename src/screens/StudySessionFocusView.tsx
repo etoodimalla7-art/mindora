@@ -52,11 +52,11 @@ export const StudySessionFocusView: React.FC<{ sessionId: string }> = ({ session
         onBack={goBack}
       />
 
-      <MindoraCard className="p-8 text-center">
+      <MindoraCard className="p-5 text-center sm:p-8">
         <p className="text-xs font-semibold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
           {isFr ? "Mode Concentration" : "Deep Focus Timer"}
         </p>
-        <div className="mt-4 font-mono text-6xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white">
+        <div className="mt-4 font-mono text-5xl font-bold tracking-tight text-slate-900 tabular-nums dark:text-white sm:text-6xl">
           {mm}:{ss}
         </div>
         <div className="mx-auto mt-4 h-2 max-w-sm overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">

@@ -1,39 +1,161 @@
-declare global {
-  interface ImportMeta {
-    readonly env?: Record<string, string | undefined>;
-  }
-  interface Window {
-    plausible?: (
-      eventName: string,
-      options?: { props?: Record<string, string | number | boolean> }
-    ) => void;
+import posthog from "posthog-js";
+import { ANALYTICS_EVENT_NAMES, AnalyticsEventName } from "../types/mindora";
+import { getAccessToken } from "./authStorage";
+
+const ALLOWED_EVENTS = new Set<string>(ANALYTICS_EVENT_NAMES);
+
+let posthogBootstrapped = false;
+let posthogEnabled = false;
+let consoleFallbackLogged = false;
+let sessionIdMemory = "";
+
+function getOrCreateSessionId(): string {
+  if (sessionIdMemory) return sessionIdMemory;
+  try {
+    const existing = window.sessionStorage.getItem("mindora_analytics_sid");
+    if (existing) {
+      sessionIdMemory = existing;
+      return existing;
+    }
+    const created =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `sess-${crypto.randomUUID().slice(0, 12)}`
+        : `sess-${Date.now().toString(36)}`;
+    window.sessionStorage.setItem("mindora_analytics_sid", created);
+    sessionIdMemory = created;
+    return created;
+  } catch {
+    sessionIdMemory = `sess-${Date.now().toString(36)}`;
+    return sessionIdMemory;
   }
 }
 
-let plausibleBootstrapped = false;
+function getOrCreateAnonymousId(): string {
+  try {
+    const existing = window.localStorage.getItem("mindora_analytics_anon_id");
+    if (existing) return existing;
+    const created =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? `anon-${crypto.randomUUID().slice(0, 12)}`
+        : `anon-${Date.now().toString(36)}`;
+    window.localStorage.setItem("mindora_analytics_anon_id", created);
+    return created;
+  } catch {
+    return getOrCreateSessionId();
+  }
+}
+
+export function isPostHogConfigured(): boolean {
+  return posthogEnabled;
+}
 
 export function initAnalytics(): void {
-  if (typeof window === "undefined" || plausibleBootstrapped) return;
-  const domain = import.meta.env?.VITE_PLAUSIBLE_DOMAIN;
-  if (!domain || !domain.trim()) {
-    plausibleBootstrapped = true;
+  if (typeof window === "undefined" || posthogBootstrapped) return;
+  posthogBootstrapped = true;
+
+  const key = (import.meta.env?.VITE_POSTHOG_KEY || "").trim();
+  const host = (import.meta.env?.VITE_POSTHOG_HOST || "https://app.posthog.com").trim();
+
+  if (!key) {
+    posthogEnabled = false;
+    if (!consoleFallbackLogged) {
+      consoleFallbackLogged = true;
+      console.info(
+        "[Analytics] VITE_POSTHOG_KEY non configurée — events loggés en console et persistés via POST /api/analytics/events."
+      );
+    }
     return;
   }
-  const script = document.createElement("script");
-  script.defer = true;
-  script.setAttribute("data-domain", domain.trim());
-  script.src = "https://plausible.io/js/script.js";
-  document.head.appendChild(script);
-  plausibleBootstrapped = true;
+
+  posthog.init(key, {
+    api_host: host,
+    autocapture: false,
+    capture_pageview: false,
+    persistence: "localStorage",
+    loaded: (ph) => {
+      if (import.meta.env?.DEV) ph.debug();
+    },
+  });
+  posthogEnabled = true;
+}
+
+function sanitizeProps(
+  props?: Record<string, unknown>
+): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {};
+  if (!props || typeof props !== "object") return out;
+  for (const [k, v] of Object.entries(props)) {
+    if (v === undefined || v === null) continue;
+    const cleanKey = String(k).slice(0, 64);
+    if (typeof v === "string") {
+      out[cleanKey] = v.slice(0, 200);
+    } else if (typeof v === "number" && Number.isFinite(v)) {
+      out[cleanKey] = v;
+    } else if (typeof v === "boolean") {
+      out[cleanKey] = v;
+    }
+  }
+  return out;
 }
 
 export function trackEvent(
-  eventName: "pageview" | "apk_download_click" | "newsletter_signup" | "contact_form_submit",
-  props?: Record<string, string | number | boolean>
+  eventName: AnalyticsEventName,
+  properties?: Record<string, unknown>
 ): void {
   if (typeof window === "undefined") return;
+  if (!ALLOWED_EVENTS.has(eventName)) return;
+
   initAnalytics();
-  if (typeof window.plausible === "function") {
-    window.plausible(eventName, props ? { props } : undefined);
+  const cleanProps = sanitizeProps(properties);
+  const sessionId = getOrCreateSessionId();
+  const anonymousId = getOrCreateAnonymousId();
+
+  if (posthogEnabled) {
+    posthog.capture(eventName, { ...cleanProps, sessionId });
+  } else {
+    console.info("[PostHog mock]", eventName, cleanProps);
+  }
+
+  const token = getAccessToken();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  fetch("/api/analytics/events", {
+    method: "POST",
+    headers,
+    keepalive: true,
+    body: JSON.stringify({
+      event: eventName,
+      properties: cleanProps,
+      sessionId,
+      anonymousId,
+    }),
+  }).catch(() => {
+    // Non-blocking analytics delivery
+  });
+}
+
+export function identifyUser(
+  userId: string,
+  traits?: Record<string, unknown>
+): void {
+  if (typeof window === "undefined" || !userId) return;
+  initAnalytics();
+  const cleanTraits = sanitizeProps(traits);
+  if (posthogEnabled) {
+    posthog.identify(userId, cleanTraits);
+  } else {
+    console.info("[PostHog mock identify]", userId, cleanTraits);
+  }
+}
+
+export function resetAnalytics(): void {
+  if (typeof window === "undefined") return;
+  if (posthogEnabled) {
+    posthog.reset();
   }
 }

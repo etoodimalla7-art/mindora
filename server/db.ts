@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import {
+  ANALYTICS_EVENT_NAMES,
   AppLanguage,
   AppTheme,
   ExamStatus,
@@ -9,7 +10,21 @@ import {
   Sm2Engine,
   isAdminRole,
   type AboutMetadata,
+  type AdminActivityEvent,
+  type AdminAnalyticsEngagement,
+  type AdminAnalyticsFunnel,
+  type AdminAnalyticsOverview,
+  type AdminAnalyticsRetention,
+  type AdminGroupSummary,
+  type AdminMessageRecord,
+  type AdminMetricsPayload,
+  type AdminOverviewPayload,
+  type AdminUserActivityPayload,
+  type AdminUserSummary,
   type AiConversation,
+  type AnalyticsEventName,
+  type AnalyticsEventRecord,
+  type AnalyticsPeriod,
   type AiMessage,
   type AppNotification,
   type BattleQuestion,
@@ -17,6 +32,7 @@ import {
   type BattleRecord,
   type ChatMessageType,
   type ContactSubmission,
+  type ContentReport,
   type CustomSubject,
   type DirectConversation,
   type DirectMessage,
@@ -96,6 +112,12 @@ export interface SessionRecord {
   token: string;
   userId: string;
   expiresAt: number;
+  refreshToken?: string;
+  refreshExpiresAt?: number;
+}
+
+export function stripHtmlBrackets(value: string): string {
+  return String(value || "").replace(/[<>]/g, "");
 }
 
 export interface OtpChallengeRecord {
@@ -134,6 +156,10 @@ export interface StoredGroupMessage {
   replyPreview?: ReplyQuote;
   editedAt?: string;
   deletedAt?: string;
+  flagged?: boolean;
+  flaggedReason?: string;
+  flaggedAt?: string;
+  flaggedBy?: string;
   readBy: string[];
   timestamp: string;
 }
@@ -154,6 +180,8 @@ export interface StoredStudyGroup {
   createdByName: string;
   createdAt: string;
   deletedAt?: string;
+  suspended?: boolean;
+  suspendedAt?: string;
   memberIds: string[];
   members: Record<string, GroupMemberRecord>;
   bannedUserIds: string[];
@@ -184,6 +212,10 @@ export interface StoredDirectMessage {
   replyPreview?: ReplyQuote;
   editedAt?: string;
   deletedAt?: string;
+  flagged?: boolean;
+  flaggedReason?: string;
+  flaggedAt?: string;
+  flaggedBy?: string;
   readAt?: string;
   timestamp: string;
 }
@@ -270,6 +302,9 @@ export interface MindoraDatabase {
   contactMessages: ContactSubmission[];
   newsletterSubscribers: NewsletterSubscriber[];
   downloadedPaperIds: Record<string, string[]>;
+  reports: ContentReport[];
+  adminActivityFeed: AdminActivityEvent[];
+  analyticsEvents: AnalyticsEventRecord[];
 }
 
 const DEFAULT_DB: MindoraDatabase = {
@@ -301,6 +336,9 @@ const DEFAULT_DB: MindoraDatabase = {
   contactMessages: [],
   newsletterSubscribers: [],
   downloadedPaperIds: {},
+  reports: [],
+  adminActivityFeed: [],
+  analyticsEvents: [],
 };
 
 function readDb(): MindoraDatabase {
@@ -332,6 +370,9 @@ function readDb(): MindoraDatabase {
     if (!Array.isArray(merged.newsletterSubscribers)) merged.newsletterSubscribers = [];
     if (!Array.isArray(merged.deviceTokens)) merged.deviceTokens = [];
     if (!Array.isArray(merged.auditLogs)) merged.auditLogs = [];
+    if (!Array.isArray(merged.reports)) merged.reports = [];
+    if (!Array.isArray(merged.adminActivityFeed)) merged.adminActivityFeed = [];
+    if (!Array.isArray(merged.analyticsEvents)) merged.analyticsEvents = [];
     for (const user of Object.values(merged.users)) {
       if (!user.role) user.role = "student";
       if (!Array.isArray(user.friendIds)) user.friendIds = [];
@@ -340,6 +381,22 @@ function readDb(): MindoraDatabase {
       if (typeof user.school !== "string") user.school = "";
       if (typeof user.fieldOfStudy !== "string") user.fieldOfStudy = "";
       if (typeof user.publicProfile !== "boolean") user.publicProfile = true;
+      if (typeof user.suspended !== "boolean") user.suspended = false;
+      if (typeof user.name === "string" && /[<>]/.test(user.name)) {
+        user.name = stripHtmlBrackets(user.name);
+      }
+      if (typeof user.bio === "string" && /[<>]/.test(user.bio)) {
+        user.bio = stripHtmlBrackets(user.bio);
+      }
+      if (typeof user.city === "string" && /[<>]/.test(user.city)) {
+        user.city = stripHtmlBrackets(user.city);
+      }
+      if (typeof user.school === "string" && /[<>]/.test(user.school)) {
+        user.school = stripHtmlBrackets(user.school);
+      }
+      if (typeof user.fieldOfStudy === "string" && /[<>]/.test(user.fieldOfStudy)) {
+        user.fieldOfStudy = stripHtmlBrackets(user.fieldOfStudy);
+      }
     }
     for (const doc of merged.documents) {
       if (!doc.authorId) doc.authorId = doc.userId;
@@ -837,12 +894,18 @@ export function sanitizeUser(user: ServerUser): UserProfile {
   const { followersCount, followingCount } = countUserFollowers(user.id);
   return {
     ...clean,
-    school: user.school || "",
-    fieldOfStudy: user.fieldOfStudy || "",
+    name: stripHtmlBrackets(clean.name || ""),
+    bio: stripHtmlBrackets(clean.bio || ""),
+    city: stripHtmlBrackets(clean.city || ""),
+    school: stripHtmlBrackets(user.school || ""),
+    fieldOfStudy: stripHtmlBrackets(user.fieldOfStudy || ""),
     publicProfile: typeof user.publicProfile === "boolean" ? user.publicProfile : true,
     followersCount,
     followingCount,
     role: user.role || "student",
+    suspended: Boolean(user.suspended),
+    suspendedReason: user.suspendedReason,
+    lastActivityAt: user.lastActivityAt,
     totpEnabled: Boolean(user.totpEnabled),
     friendIds: Array.isArray(user.friendIds) ? user.friendIds : [],
     xp: user.xp || 0,
@@ -864,12 +927,12 @@ export function toPeerSummary(
     : false;
   return {
     id: user.id,
-    name: user.name,
-    initials: getInitials(user.name),
+    name: stripHtmlBrackets(user.name),
+    initials: getInitials(stripHtmlBrackets(user.name)),
     avatarUrl: user.avatarUrl,
-    bio: user.bio || "",
+    bio: stripHtmlBrackets(user.bio || ""),
     level: user.level || "",
-    school: user.school || "",
+    school: stripHtmlBrackets(user.school || ""),
     educationSystem: user.educationSystem || "",
     country: user.country || "",
     followersCount,
@@ -1009,17 +1072,18 @@ export function buildPublicUserProfile(
     (f) => f.followerId === viewerId && f.followedId === target.id
   );
 
+  const cleanName = stripHtmlBrackets(target.name);
   const profile: PublicUserProfile = {
     id: target.id,
-    name: target.name,
-    initials: getInitials(target.name),
+    name: cleanName,
+    initials: getInitials(cleanName),
     avatarUrl: target.avatarUrl,
     coverUrl: target.coverUrl,
-    bio: isPublic || isOwner ? target.bio || "" : "",
-    city: isPublic || isOwner ? target.city || "" : "",
+    bio: isPublic || isOwner ? stripHtmlBrackets(target.bio || "") : "",
+    city: isPublic || isOwner ? stripHtmlBrackets(target.city || "") : "",
     country: target.country || "",
-    school: isPublic || isOwner ? target.school || "" : "",
-    fieldOfStudy: isPublic || isOwner ? target.fieldOfStudy || "" : "",
+    school: isPublic || isOwner ? stripHtmlBrackets(target.school || "") : "",
+    fieldOfStudy: isPublic || isOwner ? stripHtmlBrackets(target.fieldOfStudy || "") : "",
     educationSystem: target.educationSystem || "",
     level: target.level || "",
     specialty: isPublic || isOwner ? target.specialty || "" : "",
@@ -1135,6 +1199,9 @@ export function toGroupMessageDto(m: StoredGroupMessage, viewerId: string): Grou
     replyPreview: m.replyPreview,
     editedAt: m.editedAt,
     deletedAt: m.deletedAt,
+    flagged: Boolean(m.flagged),
+    flaggedReason: m.flaggedReason,
+    flaggedAt: m.flaggedAt,
     readBy: Array.isArray(m.readBy) ? m.readBy : [m.senderId],
     timestamp: m.timestamp,
     isMe: m.senderId === viewerId,
@@ -1163,7 +1230,7 @@ export function toStudyGroupDto(
         if (!u) return null;
         return {
           userId: uid,
-          name: u.name,
+          name: stripHtmlBrackets(u.name),
           initials: getInitials(u.name),
           avatarUrl: u.avatarUrl,
           role: mRec?.role || (uid === group.createdBy ? "owner" : "member"),
@@ -1196,6 +1263,8 @@ export function toStudyGroupDto(
     myNotificationPref: myMember?.notificationPref || "all",
     members,
     bannedUserIds: canModerate ? group.bannedUserIds || [] : undefined,
+    suspended: Boolean(group.suspended),
+    suspendedAt: group.suspendedAt,
     messages: (group.messages || []).map((m) => toGroupMessageDto(m, viewerId)),
   };
 }
@@ -1220,6 +1289,9 @@ export function toDirectMessageDto(m: StoredDirectMessage, viewerId: string): Di
     replyPreview: m.replyPreview,
     editedAt: m.editedAt,
     deletedAt: m.deletedAt,
+    flagged: Boolean(m.flagged),
+    flaggedReason: m.flaggedReason,
+    flaggedAt: m.flaggedAt,
     readAt: m.readAt,
     timestamp: m.timestamp,
     isMe: m.senderId === viewerId,
@@ -1359,6 +1431,16 @@ export function evaluateAndUnlockAchievements(userId: string): {
       newlyUnlocked.push({ ...item, unlockedAt: rec.unlockedAt });
 
       db.userAchievements[userId] = existing;
+      recordAnalyticsEvent({
+        event: "achievement_unlocked",
+        userId,
+        userName: user.name,
+        source: "server",
+        properties: {
+          achievementId: item.id,
+          xpReward: item.xpReward,
+        },
+      });
       createUserNotificationAndPush({
         userId,
         type: "ACHIEVEMENT_UNLOCKED",
@@ -1489,10 +1571,14 @@ export function createNewUserRecord(input: {
 export function createSessionForUser(userId: string): SessionRecord {
   const db = getDb();
   const token = crypto.randomBytes(32).toString("hex");
+  const refreshToken = crypto.randomBytes(32).toString("hex");
+  const now = Date.now();
   const session: SessionRecord = {
     token,
     userId,
-    expiresAt: Date.now() + 30 * 24 * 60 * 60 * 1000,
+    expiresAt: now + 7 * 24 * 60 * 60 * 1000,
+    refreshToken,
+    refreshExpiresAt: now + 30 * 24 * 60 * 60 * 1000,
   };
   db.sessions[token] = session;
   saveDb();
@@ -1513,3 +1599,796 @@ export function sanitizeMessagesForShare(messages: AiMessage[]): AiMessage[] {
       citationDocs: m.citationDocs,
     }));
 }
+
+let adminActivityListener: ((evt: AdminActivityEvent) => void) | null = null;
+
+export function registerAdminActivityListener(fn: (evt: AdminActivityEvent) => void): void {
+  adminActivityListener = fn;
+}
+
+export function pushAdminActivityEvent(
+  evt: Omit<AdminActivityEvent, "id" | "createdAt">
+): AdminActivityEvent {
+  const db = getDb();
+  const full: AdminActivityEvent = {
+    id: `act-${crypto.randomUUID().slice(0, 8)}`,
+    createdAt: new Date().toISOString(),
+    ...evt,
+    actorName: stripHtmlBrackets(evt.actorName),
+  };
+  db.adminActivityFeed.unshift(full);
+  if (db.adminActivityFeed.length > 500) {
+    db.adminActivityFeed = db.adminActivityFeed.slice(0, 500);
+  }
+  if (adminActivityListener) {
+    try {
+      adminActivityListener(full);
+    } catch {
+      // Non-fatal WS listener error
+    }
+  }
+  return full;
+}
+
+export function buildAdminUserSummary(user: ServerUser): AdminUserSummary {
+  const db = getDb();
+  const groupsCount = db.studyGroups.filter(
+    (g) => !g.deletedAt && g.memberIds.includes(user.id)
+  ).length;
+  const documentsCount = db.documents.filter((d) => d.userId === user.id).length;
+  return {
+    id: user.id,
+    name: stripHtmlBrackets(user.name),
+    email: user.email,
+    initials: getInitials(stripHtmlBrackets(user.name)),
+    avatarUrl: user.avatarUrl,
+    role: user.role || "student",
+    level: user.level || "",
+    educationSystem: user.educationSystem || "",
+    country: user.country || "",
+    city: stripHtmlBrackets(user.city || ""),
+    school: stripHtmlBrackets(user.school || ""),
+    planId: user.subscriptionTier || "Starter",
+    credits: user.credits || 0,
+    xp: user.xp || 0,
+    streakDays: computeStreakDays(user.activityDates),
+    suspended: Boolean(user.suspended),
+    suspendedReason: user.suspendedReason,
+    groupsCount,
+    documentsCount,
+    aiMessagesCount: user.aiMessageCount || 0,
+    createdAt: user.createdAt,
+    lastActivityAt: user.lastActivityAt,
+  };
+}
+
+export function computeAdminOverview(): AdminOverviewPayload {
+  const db = getDb();
+  const users = Object.values(db.users);
+  const nowMs = Date.now();
+  const today = todayIsoDate();
+  const dayAgoMs = nowMs - 24 * 60 * 60 * 1000;
+
+  const activeUsers24h = users.filter((u) => {
+    const lastMs = u.lastActivityAt ? Date.parse(u.lastActivityAt) : NaN;
+    if (Number.isFinite(lastMs) && lastMs >= dayAgoMs) return true;
+    return (u.activityDates || []).includes(today);
+  }).length;
+
+  const aiMessagesToday = db.adminActivityFeed.filter(
+    (e) => e.type === "ai_message" && e.createdAt.slice(0, 10) === today
+  ).length;
+
+  const groupsActiveCount = db.studyGroups.filter((g) => !g.deletedAt && !g.suspended).length;
+  const pendingReportsCount = db.reports.filter((r) => r.status === "pending").length;
+  const pendingDocsCount = db.documents.filter((d) => d.status === "PENDING").length;
+
+  const aiEventsToday = db.adminActivityFeed.filter(
+    (e) =>
+      (e.type === "ai_message" || e.type === "quiz_generated") &&
+      e.createdAt.slice(0, 10) === today
+  ).length;
+  const creditsConsumedToday = aiEventsToday;
+
+  const dailyActiveUsers7d: Array<{ date: string; label: string; count: number }> = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(nowMs - i * 24 * 60 * 60 * 1000);
+    const iso = d.toISOString().slice(0, 10);
+    const label = iso.slice(5);
+    const count = users.filter((u) => (u.activityDates || []).includes(iso)).length;
+    dailyActiveUsers7d.push({ date: iso, label, count });
+  }
+
+  return {
+    activeUsers24h,
+    totalUsers: users.length,
+    aiMessagesToday,
+    groupsActiveCount,
+    pendingReportsCount,
+    pendingDocsCount,
+    creditsConsumedToday,
+    dailyActiveUsers7d,
+    recentActivity: db.adminActivityFeed.slice(0, 15),
+  };
+}
+
+export function computeAdminMetrics(): AdminMetricsPayload {
+  const db = getDb();
+  const users = Object.values(db.users);
+  const total = Math.max(1, users.length);
+  const nowMs = Date.now();
+  const today = todayIsoDate();
+
+  const dateSetForDays = (days: number): Set<string> => {
+    const s = new Set<string>();
+    for (let i = 0; i < days; i++) {
+      s.add(new Date(nowMs - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+    }
+    return s;
+  };
+  const d7 = dateSetForDays(7);
+  const d30 = dateSetForDays(30);
+
+  const dau = users.filter((u) => (u.activityDates || []).includes(today)).length;
+  const wau = users.filter((u) => (u.activityDates || []).some((dt) => d7.has(dt))).length;
+  const mau = users.filter((u) => (u.activityDates || []).some((dt) => d30.has(dt))).length;
+
+  const retJ1Users = users.filter((u) => (u.activityDates || []).length >= 2).length;
+  const retJ7Users = users.filter((u) => (u.activityDates || []).length >= 4).length;
+  const retJ30Users = users.filter((u) => (u.activityDates || []).length >= 10).length;
+
+  const verifiedCount = users.filter((u) => u.emailVerified).length;
+  const onboardedCount = users.filter((u) => u.onboardingCompleted).length;
+  const firstSessionOrExamCount = users.filter(
+    (u) =>
+      db.studyPlans.some((p) => p.userId === u.id && p.completedSessions > 0) ||
+      db.mockExams.some((e) => e.userId === u.id && e.status === ExamStatus.SUBMITTED) ||
+      (u.aiMessageCount || 0) > 0
+  ).length;
+
+  const paidSubscribersCount = users.filter(
+    (u) => u.subscriptionTier && u.subscriptionTier !== "Starter"
+  ).length;
+  const suspendedOrDeletedCount = users.filter((u) => Boolean(u.suspended)).length;
+
+  const subjectCounts = new Map<string, number>();
+  for (const u of users) {
+    for (const sub of u.subjects || []) {
+      subjectCounts.set(sub, (subjectCounts.get(sub) || 0) + 1);
+    }
+  }
+  const topSubjects = Array.from(subjectCounts.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([subject, count]) => ({ subject, count }));
+
+  return {
+    dau,
+    wau,
+    mau,
+    retentionJ1Percent: Math.round((retJ1Users / total) * 100),
+    retentionJ7Percent: Math.round((retJ7Users / total) * 100),
+    retentionJ30Percent: Math.round((retJ30Users / total) * 100),
+    onboardingFunnel: [
+      {
+        step: "Accounts Registered",
+        stepFr: "Comptes inscrits",
+        count: users.length,
+        percent: 100,
+      },
+      {
+        step: "Email Verified",
+        stepFr: "Email vérifié",
+        count: verifiedCount,
+        percent: Math.round((verifiedCount / total) * 100),
+      },
+      {
+        step: "Onboarding Completed",
+        stepFr: "Onboarding terminé",
+        count: onboardedCount,
+        percent: Math.round((onboardedCount / total) * 100),
+      },
+      {
+        step: "First Active Study Action",
+        stepFr: "1ère action d'étude",
+        count: firstSessionOrExamCount,
+        percent: Math.round((firstSessionOrExamCount / total) * 100),
+      },
+    ],
+    paidSubscribersCount,
+    freeToPaidPercent: Math.round((paidSubscribersCount / total) * 100),
+    suspendedOrDeletedCount,
+    churnPercent: Math.round((suspendedOrDeletedCount / total) * 100),
+    topSubjects,
+  };
+}
+
+export function buildAdminGroupsSummary(): AdminGroupSummary[] {
+  const db = getDb();
+  return db.studyGroups
+    .filter((g) => !g.deletedAt)
+    .map((g) => {
+      const msgs = g.messages || [];
+      const flaggedCount = msgs.filter((m) => Boolean(m.flagged) && !m.deletedAt).length;
+      const lastMsg = msgs[msgs.length - 1];
+      return {
+        id: g.id,
+        name: g.name,
+        subject: g.subject,
+        level: g.level,
+        visibility: g.visibility || "public",
+        isOfficial: Boolean(g.isOfficial),
+        memberCount: g.memberIds.length,
+        messageCount: msgs.length,
+        flaggedCount,
+        suspended: Boolean(g.suspended),
+        suspendedAt: g.suspendedAt,
+        createdByName: g.createdByName || db.users[g.createdBy]?.name || "MINDORA",
+        createdAt: g.createdAt,
+        lastMessageAt: lastMsg?.timestamp || g.createdAt,
+      };
+    });
+}
+
+export function collectAdminMessages(userIdFilter?: string): AdminMessageRecord[] {
+  const db = getDb();
+  const out: AdminMessageRecord[] = [];
+  for (const grp of db.studyGroups) {
+    if (grp.deletedAt) continue;
+    for (const m of grp.messages || []) {
+      if (userIdFilter && m.senderId !== userIdFilter) continue;
+      out.push({
+        id: m.id,
+        kind: "group",
+        containerId: grp.id,
+        containerName: grp.name,
+        senderId: m.senderId,
+        senderName: stripHtmlBrackets(m.senderName),
+        content: m.deletedAt ? "[deleted]" : m.content,
+        messageType: m.messageType || "text",
+        flagged: Boolean(m.flagged),
+        flaggedReason: m.flaggedReason,
+        flaggedAt: m.flaggedAt,
+        deletedAt: m.deletedAt,
+        timestamp: m.timestamp,
+      });
+    }
+  }
+  for (const m of db.directMessages) {
+    if (userIdFilter && m.senderId !== userIdFilter) continue;
+    const conv = db.directConversations.find((c) => c.id === m.conversationId);
+    const peerNames = conv
+      ? conv.participantIds
+          .map((pid) => stripHtmlBrackets(db.users[pid]?.name || pid))
+          .join(" ↔ ")
+      : m.conversationId;
+    out.push({
+      id: m.id,
+      kind: "dm",
+      containerId: m.conversationId,
+      containerName: peerNames,
+      senderId: m.senderId,
+      senderName: stripHtmlBrackets(m.senderName),
+      content: m.deletedAt ? "[deleted]" : m.content,
+      messageType: m.messageType || "text",
+      flagged: Boolean(m.flagged),
+      flaggedReason: m.flaggedReason,
+      flaggedAt: m.flaggedAt,
+      deletedAt: m.deletedAt,
+      timestamp: m.timestamp,
+    });
+  }
+  return out.reverse();
+}
+
+export function buildAdminUserActivity(targetId: string): AdminUserActivityPayload | null {
+  const db = getDb();
+  const user = db.users[targetId];
+  if (!user) return null;
+  const groups = db.studyGroups
+    .filter((g) => !g.deletedAt && g.memberIds.includes(targetId))
+    .map((g) => ({
+      id: g.id,
+      name: g.name,
+      subject: g.subject,
+      role: g.members?.[targetId]?.role || ("member" as GroupRole),
+      suspended: Boolean(g.suspended),
+    }));
+  const messages = collectAdminMessages(targetId).slice(0, 100);
+  const documents = db.documents
+    .filter((d) => d.userId === targetId)
+    .map(({ userId: _u, ...dto }) => dto);
+  const activities = db.adminActivityFeed
+    .filter((a) => a.actorId === targetId || a.targetId === targetId)
+    .slice(0, 60);
+
+  return {
+    user: buildAdminUserSummary(user),
+    bio: stripHtmlBrackets(user.bio || ""),
+    fieldOfStudy: stripHtmlBrackets(user.fieldOfStudy || ""),
+    activities,
+    groups,
+    messages,
+    documents,
+  };
+}
+
+const ANALYTICS_EVENT_SET = new Set<string>(ANALYTICS_EVENT_NAMES);
+
+export function isValidAnalyticsEventName(name: unknown): name is AnalyticsEventName {
+  return typeof name === "string" && ANALYTICS_EVENT_SET.has(name);
+}
+
+export function sanitizeAnalyticsProperties(
+  raw: unknown
+): Record<string, string | number | boolean> {
+  const out: Record<string, string | number | boolean> = {};
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    const cleanKey = stripHtmlBrackets(String(k)).slice(0, 64);
+    if (!cleanKey) continue;
+    if (typeof v === "string") {
+      out[cleanKey] = stripHtmlBrackets(v).slice(0, 240);
+    } else if (typeof v === "number" && Number.isFinite(v)) {
+      out[cleanKey] = v;
+    } else if (typeof v === "boolean") {
+      out[cleanKey] = v;
+    }
+  }
+  return out;
+}
+
+export function recordAnalyticsEvent(params: {
+  event: AnalyticsEventName;
+  userId?: string | null;
+  userName?: string;
+  anonymousId?: string;
+  sessionId?: string;
+  source?: "client" | "server";
+  properties?: Record<string, unknown>;
+}): AnalyticsEventRecord {
+  const db = getDb();
+  const entry: AnalyticsEventRecord = {
+    id: `evt-${crypto.randomUUID().slice(0, 10)}`,
+    event: params.event,
+    userId: params.userId || null,
+    userName: params.userName ? stripHtmlBrackets(params.userName).slice(0, 80) : undefined,
+    anonymousId: params.anonymousId ? String(params.anonymousId).slice(0, 64) : undefined,
+    sessionId: params.sessionId ? String(params.sessionId).slice(0, 64) : undefined,
+    source: params.source || "client",
+    properties: sanitizeAnalyticsProperties(params.properties),
+    timestamp: new Date().toISOString(),
+  };
+  db.analyticsEvents.unshift(entry);
+  if (db.analyticsEvents.length > 10000) {
+    db.analyticsEvents = db.analyticsEvents.slice(0, 10000);
+  }
+  if (params.userId && db.users[params.userId]) {
+    db.users[params.userId].lastActivityAt = entry.timestamp;
+    recordUserActivity(db.users[params.userId], entry.timestamp.slice(0, 10));
+  }
+  return entry;
+}
+
+export function parseAnalyticsPeriod(raw: unknown): AnalyticsPeriod {
+  if (raw === "7d" || raw === "30d" || raw === "90d") return raw;
+  return "7d";
+}
+
+function periodToDays(period: AnalyticsPeriod): number {
+  if (period === "90d") return 90;
+  if (period === "30d") return 30;
+  return 7;
+}
+
+function isUserActiveSince(user: ServerUser, cutoffMs: number, dateSet: Set<string>): boolean {
+  const lastMs = user.lastActivityAt ? Date.parse(user.lastActivityAt) : NaN;
+  if (Number.isFinite(lastMs) && lastMs >= cutoffMs) return true;
+  return (user.activityDates || []).some((d) => dateSet.has(d));
+}
+
+function buildDateSet(days: number, nowMs = Date.now()): Set<string> {
+  const set = new Set<string>();
+  for (let i = 0; i < days; i++) {
+    set.add(new Date(nowMs - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+  }
+  return set;
+}
+
+const PLAN_PRICES_XAF: Record<string, number> = {
+  Starter: 0,
+  Pro: 2500,
+  Premium: 5000,
+  Plus: 2500,
+};
+
+export function computeAdminAnalyticsOverview(period: AnalyticsPeriod = "7d"): AdminAnalyticsOverview {
+  const db = getDb();
+  const users = Object.values(db.users);
+  const nowMs = Date.now();
+
+  const d1 = buildDateSet(1, nowMs);
+  const d7 = buildDateSet(7, nowMs);
+  const d30 = buildDateSet(30, nowMs);
+
+  const countNewSince = (ms: number) =>
+    users.filter((u) => {
+      const created = u.createdAt ? Date.parse(u.createdAt) : NaN;
+      return Number.isFinite(created) && created >= nowMs - ms;
+    }).length;
+
+  const recentEventUsersSince = (ms: number): Set<string> => {
+    const out = new Set<string>();
+    const cutoff = nowMs - ms;
+    for (const ev of db.analyticsEvents) {
+      const ts = Date.parse(ev.timestamp);
+      if (Number.isFinite(ts) && ts >= cutoff && ev.userId) {
+        out.add(ev.userId);
+      }
+    }
+    return out;
+  };
+
+  const active5m = new Set<string>(recentEventUsersSince(5 * 60 * 1000));
+  const active1h = new Set<string>(recentEventUsersSince(60 * 60 * 1000));
+  for (const u of users) {
+    const lastMs = u.lastActivityAt ? Date.parse(u.lastActivityAt) : NaN;
+    if (Number.isFinite(lastMs)) {
+      if (lastMs >= nowMs - 5 * 60 * 1000) active5m.add(u.id);
+      if (lastMs >= nowMs - 60 * 60 * 1000) active1h.add(u.id);
+    }
+  }
+
+  const dau = users.filter((u) => isUserActiveSince(u, nowMs - 24 * 60 * 60 * 1000, d1)).length;
+  const wau = users.filter((u) => isUserActiveSince(u, nowMs - 7 * 24 * 60 * 60 * 1000, d7)).length;
+  const mau = users.filter((u) => isUserActiveSince(u, nowMs - 30 * 24 * 60 * 60 * 1000, d30)).length;
+
+  const activeSessions = Object.values(db.sessions).filter((s) => s.expiresAt > nowMs).length;
+
+  const total = Math.max(1, users.length);
+  const retJ7Users = users.filter((u) => (u.activityDates || []).length >= 4).length;
+  const retentionJ7Percent = Math.round((retJ7Users / total) * 100);
+
+  const funnel = computeAdminAnalyticsFunnel(period);
+  const paidUsers = users.filter((u) => u.subscriptionTier && u.subscriptionTier !== "Starter");
+  const totalXaf = paidUsers.reduce((acc, u) => acc + (PLAN_PRICES_XAF[u.subscriptionTier] || 0), 0);
+  const paymentsConfigured = Boolean(
+    process.env.FLUTTERWAVE_SECRET_KEY || paidUsers.length > 0
+  );
+
+  const days = periodToDays(period);
+  const stepDays = days === 90 ? 6 : days === 30 ? 2 : 1;
+  const activeSeries: Array<{ date: string; label: string; count: number }> = [];
+  for (let i = days - 1; i >= 0; i -= stepDays) {
+    const bucketDates = new Set<string>();
+    for (let k = 0; k < stepDays && i - k >= 0; k++) {
+      bucketDates.add(new Date(nowMs - (i - k) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+    }
+    const anchorIso = new Date(nowMs - i * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+    const count = users.filter((u) => (u.activityDates || []).some((dt) => bucketDates.has(dt))).length;
+    activeSeries.push({
+      date: anchorIso,
+      label: anchorIso.slice(5),
+      count,
+    });
+  }
+
+  return {
+    period,
+    totalUsers: users.length,
+    newUsers: {
+      h24: countNewSince(24 * 60 * 60 * 1000),
+      d7: countNewSince(7 * 24 * 60 * 60 * 1000),
+      d30: countNewSince(30 * 24 * 60 * 60 * 1000),
+    },
+    activeUsers: {
+      m5: active5m.size,
+      h1: active1h.size,
+      h24: dau,
+      d7: wau,
+      d30: mau,
+    },
+    dau,
+    wau,
+    mau,
+    activeSessions,
+    retentionJ7Percent,
+    funnelConversionPercent: funnel.overallConversionPercent,
+    revenue: {
+      configured: paymentsConfigured,
+      totalXaf,
+      paidSubscribersCount: paidUsers.length,
+      freeToPaidPercent: Math.round((paidUsers.length / total) * 100),
+    },
+    activeSeries,
+  };
+}
+
+export function computeAdminAnalyticsRetention(
+  period: AnalyticsPeriod = "30d"
+): AdminAnalyticsRetention {
+  const db = getDb();
+  const users = Object.values(db.users);
+  const total = Math.max(1, users.length);
+
+  const dayDiff = (aIso: string, bIso: string): number => {
+    const a = Date.parse(aIso.slice(0, 10));
+    const b = Date.parse(bIso.slice(0, 10));
+    if (!Number.isFinite(a) || !Number.isFinite(b)) return 0;
+    return Math.floor((b - a) / (24 * 60 * 60 * 1000));
+  };
+
+  const hasDayAfter = (u: ServerUser, minDays: number): boolean => {
+    const base = (u.createdAt || u.activityDates?.[0] || todayIsoDate()).slice(0, 10);
+    const dates = u.activityDates || [];
+    if (dates.some((dt) => dayDiff(base, dt) >= minDays)) return true;
+    return dates.length >= (minDays >= 30 ? 10 : minDays >= 14 ? 6 : minDays >= 7 ? 4 : 2);
+  };
+
+  const weekKey = (iso: string): string => {
+    const ms = Date.parse(iso);
+    const d = Number.isFinite(ms) ? new Date(ms) : new Date();
+    const day = d.getUTCDay();
+    const diff = d.getUTCDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), diff));
+    return monday.toISOString().slice(0, 10);
+  };
+
+  const cohortMap = new Map<string, ServerUser[]>();
+  const cutoffMs = Date.now() - periodToDays(period) * 24 * 60 * 60 * 1000;
+  for (const u of users) {
+    const createdMs = u.createdAt ? Date.parse(u.createdAt) : Date.now();
+    if (period !== "90d" && Number.isFinite(createdMs) && createdMs < cutoffMs && users.length > 3) {
+      // Keep older users inside earliest bucket only if filtering yields 0
+    }
+    const wk = weekKey(u.createdAt || todayIsoDate());
+    const arr = cohortMap.get(wk) || [];
+    arr.push(u);
+    cohortMap.set(wk, arr);
+  }
+
+  const cohorts = Array.from(cohortMap.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .slice(-6)
+    .map(([wk, list]) => {
+      const sz = Math.max(1, list.length);
+      return {
+        weekLabel: `S ${wk.slice(5)}`,
+        size: list.length,
+        j1Percent: Math.round((list.filter((u) => hasDayAfter(u, 1)).length / sz) * 100),
+        j7Percent: Math.round((list.filter((u) => hasDayAfter(u, 7)).length / sz) * 100),
+        j14Percent: Math.round((list.filter((u) => hasDayAfter(u, 14)).length / sz) * 100),
+        j30Percent: Math.round((list.filter((u) => hasDayAfter(u, 30)).length / sz) * 100),
+      };
+    });
+
+  return {
+    period,
+    summary: {
+      j1Percent: Math.round((users.filter((u) => hasDayAfter(u, 1)).length / total) * 100),
+      j7Percent: Math.round((users.filter((u) => hasDayAfter(u, 7)).length / total) * 100),
+      j30Percent: Math.round((users.filter((u) => hasDayAfter(u, 30)).length / total) * 100),
+    },
+    cohorts,
+  };
+}
+
+export function computeAdminAnalyticsFunnel(
+  period: AnalyticsPeriod = "7d"
+): AdminAnalyticsFunnel {
+  const db = getDb();
+  const users = Object.values(db.users);
+  const cutoffMs = Date.now() - periodToDays(period) * 24 * 60 * 60 * 1000;
+  const scopedUsers = users.filter((u) => {
+    const ms = u.createdAt ? Date.parse(u.createdAt) : Date.now();
+    return Number.isFinite(ms) ? ms >= cutoffMs : true;
+  });
+  const baseUsers = scopedUsers.length > 0 ? scopedUsers : users;
+
+  const signupCount = baseUsers.length;
+  const onboardingUsers = baseUsers.filter((u) => u.onboardingCompleted);
+  const chatUsers = onboardingUsers.filter(
+    (u) =>
+      (u.aiMessageCount || 0) > 0 ||
+      db.conversations.some((c) => c.userId === u.id && c.messages.length > 0) ||
+      db.analyticsEvents.some((e) => e.userId === u.id && (e.event === "ai_chat_started" || e.event === "ai_chat_completed"))
+  );
+  const mockExamUsers = chatUsers.filter(
+    (u) =>
+      db.mockExams.some((ex) => ex.userId === u.id && ex.status === ExamStatus.SUBMITTED) ||
+      db.analyticsEvents.some((e) => e.userId === u.id && e.event === "mock_exam_completed")
+  );
+
+  const rawSteps: Array<{
+    key: "signup" | "onboarding" | "first_chat" | "first_mock_exam";
+    label: string;
+    labelFr: string;
+    count: number;
+  }> = [
+    { key: "signup", label: "Signup", labelFr: "Inscription", count: signupCount },
+    { key: "onboarding", label: "Onboarding", labelFr: "Onboarding", count: onboardingUsers.length },
+    { key: "first_chat", label: "First AI Chat", labelFr: "1er Chat IA", count: chatUsers.length },
+    { key: "first_mock_exam", label: "First Mock Exam", labelFr: "1er Examen Blanc", count: mockExamUsers.length },
+  ];
+
+  const baseCount = Math.max(1, signupCount);
+  const steps = rawSteps.map((st, idx) => {
+    const prevCount = idx === 0 ? baseCount : Math.max(1, rawSteps[idx - 1].count);
+    return {
+      ...st,
+      conversionFromStartPercent: signupCount === 0 ? 0 : Math.round((st.count / baseCount) * 100),
+      stepConversionPercent:
+        idx === 0 ? (signupCount > 0 ? 100 : 0) : rawSteps[idx - 1].count === 0 ? 0 : Math.round((st.count / prevCount) * 100),
+    };
+  });
+
+  return {
+    period,
+    steps,
+    overallConversionPercent: steps[steps.length - 1]?.conversionFromStartPercent || 0,
+  };
+}
+
+export function computeAdminAnalyticsEngagement(
+  period: AnalyticsPeriod = "7d"
+): AdminAnalyticsEngagement {
+  const db = getDb();
+  const users = Object.values(db.users);
+  const cutoffMs = Date.now() - periodToDays(period) * 24 * 60 * 60 * 1000;
+
+  const periodEvents = db.analyticsEvents.filter((e) => {
+    const ts = Date.parse(e.timestamp);
+    return Number.isFinite(ts) && ts >= cutoffMs;
+  });
+
+  // Compute average session duration from completed study sessions + tracked analytics session spans
+  const studyDurations: number[] = [];
+  let completedStudySessions = 0;
+  for (const plan of db.studyPlans) {
+    for (const s of plan.sessions || []) {
+      if (s.status === SessionStatus.COMPLETED) {
+        completedStudySessions++;
+        if (s.durationMinutes > 0) studyDurations.push(s.durationMinutes);
+      }
+    }
+  }
+
+  const sessionWindows = new Map<string, { min: number; max: number }>();
+  for (const ev of periodEvents) {
+    if (!ev.sessionId) continue;
+    const ts = Date.parse(ev.timestamp);
+    if (!Number.isFinite(ts)) continue;
+    const existing = sessionWindows.get(ev.sessionId);
+    if (!existing) {
+      sessionWindows.set(ev.sessionId, { min: ts, max: ts });
+    } else {
+      existing.min = Math.min(existing.min, ts);
+      existing.max = Math.max(existing.max, ts);
+    }
+  }
+  for (const win of sessionWindows.values()) {
+    const mins = Math.round((win.max - win.min) / 60000);
+    if (mins >= 1 && mins <= 180) studyDurations.push(mins);
+  }
+
+  const avgSessionMinutes =
+    studyDurations.length > 0
+      ? Math.round((studyDurations.reduce((a, b) => a + b, 0) / studyDurations.length) * 10) / 10
+      : 0;
+
+  const totalSessionsCount =
+    completedStudySessions +
+    sessionWindows.size +
+    db.mockExams.filter((e) => e.status === ExamStatus.SUBMITTED).length;
+  const avgSessionsPerUser =
+    users.length > 0 ? Math.round((totalSessionsCount / users.length) * 10) / 10 : 0;
+
+  const aiCount =
+    users.reduce((acc, u) => acc + (u.aiMessageCount || 0), 0) +
+    periodEvents.filter((e) => e.event === "ai_chat_started" || e.event === "ai_chat_completed").length;
+  const mockCount =
+    db.mockExams.filter((e) => e.status === ExamStatus.SUBMITTED).length +
+    periodEvents.filter((e) => e.event === "mock_exam_completed").length;
+  const flashcardCount =
+    db.decks.reduce((acc, d) => acc + d.cards.filter((c) => c.repetitions > 0).length, 0) +
+    periodEvents.filter((e) => e.event === "flashcard_reviewed").length;
+  const papersCount =
+    Object.values(db.downloadedPaperIds).reduce((acc, ids) => acc + ids.length, 0) +
+    periodEvents.filter((e) => e.event === "past_paper_viewed" || e.event === "past_paper_downloaded").length;
+  const socialCount =
+    db.studyGroups.reduce((acc, g) => acc + (g.messages?.length || 0), 0) +
+    db.directMessages.length +
+    db.battles.length;
+
+  const rawFeatures = [
+    { feature: "AI Tutor", featureFr: "Tuteur IA", count: aiCount },
+    { feature: "Mock Exams", featureFr: "Examens blancs", count: mockCount },
+    { feature: "Flashcards SM-2", featureFr: "Flashcards SM-2", count: flashcardCount },
+    { feature: "Past Papers", featureFr: "Annales", count: papersCount },
+    { feature: "Groups & Duels", featureFr: "Groupes & Duels", count: socialCount },
+  ].sort((a, b) => b.count - a.count);
+
+  const featureTotal = Math.max(1, rawFeatures.reduce((acc, f) => acc + f.count, 0));
+
+  return {
+    period,
+    avgSessionMinutes,
+    avgSessionsPerUser,
+    totalEvents: periodEvents.length,
+    topFeatures: rawFeatures.map((f) => ({
+      ...f,
+      percent: f.count === 0 ? 0 : Math.round((f.count / featureTotal) * 100),
+    })),
+  };
+}
+
+function csvCell(val: unknown): string {
+  const s = String(val ?? "");
+  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+  return `"${safe.replace(/"/g, '""')}"`;
+}
+
+function anonymizeId(id: string | null | undefined): string {
+  if (!id) return "anon";
+  return `usr_${crypto.createHash("sha256").update(id).digest("hex").slice(0, 12)}`;
+}
+
+export function buildAdminAnalyticsCsv(
+  kind: "events" | "users",
+  period: AnalyticsPeriod = "30d"
+): string {
+  const db = getDb();
+  const cutoffMs = Date.now() - periodToDays(period) * 24 * 60 * 60 * 1000;
+
+  if (kind === "users") {
+    const header = [
+      "user_hash",
+      "role",
+      "education_system",
+      "level",
+      "country",
+      "plan",
+      "onboarding_completed",
+      "ai_messages",
+      "xp",
+      "streak_days",
+      "created_at",
+    ].join(",");
+    const rows = Object.values(db.users).map((u) =>
+      [
+        csvCell(anonymizeId(u.id)),
+        csvCell(u.role),
+        csvCell(u.educationSystem),
+        csvCell(u.level),
+        csvCell(u.country),
+        csvCell(u.subscriptionTier),
+        csvCell(Boolean(u.onboardingCompleted)),
+        csvCell(u.aiMessageCount || 0),
+        csvCell(u.xp || 0),
+        csvCell(computeStreakDays(u.activityDates)),
+        csvCell(u.createdAt || ""),
+      ].join(",")
+    );
+    return [header, ...rows].join("\n");
+  }
+
+  const header = ["event_id", "event", "user_hash", "session_id", "source", "timestamp", "properties"].join(",");
+  const rows = db.analyticsEvents
+    .filter((e) => {
+      const ts = Date.parse(e.timestamp);
+      return Number.isFinite(ts) ? ts >= cutoffMs : true;
+    })
+    .map((e) =>
+      [
+        csvCell(e.id),
+        csvCell(e.event),
+        csvCell(anonymizeId(e.userId)),
+        csvCell(e.sessionId || e.anonymousId || ""),
+        csvCell(e.source || "client"),
+        csvCell(e.timestamp),
+        csvCell(JSON.stringify(e.properties || {})),
+      ].join(",")
+    );
+  return [header, ...rows].join("\n");
+}
+

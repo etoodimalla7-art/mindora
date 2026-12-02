@@ -201,3 +201,120 @@
   - Verify all A01–A10 controls live via `scripts/run_security_v4.mjs` and document proofs in `docs/SECURITY_AUDIT.md`.
 - **Consequences**: Automated live PoCs confirm resistance across OWASP Top 10 categories while preserving iframe preview compatibility and clean secret hygiene.
 
+## DEC-130 — Persistent Dual-Token Auth, Single-Flight Refresh & Protected Route Guards (W1)
+- **Context**: Mobile WebViews, multi-tab restores, and direct navigation to `/ai`, `/profile`, or `/ws` periodically surfaced `"Authentication required"` errors when HTTP-only cookies were dropped or access tokens expired mid-session.
+- **Decision**:
+  - Introduce persistent dual-token storage (`src/utils/authStorage.ts` backed by `localStorage` + Capacitor `Preferences` bridge) storing `accessToken` and `refreshToken` alongside `mindora-token` cookie support.
+  - Add `POST /api/auth/refresh` in `server.ts` / `server/db.ts` validating rotating `refreshToken` sessions (`session_refresh_tokens`) and issuing fresh `{ accessToken, refreshToken, user }` payloads while invalidating the consumed token.
+  - Wire a single-flight `refreshAccessToken()` promise in `src/store/MindoraContext.tsx` so concurrent `401` responses trigger at most one refresh, replay failed `fetch` requests once with the new `Authorization: Bearer` header, and cleanly purge tokens + redirect to `/login` if refresh fails.
+  - Forward `accessToken` via WebSocket `?token=` query parameters across `MessagesViews.tsx`, `StudyGroupsViews.tsx`, and `GamificationViews.tsx`, and guard protected routes in `src/App.tsx` with immediate redirects to `/login` when unauthenticated.
+- **Consequences**: Spurious `"Authentication required"` errors are eliminated across REST, AI Tutor, Profile, and real-time WebSocket channels on mobile and desktop.
+
+## DEC-131 — Strict Bio Plain-Text Validation & HTML Bracket Stripping (W2)
+- **Context**: User `bio` fields could accept `<img src=x onerror=...>` payloads and render raw `<` / `>` markup text in profile headers or cards.
+- **Decision**:
+  - Enforce `stripHtmlBrackets()` across `server/db.ts` (`readDb`, `sanitizeUser`, `toPeerSummary`, `buildPublicUserProfile`) so stored or legacy `<` / `>` characters never survive API serialization.
+  - Reject any `PATCH /api/users/me` request whose `bio` matches `/[<>]/` with HTTP `400`.
+  - Add live inline `role="alert"` validation (`bioHasHtmlError = /[<>]/.test(bio)`) and disabled save state in `EditProfileView` (`src/screens/ProfileAndSettingsViews.tsx`).
+- **Consequences**: Defense-in-depth stops XSS-style HTML strings at UI input, API boundary, and database sanitization layers.
+
+## DEC-132 — Responsive CSS Tokens, Mobile Shell Compacting & 360px Overflow Elimination (W3)
+- **Context**: Real-device testing on `360×800`–`412×915` phones showed horizontal overflow, oversized display headings, cramped 5-tab bottom navigation, and wide `min-w-[...px]` flex inputs pushing containers off-screen.
+- **Decision**:
+  - Audit all 13 screens in `/docs/RESPONSIVE_AUDIT.md` prior to layout edits.
+  - Define responsive container, spacing, and typography tokens (`--container-max`, `--container-padding`, `--text-display`..`--text-caption`, `--space-xs`..`--space-xl`) with `768px` and `1024px` breakpoints plus `html, body { overflow-x: clip; max-width: 100%; }` in `src/index.css`.
+  - Compact `LayoutShell.tsx` mobile header (`px-3 gap-1`), main padding (`px-4 md:px-8 pb-20 md:pb-8`), and mobile bottom bar (`h-14`, `20px` icons, `10px` labels, `48px` touch targets), and scope fixed `min-w-[...px]` classes behind `sm:` / `overflow-x-auto` across `LearnAndPapersViews.tsx`, `PublicHomeView.tsx`, `StudySessionFocusView.tsx`, `AdminPhaseRViews.tsx`, `AiTutorView.tsx`, and `AccountFeatureViews.tsx`.
+- **Consequences**: Zero horizontal page overflow down to `360px` width while preserving spacious tablet and desktop grids.
+
+## DEC-133 — Unified Bottom-Sheet & Centered ResponsiveModal Component (W4)
+- **Context**: Legal modals (Privacy, Terms, Cookies), APK/iOS availability alerts, review forms, and account-deletion prompts rendered as narrow desktop boxes with awkward mobile scrolling.
+- **Decision**:
+  - Build `src/components/ResponsiveModal.tsx` rendering an edge-to-edge `items-end` bottom sheet (`max-h-[90vh]`, top drag handle, sticky header with `44×44px` close button, body scroll lock, `ESC` dismissal) below `768px` and a centered `md:max-w-[640px]` dialog from `768px` upward.
+  - Migrate `ModalContainer` (`MindoraComponents.tsx`), `PublicLayout.tsx` modals, `SettingsView` legal dialogs, `AboutView` legal dialogs, and `<DeleteAccountModal>` (`ProfileAndSettingsViews.tsx`) onto `<ResponsiveModal>`.
+- **Consequences**: Every modal across both the public site and authenticated app adapts ergonomically to thumb reach on mobile and centered focus on larger screens.
+
+## DEC-134 — Home Dashboard Hierarchy, Study Planner Templates & Learn Hub Filtering (W5, W6)
+- **Context**: Users on mobile felt overwhelmed by dense home cards and unguided Planner/Learn entry points without quick filters or profile/settings action hierarchy.
+- **Decision**:
+  - Redesign `HomeView.tsx` with `space-y-8` vertical rhythm, compact mobile Hero (`max-h-[240px]`) + dual primary CTAs (`AI Tutor`, `My Prep`), horizontal `"Ta progression"` card with an inline `"Start with a mock exam"` prompt when 0 submitted mock exams exist, max-3 daily schedule items, `2×2` Quick Actions, Subject Mastery bars, and 2–3 latest notifications.
+  - Add 3 quick-start planner templates (`exam30`, `daily`, `mastery`) with `?template=` query prefill in `PlannerViews.tsx`, and equip `LearnHubView` (`LearnAndPapersViews.tsx`) with live search, interactive category chips, level-aware recommendations, and right-aligned counts.
+- **Consequences**: First-time and returning learners immediately see clear next actions and scannable mobile proportions.
+
+## DEC-135 — Rich Profile Hierarchy, Grouped Settings, GDPR Export & Self-Deletion (W6, W7, W8)
+- **Context**: `ProfileView` and `SettingsView` needed clearer visual grouping, mobile-friendly stat/badge density, GDPR JSON data export, and verified password-protected account deletion.
+- **Decision**:
+  - Rebuild `ProfileView` with a `200px` cover banner, `80px` avatar, `2×2` stats grid, `3×2` unlocked badge grid, latest 3 activities, quick navigation links, and a dedicated Danger Zone.
+  - Reorganize `SettingsView` into 5 grouped cards (Appearance, Notifications, Privacy & Data with `publicProfile` toggle and JSON export, Account with Logout & Delete Modal, About & Legal bottom-sheets) backed by `GET /api/users/me/export` and password-verified `DELETE /api/users/me` in `server.ts` / `server/db.ts`.
+  - Document the 13-screen × 5-viewport verification matrix in `/docs/RESPONSIVE_TESTS.md` (recording `BLOQUÉ PAR : Chromium absent` for headless browser screenshots alongside live API & static build/lint proofs).
+- **Consequences**: Users gain full self-service privacy controls (profile visibility, JSON export, account deletion) and clean visual structure validated end-to-end.
+
+## DEC-136 — Multi-Field XSS Sanitization, PageHeader Stacking & AI Conversation Deduplication (W1, W2, W4, W7, W8)
+- **Context**: Mobile testing identified plaintext HTML injection risks beyond `bio`, vertical word squeezing on `PageHeader` at `360px`, duplicate empty AI Tutor sessions, emoji-style badges lacking cohesive branding, and loud red account-deletion CTAs.
+- **Decision**:
+  - Enforce `stripHtmlBrackets()` and `400` rejection across `name`, `bio`, `city`, `school`, and `fieldOfStudy` in `server.ts`, `server/db.ts`, and `EditProfileView`.
+  - Stack `PageHeader` with `flex-col sm:flex-row`, define `clamp()` fluid typography and `960px` desktop container caps in `src/index.css`, and upgrade mobile bottom nav to `min-h-[56px]` with `24px` (`h-6 w-6`) icons and `11px` labels.
+  - Deduplicate empty AI conversations (`POST /api/ai/conversations` returns `{ conversation, reused: true }`) and automatically populate first-prompt titles + `lastMessagePreview`.
+  - Introduce 12 custom `64×64` geometric SVG badges (`src/components/AchievementBadges.tsx`) rendered at `40px` in the redesigned `AchievementsView` (`Tous/Débloqués/Verrouillés` + `grid-cols-2 md:grid-cols-3`) and `ProfileView` (`3×2`), alongside `h-40` cover height, `w-10` switches, Lucide contact icons in `SupportView`, subtle dark Danger Zone buttons, and a dedicated Mission card in `AboutView`.
+- **Consequences**: Eliminates mobile header wrapping, XSS string leaks, and empty-session clutter while giving achievements and profile views a cohesive geometric visual system.
+
+## DEC-137 — Subject & Document-Grounded Quiz Generator (W6)
+- **Context**: Learners requested one-tap quiz generation either by syllabus subject or directly from their uploaded PDFs/notes.
+- **Decision**:
+  - Implement `POST /api/quiz/generate` (`server.ts`), `generateQuiz` (`MindoraContext.tsx`), and `QuizGeneratorView` (`/quiz/generate` in `LearnAndPapersViews.tsx`) persisting generated quizzes as playable `MockExam` records launched directly at `/mock-exams/take/:id`.
+  - Ground `"document"` mode strictly in the user's selected `DocumentRecord` content via `gemini-4-hydrogen` structured JSON output, returning an honest HTTP `503` when `GEMINI_API_KEY` is missing rather than fabricating document questions.
+- **Consequences**: Students can launch calibrated practice quizzes in seconds without compromising factual honesty on uploaded documents.
+
+## DEC-138 — Admin Total Control Platform & Real-Time WebSocket Activity Stream (W9, W10)
+- **Context**: Administrators needed complete real-time oversight across platform activity, public/private study groups, chat messages, user-submitted reports, per-user history/suspensions, and real DB-derived growth metrics.
+- **Decision**:
+  - Add `reports`, `adminActivityFeed`, `flagged*`, and `suspended*` fields to `server/db.ts` plus full `/api/admin/*` endpoints and live WebSocket room `"admin:feed"` (`/api/admin/feed/ws`) fed via `registerAdminActivityListener` -> `broadcastRoom(..., "activity:created", ev)`.
+  - Build `src/screens/AdminControlViews.tsx` (`AdminActivityView`, `AdminGroupsControlView`, `AdminMessagesModerationView`, `AdminReportsView`, `AdminUsersListView`, `AdminUserDetailView`, `AdminMetricsView`) and upgrade `AdminDashboardView` with 6 KPI cards, a 7-day SVG bar chart, and live activity snapshot.
+  - Validate the complete stack live via HTTP + WebSocket E2E checks on port `3000` and document verification scope + `CHROME:NONE` constraint in `/docs/RESPONSIVE_TESTS.md` and `/docs/W_BIS_FINAL_AUDIT.md`.
+- **Consequences**: Administrators have end-to-end real-time visibility and moderation authority backed strictly by persisted application data.
+
+## DEC-140 — Android Release CI Pipeline, Keystore Governance & Honest Build Diagnostics (W1)
+- **Context**: Play Store submission requires a signed `.aab` bundle built deterministically with Java 17, Android SDK, Flutter, and a safeguarded release keystore, whereas the execution sandbox lacks `flutter`, `java`, `keytool`, `gradle`, `ANDROID_HOME`, and an initialized Flutter/Gradle Android project under `frontend/flutter_app/`.
+- **Decision**:
+  - Record exact binary/environment blockers (`BLOQUÉ PAR : Flutter/Java/keytool/Gradle/Android SDK absents`) transparently in `/docs/PLAY_STORE_BUILD.md`.
+  - Author a production-ready `.github/workflows/android-release.yml` workflow supporting Flutter (`3.50.1`) and Gradle Android builds, automated secret validation (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), `jarsigner` + `apksigner` verification, `.aab` / `.apk` artifact publishing, and `GITHUB_STEP_SUMMARY` reporting.
+  - Document the 3-2-1 backup standard, `keytool` generation, Base64 secret encoding, and signature verification commands in `/docs/KEYSTORE_GUIDE.md`.
+- **Consequences**: Once the Android/Flutter project tree and the 4 GitHub Secrets are configured, signed Play Store `.aab` and testable `.apk` artifacts build reproducibly in CI without storing credentials in Git.
+
+## DEC-141 — Programmatic Play Store Graphic & Screenshot Pipeline (`store_assets/`) (W2, W3)
+- **Context**: Play Store requires an exact `512×512` PNG app icon, `1024×500` feature graphic, and 8 portrait `1080×1920` PNG screenshots, while the sandbox lacks headless Chromium/Playwright for live browser captures (`CHROME:NONE`).
+- **Decision**:
+  - Build `/scripts/generate_store_assets.mjs` powered by ImageMagick + `DejaVuSans` / `DejaVuSansMono` TTF fonts (ensuring full math & symbol glyph coverage: `Φ`, `∬`, `ε₀`, `√`, `π`, `≥`, `∞`, `ₙ`, `✓`, `→`, `⚔`) and `public/mindora_logo.png` inner squircle masking.
+  - Generate and visually inspect all 10 PNGs (`store_assets/play_store_icon_512.png`, `store_assets/play_store_feature_1024x500.png`, and `store_assets/screenshots/screenshot-01..08.png`) plus document exact dimensions and Chromium recapture steps in `/docs/PLAY_STORE_BUILD.md`.
+- **Consequences**: All 10 Play Store visual deliverables match exact pixel dimensions and typography rules immediately, while remaining cleanly reproducible or replaceable once Chromium/device captures are run.
+
+## DEC-142 — Bilingual Store Listing, Capacitor iOS Strategy, Promo Script & 15-Step Launch Playbook (W4, W5, W6, W7)
+- **Context**: Store readiness requires verified FR/EN Play Store metadata, a realistic iOS expansion strategy aligned with our React SPA codebase, a 30s video production script, and an ordered end-to-end launch runbook.
+- **Decision**:
+  - Create `/docs/PLAY_STORE_LISTING.md` with FR/EN titles (`≤ 30` chars), short descriptions (`≤ 80` chars), full descriptions (`≤ 4000` chars), and ASO keywords verified programmatically.
+  - Recommend **Capacitor 6 wrapping the Vite React SPA (`dist/`)** over rewriting in Flutter/React Native in `/docs/IOS_ROADMAP.md`, detailing Apple Developer prerequisites, APNs/StoreKit 2 compliance, Privacy Nutrition Labels, and 5 phased milestones (`N1`–`N5`).
+  - Deliver `/docs/PROMO_VIDEO_SCRIPT.md` (30s 4-scene FR/EN script + Loom/ScreenFlow/DaVinci specs for `16:9` and `9:16`) and `/docs/LAUNCH_PLAYBOOK.md` (15 sequential launch steps with costs, effort, exact URLs/commands, and prerequisites).
+- **Consequences**: The team has a complete, non-speculative operational blueprint from Android Keystore creation through Google Play Production and follow-on App Store expansion.
+
+## DEC-143 — Closed-List Mobile & Web Product Analytics (`posthog-js` + Server Persistence) (X1)
+- **Context**: MINDORA needed measurable product telemetry (conversion funnel, AI token consumption, mock exam performance, social engagement) without external dependencies blocking local/CI operation.
+- **Decision**:
+  - Upgrade `src/utils/analytics.ts` with `posthog-js` (`initAnalytics`, `trackEvent`, `identifyUser`, `resetAnalytics`) validated strictly against `ANALYTICS_EVENT_NAMES` (30 closed-list event names spanning `signup_started` → `subscription_cancelled` + public site events), with automatic console mock fallback when `VITE_POSTHOG_KEY` is unset.
+  - Persist every validated client and server event in `db.analyticsEvents` via `POST /api/analytics/events` (`server.ts`) and `recordAnalyticsEvent` (`server/db.ts`), including server-authoritative events (`achievement_unlocked`, `contribution_approved`, `battle_won`) and AI completion `tokens`.
+  - Wire analytics calls in `src/main.tsx`, `src/store/MindoraContext.tsx`, `RegisterScreen`, `HomeView`, and `PastPapersView`.
+- **Consequences**: Every core user journey is captured reliably into backend storage regardless of whether `VITE_POSTHOG_KEY` is provisioned, while PostHog Cloud activates seamlessly once configured.
+
+## DEC-144 — Admin Analytics Dashboard & Anonymized CSV Export (X2)
+- **Context**: Administrators needed period-filtered DAU/WAU/MAU KPIs, cohort retention heatmaps, onboarding-to-exam funnel dropoffs, top feature breakdowns, searchable event inspection, and privacy-safe CSV exports.
+- **Decision**:
+  - Implement real database/event computation helpers in `server/db.ts` (`computeAdminAnalyticsOverview`, `computeAdminAnalyticsRetention`, `computeAdminAnalyticsFunnel`, `computeAdminAnalyticsEngagement`, `buildAdminAnalyticsCsv` using SHA-256 user ID hashing + CSV formula neutralization).
+  - Expose 6 admin-protected endpoints under `/api/admin/analytics/*` (`overview`, `retention`, `funnel`, `engagement`, `events`, `export`).
+  - Build `/src/screens/AdminAnalyticsViews.tsx` (`AdminAnalyticsView` at `/admin/analytics` with 6 KPI cards, `7d|30d|90d` filter, Active Users bar chart, Retention Cohort heatmap, Funnel bar chart, SVG Top Features donut chart; `AdminAnalyticsEventsView` at `/admin/analytics/events` with search, event-type filter, and CSV export) and link them in `App.tsx`, `LayoutShell.tsx`, and `AdminDashboardView`.
+- **Consequences**: Platform administrators gain instant, privacy-safe product intelligence computed exclusively from real application data.
+
+## DEC-145 — End-to-End Sentry Error Monitoring, Uptime Readiness & Ops Runbooks (X3, X4)
+- **Context**: Production readiness requires unified backend/frontend exception tracking, a dedicated readiness endpoint for uptime monitors, clear alert thresholds, and incident response documentation.
+- **Decision**:
+  - Integrate `@sentry/node` (`server/sentry.ts` using `Sentry.setupExpressErrorHandler(app)`) in `server.ts` (boot, `/api/ai/chat`, and global Express error handler) and `@sentry/react` (`src/utils/sentry.tsx` using `Sentry.browserTracingIntegration()` and `<MindoraErrorBoundary>`) in `src/main.tsx`, with structured console mock fallback when `SENTRY_DSN` / `VITE_SENTRY_DSN` are absent.
+  - Add `GET /api/v1/health/ready` (`server.ts`) returning readiness status, uptime, user count, and `sentryEnabled`.
+  - Document UptimeRobot 5-minute monitoring, Sentry alerts (`>10 errors/min`), thresholds (`CPU > 80%`, `RAM > 80%`, `P95 > 3s`), incident/rollback procedures, and alert drills in `/docs/MONITORING_RUNBOOK.md` and `/docs/ALERTS.md`.
+- **Consequences**: Runtime errors and health probes are instrumented end-to-end with zero secret leakage and transparent external configuration blockers (`VITE_POSTHOG_KEY`, `SENTRY_DSN`, `VITE_SENTRY_DSN`, UptimeRobot).

@@ -34,6 +34,7 @@ import {
 } from "../components/MindoraComponents";
 import { CardListSkeleton, ChatSkeleton, GroupsSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
+import { getAccessToken } from "../utils/authStorage";
 
 type GroupTab = "all" | "official" | "recommended" | "joined";
 
@@ -705,7 +706,9 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
 
   useEffect(() => {
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${window.location.host}/api/study-groups/${groupId}/ws`);
+    const tok = getAccessToken();
+    const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
+    const ws = new WebSocket(`${proto}//${window.location.host}/api/study-groups/${groupId}/ws${qs}`);
     wsRef.current = ws;
 
     ws.onmessage = (ev) => {

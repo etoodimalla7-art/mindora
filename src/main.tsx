@@ -7,9 +7,16 @@ import "@fontsource/manrope/700.css";
 import "@fontsource/manrope/800.css";
 import App from "./App";
 import "./index.css";
+import { initAnalytics } from "./utils/analytics";
+import { initSentry, MindoraErrorBoundary } from "./utils/sentry";
+
+initSentry();
+initAnalytics();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <MindoraErrorBoundary>
+      <App />
+    </MindoraErrorBoundary>
   </React.StrictMode>
 );
