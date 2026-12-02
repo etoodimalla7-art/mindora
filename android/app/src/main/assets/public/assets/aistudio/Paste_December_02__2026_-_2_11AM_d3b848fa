@@ -1,0 +1,668 @@
+╔════════════════════════════════════════════════════════════════════╗
+║  MINDORA V1.0 — PROMPT FINAL ULTIME                               ║
+║  "Market-Ready & World-Class"                                     ║
+║  Ce prompt contient TOUTES les phases restantes.                  ║
+║  À la fin, MINDORA doit être prêt pour Play Store + App Store.    ║
+╚════════════════════════════════════════════════════════════════════╝
+
+CONTEXTE ABSOLU
+
+Tu es le Lead Architect, Senior Full-Stack Engineer, Product Designer et QA Lead de MINDORA. Tu as tout le contexte des phases précédentes (A → P validées). Tu connais l'état exact du code, les tests verts, les blocages infra.
+
+MINDORA est une plateforme EdTech camerounaise (FR + EN) qui prépare les étudiants aux examens GCE O-Level, GCE A-Level, BEPC, Probatoire, Baccalauréat, HND, BTS, Licence, Master. Vision : infrastructure éducative panafricaine, 1M users.
+
+Le code est à 80% (Phase P validée : OTP, données réelles, niveaux complets, matières editables, profil complet, AI modes). Il manque 20% pour passer de "produit qui compile" à "produit qui domine le marché".
+
+TON MANDAT
+
+Livrer MINDORA V1.0 en 10 phases (Q → Z). Chaque phase = un livrable atomique avec preuve qualité. À la fin, MINDORA doit rivaliser avec WhatsApp (messagerie), ChatGPT (IA), Duolingo (gamification), Notion (design), Khan Academy (éducation).
+
+═══════════════════════════════════════════════════════════════════
+RÈGLES ABSOLUES — NON NÉGOCIABLES
+═══════════════════════════════════════════════════════════════════
+
+R1. JAMAIS de données fabriquées/hardcodées/seedées dans le mobile. Tout vient du backend.
+R2. JAMAIS de code OTP/password en clair dans l'UI.
+R3. JAMAIS de TODO/FIXME/stub/placeholder/localhost en code prod.
+R4. CHAQUE feature doit passer un test qualité (pas juste structure) :
+    - Flow complet fonctionne de bout en bout
+    - Données réelles (backend)
+    - États : vide / chargement / erreur / succès gérés
+    - UX fluide (animations, feedback, haptique)
+R5. CHAQUE livrable = preuve (curl, screenshot, video Loom si besoin).
+R6. Décisions → DECISIONS.md à partir de DEC-109.
+R7. BLOQUÉ PAR : X si service externe manquant (Gemini, Firebase, Flutterwave, etc.) — mais tu MOCKES en test et tu continues.
+R8. Tu ne t'arrêtes pas. Tu livres phase par phase. Tu attends validation À LA FIN DE CHAQUE PHASE MAJEURE (Q, R, S), pas à chaque livrable.
+R9. Chaque écran doit être testé sur :
+    - État vide (nouvel utilisateur : 0 crédits, 0 streak, 0 messages)
+    - État rempli (après actions réelles)
+    - État erreur (backend 500, network)
+    - État loading (skeleton, pas spinner)
+R10. Chaque interaction doit avoir du feedback : confettis (milestones), haptique (boutons critiques), toast (succès/erreur), animation (transition).
+
+═══════════════════════════════════════════════════════════════════
+VISION PRODUIT — MINDORA DOIT ÊTRE
+═══════════════════════════════════════════════════════════════════
+
+Références marché à égaler ou dépasser :
+- WhatsApp → messagerie (groupes, DM, notes vocales, photos, membres, politique)
+- ChatGPT → IA (joviale, partage de chat, RAG doc, modes)
+- Duolingo → gamification (streak, badges, battles, profil détaillé)
+- Notion → design (épuré, typographie, whitespace)
+- Linear → animations (fluides, micro-interactions)
+- Khan Academy → éducation (cours, progression, exercices)
+- Quizlet → flashcards SM-2
+- Photomath → scan → solution
+- Brainly → peer-to-peer help
+
+Ce que MINDORA doit avoir en V1.0 :
+- Messagerie complète (groupes + DM + notes vocales + photos + partage)
+- IA qualité ChatGPT (joviale, RAG, modes, partage)
+- Gamification Duolingo (streak, badges, battles, achievements)
+- Profil riche (nom, bio, avatar, achievements, niveau)
+- Site public premium (mockups, icônes sociales, avis, animations)
+- Admin complet (créer groupes, modération, analytics)
+- Play Store + App Store ready
+
+═══════════════════════════════════════════════════════════════════
+PHASE Q — SOCIAL COMPLET (5-7 jours) [VALIDATION REQUISE À LA FIN]
+═══════════════════════════════════════════════════════════════════
+
+Objectif : transformer MINDORA d'une app solo en une app sociale de classe mondiale (WhatsApp-level).
+
+Q1 — Groupes admin-créés (backend + admin + mobile)
+- Backend :
+  * Schéma `study_groups` enrichi : name, description, subject, level, language, cover_image_url, rules (text), visibility (public/private), member_count, created_by (admin), created_at
+  * Schéma `study_group_members` : group_id, user_id, role (owner/admin/member), joined_at, last_read_at, notification_pref
+  * Endpoint GET /study-groups (public, avec filtres par matière/niveau/langue)
+  * Endpoint POST /study-groups (admin only) — créer
+  * Endpoint PATCH /study-groups/{id} (admin only) — éditer
+  * Endpoint DELETE /study-groups/{id} (admin only, soft delete)
+  * Endpoint GET /study-groups/{id} — détail (membres, rules, stats)
+  * Endpoint POST /study-groups/{id}/join — rejoindre
+  * Endpoint POST /study-groups/{id}/leave — quitter
+  * Endpoint GET /study-groups/recommended — recommandations selon profil user
+- Admin :
+  * Nouvelle page /admin/study-groups
+  * Liste avec filtres (status, subject, level)
+  * Formulaire create/edit : name, description, subject, level, cover upload, rules, visibility
+  * Modération : voir membres, bannir, supprimer
+- Mobile :
+  * Écran "Study Groups" refondu : liste admin-créés + recommandations
+  * Écran "Group Detail" : cover, description, rules, membres (avec avatars), bouton Join/Leave
+  * Empty state : "Aucun groupe pour l'instant. L'admin en créera bientôt."
+- Preuve : admin crée groupe → visible mobile → user join → member_count s'incrémente
+
+Q2 — Groupes user-créés (mobile)
+- Backend :
+  * Autoriser POST /study-groups aux users (pas seulement admins)
+  * Un user peut créer jusqu'à 5 groupes (limite anti-spam)
+  * Group owner peut inviter, bannir, promouvoir admin
+  * Endpoint POST /study-groups/{id}/invite (génère invite code)
+  * Endpoint POST /study-groups/join-by-code
+- Mobile :
+  * Bouton "Create Group" sur Study Groups screen
+  * Formulaire : name, description, subject, level, visibility, rules
+  * Écran "Invite" : partage code via WhatsApp, copy, QR code
+  * Écran "Members" : liste, bouton promote/admin/ban (owner only)
+- Preuve : user crée groupe → invite code → ami join → 2 membres
+
+Q3 — Messagerie de groupe (WhatsApp-level)
+- Backend :
+  * Schéma `group_messages` enrichi : text, image_url, audio_url, document_url, reply_to_id, created_at
+  * WebSocket /study-groups/{id}/ws pour temps réel
+  * Endpoint POST /study-groups/{id}/messages (text, image, audio, doc)
+  * Endpoint PATCH /study-groups/{id}/messages/{msg_id} (edit)
+  * Endpoint DELETE /study-groups/{id}/messages/{msg_id} (delete)
+  * Endpoint POST /study-groups/{id}/messages/{msg_id}/read
+- Mobile :
+  * Écran Chat refondu (WhatsApp-style) :
+    - Messages texte avec bulles
+    - Images (upload + preview)
+    - Notes vocales (record + play, waveform)
+    - Documents (upload + preview)
+    - Reply to message (swipe)
+    - Read receipts (✓✓)
+    - Typing indicator
+    - Upload en cours (progress bar)
+  * Écran "Group Info" : cover, description, rules, membres (avec avatars), mute, leave, report
+  * Partage : génère lien d'invitation
+- Preuve : chat temps réel entre 2 devices, envoi texte + image + note vocale, read receipts
+
+Q4 — DM par nom (1-to-1, WhatsApp-level)
+- Backend :
+  * Schéma `direct_conversations` : id, user_a_id, user_b_id, created_at, last_message_at
+  * Schéma `direct_messages` : id, conversation_id, sender_id, text, image_url, audio_url, read_at
+  * Endpoint GET /dm/conversations — liste
+  * Endpoint POST /dm/conversations — create (avec user_b_id)
+  * Endpoint GET /dm/conversations/{id}/messages
+  * Endpoint POST /dm/conversations/{id}/messages
+  * WebSocket /dm/{conversation_id}/ws
+- Mobile :
+  * Écran "Messages" (nouvel onglet bottom nav) — liste conversations
+  * Écran "DM Chat" — même UI que group chat
+  * Recherche par nom, ajout ami, démarrer conversation
+  * Pas de numéro de téléphone visible (uniquement nom, comme demandé)
+- Preuve : user A cherche user B par nom, démarre DM, échange temps réel
+
+Q5 — Partage de chat IA (ChatGPT-level)
+- Backend :
+  * Schéma `shared_conversations` : id, conversation_id, share_id (UUID unique), created_at, expires_at (optionnel)
+  * Endpoint POST /ai/conversations/{id}/share → retourne share_url
+  * Endpoint GET /ai/shared/{share_id} (public, sans auth)
+  * Endpoint DELETE /ai/shared/{share_id} (owner only)
+- Mobile :
+  * Bouton "Share" sur chaque conversation IA
+  * Modal : "Generate link" → copie URL → partage via WhatsApp/native share
+  * Le destinataire ouvre le lien → voit la conversation dans un écran web public (read-only)
+  * Le destinataire peut "Import to MINDORA" (si installé) pour continuer la conversation
+- Preuve : partage conversation → lien → ouverture web → read-only visible
+
+Q6 — Gamification (Duolingo-level)
+- Backend :
+  * Schéma `achievements` : id, code, name_fr, name_en, description_fr, description_en, icon_url, condition_type, condition_value
+  * Schéma `user_achievements` : user_id, achievement_id, unlocked_at
+  * Schéma `battles` : id, challenger_id, opponent_id, subject, level, questions (JSONB), status (pending/active/finished), winner_id, created_at
+  * Endpoint GET /achievements — liste tous
+  * Endpoint GET /users/me/achievements — achievements débloqués
+  * Endpoint POST /battles — créer battle (défier un ami)
+  * Endpoint POST /battles/{id}/accept
+  * Endpoint POST /battles/{id}/submit-answer
+  * Endpoint GET /battles/{id} — état live
+  * Endpoint GET /leaderboard — top users (global, par niveau, par matière)
+- Mobile :
+  * Écran "Achievements" : liste achievements (locked/unlocked)
+  * Écran "Battles" : liste battles actives + history
+  * Écran "Battle" : 10 questions, timer 5 min, score, winner
+  * Écran "Leaderboard" : top users avec avatars, rangs
+  * Confettis animés quand achievement débloqué ou battle gagnée
+  * Badge achievement sur profil
+- Preuve : user débloque achievement → confettis → visible profil, battle complétée → winner
+
+Validation Phase Q : rapport complet + screenshots + démos
+
+═══════════════════════════════════════════════════════════════════
+PHASE R — PROFIL RICHE + SUPPORT COMPLET (3-4 jours) [VALIDATION REQUISE]
+═══════════════════════════════════════════════════════════════════
+
+R1 — Profil utilisateur refondu (Instagram/LinkedIn-level)
+- Backend :
+  * Schéma `profiles` enrichi : avatar_url, cover_url, bio, city, country, phone, date_of_birth, school, field_of_study, target_exam, achievements_count, followers_count, following_count
+  * Schéma `followers` : follower_id, followed_id, created_at
+  * Endpoint GET /users/{id} — profil public
+  * Endpoint POST /users/{id}/follow
+  * Endpoint DELETE /users/{id}/follow
+  * Endpoint GET /users/{id}/stats — streak, readiness, achievements, battles won
+- Mobile :
+  * Écran Profil refondu :
+    - Cover image + avatar (upload)
+    - Nom complet, bio, ville, école
+    - Stats : streak, readiness %, achievements, battles won
+    - Boutons : Edit, Share, Settings
+    - Onglets : Activity, Achievements, Battles, Groups
+    - "Voir profil public" (comment les autres te voient)
+  * Écran Edit Profile : tous les champs + upload photo (galerie + caméra)
+  * Écran Profil public : vue d'un autre user (follow, send DM, invite to battle)
+- Preuve : profil édité → visible publiquement → follow → stats visibles
+
+R2 — About + Help & Support complet
+- Backend :
+  * Endpoint GET /about → retourne version, changelog, équipe, contact
+  * Schéma `support_contacts` : name, role, email, phone, whatsapp, availability
+  * Endpoint GET /support/contacts → retourne contacts admin
+  * Schéma `faq` : question_fr, question_en, answer_fr, answer_en, category, order
+  * Endpoint GET /support/faq
+- Mobile :
+  * Écran About :
+    - Logo MINDORA
+    - Version (v1.0.0)
+    - "Fait avec ❤️ au Cameroun"
+    - Crédits équipe
+    - Changelog
+    - Liens légaux (Privacy, Terms)
+    - Réseaux sociaux (WhatsApp, Instagram, YouTube, Facebook, TikTok)
+  * Écran Help & Support :
+    - Contacts admin (numéro, email, WhatsApp direct → ouvre WhatsApp)
+    - FAQ (10-15 questions catégorisées)
+    - Créer ticket support
+    - Historique tickets
+    - Chat direct avec support (optionnel)
+  * Settings :
+    - Section "About" en bas
+    - Version affichée
+- Admin :
+  * Page /admin/support-contacts — CRUD contacts
+  * Page /admin/faq — CRUD FAQ
+- Preuve : user clique WhatsApp → ouvre WhatsApp, FAQ affichée, ticket créé
+
+R3 — Contribute amélioré (upload doc)
+- Backend :
+  * Schéma `contributed_documents` enrichi : file_url, title, subject, level, description, tags, credits_awarded, status (pending/approved/rejected), reviewed_by, reviewed_at
+  * Endpoint POST /contribute/upload (multipart, 10 MB max, PDF/PNG/JPG)
+  * Endpoint GET /contribute/my-contributions
+  * Endpoint GET /contribute/pending (admin)
+  * Endpoint PATCH /contribute/{id}/approve|reject (admin)
+- Mobile :
+  * Écran Contribute refondu :
+    - Upload fichier (drag & drop sur web, file picker sur mobile)
+    - Preview avant upload
+    - Titre, matière, niveau, description, tags
+    - Crédits gagnés (calculé selon taille/qualité)
+    - Historique contributions (pending/approved/rejected)
+  * Confettis + toast "+5 crédits" à l'approbation
+- Admin :
+  * Page /admin/contributions — modération
+  * Filtres : pending/approved/rejected, matière, niveau
+  * Bulk approve/reject avec motif
+- Preuve : upload PDF → pending → admin approve → crédits ajoutés → user voit historique
+
+Validation Phase R : rapport + screenshots
+
+═══════════════════════════════════════════════════════════════════
+PHASE S — SITE PUBLIC PREMIUM (3-4 jours) [VALIDATION REQUISE]
+═══════════════════════════════════════════════════════════════════
+
+Objectif : site mindora.dev de classe mondiale, égal à Linear.app, Framer.com, Duolingo.com.
+
+S1 — Hero section refonte
+- Titre accrocheur (pas "Bienvenue")
+- Sous-titre avec proposition de valeur
+- Mockup iPhone flottant avec capture app (dashboard)
+- CTA principal "Télécharger l'APK" (gros bouton)
+- CTA secondaire "Voir les features"
+- Animation d'entrée (fade + slide + scale)
+- Background dégradé + blobs animés
+
+S2 — Section "Comment ça marche"
+- 3 étapes visuelles avec mockups
+- Icônes animées
+- Zoom au scroll
+
+S3 — Section "Features" (avec mockups)
+- 8 features avec mockup iPhone pour chacune :
+  * AI Tutor (mockup chat)
+  * Planner adaptatif (mockup roadmap)
+  * Past Papers GCE/BAC (mockup liste)
+  * Flashcards SM-2 (mockup flip)
+  * Mock Exams (mockup timer)
+  * Study Groups (mockup chat)
+  * Progression (mockup heatmap)
+  * Gamification (mockup badges)
+- Alternance gauche/droite (zig-zag)
+- Animations au scroll (fade-in, slide-up)
+
+S4 — Section "Témoignages / Avis"
+- Avis réels (backend reviews) ou "Soyez le premier à donner votre avis" si vide
+- JAMAIS d'avis inventés
+- Note 5 étoiles
+- Carrousel ou grid
+
+S5 — Section "Tarifs"
+- "Gratuit pendant la bêta" + "Bientôt Pro"
+- Comparatif features
+- CTA
+
+S6 — Section "Télécharger"
+- Gros CTA
+- Bouton Android → /app-release.apk
+- Bouton iOS → "Bientôt" (grisé)
+- QR code pour télécharger depuis mobile
+
+S7 — Footer riche
+- Logo + tagline
+- 4 colonnes : Produit, Ressources, Légal, Contact
+- Icônes sociales : WhatsApp, Instagram, YouTube, Facebook, TikTok, Twitter/X
+- Newsletter signup
+- Copyright + mentions légales
+- FR/EN switch
+
+S8 — Pages complètes
+- Home (refonte)
+- Features (détaillée)
+- Pricing
+- Help / FAQ
+- Privacy + Terms + Cookies
+- About
+- Contact
+- Blog (optionnel, placeholder)
+
+S9 — Design premium
+- Typography : Inter ou Manrope (via @fontsource)
+- Couleurs : Indigo #4F46E5 + Amber #F59E0B + Slate
+- Animations : framer-motion
+- Micro-interactions : hover, focus, press
+- Skeletons pour loading
+- WCAG 2.1 AA
+
+S10 — Contenu FR + EN
+- Toutes les pages traduites
+- i18n complet
+
+S11 — SEO
+- Meta tags (title, description, og:image, twitter:card)
+- JSON-LD (Organization, WebSite, MobileApplication)
+- sitemap.xml, robots.txt
+- Google Analytics ou Plausible (placeholder)
+
+Preuve : screenshots (Home, Features, Footer), Lighthouse ≥ 90 (Performance, A11y, Best Practices, SEO)
+
+═══════════════════════════════════════════════════════════════════
+PHASE T — REFONTE UI/UX PREMIUM (3-4 jours) [VALIDATION REQUISE]
+═══════════════════════════════════════════════════════════════════
+
+Objectif : transformer MINDORA d'une belle app en une app WOW.
+
+T1 — Typography premium
+- Font custom : Manrope ou Inter via google_fonts
+- Hiérarchie claire : display, headline, title, body, label, caption
+- Cohérence sur tous les écrans
+
+T2 — Spacing + layout
+- Grille 8px
+- Marges cohérentes (16, 24, 32)
+- Cards avec radius 12-16
+
+T3 — Micro-interactions
+- Ripple sur tous les boutons
+- Scale 0.97 sur tap
+- Fade + slide sur transitions
+- Haptique sur boutons critiques (flutter_haptic_feedback)
+
+T4 — Skeleton loaders
+- Tous les écrans avec data : skeleton pendant chargement
+- Shimmer effect (shimmer package)
+
+T5 — Empty states illustrés
+- Chaque écran vide a une illustration + CTA
+- Illustrations custom (undraw, Storyset ou SVG custom)
+
+T6 — Error states
+- Messages clairs + bouton "Réessayer"
+- Distinction : réseau, auth, 404, 500
+- Retry auto sur network error
+
+T7 — Animations de celebration
+- Confettis (confetti package) sur :
+  * Mock exam réussi
+  * Streak milestone (7d, 30d, 100d)
+  * Achievement débloqué
+  * Battle gagnée
+  * Contribution approuvée
+  * Première session complétée
+
+T8 — Bottom navigation fluide
+- Labels animés
+- Icons remplis quand actifs
+- Badge notifications
+- Transitions entre tabs
+
+T9 — Onboarding animé
+- Chaque étape avec animation Lottie ou CSS
+- Progress dots animés
+- Transitions fluides
+
+T10 — Dark mode parfait
+- Contrastes WCAG AAA (pas juste AA)
+- Ombres adaptées
+- Couleurs cohérentes
+- Switch instantané avec animation
+
+T11 — Sound design (optionnel V1.5)
+- Son de succès sur achievements
+- Son de tap sur boutons (désactivable)
+- TTS sur réponses AI (déjà fait P7)
+
+T12 — Accessibilité
+- Contraste AAA (7:1) sur texte principal
+- Cibles tactiles 48px minimum
+- Lecteur d'écran (semantics)
+- Texte à 130% (support scaler)
+
+Preuve : screenshots avant/après, video Loom d'une session complète
+
+═══════════════════════════════════════════════════════════════════
+PHASE U — FIX APK + CREDENTIALS ADMIN (1 jour) [VALIDATION REQUISE]
+═══════════════════════════════════════════════════════════════════
+
+U1 — Fix APK téléchargement (CRITIQUE)
+- Diagnostic : file app-debug.apk, apksigner verify
+- Fix A : build release APK signé avec keystore debug
+  - ./gradlew assembleRelease avec signingConfig release
+  - Vérifier apksigner verify → v1/v2/v3 true
+  - Servir /app-release.apk (ET garder debug pour dev)
+  - Modifier le site pour pointer sur release
+- Fix B : Si R8 bloque (RAM), désactiver minify
+- Fix C : Servir un APK debug signé explicitement
+- Preuve :
+  * apksigner verify app-release.apk → toutes signatures true
+  * curl -I http://127.0.0.1:3000/app-release.apk → 200 + content-type correct
+  * Test sur ton téléphone Android → installation réussie
+
+U2 — Credentials admin
+- Script scripts/seed_admin_demo.py :
+  * Crée admin@mindora.dev / MindoraAdmin2024!
+  * Rôle super_admin
+  * 2FA activé (TOTP secret affiché)
+  * Education profile
+- Documenter dans docs/ADMIN_CREDENTIALS.md :
+  * URL admin : http://127.0.0.1:3000/admin/
+  * Email : admin@mindora.dev
+  * Password : MindoraAdmin2024!
+  * 2FA : TOTP secret base32
+  * Comment se connecter
+- Preuve :
+  * curl POST /auth/login → 200 + token
+  * Screenshot admin connecté
+
+═══════════════════════════════════════════════════════════════════
+PHASE V — NOTIFICATIONS + TESTS E2E QUALITÉ (3-4 jours) [VALIDATION REQUISE]
+═══════════════════════════════════════════════════════════════════
+
+V1 — Notifications améliorées
+- Backend :
+  * FCM push (Firebase key → mock si absent)
+  * Notifications : session reminder, exam countdown, streak protection, achievement unlocked, battle challenge, group message, DM message
+  * Préférences par type (déjà existant)
+  * Quiet hours (déjà existant)
+- Mobile :
+  * Écran Notifications refondu (cards avec icon, titre, body, timestamp, action)
+  * Mark-read, mark-all-read
+  * Deep links (clic notification → ouvre l'écran concerné)
+- Preuve : push reçue sur téléphone, deep link fonctionne
+
+V2 — Tests E2E qualité (sur émulateur ou appareil réel)
+- Scénario 1 : Inscription → Onboarding → Dashboard → Chat AI → Mock exam → Résultat → Logout
+- Scénario 2 : Login → Rejoindre groupe → Envoyer message → Voir membres → Quitter
+- Scénario 3 : Login → Upload PDF → Attendre approve → Voir crédits → Unlock past paper
+- Scénario 4 : Login → Créer battle → Ami accepte → Compléter → Voir score → Leaderboard
+- Scénario 5 : Login → Éditer profil → Changer photo → Voir profil public
+- Scénario 6 : Login → Contacter support → Créer ticket → Voir historique
+- Preuve : 6 rapports de scénarios avec captures
+
+V3 — Tests charge qualité
+- k6 ou Locust sur 100 users simultanés
+- Scénarios : login, dashboard, chat, mock exam
+- P95 < 2000ms, 0% erreur
+- Preuve : rapport HTML
+
+V4 — Tests sécurité
+- OWASP Top 10 checklist
+- SQL injection (paramétré)
+- XSS (sanitized)
+- CSRF (token)
+- Rate limiting (déjà existant)
+- Auth JWT (déjà existant)
+- Preuve : rapport
+
+═══════════════════════════════════════════════════════════════════
+PHASE W — PLAY STORE + APP STORE PREP (3-5 jours) [VALIDATION REQUISE]
+═══════════════════════════════════════════════════════════════════
+
+W1 — AAB release Android
+- Build release via CI GitHub Actions (workflow déjà prêt)
+- Signature avec keystore prod (à générer par l'utilisateur — doc fournie)
+- Version code 1, version name 1.0.0
+- Preuve : AAB signé, apksigner verify OK
+
+W2 — Screenshots Play Store (8 par feature)
+- Dashboard, Chat AI, Planner, Learn Hub, Flashcards, Mock Exam, Progression, Profil
+- 1080×1920, design pro
+- Preuve : 8 PNG
+
+W3 — Assets Play Store
+- Icône 512×512 (existe déjà)
+- Feature graphic 1024×500 (existe déjà)
+- Vidéo promo 30s (optionnel)
+- Preuve : assets prêts
+
+W4 — Description FR + EN
+- Short (80 chars)
+- Long (4000 chars)
+- Mots-clés SEO
+- Preuve : PLAY_STORE_LISTING.md rempli
+
+W5 — iOS prep (roadmap seulement, pas d'implémentation)
+- docs/IOS_ROADMAP.md :
+  * Stack : Flutter (déjà présent en archive)
+  * Prérequis : Apple Developer $99/an, Mac ou MacStadium, certificats
+  * Plan : Build Flutter iOS → TestFlight → App Store
+  * Effort : 2-3 semaines
+  * Timeline : post-Play Store
+- Preuve : document complet
+
+W6 — Déploiement LIVE (instructions)
+- Render backend (render.yaml prêt)
+- Vercel admin (import repo)
+- Vercel site (import repo)
+- DNS : api/admin/mindora.dev
+- Sentry + UptimeRobot
+- Docs : DEPLOYING.md + MONITORING_RUNBOOK.md complets
+- Preuve : docs complets avec screenshots des dashboards
+
+═══════════════════════════════════════════════════════════════════
+PHASE X — ANALYTICS + MONITORING (2-3 jours) [VALIDATION REQUISE]
+═══════════════════════════════════════════════════════════════════
+
+X1 — Analytics mobile
+- PostHog ou Firebase Analytics
+- Events : signup, login, onboarding_complete, ai_chat_started, ai_chat_completed, mock_exam_started, mock_exam_completed, flashcard_reviewed, group_joined, message_sent, battle_started, battle_won, achievement_unlocked, contribution_uploaded, purchase_completed
+- Funnels : signup → onboarding → first action
+- Retention : D1, D7, D30
+- Preuve : dashboard PostHog avec data
+
+X2 — Analytics admin
+- Dashboard /admin/analytics refondu :
+  * KPIs : users actifs (5m, 1h, 24h), sessions, examens en cours, nouveaux users
+  * Charts : retention J1/J7/J30, funnel signup, engagement par feature
+  * Cohorts
+  * Export CSV
+- Preuve : screenshots dashboard
+
+X3 — Monitoring
+- Sentry backend + mobile + admin + site
+- UptimeRobot : api.mindora.dev/health/ready, mindora.dev, admin.mindora.dev
+- Alertes email + SMS (Twilio, optionnel)
+- Preuve : configs + screenshots
+
+═══════════════════════════════════════════════════════════════════
+PHASE Y — TESTS UTILISATEURS BETA (2-3 jours) [VALIDATION REQUISE]
+═══════════════════════════════════════════════════════════════════
+
+Y1 — Recruter 10 beta testeurs (toi + amis + étudiants camerounais)
+Y2 — Distribuer APK via Play Console internal testing
+Y3 — Collecter feedback via Google Forms ou Typeform
+Y4 — Corriger top 5 bugs rapportés
+Y5 — Améliorer top 3 features demandées
+Y6 — Preuve : rapport beta testing + fixes appliqués
+
+═══════════════════════════════════════════════════════════════════
+PHASE Z — LAUNCH FINAL (1-2 jours) [VALIDATION FINALE]
+═══════════════════════════════════════════════════════════════════
+
+Z1 — Vérifier LAUNCH_CHECKLIST.md (tous les items ✅)
+Z2 — Soumettre Play Store (Internal → Closed → Open → Production)
+Z3 — Déployer backend Render, admin Vercel, site Vercel
+Z4 — Configurer DNS (api/admin/mindora.dev)
+Z5 — Sentry + UptimeRobot en place
+Z6 — Announce sur réseaux sociaux
+Z7 — Preuve : MINDORA LIVE 🚀
+
+═══════════════════════════════════════════════════════════════════
+FORMAT DE RAPPORT POUR CHAQUE LIVRABLE
+═══════════════════════════════════════════════════════════════════
+
+1. Fichiers créés/modifiés (chemins exacts)
+2. Commandes exécutées + sorties exactes (tests count, curl HTTP, build status)
+3. Ce qui n'est PAS vérifié (BLOQUÉ PAR : X si service externe)
+4. Décisions ajoutées à DECISIONS.md (DEC-109+)
+5. Screenshots/captures si UI
+
+═══════════════════════════════════════════════════════════════════
+ORDRE D'EXÉCUTION
+═══════════════════════════════════════════════════════════════════
+
+Q (Social) → R (Profil + Support) → S (Site Premium) → T (UI/UX Premium)
+→ U (APK + Credentials) → V (Notifications + Tests) → W (Play Store Prep)
+→ X (Analytics + Monitoring) → Y (Beta) → Z (Launch)
+
+Validation REQUISE à la fin de : Q, R, S, T, U, V, W, X, Y, Z.
+Ne passe pas à la phase suivante sans validation explicite.
+
+═══════════════════════════════════════════════════════════════════
+POINTS DE BLOCCAGE CONNUS (tu MOCKES et tu continues)
+═══════════════════════════════════════════════════════════════════
+
+- GEMINI_API_KEY absent → mock réponse IA en dev, BLOQUÉ PAR : clé Gemini
+- RESEND_API_KEY / SMTP absent → dev mail log, BLOQUÉ PAR : clé email
+- FIREBASE absent → mock push, BLOQUÉ PAR : clé Firebase
+- FLUTTERWAVE absent → mock payment, BLOQUÉ PAR : clé Flutterwave
+- Play Console $25 absent → prep assets, BLOQUÉ PAR : compte Google Play
+- Apple Developer $99 absent → roadmap prep, BLOQUÉ PAR : compte Apple
+- APK installation sur device réel → doc pour l'utilisateur
+
+═══════════════════════════════════════════════════════════════════
+À LA FIN (Z7) — MINDORA V1.0 DOIT ÊTRE
+═══════════════════════════════════════════════════════════════════
+
+✓ Code source propre (0 TODO, 0 localhost, 0 stub)
+✓ Tests backend > 150 verts
+✓ Tests mobile > 100 verts
+✓ Tests admin > 30 verts
+✓ Tests site > 20 verts
+✓ Tests E2E > 10 scénarios
+✓ Charge : P95 < 2000ms, 0% erreur
+✓ Sécurité : OWASP Top 10 OK
+✓ UI/UX : WCAG 2.1 AAA, animations fluides, dark mode
+✓ Social : groupes + DM + battles + achievements
+✓ IA : qualité ChatGPT, RAG doc, partage, modes
+✓ Profil : riche, éditable, public
+✓ Site public : premium, mockups, social icons, SEO
+✓ Admin : CRUD complet, modération, analytics
+✓ APK release signé, installable
+✓ AAB Play Store ready
+✓ Credentials admin documentés
+✓ Analytics + monitoring en place
+✓ Docs complètes (LAUNCH_PLAYBOOK, ADMIN_CREDENTIALS, IOS_ROADMAP, MONITORING_RUNBOOK, etc.)
+✓ Play Store soumis (internal → closed → production)
+✓ iOS roadmap prête
+✓ MINDORA LIVE 🚀
+
+═══════════════════════════════════════════════════════════════════
+COMMENCEMENT
+═══════════════════════════════════════════════════════════════════
+
+Commence par PHASE Q (Social complet) — livrable Q1 (groupes admin-créés).
+
+Livre Q1 → Q2 → Q3 → Q4 → Q5 → Q6. À la fin de Q, donne le rapport complet et attend validation.
+
+Puis R, S, T, U, V, W, X, Y, Z — dans l'ordre.
+
+Ne t'arrête QUE si :
+- Blocage absolu non contournable (ET documenté avec "BLOQUÉ PAR")
+- Fin de phase majeure (pour validation)
+
+Tu ne demandes JAMAIS de confirmation intermédiaire pour un livrable individuel. Tu livres la phase entière puis tu valides.
+
+Ceci est le PROMPT FINAL. À la fin, MINDORA doit être un produit de classe mondiale, prêt à dominer le marché EdTech africain puis international.
+
+LIVRE. PHASE Q COMMENCE MAINTENANT.

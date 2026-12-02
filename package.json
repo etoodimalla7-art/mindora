@@ -6,10 +6,16 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build",
-    "start": "node server.ts",
-    "lint": "tsc --noEmit"
+    "start": "node --import tsx server.ts",
+    "lint": "tsc --noEmit",
+    "capacitor:sync": "npx cap sync android",
+    "capacitor:open": "npx cap open android",
+    "android:build": "npm run build && npx cap sync android && cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
     "@fontsource/manrope": "^5.3.0",
     "@google/genai": "^3.6.1",
     "@sentry/node": "^11.23.0",

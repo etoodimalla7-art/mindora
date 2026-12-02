@@ -318,3 +318,32 @@
   - Add `GET /api/v1/health/ready` (`server.ts`) returning readiness status, uptime, user count, and `sentryEnabled`.
   - Document UptimeRobot 5-minute monitoring, Sentry alerts (`>10 errors/min`), thresholds (`CPU > 80%`, `RAM > 80%`, `P95 > 3s`), incident/rollback procedures, and alert drills in `/docs/MONITORING_RUNBOOK.md` and `/docs/ALERTS.md`.
 - **Consequences**: Runtime errors and health probes are instrumented end-to-end with zero secret leakage and transparent external configuration blockers (`VITE_POSTHOG_KEY`, `SENTRY_DSN`, `VITE_SENTRY_DSN`, UptimeRobot).
+
+## DEC-146 — Phase Y Beta Testing Pipeline, Checklist, Integrated Feedback & Program Docs (Y1, Y2, Y3, Y5)
+- **Context**: Ahead of Google Play Store launch, MINDORA needed a reproducible GitHub Actions APK/AAB build pipeline, a comprehensive mobile test checklist, an in-app Beta feedback loop with admin triage, and a structured 10-tester Beta program. Because the execution sandbox lacks Flutter/Android SDK and `frontend/flutter_app/android/` native sources, APK compilation is delegated to GitHub Actions CI (`BLOQUÉ PAR : Flutter SDK / Android SDK absents du sandbox + module Android à pousser sur main`).
+- **Decision**:
+  - **Y1**: Maintain `.github/workflows/android-release.yml` (`push` to `main` + `workflow_dispatch`, Java 17, Android SDK, Flutter `3.50.1`, `--dart-define=API_BASE_URL=https://api.mindora.dev/api/v1`, optional keystore signing, `mindora-android-release` APK & `mindora-aab-release` AAB artifacts, `GITHUB_STEP_SUMMARY`) and `docs/APK_BUILD_GUIDE.md`.
+  - **Y2**: Provide the 13-section, 60+ item mobile/responsive/offline QA checklist in `docs/BETA_TEST_CHECKLIST.md`.
+  - **Y3**: Implement `BetaFeedbackItem` persistence (`db.feedbacks` in `server/db.ts`), user endpoints (`GET/POST /api/feedback`), and admin triage endpoints (`GET /api/admin/feedback`, `PATCH /api/admin/feedback/:id`, `POST /api/admin/feedback/:id/reply`) with `createUserNotificationAndPush` notifications; build `FeedbackView` (`/profile/feedback` linked from `ProfileView`) with type radio (`bug` / `feature` / `general`), screenshot upload via `/api/media/upload`, auto-detected `deviceInfo`, and personal history; and build `AdminFeedbackView` (`/admin/feedback` linked from `AdminDashboardView`) with type/status filters, search, screenshot modal, status updates, and reply notifications.
+  - **Y5**: Publish `docs/BETA_PROGRAM.md` covering the 10-tester roster, 4-week schedule, tester incentives, known limitations, and feedback instructions; defer `Y4` (`docs/BETA_BUG_FIXES.md`) until real-device tester feedback is submitted.
+- **Consequences**: Testers can install the CI-built APK via GitHub Actions, execute the full Beta checklist, and submit screenshot-backed bug reports directly from the app while admins triage and reply in real time.
+
+## DEC-147 — Post-Import Runtime Stabilization & Phase Z1 Launch Checklist (Z1)
+- **Context**: Importing the repository into AI Studio exposed three runtime/packaging gaps: a stale `bun.lock` file, missing `GEMINI_API_KEY=`/`NODE_ENV=` entries in `.env.example`, `npm run start` (`node server.ts`) failing on extensionless TypeScript imports and enums, and `POST /api/auth/login` calling `recordUserActivity()` which prematurely incremented `streakDays` to `1` before any real study activity.
+- **Decision**:
+  - Remove `bun.lock` to standardize on npm and add `GEMINI_API_KEY=` + `NODE_ENV=` to `.env.example`.
+  - Update `package.json` `"start"` to `"node --import tsx server.ts"` so production `npm run start` executes `server.ts` cleanly under Node 22.
+  - Update `POST /api/auth/login` in `server.ts` to refresh `user.lastActivityAt` without calling `recordUserActivity()`, preserving `streakDays: 0` until actual study work occurs (restoring `scripts/run_e2e_v2.mjs` Scenario 1 parity).
+  - Publish `docs/LAUNCH_CHECKLIST.md` (`Z1`) capturing verified local build/E2E/OWASP proofs alongside external production blockers (`GEMINI_API_KEY`, Android native build/Play Console, Render/Vercel/DNS, Sentry/PostHog/FCM/Flutterwave keys, and `Y4` real-device beta feedback).
+- **Consequences**: `npm run lint`, `npm run build`, `scripts/run_e2e_v2.mjs` (6/6 scenarios), and `scripts/run_security_v4.mjs` (9/9 OWASP checks) all pass on port `3000`, and `npm run start` boots cleanly in production mode.
+
+## DEC-148 — Capacitor Android Native Wrapper & CI APK/AAB Pipeline (C1–C6)
+- **Context**: The repository had no Flutter Android or Kotlin source tree (`frontend/flutter_app/android/` absent), preventing GitHub Actions from compiling an installable APK. Wrapping the existing Vite + React web app (`dist/`) with Capacitor provides a full Android Gradle project without rewriting any React UI or business logic.
+- **Decision**:
+  - Install `@capacitor/core@^6.2.0`, `@capacitor/cli@^6.2.0`, and `@capacitor/android@^6.2.0` (Capacitor v6 selected because `@capacitor/cli@9.x` requires NodeJS `>=24.0.0`, whereas our Node 22 runtime and Java 17 / Android SDK 34 target match Capacitor 6).
+  - Create `/capacitor.config.ts` (`appId: "com.mindora.app"`, `appName: "MINDORA"`, `webDir: "dist"`, `server.androidScheme: "https"`) and generate `/android/` via `npx cap add android`.
+  - Configure `/android/app/src/main/AndroidManifest.xml` (`INTERNET`, `CAMERA`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `RECORD_AUDIO`, `VIBRATE`, `POST_NOTIFICATIONS`, `ACCESS_NETWORK_STATE`), `/android/variables.gradle` (`minSdkVersion = 24`, `targetSdkVersion = 34`), and `/android/app/build.gradle` (`versionName "1.0.0"`).
+  - Run `npm run build && npx cap sync android` verifying `dist/` assets synced to `android/app/src/main/assets/public/`.
+  - Update `.github/workflows/android-release.yml` to `Android Release (Capacitor)` building `assembleRelease`, `assembleDebug`, and `bundleRelease`, uploading `mindora-apk` and `mindora-aab` artifacts with optional keystore signing (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`), add `capacitor:sync` / `capacitor:open` / `android:build` scripts to `package.json`, and publish `docs/CAPACITOR_BUILD_GUIDE.md`.
+- **Consequences**: Pushing to `main` or triggering GitHub Actions builds real installable Android APKs (`app-debug.apk` / `app-release.apk`) and Play Store AABs (`app-release.aab`) directly from the existing React app. Local `./gradlew assembleDebug` in the sandbox remains `BLOQUÉ PAR : Java/Android SDK absents du conteneur`.
+

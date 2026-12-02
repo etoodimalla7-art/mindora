@@ -30,6 +30,7 @@ import {
   type BattleQuestion,
   type BattleStatus,
   type BattleRecord,
+  type BetaFeedbackItem,
   type ChatMessageType,
   type ContactSubmission,
   type ContentReport,
@@ -305,6 +306,7 @@ export interface MindoraDatabase {
   reports: ContentReport[];
   adminActivityFeed: AdminActivityEvent[];
   analyticsEvents: AnalyticsEventRecord[];
+  feedbacks: BetaFeedbackItem[];
 }
 
 const DEFAULT_DB: MindoraDatabase = {
@@ -339,6 +341,7 @@ const DEFAULT_DB: MindoraDatabase = {
   reports: [],
   adminActivityFeed: [],
   analyticsEvents: [],
+  feedbacks: [],
 };
 
 function readDb(): MindoraDatabase {
@@ -373,6 +376,7 @@ function readDb(): MindoraDatabase {
     if (!Array.isArray(merged.reports)) merged.reports = [];
     if (!Array.isArray(merged.adminActivityFeed)) merged.adminActivityFeed = [];
     if (!Array.isArray(merged.analyticsEvents)) merged.analyticsEvents = [];
+    if (!Array.isArray(merged.feedbacks)) merged.feedbacks = [];
     for (const user of Object.values(merged.users)) {
       if (!user.role) user.role = "student";
       if (!Array.isArray(user.friendIds)) user.friendIds = [];

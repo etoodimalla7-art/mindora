@@ -83,6 +83,7 @@ import {
 import {
   AboutView,
   EditProfileView,
+  FeedbackView,
   ProfileView,
   ProgressAnalyticsView,
   PublicProfileView,
@@ -94,6 +95,7 @@ import {
   AdminContributionsView,
   AdminDashboardView,
   AdminFaqView,
+  AdminFeedbackView,
   AdminSupportContactsView,
 } from "./screens/AdminPhaseRViews";
 import {
@@ -334,6 +336,7 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/admin/support-contacts") return <AdminSupportContactsView />;
     if (routePath === "/admin/faq") return <AdminFaqView />;
     if (routePath === "/admin/about") return <AdminAboutView />;
+    if (routePath === "/admin/feedback") return <AdminFeedbackView />;
     if (routePath === "/admin/contributions") return <AdminContributionsView />;
     if (routePath.startsWith("/admin/contributions/")) {
       return (
@@ -359,6 +362,7 @@ const MindoraRouter: React.FC = () => {
 
     if (routePath === "/profile") return <ProfileView />;
     if (routePath === "/profile/edit") return <EditProfileView />;
+    if (routePath === "/profile/feedback") return <FeedbackView />;
     if (routePath.startsWith("/users/")) {
       return <PublicProfileView userId={routePath.replace("/users/", "")} />;
     }

@@ -23,6 +23,10 @@ import {
   AppNotification,
   AppTheme,
   BattleRecord,
+  BetaFeedbackDeviceInfo,
+  BetaFeedbackItem,
+  BetaFeedbackStatus,
+  BetaFeedbackType,
   ChatMessageType,
   ContentReport,
   DirectConversation,
@@ -735,6 +739,25 @@ interface MindoraContextValue {
     period?: AnalyticsPeriod;
   }) => Promise<{ events: AnalyticsEventRecord[]; totalStored: number }>;
   adminDownloadAnalyticsCsv: (kind: "events" | "users", period?: AnalyticsPeriod) => Promise<boolean>;
+  fetchMyFeedbacks: () => Promise<BetaFeedbackItem[]>;
+  submitFeedback: (input: {
+    type: BetaFeedbackType;
+    message: string;
+    screenshotUrl?: string;
+    deviceInfo?: BetaFeedbackDeviceInfo;
+  }) => Promise<{ ok: boolean; feedback?: BetaFeedbackItem; error?: string }>;
+  adminFetchFeedbacks: (params?: {
+    type?: string;
+    status?: string;
+    q?: string;
+  }) => Promise<{
+    feedbacks: BetaFeedbackItem[];
+    counts: Record<string, number>;
+  } | null>;
+  adminUpdateFeedback: (
+    id: string,
+    input: { status?: BetaFeedbackStatus; adminReply?: string; markResolved?: boolean }
+  ) => Promise<BetaFeedbackItem | null>;
 }
 
 const MindoraContext = createContext<MindoraContextValue | null>(null);
@@ -4148,6 +4171,95 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast, state.language]
   );
 
+  // Y3: Integrated Beta Feedback (User + Admin)
+  const fetchMyFeedbacks = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ feedbacks: BetaFeedbackItem[] }>("/api/feedback");
+      return res.feedbacks || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const submitFeedback = useCallback(
+    async (input: {
+      type: BetaFeedbackType;
+      message: string;
+      screenshotUrl?: string;
+      deviceInfo?: BetaFeedbackDeviceInfo;
+    }) => {
+      try {
+        const res = await apiFetch<{ feedback: BetaFeedbackItem }>("/api/feedback", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Merci pour ton feedback !"
+            : "Thank you for your feedback!",
+          "success"
+        );
+        return { ok: true, feedback: res.feedback };
+      } catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to send feedback.";
+        showToast(message, "error");
+        return { ok: false, error: message };
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchFeedbacks = useCallback(
+    async (params?: { type?: string; status?: string; q?: string }) => {
+      try {
+        const qs = new URLSearchParams();
+        if (params?.type) qs.set("type", params.type);
+        if (params?.status) qs.set("status", params.status);
+        if (params?.q) qs.set("q", params.q);
+        const suffix = qs.toString() ? `?${qs.toString()}` : "";
+        return await apiFetch<{
+          feedbacks: BetaFeedbackItem[];
+          counts: Record<string, number>;
+        }>(`/api/admin/feedback${suffix}`);
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : "Failed to load feedback submissions.",
+          "error"
+        );
+        return null;
+      }
+    },
+    [showToast]
+  );
+
+  const adminUpdateFeedback = useCallback(
+    async (
+      id: string,
+      input: { status?: BetaFeedbackStatus; adminReply?: string; markResolved?: boolean }
+    ) => {
+      try {
+        const res = await apiFetch<{ feedback: BetaFeedbackItem }>(
+          `/api/admin/feedback/${encodeURIComponent(id)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(input),
+          }
+        );
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Feedback mis à jour"
+            : "Feedback updated",
+          "success"
+        );
+        return res.feedback;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update feedback.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
   // Derived analytics (from real server-loaded state ONLY — zero fabricated floors!)
   const unreadNotificationCount = useMemo(
     () => state.notifications.filter((n) => !n.read).length,
@@ -4470,6 +4582,10 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     adminFetchAnalyticsEngagement,
     adminFetchAnalyticsEvents,
     adminDownloadAnalyticsCsv,
+    fetchMyFeedbacks,
+    submitFeedback,
+    adminFetchFeedbacks,
+    adminUpdateFeedback,
   };
 
   return <MindoraContext.Provider value={value}>{children}</MindoraContext.Provider>;

@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  Bug,
   Check,
   CheckCircle2,
   Copy,
@@ -21,8 +22,10 @@ import {
   Radio,
   RefreshCw,
   Search,
+  Send,
   Shield,
   ShieldCheck,
+  Smartphone,
   Trash2,
   Users,
   X,
@@ -36,6 +39,8 @@ import {
   AdminContributionItem,
   AdminOverviewPayload,
   AppLanguage,
+  BetaFeedbackItem,
+  BetaFeedbackStatus,
   DocumentRecord,
   FaqCategory,
   FaqEntry,
@@ -257,6 +262,14 @@ export const AdminDashboardView: React.FC = () => {
       desc: isFr
         ? "Mettre à jour la version, l'équipe, le changelog et les mentions légales."
         : "Update release notes, team roster, social links, and legal notices.",
+    },
+    {
+      path: "/admin/feedback",
+      icon: Bug,
+      title: isFr ? "Feedbacks Beta" : "Beta Feedback",
+      desc: isFr
+        ? "Consulter les bugs/suggestions des testeurs, marquer traité et répondre."
+        : "Review tester bug reports & ideas, mark resolved, and notify users.",
     },
   ];
 
@@ -2245,3 +2258,424 @@ export const AdminContributionDetailView: React.FC<{ docId: string }> = ({ docId
     </div>
   );
 };
+
+export const AdminFeedbackView: React.FC = () => {
+  const { state, goBack, navigate, adminFetchFeedbacks, adminUpdateFeedback } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const isAdmin = isAdminRole(state.user.role);
+
+  const [items, setItems] = useState<BetaFeedbackItem[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [typeFilter, setTypeFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [search, setSearch] = useState<string>("");
+  const [replyingId, setReplyingId] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState<string>("");
+  const [replyMarkResolved, setReplyMarkResolved] = useState<boolean>(true);
+  const [savingId, setSavingId] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  const loadFeedbacks = useCallback(async () => {
+    if (!isAdmin) return;
+    setLoading(true);
+    const data = await adminFetchFeedbacks({
+      type: typeFilter,
+      status: statusFilter,
+      q: search.trim() || undefined,
+    });
+    setLoading(false);
+    if (data) {
+      setItems(data.feedbacks);
+      setCounts(data.counts);
+    }
+  }, [adminFetchFeedbacks, isAdmin, search, statusFilter, typeFilter]);
+
+  useEffect(() => {
+    loadFeedbacks();
+  }, [loadFeedbacks]);
+
+  if (!isAdmin) {
+    return (
+      <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
+    );
+  }
+
+  const handleStatusChange = async (id: string, status: BetaFeedbackStatus) => {
+    setSavingId(id);
+    const updated = await adminUpdateFeedback(id, { status });
+    setSavingId(null);
+    if (updated) {
+      setItems((prev) => prev.map((f) => (f.id === id ? updated : f)));
+      loadFeedbacks();
+    }
+  };
+
+  const handleSendReply = async (e: React.FormEvent, id: string) => {
+    e.preventDefault();
+    if (!replyText.trim() || savingId) return;
+    setSavingId(id);
+    const updated = await adminUpdateFeedback(id, {
+      adminReply: replyText.trim(),
+      status: replyMarkResolved ? "resolved" : "reviewed",
+    });
+    setSavingId(null);
+    if (updated) {
+      setItems((prev) => prev.map((f) => (f.id === id ? updated : f)));
+      setReplyingId(null);
+      setReplyText("");
+      loadFeedbacks();
+    }
+  };
+
+  const typeLabel = (t: BetaFeedbackItem["type"]) => {
+    if (t === "bug") return "Bug";
+    if (t === "feature") return isFr ? "Suggestion" : "Suggestion";
+    return isFr ? "Général" : "General";
+  };
+
+  const statusBadge = (status: BetaFeedbackStatus) => {
+    if (status === "resolved") {
+      return {
+        label: isFr ? "Traité" : "Resolved",
+        cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+      };
+    }
+    if (status === "reviewed") {
+      return {
+        label: isFr ? "En cours" : "Reviewed",
+        cls: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+      };
+    }
+    return {
+      label: isFr ? "Nouveau" : "Open",
+      cls: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+    };
+  };
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-6">
+      <PageHeader
+        title={isFr ? "Feedbacks Beta Testeurs" : "Beta Tester Feedback"}
+        subtitle={
+          isFr
+            ? "Suis les bugs, suggestions et retours terrain puis réponds directement aux testeurs."
+            : "Triage tester bug reports and suggestions, mark resolved, and send reply notifications."
+        }
+        onBack={goBack}
+      />
+
+      {/* Summary KPIs */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: isFr ? "Total" : "Total", val: counts.total ?? items.length },
+          { label: isFr ? "Nouveaux" : "Open", val: counts.open ?? 0 },
+          { label: "Bugs", val: counts.bug ?? 0 },
+          { label: isFr ? "Traités" : "Resolved", val: counts.resolved ?? 0 },
+        ].map((kpi) => (
+          <MindoraCard key={kpi.label} className="p-3.5 text-center">
+            <p className="font-display text-xl font-bold text-slate-900 tabular-nums dark:text-white">
+              {kpi.val}
+            </p>
+            <p className="text-[11px] font-semibold text-slate-500 dark:text-[#94A3B8]">
+              {kpi.label}
+            </p>
+          </MindoraCard>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <MindoraCard className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: "all", label: isFr ? "Tous types" : "All Types" },
+              { id: "bug", label: "Bug" },
+              { id: "feature", label: isFr ? "Suggestion" : "Suggestion" },
+              { id: "general", label: isFr ? "Général" : "General" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setTypeFilter(tab.id)}
+                className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  typeFilter === tab.id
+                    ? "bg-indigo-600 text-white"
+                    : "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-[#1E2433] dark:text-slate-200"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {[
+              { id: "all", label: isFr ? "Tous statuts" : "All Status" },
+              { id: "open", label: isFr ? "Nouveau" : "Open" },
+              { id: "reviewed", label: isFr ? "En cours" : "Reviewed" },
+              { id: "resolved", label: isFr ? "Traité" : "Resolved" },
+            ].map((st) => (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setStatusFilter(st.id)}
+                className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  statusFilter === st.id
+                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-[#1E2433] dark:text-slate-300"
+                }`}
+              >
+                {st.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={
+              isFr
+                ? "Rechercher par message, testeur ou modèle d'appareil..."
+                : "Search by message, tester, or device model..."
+            }
+            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+          />
+        </div>
+      </MindoraCard>
+
+      {/* Feedback List / Table */}
+      {loading ? (
+        <CardListSkeleton cards={3} />
+      ) : items.length === 0 ? (
+        <EmptyState
+          illustration="learn"
+          title={isFr ? "Aucun feedback trouvé" : "No feedback submissions found"}
+          description={
+            isFr
+              ? "Aucun retour ne correspond aux filtres sélectionnés."
+              : "No beta feedback items match the active filters."
+          }
+        />
+      ) : (
+        <div className="space-y-3">
+          {items.map((item) => {
+            const st = statusBadge(item.status);
+            const isReplying = replyingId === item.id;
+            return (
+              <MindoraCard key={item.id} className="space-y-3 p-4 sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                          item.type === "bug"
+                            ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                            : item.type === "feature"
+                              ? "bg-violet-100 text-violet-700 dark:bg-violet-950/60 dark:text-violet-300"
+                              : "bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-slate-200"
+                        }`}
+                      >
+                        {typeLabel(item.type)}
+                      </span>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cls}`}>
+                        {st.label}
+                      </span>
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">
+                        {item.userName}
+                      </span>
+                      <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                        ({item.userEmail})
+                      </span>
+                    </div>
+                    <p className="inline-flex items-center gap-1.5 font-mono text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                      <Smartphone className="h-3.5 w-3.5 text-indigo-500" />
+                      {[
+                        item.deviceInfo?.deviceModel,
+                        item.deviceInfo?.osVersion || item.deviceInfo?.platform,
+                        item.deviceInfo?.appVersion ? `v${item.deviceInfo.appVersion}` : undefined,
+                        item.deviceInfo?.viewport,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Web"}
+                    </p>
+                  </div>
+
+                  <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                    {item.createdAt.slice(0, 16).replace("T", " ")}
+                  </span>
+                </div>
+
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-100">
+                  {item.message}
+                </p>
+
+                {item.screenshotUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setPreviewUrl(item.screenshotUrl || null)}
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"
+                  >
+                    <img
+                      src={item.screenshotUrl}
+                      alt="Screenshot"
+                      className="h-12 w-12 rounded-lg object-cover"
+                    />
+                    <span>{isFr ? "Voir la capture" : "View screenshot"}</span>
+                  </button>
+                )}
+
+                {item.adminReply && (
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+                    <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                      {isFr ? "Réponse envoyée" : "Admin Reply"}
+                      {item.adminRepliedBy ? ` (${item.adminRepliedBy})` : ""}
+                    </p>
+                    <p className="mt-1 whitespace-pre-wrap text-xs text-slate-700 dark:text-slate-200">
+                      {item.adminReply}
+                    </p>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {item.status !== "resolved" ? (
+                    <button
+                      type="button"
+                      disabled={savingId === item.id}
+                      onClick={() => handleStatusChange(item.id, "resolved")}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>{isFr ? "Marquer comme traité" : "Mark Resolved"}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={savingId === item.id}
+                      onClick={() => handleStatusChange(item.id, "open")}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      <span>{isFr ? "Rouvrir" : "Reopen"}</span>
+                    </button>
+                  )}
+
+                  {item.status === "open" && (
+                    <button
+                      type="button"
+                      disabled={savingId === item.id}
+                      onClick={() => handleStatusChange(item.id, "reviewed")}
+                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-900 dark:text-indigo-300"
+                    >
+                      <Check className="h-3.5 w-3.5" />
+                      <span>{isFr ? "Marquer vu" : "Mark Reviewed"}</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isReplying) {
+                        setReplyingId(null);
+                      } else {
+                        setReplyingId(item.id);
+                        setReplyText(item.adminReply || "");
+                        setReplyMarkResolved(true);
+                      }
+                    }}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200"
+                  >
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Répondre (notif)" : "Reply & Notify"}</span>
+                  </button>
+                </div>
+
+                {isReplying && (
+                  <form
+                    onSubmit={(e) => handleSendReply(e, item.id)}
+                    className="space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/40 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/20"
+                  >
+                    <textarea
+                      rows={2}
+                      required
+                      value={replyText}
+                      onChange={(e) => setReplyText(e.target.value)}
+                      placeholder={
+                        isFr
+                          ? "Écris une réponse (envoie automatiquement une notification au testeur)..."
+                          : "Write a reply (automatically sends a notification to the tester)..."
+                      }
+                      className="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                    />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+                        <input
+                          type="checkbox"
+                          checked={replyMarkResolved}
+                          onChange={(e) => setReplyMarkResolved(e.target.checked)}
+                          className="rounded border-slate-300"
+                        />
+                        <span>{isFr ? "Marquer comme traité" : "Mark as resolved"}</span>
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setReplyingId(null)}
+                          className="px-3 py-1.5 text-xs font-semibold text-slate-500"
+                        >
+                          {isFr ? "Annuler" : "Cancel"}
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!replyText.trim() || savingId === item.id}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          <span>{isFr ? "Envoyer" : "Send Reply"}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </form>
+                )}
+              </MindoraCard>
+            );
+          })}
+        </div>
+      )}
+
+      <ModalContainer
+        open={Boolean(previewUrl)}
+        onClose={() => setPreviewUrl(null)}
+        title={isFr ? "Capture d'écran" : "Screenshot Preview"}
+        maxWidthClass="max-w-2xl"
+      >
+        {previewUrl && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {isFr ? "Capture jointe" : "Attached Screenshot"}
+              </p>
+              <button
+                type="button"
+                onClick={() => setPreviewUrl(null)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <img
+              src={previewUrl}
+              alt="Beta feedback screenshot"
+              className="max-h-[70vh] w-full rounded-xl object-contain"
+            />
+          </div>
+        )}
+      </ModalContainer>
+    </div>
+  );
+};
+

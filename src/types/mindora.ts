@@ -913,7 +913,8 @@ export interface AdminActivityEvent {
     | "report_created"
     | "report_resolved"
     | "user_suspended"
-    | "group_suspended";
+    | "group_suspended"
+    | "feedback_submitted";
   actorId?: string;
   actorName: string;
   targetId?: string;
@@ -1138,4 +1139,36 @@ export interface AdminAnalyticsEngagement {
     percent: number;
   }>;
 }
+
+export type BetaFeedbackType = "bug" | "feature" | "general";
+export type BetaFeedbackStatus = "open" | "reviewed" | "resolved";
+
+export interface BetaFeedbackDeviceInfo {
+  platform?: string;
+  userAgent?: string;
+  osVersion?: string;
+  deviceModel?: string;
+  appVersion?: string;
+  language?: string;
+  viewport?: string;
+}
+
+export interface BetaFeedbackItem {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  type: BetaFeedbackType;
+  message: string;
+  screenshotUrl?: string;
+  deviceInfo: BetaFeedbackDeviceInfo;
+  status: BetaFeedbackStatus;
+  adminReply?: string;
+  adminRepliedAt?: string;
+  adminRepliedBy?: string;
+  resolvedAt?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 

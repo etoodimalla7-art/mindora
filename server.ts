@@ -101,6 +101,10 @@ import {
   type AiConversation,
   type AiMessage,
   type AiTutorMode,
+  type BetaFeedbackDeviceInfo,
+  type BetaFeedbackItem,
+  type BetaFeedbackStatus,
+  type BetaFeedbackType,
   type ChatMessageType,
   type ContentReport,
   type DocumentRecord,
@@ -1207,7 +1211,7 @@ async function startServer() {
     }
 
     loginAttemptsMap.delete(rateKey);
-    recordUserActivity(user, todayIsoDate());
+    user.lastActivityAt = new Date().toISOString();
     pushAdminActivityEvent({
       type: "auth_login",
       actorId: user.id,
@@ -5306,6 +5310,217 @@ async function startServer() {
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.send(csv);
   });
+
+  // --- Y3: Integrated Beta Feedback Endpoints (User + Admin) ---
+  app.get("/api/feedback", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const user = req.user!;
+    const feedbacks = db.feedbacks
+      .filter((f) => f.userId === user.id)
+      .sort((a, b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+    res.json({ feedbacks });
+  });
+
+  app.post("/api/feedback", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const user = req.user!;
+    const body = (req.body || {}) as {
+      type?: string;
+      message?: string;
+      screenshotUrl?: string;
+      deviceInfo?: Record<string, unknown>;
+    };
+
+    const rawType = String(body.type || "general").trim().toLowerCase();
+    const type: BetaFeedbackType =
+      rawType === "bug" || rawType === "feature" || rawType === "general" ? rawType : "general";
+    if (
+      body.type !== undefined &&
+      rawType !== "bug" &&
+      rawType !== "feature" &&
+      rawType !== "general"
+    ) {
+      res.status(400).json({ error: "Feedback type must be 'bug', 'feature', or 'general'." });
+      return;
+    }
+
+    const cleanMessage = stripHtmlBrackets(String(body.message || "")).trim();
+    if (cleanMessage.length < 3 || cleanMessage.length > 4000) {
+      res.status(400).json({ error: "Feedback message must be between 3 and 4000 characters." });
+      return;
+    }
+
+    const rawShot = String(body.screenshotUrl || "").trim();
+    let screenshotUrl: string | undefined;
+    if (rawShot) {
+      if (rawShot.startsWith("/api/uploads/") && /^[a-zA-Z0-9._/-]+$/.test(rawShot)) {
+        screenshotUrl = rawShot;
+      } else if (isSafeExternalUrl(rawShot)) {
+        screenshotUrl = rawShot;
+      } else {
+        res.status(400).json({ error: "Invalid screenshot URL." });
+        return;
+      }
+    }
+
+    const rawDev = body.deviceInfo && typeof body.deviceInfo === "object" ? body.deviceInfo : {};
+    const pickDev = (key: string, max = 160): string | undefined => {
+      const val = rawDev[key];
+      if (typeof val !== "string") return undefined;
+      const cleaned = stripHtmlBrackets(val).trim().slice(0, max);
+      return cleaned || undefined;
+    };
+    const deviceInfo: BetaFeedbackDeviceInfo = {
+      platform: pickDev("platform", 80) || "Web",
+      osVersion: pickDev("osVersion", 80),
+      deviceModel: pickDev("deviceModel", 120),
+      appVersion: pickDev("appVersion", 40) || db.aboutMetadata?.version || "1.0.0",
+      language: pickDev("language", 20) || user.language,
+      viewport: pickDev("viewport", 40),
+      userAgent: pickDev("userAgent", 240),
+    };
+
+    const now = new Date().toISOString();
+    const item: BetaFeedbackItem = {
+      id: `fb-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      type,
+      message: cleanMessage,
+      screenshotUrl,
+      deviceInfo,
+      status: "open",
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    db.feedbacks.unshift(item);
+    pushAdminActivityEvent({
+      type: "feedback_submitted",
+      actorId: user.id,
+      actorName: user.name,
+      targetId: item.id,
+      targetLabel: type,
+      summary: `${user.name} submitted ${type} beta feedback`,
+      summaryFr: `${user.name} a envoyé un feedback beta (${type})`,
+    });
+    saveDb();
+    res.status(201).json({ feedback: item });
+  });
+
+  app.get("/api/admin/feedback", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const typeFilter = String(req.query.type || "all").trim().toLowerCase();
+    const statusFilter = String(req.query.status || "all").trim().toLowerCase();
+    const q = String(req.query.q || "").trim().toLowerCase();
+
+    const all = [...db.feedbacks].sort((a, b) =>
+      (b.createdAt || "").localeCompare(a.createdAt || "")
+    );
+    const counts = {
+      total: all.length,
+      open: all.filter((f) => f.status === "open").length,
+      reviewed: all.filter((f) => f.status === "reviewed").length,
+      resolved: all.filter((f) => f.status === "resolved").length,
+      bug: all.filter((f) => f.type === "bug").length,
+      feature: all.filter((f) => f.type === "feature").length,
+      general: all.filter((f) => f.type === "general").length,
+    };
+
+    const feedbacks = all.filter((f) => {
+      if (typeFilter !== "all" && f.type !== typeFilter) return false;
+      if (statusFilter !== "all" && f.status !== statusFilter) return false;
+      if (q) {
+        const hay = `${f.userName} ${f.userEmail} ${f.message} ${f.deviceInfo?.deviceModel || ""} ${f.deviceInfo?.osVersion || ""} ${f.deviceInfo?.platform || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    res.json({ feedbacks, counts });
+  });
+
+  const handleAdminFeedbackUpdate = (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const admin = req.user!;
+    const item = db.feedbacks.find((f) => f.id === req.params.id);
+    if (!item) {
+      res.status(404).json({ error: "Feedback item not found." });
+      return;
+    }
+
+    const body = (req.body || {}) as {
+      status?: string;
+      adminReply?: string;
+      message?: string;
+      markResolved?: boolean;
+    };
+
+    const rawReply =
+      typeof body.adminReply === "string"
+        ? body.adminReply
+        : typeof body.message === "string"
+          ? body.message
+          : undefined;
+    const cleanReply = rawReply !== undefined ? stripHtmlBrackets(rawReply).trim() : undefined;
+
+    if (body.status !== undefined) {
+      const nextStatus = String(body.status).trim().toLowerCase();
+      if (nextStatus !== "open" && nextStatus !== "reviewed" && nextStatus !== "resolved") {
+        res.status(400).json({ error: "Invalid feedback status." });
+        return;
+      }
+      item.status = nextStatus as BetaFeedbackStatus;
+    } else if (body.markResolved) {
+      item.status = "resolved";
+    } else if (cleanReply) {
+      item.status = item.status === "open" ? "reviewed" : item.status;
+    }
+
+    const now = new Date().toISOString();
+    if (item.status === "resolved") {
+      item.resolvedAt = item.resolvedAt || now;
+    } else {
+      item.resolvedAt = undefined;
+    }
+
+    let shouldNotify = false;
+    if (cleanReply && cleanReply.length > 0) {
+      item.adminReply = cleanReply.slice(0, 2000);
+      item.adminRepliedAt = now;
+      item.adminRepliedBy = admin.name;
+      shouldNotify = true;
+    } else if (body.status === "resolved" || body.markResolved) {
+      shouldNotify = true;
+    }
+
+    item.updatedAt = now;
+
+    if (shouldNotify) {
+      createUserNotificationAndPush({
+        userId: item.userId,
+        type: "SYSTEM",
+        category: "SYSTEM",
+        title: "Response to your Beta Feedback",
+        titleFr: "Réponse à ton feedback Beta",
+        body: item.adminReply
+          ? item.adminReply.slice(0, 180)
+          : "Your feedback has been reviewed and marked as resolved. Thank you!",
+        bodyFr: item.adminReply
+          ? item.adminReply.slice(0, 180)
+          : "Ton feedback a été traité et marqué comme résolu. Merci !",
+        targetRoute: "/profile/feedback",
+        data: { feedbackId: item.id },
+      });
+    }
+
+    saveDb();
+    res.json({ feedback: item });
+  };
+
+  app.patch("/api/admin/feedback/:id", requireAuth, requireAdmin, handleAdminFeedbackUpdate);
+  app.post("/api/admin/feedback/:id/reply", requireAuth, requireAdmin, handleAdminFeedbackUpdate);
 
   app.get("/api/subscriptions/plans/public", (_req: Request, res: Response) => {
     const verifiedApk = resolveVerifiedNativeApk();

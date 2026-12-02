@@ -5,9 +5,12 @@ import {
   Award,
   BarChart3,
   Bell,
+  Bug,
   Camera,
   Check,
+  CheckCircle2,
   ChevronRight,
+  Clock,
   CreditCard,
   Download,
   ExternalLink,
@@ -18,23 +21,28 @@ import {
   HelpCircle,
   Info,
   LifeBuoy,
+  Lightbulb,
   Loader2,
   Lock,
   LogOut,
   MapPin,
   MessageCircle,
+  MessageSquare,
   Monitor,
   Moon,
   Plus,
+  Send,
   Settings,
   Shield,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Sun,
   Swords,
   Target,
   Trash2,
   Trophy,
+  Upload,
   UserCheck,
   UserPlus,
   Users,
@@ -44,6 +52,9 @@ import { useMindora } from "../store/MindoraContext";
 import {
   AppLanguage,
   AppTheme,
+  BetaFeedbackDeviceInfo,
+  BetaFeedbackItem,
+  BetaFeedbackType,
   ExamStatus,
   FollowerSummary,
   PublicProfilePayload,
@@ -599,6 +610,7 @@ export const ProfileView: React.FC = () => {
       meta: state.user.subscriptionTier,
     },
     { path: "/progress", icon: BarChart3, label: s.profile.progress },
+    { path: "/profile/feedback", icon: MessageSquare, label: s.profile.feedback },
     { path: "/support", icon: LifeBuoy, label: s.profile.support },
     { path: "/about", icon: Info, label: s.profile.about },
     ...(isAdminRole(state.user.role)
@@ -607,6 +619,11 @@ export const ProfileView: React.FC = () => {
             path: "/admin",
             icon: Shield,
             label: isFr ? "Admin — Console & 2FA" : "Admin — Console & 2FA",
+          },
+          {
+            path: "/admin/feedback",
+            icon: Bug,
+            label: isFr ? "Admin — Feedbacks Beta" : "Admin — Beta Feedback",
           },
           {
             path: "/admin/contributions",
@@ -2548,3 +2565,456 @@ export const AboutView: React.FC = () => {
     </div>
   );
 };
+
+function detectBetaDeviceInfo(appVersion: string, language: AppLanguage): BetaFeedbackDeviceInfo {
+  if (typeof window === "undefined" || typeof navigator === "undefined") {
+    return { platform: "Web", appVersion, language };
+  }
+  const ua = navigator.userAgent || "";
+  const androidMatch = /Android\s+([0-9.]+)/i.exec(ua);
+  const iosMatch = /OS\s+([0-9_]+)\s+like Mac OS X/i.exec(ua);
+  const modelMatch = /Android\s+[^;)]+;\s*([^;)]+?)(?:\s+Build\/|[;)])/i.exec(ua);
+
+  let osVersion = navigator.platform || "Web";
+  let platform = "Web";
+  let deviceModel = "Desktop Browser";
+
+  if (androidMatch) {
+    platform = "Android";
+    osVersion = `Android ${androidMatch[1]}`;
+    deviceModel = modelMatch ? modelMatch[1].trim() : "Android Device";
+  } else if (iosMatch) {
+    platform = "iOS";
+    osVersion = `iOS ${iosMatch[1].replace(/_/g, ".")}`;
+    deviceModel = /iPad/i.test(ua) ? "iPad" : "iPhone";
+  } else if (/Mac/i.test(ua)) {
+    osVersion = "macOS";
+  } else if (/Windows/i.test(ua)) {
+    osVersion = "Windows";
+  } else if (/Linux/i.test(ua)) {
+    osVersion = "Linux";
+  }
+
+  return {
+    platform,
+    osVersion,
+    deviceModel,
+    appVersion,
+    language,
+    viewport: `${window.innerWidth}x${window.innerHeight}`,
+    userAgent: ua.slice(0, 220),
+  };
+}
+
+export const FeedbackView: React.FC = () => {
+  const { state, goBack, fetchMyFeedbacks, submitFeedback, uploadMediaFile, showToast } =
+    useMindora();
+  const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
+
+  const [type, setType] = useState<BetaFeedbackType>("bug");
+  const [message, setMessage] = useState("");
+  const [screenshotUrl, setScreenshotUrl] = useState<string>("");
+  const [uploadingShot, setUploadingShot] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [history, setHistory] = useState<BetaFeedbackItem[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(true);
+  const shotInputRef = useRef<HTMLInputElement>(null);
+
+  const deviceInfo = React.useMemo(
+    () => detectBetaDeviceInfo(state.aboutMetadata?.version || "1.0.0", state.language),
+    [state.aboutMetadata?.version, state.language]
+  );
+
+  useEffect(() => {
+    let active = true;
+    setLoadingHistory(true);
+    fetchMyFeedbacks().then((list) => {
+      if (active) {
+        setHistory(list);
+        setLoadingHistory(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchMyFeedbacks]);
+
+  const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showToast(
+        isFr ? "Choisis une image PNG, JPG ou WebP." : "Please select a PNG, JPG, or WebP image.",
+        "error"
+      );
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      showToast(
+        isFr ? "Capture trop lourde (max 8 Mo)." : "Screenshot must be under 8 MB.",
+        "error"
+      );
+      return;
+    }
+    setUploadingShot(true);
+    const reader = new FileReader();
+    reader.onload = async () => {
+      const dataBase64 = typeof reader.result === "string" ? reader.result : "";
+      if (!dataBase64) {
+        setUploadingShot(false);
+        return;
+      }
+      const uploaded = await uploadMediaFile({
+        filename: file.name,
+        mimeType: file.type,
+        dataBase64,
+      });
+      setUploadingShot(false);
+      if (uploaded?.url) {
+        setScreenshotUrl(uploaded.url);
+      }
+    };
+    reader.onerror = () => {
+      setUploadingShot(false);
+      showToast(isFr ? "Erreur de lecture du fichier." : "Could not read screenshot file.", "error");
+    };
+    reader.readAsDataURL(file);
+    e.target.value = "";
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (submitting || message.trim().length < 3) return;
+    setSubmitting(true);
+    const res = await submitFeedback({
+      type,
+      message: message.trim(),
+      screenshotUrl: screenshotUrl || undefined,
+      deviceInfo,
+    });
+    setSubmitting(false);
+    if (res.ok && res.feedback) {
+      setMessage("");
+      setScreenshotUrl("");
+      setHistory((prev) => [res.feedback!, ...prev]);
+    }
+  };
+
+  const typeOptions: Array<{
+    value: BetaFeedbackType;
+    label: string;
+    desc: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }> = [
+    {
+      value: "bug",
+      label: isFr ? "Bug" : "Bug",
+      desc: isFr ? "Crash, affichage ou erreur" : "Crash, layout, or error",
+      icon: Bug,
+    },
+    {
+      value: "feature",
+      label: isFr ? "Suggestion" : "Suggestion",
+      desc: isFr ? "Idée ou amélioration" : "Idea or improvement",
+      icon: Lightbulb,
+    },
+    {
+      value: "general",
+      label: isFr ? "Général" : "General",
+      desc: isFr ? "Avis global sur la Beta" : "Overall Beta impression",
+      icon: MessageSquare,
+    },
+  ];
+
+  const getTypeLabel = (t: BetaFeedbackType) => {
+    if (t === "bug") return "Bug";
+    if (t === "feature") return isFr ? "Suggestion" : "Suggestion";
+    return isFr ? "Général" : "General";
+  };
+
+  const getStatusBadge = (status: BetaFeedbackItem["status"]) => {
+    if (status === "resolved") {
+      return {
+        label: isFr ? "Traité" : "Resolved",
+        cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+      };
+    }
+    if (status === "reviewed") {
+      return {
+        label: isFr ? "En cours" : "Reviewed",
+        cls: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+      };
+    }
+    return {
+      label: isFr ? "Envoyé" : "Open",
+      cls: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+    };
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-6">
+      <PageHeader
+        title={s.profile.feedback}
+        subtitle={
+          isFr
+            ? "Aide-nous à améliorer MINDORA pendant la Beta : signale un bug ou propose une idée."
+            : "Help us polish MINDORA during Beta: report a bug or share an improvement."
+        }
+        onBack={goBack}
+      />
+
+      <MindoraCard className="p-4 sm:p-6">
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]">
+              {isFr ? "Type de retour" : "Feedback Type"}
+            </p>
+            <div className="mt-2.5 grid gap-2.5 sm:grid-cols-3" role="radiogroup">
+              {typeOptions.map((opt) => {
+                const Icon = opt.icon;
+                const active = type === opt.value;
+                return (
+                  <label
+                    key={opt.value}
+                    className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${
+                      active
+                        ? "border-indigo-600 bg-indigo-50/80 text-indigo-900 dark:border-[#818CF8] dark:bg-indigo-950/40 dark:text-white"
+                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433]/60 dark:text-slate-200"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="feedbackType"
+                      value={opt.value}
+                      checked={active}
+                      onChange={() => setType(opt.value)}
+                      className="sr-only"
+                    />
+                    <span
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
+                        active
+                          ? "bg-indigo-600 text-white"
+                          : "bg-slate-100 text-slate-600 dark:bg-[#0A0E1A] dark:text-slate-300"
+                      }`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-sm font-bold">{opt.label}</span>
+                      <span className="block truncate text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                        {opt.desc}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="beta-feedback-message"
+              className="block text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]"
+            >
+              {isFr ? "Ton message *" : "Your message *"}
+            </label>
+            <textarea
+              id="beta-feedback-message"
+              required
+              minLength={3}
+              maxLength={4000}
+              rows={4}
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={
+                isFr
+                  ? "Décris l'écran concerné, ce qui s'est passé et comment reproduire le bug..."
+                  : "Describe the screen, what happened, and steps to reproduce..."
+              }
+              className="mt-2 w-full rounded-xl border border-slate-300 bg-white p-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            />
+            <p className="mt-1 text-right text-[11px] text-slate-400 tabular-nums">
+              {message.trim().length} / 4000
+            </p>
+          </div>
+
+          {/* Optional screenshot upload */}
+          <div>
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]">
+              {isFr ? "Capture d'écran (optionnel)" : "Screenshot (optional)"}
+            </p>
+            <input
+              ref={shotInputRef}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleScreenshotChange}
+              className="hidden"
+            />
+            {screenshotUrl ? (
+              <div className="mt-2 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5 dark:border-[#2D3748] dark:bg-[#1E2433]">
+                <img
+                  src={screenshotUrl}
+                  alt="Screenshot preview"
+                  className="h-16 w-16 rounded-lg object-cover"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    {isFr ? "Capture jointe" : "Screenshot attached"}
+                  </p>
+                  <p className="truncate font-mono text-[11px] text-slate-500">{screenshotUrl}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setScreenshotUrl("")}
+                  aria-label={s.common.delete}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={uploadingShot}
+                onClick={() => shotInputRef.current?.click()}
+                className="btn-interactive mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-[#2D3748] dark:bg-[#1E2433]/50 dark:text-slate-200"
+              >
+                {uploadingShot ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
+                ) : (
+                  <Upload className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+                )}
+                <span>
+                  {uploadingShot
+                    ? isFr
+                      ? "Upload en cours..."
+                      : "Uploading..."
+                    : isFr
+                      ? "Ajouter une capture d'écran"
+                      : "Attach a screenshot"}
+                </span>
+              </button>
+            )}
+          </div>
+
+          {/* Auto device metadata summary */}
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2D3748] dark:bg-[#1E2433]/60">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+              <Smartphone className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+              <span>{isFr ? "Infos appareil détectées automatiquement" : "Auto-detected Device Info"}</span>
+            </div>
+            <p className="mt-1 font-mono text-[11px] text-slate-500 dark:text-[#94A3B8]">
+              {[
+                deviceInfo.deviceModel,
+                deviceInfo.osVersion,
+                `v${deviceInfo.appVersion}`,
+                deviceInfo.viewport,
+                deviceInfo.language,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="submit"
+              disabled={submitting || uploadingShot || message.trim().length < 3}
+              className="btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 sm:w-auto"
+            >
+              {submitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+              <span>{isFr ? "Envoyer" : "Send Feedback"}</span>
+            </button>
+          </div>
+        </form>
+      </MindoraCard>
+
+      {/* Personal Feedback History */}
+      <MindoraCard className="space-y-4 p-4 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {isFr ? "Historique de mes retours" : "My Feedback History"}
+          </h2>
+          <span className="font-mono text-xs text-slate-500 tabular-nums">{history.length}</span>
+        </div>
+
+        {loadingHistory ? (
+          <CardListSkeleton cards={2} />
+        ) : history.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
+            {isFr
+              ? "Aucun feedback envoyé pour le moment."
+              : "You haven't submitted any feedback yet."}
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {history.map((item) => {
+              const st = getStatusBadge(item.status);
+              return (
+                <div
+                  key={item.id}
+                  className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-[#2D3748] dark:bg-[#1E2433]/50"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-[#0A0E1A] dark:text-slate-200">
+                        {getTypeLabel(item.type)}
+                      </span>
+                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cls}`}>
+                        {st.label}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400 tabular-nums">
+                      <Clock className="h-3 w-3" />
+                      {item.createdAt.slice(0, 10)}
+                    </span>
+                  </div>
+
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-100">
+                    {item.message}
+                  </p>
+
+                  {item.screenshotUrl && (
+                    <a
+                      href={item.screenshotUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-block overflow-hidden rounded-lg border border-slate-200 dark:border-[#2D3748]"
+                    >
+                      <img
+                        src={item.screenshotUrl}
+                        alt="Feedback screenshot"
+                        className="h-24 w-auto object-cover"
+                      />
+                    </a>
+                  )}
+
+                  {item.adminReply && (
+                    <div className="rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/30">
+                      <p className="inline-flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 dark:text-indigo-300">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>
+                          {isFr ? "Réponse de l'équipe" : "Team Reply"}
+                          {item.adminRepliedBy ? ` · ${item.adminRepliedBy}` : ""}
+                        </span>
+                      </p>
+                      <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed text-slate-700 dark:text-slate-200">
+                        {item.adminReply}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </MindoraCard>
+    </div>
+  );
+};
+
