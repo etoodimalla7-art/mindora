@@ -1,6 +1,7 @@
 import posthog from "posthog-js";
 import { ANALYTICS_EVENT_NAMES, AnalyticsEventName } from "../types/mindora";
 import { getAccessToken } from "./authStorage";
+import { getApiBaseUrl, isCapacitorNative, resolveApiUrl } from "./apiBase";
 
 const ALLOWED_EVENTS = new Set<string>(ANALYTICS_EVENT_NAMES);
 
@@ -124,7 +125,11 @@ export function trackEvent(
     headers.Authorization = `Bearer ${token}`;
   }
 
-  fetch("/api/analytics/events", {
+  if (isCapacitorNative() && !getApiBaseUrl()) {
+    return;
+  }
+
+  fetch(resolveApiUrl("/api/analytics/events"), {
     method: "POST",
     headers,
     keepalive: true,

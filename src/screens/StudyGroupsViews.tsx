@@ -35,6 +35,7 @@ import {
 import { CardListSkeleton, ChatSkeleton, GroupsSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
 import { getAccessToken } from "../utils/authStorage";
+import { resolveWsUrl } from "../utils/apiBase";
 
 type GroupTab = "all" | "official" | "recommended" | "joined";
 
@@ -705,10 +706,9 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   }, [fetchStudyGroupDetail, groupId, markGroupReadAll]);
 
   useEffect(() => {
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     const tok = getAccessToken();
     const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
-    const ws = new WebSocket(`${proto}//${window.location.host}/api/study-groups/${groupId}/ws${qs}`);
+    const ws = new WebSocket(resolveWsUrl(`/api/study-groups/${groupId}/ws${qs}`));
     wsRef.current = ws;
 
     ws.onmessage = (ev) => {

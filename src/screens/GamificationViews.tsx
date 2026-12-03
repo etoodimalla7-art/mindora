@@ -29,6 +29,7 @@ import {
 import { CardListSkeleton } from "../components/Skeletons";
 import { triggerConfetti, triggerHaptic } from "../utils/feedback";
 import { getAccessToken } from "../utils/authStorage";
+import { resolveWsUrl } from "../utils/apiBase";
 import { AchievementBadgeSvg } from "../components/AchievementBadges";
 
 export const AchievementsView: React.FC = () => {
@@ -530,10 +531,9 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
   }, [loadBattle]);
 
   useEffect(() => {
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     const tok = getAccessToken();
     const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
-    const ws = new WebSocket(`${proto}//${window.location.host}/api/battles/${battleId}/ws${qs}`);
+    const ws = new WebSocket(resolveWsUrl(`/api/battles/${battleId}/ws${qs}`));
     ws.onmessage = (ev) => {
       try {
         const packet = JSON.parse(String(ev.data)) as { event: string };

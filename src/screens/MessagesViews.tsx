@@ -24,6 +24,7 @@ import {
 import { ChatSkeleton, DmSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
 import { getAccessToken } from "../utils/authStorage";
+import { resolveWsUrl } from "../utils/apiBase";
 
 function mapDirectMessages(messages: DirectMessage[], myUserId: string): UnifiedChatMessage[] {
   return messages.map((m) => ({
@@ -404,10 +405,9 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
   }, [conversationId, fetchDmMessages, markDmConversationRead]);
 
   useEffect(() => {
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     const tok = getAccessToken();
     const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
-    const ws = new WebSocket(`${proto}//${window.location.host}/api/dm/${conversationId}/ws${qs}`);
+    const ws = new WebSocket(resolveWsUrl(`/api/dm/${conversationId}/ws${qs}`));
     wsRef.current = ws;
 
     ws.onmessage = (ev) => {

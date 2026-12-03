@@ -39,6 +39,7 @@ import {
 import { ResponsiveModal } from "../components/ResponsiveModal";
 import { CardListSkeleton } from "../components/Skeletons";
 import { getAccessToken } from "../utils/authStorage";
+import { resolveWsUrl } from "../utils/apiBase";
 
 const AdminAccessGuard: React.FC<{
   onBack: () => void;
@@ -139,9 +140,8 @@ export const AdminActivityView: React.FC = () => {
     if (!isAdmin) return;
     const token = getAccessToken();
     if (!token) return;
-    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(
-      `${proto}//${window.location.host}/api/admin/feed/ws?token=${encodeURIComponent(token)}`
+      resolveWsUrl(`/api/admin/feed/ws?token=${encodeURIComponent(token)}`)
     );
     ws.onopen = () => setWsLive(true);
     ws.onclose = () => setWsLive(false);

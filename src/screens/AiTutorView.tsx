@@ -40,6 +40,7 @@ import {
 } from "../components/MindoraComponents";
 import { EmptyIllustration } from "../components/EmptyIllustrations";
 import { ChatSkeleton } from "../components/Skeletons";
+import { resolveApiUrl } from "../utils/apiBase";
 
 interface BrowserSpeechRecognition {
   lang: string;
@@ -903,7 +904,7 @@ export const SharedChatView: React.FC<{ shareId: string }> = ({ shareId }) => {
     setLoading(true);
     setError(null);
     try {
-      const resp = await fetch(`/api/ai/shared/${shareId}`);
+      const resp = await fetch(resolveApiUrl(`/api/ai/shared/${shareId}`));
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || "Shared conversation not found.");
       setSnapshot(data.snapshot);

@@ -75,6 +75,7 @@ import {
   persistAuthTokens,
 } from "../utils/authStorage";
 import { identifyUser, resetAnalytics, trackEvent } from "../utils/analytics";
+import { getApiBaseUrl, isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
 
 const UI_PREF_KEY = "mindora_ui_prefs_v2";
 
@@ -178,20 +179,36 @@ const EMPTY_PROGRESS: ProgressSummary = {
 };
 
 function detectBrowserLanguage(): AppLanguage {
-  if (typeof navigator !== "undefined") {
-    const lang = (navigator.language || "").toLowerCase();
-    if (lang.startsWith("fr")) return AppLanguage.FR;
+  try {
+    // Sécurisé pour les WebViews Android
+    const deviceLanguage =
+      typeof navigator !== "undefined" && navigator.language
+        ? navigator.language.split("-")[0].toLowerCase()
+        : "fr"; // fallback par défaut (FR pour le Cameroun)
+
+    // Forcer FR ou EN
+    const initialLang = ["fr", "en"].includes(deviceLanguage) ? deviceLanguage : "fr";
+    return initialLang === "en" ? AppLanguage.EN : AppLanguage.FR;
+  } catch {
+    return AppLanguage.FR;
   }
-  return AppLanguage.EN;
 }
 
 function loadUiPrefs(): { language: AppLanguage; theme: AppTheme } {
   try {
     const raw = localStorage.getItem(UI_PREF_KEY);
     if (!raw) return { language: detectBrowserLanguage(), theme: AppTheme.SYSTEM };
-    const parsed = JSON.parse(raw) as Partial<{ language: AppLanguage; theme: AppTheme }>;
+    const parsed = JSON.parse(raw) as Partial<{ language: AppLanguage; theme: AppTheme }> | null;
+    if (!parsed || typeof parsed !== "object") {
+      return { language: detectBrowserLanguage(), theme: AppTheme.SYSTEM };
+    }
     return {
-      language: parsed.language === AppLanguage.FR ? AppLanguage.FR : AppLanguage.EN,
+      language:
+        parsed.language === AppLanguage.FR
+          ? AppLanguage.FR
+          : parsed.language === AppLanguage.EN
+            ? AppLanguage.EN
+            : detectBrowserLanguage(),
       theme:
         parsed.theme === AppTheme.DARK || parsed.theme === AppTheme.LIGHT
           ? parsed.theme
@@ -277,7 +294,7 @@ async function refreshAccessTokenSingleFlight(): Promise<string | null> {
   refreshInFlight = (async () => {
     try {
       const refreshToken = getRefreshToken();
-      const resp = await fetch("/api/auth/refresh", {
+      const resp = await fetch(resolveApiUrl("/api/auth/refresh"), {
         method: "POST",
         credentials: "include",
         headers: {
@@ -332,7 +349,8 @@ async function authFetchRaw(url: string, options: RequestInit = {}): Promise<Res
     return headers;
   };
 
-  let resp = await fetch(url, {
+  const resolvedUrl = resolveApiUrl(url);
+  let resp = await fetch(resolvedUrl, {
     ...options,
     headers: makeHeaders(getAccessToken()),
     credentials: "include",
@@ -341,7 +359,7 @@ async function authFetchRaw(url: string, options: RequestInit = {}): Promise<Res
   if (resp.status === 401 && !NO_REFRESH_PATHS.some((p) => url.startsWith(p))) {
     const refreshed = await refreshAccessTokenSingleFlight();
     if (refreshed) {
-      resp = await fetch(url, {
+      resp = await fetch(resolvedUrl, {
         ...options,
         headers: makeHeaders(refreshed),
         credentials: "include",
@@ -373,6 +391,15 @@ async function apiFetch<T = unknown>(
         ...options,
         headers,
       });
+      const contentType = (resp.headers.get("content-type") || "").toLowerCase();
+      if (resp.ok && !contentType.includes("application/json")) {
+        const err = new Error("API endpoint returned a non-JSON response.") as Error & {
+          status?: number;
+          isNonJson?: boolean;
+        };
+        err.isNonJson = true;
+        throw err;
+      }
       const data = await resp.json().catch(() => ({}));
       if (!resp.ok) {
         const err = new Error((data as { error?: string }).error || `HTTP ${resp.status}`) as Error & {
@@ -768,53 +795,74 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [historyStack, setHistoryStack] = useState<string[]>(() => [getHashRoute()]);
   const [hasNativeApk, setHasNativeApk] = useState<boolean>(false);
-  const [isOffline, setIsOffline] = useState<boolean>(() => !navigator.onLine);
+  const [isOffline, setIsOffline] = useState<boolean>(() =>
+    typeof navigator !== "undefined" && typeof navigator.onLine === "boolean"
+      ? !navigator.onLine
+      : false
+  );
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   const currentPath = historyStack[historyStack.length - 1] || "/welcome";
 
   const applyWorkspace = useCallback((payload: WorkspacePayload) => {
-    if (payload.user?.id) {
-      identifyUser(payload.user.id, {
-        role: payload.user.role,
-        level: payload.user.level,
-        educationSystem: payload.user.educationSystem,
-        country: payload.user.country,
-        subscriptionTier: payload.user.subscriptionTier,
-      });
+    if (!payload || !payload.user || !payload.user.id) {
+      return;
     }
+    identifyUser(payload.user.id, {
+      role: payload.user.role,
+      level: payload.user.level,
+      educationSystem: payload.user.educationSystem,
+      country: payload.user.country,
+      subscriptionTier: payload.user.subscriptionTier,
+    });
     setState((prev) => {
-      const nextConvs = payload.conversations || [];
+      const nextConvs = Array.isArray(payload.conversations) ? payload.conversations : [];
       const activeId =
         nextConvs.find((c) => c.id === prev.activeConversationId)?.id || nextConvs[0]?.id || "";
+      const safeSettings =
+        payload.settings && Array.isArray(payload.settings.subscriptionPlans)
+          ? payload.settings
+          : prev.settings;
       return {
         ...prev,
         isAuthenticated: true,
         pendingVerificationEmail: null,
-        language: payload.user.language || prev.language,
-        theme: payload.user.theme || prev.theme,
+        language: payload.user?.language || prev.language,
+        theme: payload.user?.theme || prev.theme,
         user: payload.user,
-        progress: payload.progress,
-        settings: payload.settings,
-        studyPlans: payload.studyPlans,
-        decks: payload.decks,
-        mockExams: payload.mockExams,
-        documents: payload.documents,
+        progress: payload.progress || prev.progress,
+        settings: safeSettings,
+        studyPlans: Array.isArray(payload.studyPlans) ? payload.studyPlans : prev.studyPlans,
+        decks: Array.isArray(payload.decks) ? payload.decks : prev.decks,
+        mockExams: Array.isArray(payload.mockExams) ? payload.mockExams : prev.mockExams,
+        documents: Array.isArray(payload.documents) ? payload.documents : prev.documents,
         conversations: nextConvs,
         activeConversationId: activeId,
-        pastPapers: payload.pastPapers,
-        studyGroups: payload.studyGroups || [],
-        directConversations: payload.directConversations || [],
-        achievementsCatalog: payload.achievementsCatalog || [],
-        userAchievements: payload.userAchievements || [],
-        battles: payload.battles || [],
-        notifications: payload.notifications,
-        notificationPrefs: payload.notificationPrefs,
-        supportTickets: payload.supportTickets,
-        supportContacts: payload.supportContacts || prev.supportContacts,
-        faqEntries: payload.faqEntries || prev.faqEntries,
+        pastPapers: Array.isArray(payload.pastPapers) ? payload.pastPapers : prev.pastPapers,
+        studyGroups: Array.isArray(payload.studyGroups) ? payload.studyGroups : [],
+        directConversations: Array.isArray(payload.directConversations)
+          ? payload.directConversations
+          : [],
+        achievementsCatalog: Array.isArray(payload.achievementsCatalog)
+          ? payload.achievementsCatalog
+          : [],
+        userAchievements: Array.isArray(payload.userAchievements)
+          ? payload.userAchievements
+          : [],
+        battles: Array.isArray(payload.battles) ? payload.battles : [],
+        notifications: Array.isArray(payload.notifications) ? payload.notifications : [],
+        notificationPrefs: payload.notificationPrefs || prev.notificationPrefs,
+        supportTickets: Array.isArray(payload.supportTickets) ? payload.supportTickets : [],
+        supportContacts:
+          Array.isArray(payload.supportContacts) && payload.supportContacts.length > 0
+            ? payload.supportContacts
+            : prev.supportContacts,
+        faqEntries:
+          Array.isArray(payload.faqEntries) && payload.faqEntries.length > 0
+            ? payload.faqEntries
+            : prev.faqEntries,
         aboutMetadata: payload.aboutMetadata || prev.aboutMetadata,
-        maintenance: payload.maintenance,
+        maintenance: payload.maintenance || prev.maintenance,
       };
     });
   }, []);
@@ -822,34 +870,73 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const refreshWorkspace = useCallback(async () => {
     setIsLoadingWorkspace(true);
     setWorkspaceError(null);
+    const standaloneNative = isCapacitorNative() && !getApiBaseUrl();
     try {
       await hydrateTokensFromNative();
-      const [publicSettings, contactsRes, faqRes, aboutRes, reviewsRes, plansRes] = await Promise.all([
-        apiFetch<PublicSettingsCatalog>("/api/settings/public"),
-        apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts").catch(() => ({ contacts: [] })),
-        apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq").catch(() => ({ faqs: [] })),
-        apiFetch<{ about: AboutMetadata }>("/api/about").catch(() => ({ about: null as AboutMetadata | null })),
-        apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public").catch(() => ({ reviews: [] })),
-        apiFetch<{ plans: SubscriptionPlan[]; hasNativeBinary?: boolean }>(
-          "/api/subscriptions/plans/public"
-        ).catch(() => ({
-          plans: [],
-          hasNativeBinary: false,
-        })),
-      ]);
-      setHasNativeApk(Boolean(plansRes.hasNativeBinary));
+      const [publicSettingsRes, contactsRes, faqRes, aboutRes, reviewsRes, plansRes] =
+        await Promise.all([
+          apiFetch<PublicSettingsCatalog>("/api/settings/public").catch(() => null),
+          apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts").catch(() => ({
+            contacts: [],
+          })),
+          apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq").catch(() => ({ faqs: [] })),
+          apiFetch<{ about: AboutMetadata }>("/api/about").catch(() => ({
+            about: null as AboutMetadata | null,
+          })),
+          apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public").catch(() => ({
+            reviews: [],
+          })),
+          apiFetch<{ plans: SubscriptionPlan[]; hasNativeBinary?: boolean }>(
+            "/api/subscriptions/plans/public"
+          ).catch(() => ({
+            plans: [],
+            hasNativeBinary: false,
+          })),
+        ]);
+
+      const publicSettings =
+        publicSettingsRes && Array.isArray(publicSettingsRes.subscriptionPlans)
+          ? publicSettingsRes
+          : DEFAULT_PUBLIC_SETTINGS;
+
+      setHasNativeApk(Boolean(plansRes?.hasNativeBinary));
       setState((prev) => ({
         ...prev,
         settings: publicSettings,
-        supportContacts: contactsRes.contacts || prev.supportContacts,
-        faqEntries: faqRes.faqs || prev.faqEntries,
-        aboutMetadata: aboutRes.about || prev.aboutMetadata,
-        publicReviews: reviewsRes.reviews || prev.publicReviews,
-        publicPlans: plansRes.plans && plansRes.plans.length > 0 ? plansRes.plans : publicSettings.subscriptionPlans,
+        supportContacts:
+          Array.isArray(contactsRes?.contacts) && contactsRes.contacts.length > 0
+            ? contactsRes.contacts
+            : prev.supportContacts,
+        faqEntries:
+          Array.isArray(faqRes?.faqs) && faqRes.faqs.length > 0
+            ? faqRes.faqs
+            : prev.faqEntries,
+        aboutMetadata: aboutRes?.about || prev.aboutMetadata,
+        publicReviews: Array.isArray(reviewsRes?.reviews)
+          ? reviewsRes.reviews
+          : prev.publicReviews,
+        publicPlans:
+          Array.isArray(plansRes?.plans) && plansRes.plans.length > 0
+            ? plansRes.plans
+            : publicSettings.subscriptionPlans,
       }));
+
+      if (!publicSettingsRes && standaloneNative) {
+        setState((prev) => ({
+          ...buildEmptyState(),
+          language: prev.language,
+          theme: prev.theme,
+          settings: publicSettings,
+          publicPlans: publicSettings.subscriptionPlans,
+        }));
+        return;
+      }
 
       try {
         const ws = await apiFetch<WorkspacePayload>("/api/workspace");
+        if (!ws || !ws.user || !ws.user.id) {
+          throw Object.assign(new Error("Invalid workspace payload."), { status: 401 });
+        }
         applyWorkspace(ws);
         setHistoryStack((prev) => {
           const last = prev[prev.length - 1];
@@ -861,19 +948,19 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return prev;
         });
       } catch (err) {
-        const status = (err as { status?: number }).status;
-        if (status === 401) {
+        const typedErr = err as { status?: number; isNonJson?: boolean };
+        if (typedErr.status === 401 || (typedErr.isNonJson && standaloneNative)) {
           setState((prev) => ({
             ...buildEmptyState(),
             language: prev.language,
             theme: prev.theme,
             settings: publicSettings,
-            supportContacts: contactsRes.contacts || [],
-            faqEntries: faqRes.faqs || [],
-            aboutMetadata: aboutRes.about || null,
-            publicReviews: reviewsRes.reviews || [],
+            supportContacts: Array.isArray(contactsRes?.contacts) ? contactsRes.contacts : [],
+            faqEntries: Array.isArray(faqRes?.faqs) ? faqRes.faqs : [],
+            aboutMetadata: aboutRes?.about || null,
+            publicReviews: Array.isArray(reviewsRes?.reviews) ? reviewsRes.reviews : [],
             publicPlans:
-              plansRes.plans && plansRes.plans.length > 0
+              Array.isArray(plansRes?.plans) && plansRes.plans.length > 0
                 ? plansRes.plans
                 : publicSettings.subscriptionPlans,
           }));
@@ -928,17 +1015,22 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Theme application
   useEffect(() => {
+    if (typeof window === "undefined") return;
     const root = document.documentElement;
+    const hasMatchMedia = typeof window.matchMedia === "function";
     const apply = () => {
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      const prefersDark = hasMatchMedia
+        ? window.matchMedia("(prefers-color-scheme: dark)").matches
+        : false;
       const shouldDark =
         state.theme === AppTheme.DARK || (state.theme === AppTheme.SYSTEM && prefersDark);
       root.classList.toggle("dark", shouldDark);
     };
     apply();
+    if (!hasMatchMedia) return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    mq.addEventListener?.("change", apply);
+    return () => mq.removeEventListener?.("change", apply);
   }, [state.theme]);
 
   // Online/offline listeners
@@ -4358,14 +4450,23 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq").catch(() => ({ faqs: [] })),
       apiFetch<{ about: AboutMetadata }>("/api/about").catch(() => ({ about: null as AboutMetadata | null })),
     ]);
-    setHasNativeApk(Boolean(plansRes.hasNativeBinary));
+    setHasNativeApk(Boolean(plansRes?.hasNativeBinary));
     setState((prev) => ({
       ...prev,
-      publicReviews: reviewsRes.reviews || prev.publicReviews,
-      publicPlans: plansRes.plans && plansRes.plans.length > 0 ? plansRes.plans : prev.publicPlans,
-      supportContacts: contactsRes.contacts.length > 0 ? contactsRes.contacts : prev.supportContacts,
-      faqEntries: faqRes.faqs.length > 0 ? faqRes.faqs : prev.faqEntries,
-      aboutMetadata: aboutRes.about || prev.aboutMetadata,
+      publicReviews: Array.isArray(reviewsRes?.reviews) ? reviewsRes.reviews : prev.publicReviews,
+      publicPlans:
+        Array.isArray(plansRes?.plans) && plansRes.plans.length > 0
+          ? plansRes.plans
+          : prev.publicPlans,
+      supportContacts:
+        Array.isArray(contactsRes?.contacts) && contactsRes.contacts.length > 0
+          ? contactsRes.contacts
+          : prev.supportContacts,
+      faqEntries:
+        Array.isArray(faqRes?.faqs) && faqRes.faqs.length > 0
+          ? faqRes.faqs
+          : prev.faqEntries,
+      aboutMetadata: aboutRes?.about || prev.aboutMetadata,
     }));
   }, []);
 
