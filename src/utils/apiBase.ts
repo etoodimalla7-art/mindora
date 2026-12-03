@@ -1,6 +1,27 @@
+import { Capacitor } from "@capacitor/core";
+
+export const DEFAULT_MOBILE_API_URL = "https://mindora-w3jv.onrender.com";
+
+export function isCapacitorNative(): boolean {
+  try {
+    if (typeof window === "undefined") return false;
+    if (typeof Capacitor?.isNativePlatform === "function") {
+      return Capacitor.isNativePlatform();
+    }
+    const winCap = (window as unknown as {
+      Capacitor?: { isNativePlatform?: () => boolean };
+    })?.Capacitor;
+    return Boolean(winCap?.isNativePlatform?.());
+  } catch {
+    return false;
+  }
+}
+
 export function getApiBaseUrl(): string {
-  const raw = (import.meta.env?.VITE_API_BASE_URL || "").trim();
-  return raw.replace(/\/+$/, "");
+  const configured = (import.meta.env?.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+  if (configured) return configured;
+  if (isCapacitorNative()) return DEFAULT_MOBILE_API_URL;
+  return "";
 }
 
 export function resolveApiUrl(url: string): string {
@@ -23,16 +44,4 @@ export function resolveWsUrl(path: string): string {
     typeof window !== "undefined" && window.location.protocol === "https:" ? "wss:" : "ws:";
   const host = typeof window !== "undefined" ? window.location.host : "localhost";
   return `${proto}//${host}${path}`;
-}
-
-export function isCapacitorNative(): boolean {
-  try {
-    if (typeof window === "undefined") return false;
-    const cap = (window as unknown as {
-      Capacitor?: { isNativePlatform?: () => boolean };
-    })?.Capacitor;
-    return Boolean(cap?.isNativePlatform?.());
-  } catch {
-    return false;
-  }
 }

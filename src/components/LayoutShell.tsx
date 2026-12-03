@@ -27,6 +27,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
     state,
     currentPath,
     isOffline,
+    backendOffline,
     unreadNotificationCount,
     unreadDmCount,
     navigate,
@@ -321,7 +322,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
             </div>
           </header>
 
-          {isOffline && (
+          {(isOffline || backendOffline) && (
             <div
               role="status"
               className="flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-xs font-semibold text-slate-950"

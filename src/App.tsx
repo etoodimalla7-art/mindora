@@ -1,4 +1,5 @@
-import React, { Suspense, lazy } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
+import { SplashScreen } from "@capacitor/splash-screen";
 import { MindoraProvider, useMindora } from "./store/MindoraContext";
 import {
   ErrorRetryCard,
@@ -12,7 +13,9 @@ import {
   OnboardingWizardScreen,
   RegisterScreen,
   VerifyOtpScreen,
+  WelcomeScreen,
 } from "./screens/AuthAndOnboarding";
+import { isCapacitorNative } from "./utils/apiBase";
 
 const PublicHomeView = lazy(() =>
   import("./site/PublicHomeView").then((m) => ({ default: m.PublicHomeView }))
@@ -173,6 +176,8 @@ const MindoraRouter: React.FC = () => {
       : rawRoutePath;
   const searchParams = new URLSearchParams(queryString || "");
 
+  const isNativeMobile = isCapacitorNative();
+
   if (routePath.startsWith("/shared/")) {
     return <SharedChatView shareId={routePath.replace("/shared/", "")} />;
   }
@@ -187,7 +192,7 @@ const MindoraRouter: React.FC = () => {
     );
   }
 
-  if (workspaceError && !state.isAuthenticated) {
+  if (workspaceError && !state.isAuthenticated && !isNativeMobile) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#0A0E1A]">
         <div className="w-full max-w-xl">
@@ -206,6 +211,7 @@ const MindoraRouter: React.FC = () => {
   }
 
   const renderPublicStandalone = () => {
+    if (isNativeMobile) return null;
     if (routePath === "/" || routePath === "/welcome") return <PublicHomeView />;
     if (routePath === "/features") return <FeaturesPage />;
     if (routePath === "/pricing") return <PricingPage />;
@@ -218,11 +224,16 @@ const MindoraRouter: React.FC = () => {
   };
 
   if (!state.isAuthenticated) {
+    if (routePath === "/register") return <RegisterScreen />;
+    if (routePath === "/verify-otp") return <VerifyOtpScreen />;
+    if (isNativeMobile) {
+      if (routePath === "/welcome") return <WelcomeScreen />;
+      return <LoginScreen />;
+    }
+
     if (routePath === "/login" || routePath === "/admin" || routePath.startsWith("/admin/")) {
       return <LoginScreen />;
     }
-    if (routePath === "/register") return <RegisterScreen />;
-    if (routePath === "/verify-otp") return <VerifyOtpScreen />;
 
     const isProtected = PROTECTED_ROUTE_PREFIXES.some(
       (prefix) => routePath === prefix || routePath.startsWith(`${prefix}/`) || (prefix.endsWith("/") && routePath.startsWith(prefix))
@@ -248,6 +259,7 @@ const MindoraRouter: React.FC = () => {
   }
 
   const standaloneForAuthed =
+    !isNativeMobile &&
     routePath !== "/" &&
     routePath !== "/welcome" &&
     ["/features", "/pricing", "/privacy", "/terms", "/cookies", "/contact", "/404"].includes(
@@ -376,6 +388,14 @@ const MindoraRouter: React.FC = () => {
 };
 
 export function App() {
+  useEffect(() => {
+    if (!isCapacitorNative()) return;
+    const timer = setTimeout(() => {
+      SplashScreen.hide().catch(() => {});
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <MindoraProvider>
       <MindoraRouter />

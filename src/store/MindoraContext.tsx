@@ -75,9 +75,10 @@ import {
   persistAuthTokens,
 } from "../utils/authStorage";
 import { identifyUser, resetAnalytics, trackEvent } from "../utils/analytics";
-import { getApiBaseUrl, isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
+import { isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
 
 const UI_PREF_KEY = "mindora_ui_prefs_v2";
+const OFFLINE_WORKSPACE_CACHE_KEY = "mindora_offline_workspace_v1";
 
 export interface ToastItem {
   id: string;
@@ -275,10 +276,57 @@ function getHashRoute(): string {
   const hash = window.location.hash.replace(/^#/, "");
   if (hash) return hash;
   const pathname = window.location.pathname || "/";
-  if (pathname !== "/") {
+  if (isCapacitorNative() && (pathname === "/" || pathname === "/index.html")) {
+    return "/login";
+  }
+  if (pathname !== "/" && pathname !== "/index.html") {
     return `${pathname}${window.location.search || ""}`;
   }
   return "/";
+}
+
+function saveOfflineWorkspaceCache(payload: WorkspacePayload): void {
+  try {
+    localStorage.setItem(OFFLINE_WORKSPACE_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function loadOfflineWorkspaceCache(): WorkspacePayload | null {
+  try {
+    const raw = localStorage.getItem(OFFLINE_WORKSPACE_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as WorkspacePayload | null;
+    if (!parsed || !parsed.user || !parsed.user.id) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function clearOfflineWorkspaceCache(): void {
+  try {
+    localStorage.removeItem(OFFLINE_WORKSPACE_CACHE_KEY);
+  } catch {
+    // Ignore
+  }
+}
+
+function isNetworkOrHtmlError(err: unknown): boolean {
+  if (!err || typeof err !== "object") return false;
+  const e = err as { name?: string; message?: string; status?: number; isNonJson?: boolean };
+  if (e.isNonJson) return true;
+  if (e.name === "AbortError" || e.name === "TypeError") return true;
+  if (typeof e.status === "number" && e.status >= 502) return true;
+  const msg = (e.message || "").toLowerCase();
+  return (
+    msg.includes("failed to fetch") ||
+    msg.includes("network") ||
+    msg.includes("non-json") ||
+    msg.includes("timeout") ||
+    msg.includes("load failed")
+  );
 }
 
 function currentTimeHHMM(): string {
@@ -350,20 +398,34 @@ async function authFetchRaw(url: string, options: RequestInit = {}): Promise<Res
   };
 
   const resolvedUrl = resolveApiUrl(url);
-  let resp = await fetch(resolvedUrl, {
-    ...options,
-    headers: makeHeaders(getAccessToken()),
-    credentials: "include",
-  });
+  const fetchWithTimeout = async (headers: Headers): Promise<Response> => {
+    if (options.signal) {
+      return fetch(resolvedUrl, {
+        ...options,
+        headers,
+        credentials: "include",
+      });
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12000);
+    try {
+      return await fetch(resolvedUrl, {
+        ...options,
+        headers,
+        credentials: "include",
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  let resp = await fetchWithTimeout(makeHeaders(getAccessToken()));
 
   if (resp.status === 401 && !NO_REFRESH_PATHS.some((p) => url.startsWith(p))) {
     const refreshed = await refreshAccessTokenSingleFlight();
     if (refreshed) {
-      resp = await fetch(resolvedUrl, {
-        ...options,
-        headers: makeHeaders(refreshed),
-        credentials: "include",
-      });
+      resp = await fetchWithTimeout(makeHeaders(refreshed));
     } else {
       await clearAuthTokens();
       onAuthExpiredHandler?.();
@@ -479,12 +541,14 @@ interface MindoraContextValue {
   currentPath: string;
   hasNativeApk: boolean;
   isOffline: boolean;
+  backendOffline: boolean;
   toasts: ToastItem[];
   showToast: (message: string, variant?: ToastItem["variant"]) => void;
   dismissToast: (id: string) => void;
   navigate: (path: string) => void;
   goBack: () => void;
   refreshWorkspace: () => Promise<void>;
+  enterOfflineMode: () => void;
 
   // Derived metrics
   unreadNotificationCount: number;
@@ -800,13 +864,17 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ? !navigator.onLine
       : false
   );
+  const [backendOffline, setBackendOffline] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  const currentPath = historyStack[historyStack.length - 1] || "/welcome";
+  const currentPath = historyStack[historyStack.length - 1] || (isCapacitorNative() ? "/login" : "/welcome");
 
-  const applyWorkspace = useCallback((payload: WorkspacePayload) => {
+  const applyWorkspace = useCallback((payload: WorkspacePayload, fromCache: boolean = false) => {
     if (!payload || !payload.user || !payload.user.id) {
       return;
+    }
+    if (!fromCache) {
+      saveOfflineWorkspaceCache(payload);
     }
     identifyUser(payload.user.id, {
       role: payload.user.role,
@@ -870,7 +938,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const refreshWorkspace = useCallback(async () => {
     setIsLoadingWorkspace(true);
     setWorkspaceError(null);
-    const standaloneNative = isCapacitorNative() && !getApiBaseUrl();
+    const nativeMobile = isCapacitorNative();
     try {
       await hydrateTokensFromNative();
       const [publicSettingsRes, contactsRes, faqRes, aboutRes, reviewsRes, plansRes] =
@@ -899,6 +967,13 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ? publicSettingsRes
           : DEFAULT_PUBLIC_SETTINGS;
 
+      const settingsReachable = Boolean(publicSettingsRes);
+      if (!settingsReachable) {
+        setBackendOffline(true);
+      } else {
+        setBackendOffline(false);
+      }
+
       setHasNativeApk(Boolean(plansRes?.hasNativeBinary));
       setState((prev) => ({
         ...prev,
@@ -921,7 +996,19 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             : publicSettings.subscriptionPlans,
       }));
 
-      if (!publicSettingsRes && standaloneNative) {
+      if (!settingsReachable && nativeMobile) {
+        const cached = getAccessToken() ? loadOfflineWorkspaceCache() : null;
+        if (cached) {
+          applyWorkspace(cached, true);
+          setHistoryStack((prev) => {
+            const last = prev[prev.length - 1];
+            if (["/welcome", "/login", "/register", "/verify-otp", "/"].includes(last)) {
+              return [cached.user.onboardingCompleted ? "/home" : "/onboarding"];
+            }
+            return prev;
+          });
+          return;
+        }
         setState((prev) => ({
           ...buildEmptyState(),
           language: prev.language,
@@ -937,6 +1024,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (!ws || !ws.user || !ws.user.id) {
           throw Object.assign(new Error("Invalid workspace payload."), { status: 401 });
         }
+        setBackendOffline(false);
         applyWorkspace(ws);
         setHistoryStack((prev) => {
           const last = prev[prev.length - 1];
@@ -949,7 +1037,23 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
       } catch (err) {
         const typedErr = err as { status?: number; isNonJson?: boolean };
-        if (typedErr.status === 401 || (typedErr.isNonJson && standaloneNative)) {
+        const networkFallback = isNetworkOrHtmlError(err);
+        if (networkFallback) {
+          setBackendOffline(true);
+          const cached = getAccessToken() ? loadOfflineWorkspaceCache() : null;
+          if (cached) {
+            applyWorkspace(cached, true);
+            setHistoryStack((prev) => {
+              const last = prev[prev.length - 1];
+              if (["/welcome", "/login", "/register", "/verify-otp", "/"].includes(last)) {
+                return [cached.user.onboardingCompleted ? "/home" : "/onboarding"];
+              }
+              return prev;
+            });
+            return;
+          }
+        }
+        if (typedErr.status === 401 || (nativeMobile && networkFallback)) {
           setState((prev) => ({
             ...buildEmptyState(),
             language: prev.language,
@@ -969,7 +1073,18 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
       }
     } catch (err) {
-      setWorkspaceError(err instanceof Error ? err.message : "Failed to connect to server.");
+      if (nativeMobile) {
+        setBackendOffline(true);
+        setState((prev) => ({
+          ...buildEmptyState(),
+          language: prev.language,
+          theme: prev.theme,
+          settings: DEFAULT_PUBLIC_SETTINGS,
+          publicPlans: DEFAULT_PUBLIC_SETTINGS.subscriptionPlans,
+        }));
+      } else {
+        setWorkspaceError(err instanceof Error ? err.message : "Failed to connect to server.");
+      }
     } finally {
       setIsLoadingWorkspace(false);
     }
@@ -1108,10 +1223,45 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const goBack = useCallback(() => {
     setHistoryStack((prev) => {
-      if (prev.length <= 1) return [state.isAuthenticated ? "/home" : "/welcome"];
+      if (prev.length <= 1) {
+        return [state.isAuthenticated ? "/home" : isCapacitorNative() ? "/login" : "/welcome"];
+      }
       return prev.slice(0, -1);
     });
   }, [state.isAuthenticated]);
+
+  const enterOfflineMode = useCallback(() => {
+    const cached = loadOfflineWorkspaceCache();
+    if (cached) {
+      applyWorkspace(cached, true);
+      setBackendOffline(true);
+      navigate(cached.user.onboardingCompleted ? "/home" : "/onboarding");
+      return;
+    }
+    setBackendOffline(true);
+    setState((prev) => ({
+      ...buildEmptyState(),
+      isAuthenticated: true,
+      language: prev.language,
+      theme: prev.theme,
+      settings: prev.settings?.subscriptionPlans ? prev.settings : DEFAULT_PUBLIC_SETTINGS,
+      user: {
+        ...EMPTY_USER,
+        id: "offline-student",
+        name: prev.language === AppLanguage.FR ? "Élève (Hors-ligne)" : "Student (Offline)",
+        email: "offline@mindora.local",
+        emailVerified: true,
+        onboardingCompleted: true,
+        language: prev.language,
+        theme: prev.theme,
+        country: "Cameroon",
+        educationSystem: prev.language === AppLanguage.FR ? "Francophone" : "Anglophone",
+        level: prev.language === AppLanguage.FR ? "Terminale" : "Upper Sixth",
+        specialty: "Sciences",
+      },
+    }));
+    navigate("/home");
+  }, [applyWorkspace, navigate]);
 
   // Auth & Onboarding
   const login = useCallback(
@@ -1130,6 +1280,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             totpCode: totpCode ? totpCode.trim() : undefined,
           }),
         });
+        setBackendOffline(false);
         await persistAuthTokens(res.accessToken || res.token, res.refreshToken);
         applyWorkspace(res.workspace);
         trackEvent("login_success", {
@@ -1159,12 +1310,21 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         if (typed.data?.needsTotp) {
           return { ok: false, needsTotp: true, error: typed.message };
         }
+        if (isNetworkOrHtmlError(err)) {
+          setBackendOffline(true);
+          const offlineMsg =
+            state.language === AppLanguage.FR
+              ? "Mode hors-ligne actif — Connectez-vous plus tard."
+              : "Offline mode active — Connect later.";
+          showToast(offlineMsg, "info");
+          return { ok: false, error: offlineMsg };
+        }
         trackEvent("login_failed", { reason: typed.message.slice(0, 80) });
         showToast(typed.message, "error");
         return { ok: false, error: typed.message };
       }
     },
-    [applyWorkspace, currentPath, navigate, showToast]
+    [applyWorkspace, currentPath, navigate, showToast, state.language]
   );
 
   const setupTwoFactor = useCallback(
@@ -1260,6 +1420,15 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         );
         return { ok: true };
       } catch (err) {
+        if (isNetworkOrHtmlError(err)) {
+          setBackendOffline(true);
+          const offlineMsg =
+            state.language === AppLanguage.FR
+              ? "Mode hors-ligne actif — Connectez-vous plus tard."
+              : "Offline mode active — Connect later.";
+          showToast(offlineMsg, "info");
+          return { ok: false, error: offlineMsg };
+        }
         const msg = err instanceof Error ? err.message : "Registration failed.";
         showToast(msg, "error");
         return { ok: false, error: msg };
@@ -1344,6 +1513,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // Ignore network errors on logout
     }
     await clearAuthTokens();
+    clearOfflineWorkspaceCache();
     resetAnalytics();
     setState((prev) => ({
       ...buildEmptyState(),
@@ -1356,7 +1526,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       publicReviews: prev.publicReviews,
       publicPlans: prev.publicPlans,
     }));
-    navigate("/welcome");
+    navigate(isCapacitorNative() ? "/login" : "/welcome");
   }, [navigate]);
 
   const exportAccountData = useCallback(async () => {
@@ -1392,6 +1562,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           body: JSON.stringify({ password }),
         });
         await clearAuthTokens();
+        clearOfflineWorkspaceCache();
         resetAnalytics();
         setState((prev) => ({
           ...buildEmptyState(),
@@ -1404,7 +1575,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           publicReviews: prev.publicReviews,
           publicPlans: prev.publicPlans,
         }));
-        navigate("/welcome");
+        navigate(isCapacitorNative() ? "/login" : "/welcome");
         showToast(
           state.language === AppLanguage.FR
             ? "Compte supprimé définitivement."
@@ -4534,12 +4705,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     currentPath,
     hasNativeApk,
     isOffline,
+    backendOffline,
     toasts,
     showToast,
     dismissToast,
     navigate,
     goBack,
     refreshWorkspace,
+    enterOfflineMode,
     unreadNotificationCount,
     unreadDmCount,
     totalDueFlashcards,

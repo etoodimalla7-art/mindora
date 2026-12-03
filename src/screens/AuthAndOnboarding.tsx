@@ -22,6 +22,7 @@ import { tStrings } from "../i18n/translations";
 import { MindoraLogo } from "../components/MindoraComponents";
 import { triggerHaptic } from "../utils/feedback";
 import { trackEvent } from "../utils/analytics";
+import { isCapacitorNative } from "../utils/apiBase";
 
 export const WelcomeScreen: React.FC = () => {
   const { state, navigate, setLanguage } = useMindora();
@@ -188,10 +189,22 @@ export const WelcomeScreen: React.FC = () => {
 };
 
 export const LoginScreen: React.FC = () => {
-  const { state, currentPath, navigate, login } = useMindora();
+  const {
+    state,
+    currentPath,
+    navigate,
+    login,
+    setLanguage,
+    isOffline,
+    backendOffline,
+    refreshWorkspace,
+    enterOfflineMode,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const isAdminRoute = currentPath.split("?")[0].startsWith("/admin");
+  const isNativeMobile = isCapacitorNative();
+  const showOfflineBanner = isOffline || backendOffline;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
@@ -217,9 +230,21 @@ export const LoginScreen: React.FC = () => {
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10 dark:bg-[#0A0E1A]">
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-[#2D3748] dark:bg-[#131824]">
-        <button type="button" onClick={() => navigate("/welcome")} className="mb-6">
-          <MindoraLogo size="sm" />
-        </button>
+        <div className="mb-6 flex items-center justify-between">
+          <button type="button" onClick={() => navigate("/welcome")}>
+            <MindoraLogo size="sm" />
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span>{state.language}</span>
+          </button>
+        </div>
 
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
           {isAdminRoute
@@ -235,6 +260,42 @@ export const LoginScreen: React.FC = () => {
               : "Sign in with a MINDORA administrator account."
             : s.auth.loginSub}
         </p>
+
+        {showOfflineBanner && (
+          <div
+            role="status"
+            className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <p className="font-semibold">
+              {isFr
+                ? "Mode hors-ligne actif — Connectez-vous plus tard"
+                : "Offline mode active — Connect later"}
+            </p>
+            <p className="mt-1 text-[11px] opacity-90">
+              {isFr
+                ? "Le serveur est momentanément inaccessible. Vous pouvez réessayer ou ouvrir l'espace local."
+                : "The server is temporarily unreachable. You can retry or continue in offline mode."}
+            </p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => refreshWorkspace()}
+                className="rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-700"
+              >
+                {isFr ? "Réessayer" : "Retry"}
+              </button>
+              {isNativeMobile && (
+                <button
+                  type="button"
+                  onClick={enterOfflineMode}
+                  className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-[#0A0E1A] dark:text-amber-200"
+                >
+                  {isFr ? "Continuer hors-ligne" : "Continue offline"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {errorMsg && (
           <div
@@ -322,8 +383,9 @@ export const LoginScreen: React.FC = () => {
 };
 
 export const RegisterScreen: React.FC = () => {
-  const { state, navigate, register } = useMindora();
+  const { state, navigate, register, isOffline, backendOffline } = useMindora();
   const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -369,6 +431,17 @@ export const RegisterScreen: React.FC = () => {
           {s.auth.registerTitle}
         </h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-[#E2E8F0]">{s.auth.registerSub}</p>
+
+        {(isOffline || backendOffline) && (
+          <div
+            role="status"
+            className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            {isFr
+              ? "Mode hors-ligne actif — Connectez-vous plus tard."
+              : "Offline mode active — Connect later."}
+          </div>
+        )}
 
         {errorMsg && (
           <div

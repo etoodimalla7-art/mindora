@@ -15,9 +15,9 @@ on:
           - production
           - staging
       api_base_url:
-        description: Optional backend API base URL (VITE_API_BASE_URL)
+        description: Backend API base URL (VITE_API_BASE_URL)
         required: false
-        default: ""
+        default: "https://mindora-w3jv.onrender.com"
         type: string
 
 permissions:
@@ -60,7 +60,7 @@ jobs:
 
       - name: Build Web App
         env:
-          VITE_API_BASE_URL: ${{ inputs.api_base_url }}
+          VITE_API_BASE_URL: ${{ inputs.api_base_url || 'https://mindora-w3jv.onrender.com' }}
         run: npm run build
 
       - name: Sync Capacitor
