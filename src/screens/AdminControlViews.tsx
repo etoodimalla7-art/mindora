@@ -40,6 +40,7 @@ import { ResponsiveModal } from "../components/ResponsiveModal";
 import { CardListSkeleton } from "../components/Skeletons";
 import { getAccessToken } from "../utils/authStorage";
 import { resolveWsUrl } from "../utils/apiBase";
+import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
 
 const AdminAccessGuard: React.FC<{
   onBack: () => void;
@@ -140,49 +141,42 @@ export const AdminActivityView: React.FC = () => {
     if (!isAdmin) return;
     const token = getAccessToken();
     if (!token) return;
-    const ws = new WebSocket(
-      resolveWsUrl(`/api/admin/feed/ws?token=${encodeURIComponent(token)}`)
-    );
-    ws.onopen = () => setWsLive(true);
-    ws.onclose = () => setWsLive(false);
-    ws.onerror = () => setWsLive(false);
-    ws.onmessage = (msg) => {
-      try {
-        const parsed = JSON.parse(msg.data as string) as {
-          event?: string;
-          type?: string;
-          payload?: AdminActivityEvent;
-        };
-        if ((parsed.event === "activity:created" || parsed.type === "activity:created") && parsed.payload) {
-          const ev = parsed.payload;
-          const activeType = typeFilterRef.current;
-          const needle = searchRef.current.trim().toLowerCase();
-          if (activeType !== "all" && ev.type !== activeType) return;
-          if (
-            needle &&
-            !`${ev.actorName} ${ev.summary} ${ev.summaryFr} ${ev.targetLabel || ""}`
-              .toLowerCase()
-              .includes(needle)
-          ) {
-            return;
+    const handle = createReconnectingSocket({
+      url: resolveWsUrl(`/api/admin/feed/ws?token=${encodeURIComponent(token)}`),
+      onStatusChange: (connected) => setWsLive(connected),
+      onReconnect: loadEvents,
+      onMessage: (msg) => {
+        try {
+          const parsed = JSON.parse(msg.data as string) as {
+            event?: string;
+            type?: string;
+            payload?: AdminActivityEvent;
+          };
+          if ((parsed.event === "activity:created" || parsed.type === "activity:created") && parsed.payload) {
+            const ev = parsed.payload;
+            const activeType = typeFilterRef.current;
+            const needle = searchRef.current.trim().toLowerCase();
+            if (activeType !== "all" && ev.type !== activeType) return;
+            if (
+              needle &&
+              !`${ev.actorName} ${ev.summary} ${ev.summaryFr} ${ev.targetLabel || ""}`
+                .toLowerCase()
+                .includes(needle)
+            ) {
+              return;
+            }
+            setEvents((prev) => {
+              if (prev.some((x) => x.id === ev.id)) return prev;
+              return [ev, ...prev].slice(0, 120);
+            });
           }
-          setEvents((prev) => {
-            if (prev.some((x) => x.id === ev.id)) return prev;
-            return [ev, ...prev].slice(0, 120);
-          });
+        } catch {
+          // Ignore malformed websocket payload
         }
-      } catch {
-        // Ignore malformed websocket payload
-      }
-    };
-    return () => {
-      try {
-        ws.close();
-      } catch {
-        // Ignore close errors
-      }
-    };
-  }, [isAdmin]);
+      },
+    });
+    return () => handle.close();
+  }, [isAdmin, loadEvents]);
 
   if (!isAdmin) {
     return <AdminAccessGuard onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />;

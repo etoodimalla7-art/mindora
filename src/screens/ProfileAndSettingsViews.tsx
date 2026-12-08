@@ -1949,6 +1949,7 @@ export const SettingsView: React.FC = () => {
     exportAccountData,
     logout,
     refreshSupportPublic,
+    registerNotificationDevice,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
@@ -2060,6 +2061,21 @@ export const SettingsView: React.FC = () => {
           }}
           label={s.settings.soundEffects}
         />
+        <button
+          type="button"
+          onClick={() => registerNotificationDevice()}
+          className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-[#818CF8]"
+        >
+          <span className="flex items-center gap-2">
+            <Bell className="h-4 w-4" />
+            <span>
+              {isFr
+                ? "Activer les rappels d'étude (Push)"
+                : "Enable Study Reminders (Push)"}
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4" />
+        </button>
         <button
           type="button"
           onClick={() => navigate("/notifications")}

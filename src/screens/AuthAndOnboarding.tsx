@@ -25,82 +25,126 @@ import { trackEvent } from "../utils/analytics";
 import { isCapacitorNative } from "../utils/apiBase";
 
 export const WelcomeScreen: React.FC = () => {
-  const { state, navigate, setLanguage } = useMindora();
+  const { state, setLanguage, completeWelcomeOnboarding, enterOfflineMode } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const isNative = isCapacitorNative();
   const [slideIdx, setSlideIdx] = useState(0);
-  const slides = s.welcome.slides;
 
-  const featureHighlights = isFr
+  const slides = isFr
     ? [
         {
-          icon: Calendar,
-          title: "Planning adaptatif",
-          sub: "Séances quotidiennes générées selon vos dates d'examen et matières",
+          icon: Sparkles,
+          title: "Bienvenue sur MINDORA",
+          desc: "Votre compagnon IA d'étude conçu pour réussir BEPC, Probatoire, Baccalauréat, GCE & concours.",
+          badge: "Propulsé par l'IA",
         },
         {
-          icon: Sparkles,
-          title: "Tuteur IA & RAG documentaire",
-          sub: "Explications pas à pas, vision photo et réponses basées sur vos cours",
+          icon: Calendar,
+          title: "Planning adaptatif intelligent",
+          desc: "Transformez vos matières et votre date d'examen en séances quotidiennes réalistes et mesurables.",
+          badge: "Organisation",
         },
         {
           icon: BookOpen,
           title: "Fiches SM-2 & Examens Blancs",
-          sub: "Répétition espacée SuperMemo-2 et épreuves chronométrées avec corrigés",
+          desc: "Mémorisez durablement avec la répétition espacée et entraînez-vous en conditions réelles d'examen.",
+          badge: "Mode Hors-Ligne",
+        },
+        {
+          icon: MailCheck,
+          title: "Annales PDF disponibles partout",
+          desc: "Téléchargez vos anciens sujets sur votre appareil et révisez même sans connexion internet.",
+          badge: "Prêt pour réussir",
         },
       ]
     : [
         {
-          icon: Calendar,
-          title: "Adaptive Study Planner",
-          sub: "Daily schedules built around your real exam dates and weak topics",
+          icon: Sparkles,
+          title: "Welcome to MINDORA",
+          desc: "Your AI study companion built to ace GCE, Baccalaureate, WAEC, and university exams.",
+          badge: "AI-Powered",
         },
         {
-          icon: Sparkles,
-          title: "AI Tutor & Document RAG",
-          sub: "Step-by-step guidance, photo solver, and answers grounded in your notes",
+          icon: Calendar,
+          title: "Adaptive Study Roadmaps",
+          desc: "Turn your target exam date and core subjects into daily focused revision sessions.",
+          badge: "Planner",
         },
         {
           icon: BookOpen,
           title: "SM-2 Flashcards & Mock Exams",
-          sub: "SuperMemo-2 spaced repetition and timed practice exams with mark schemes",
+          desc: "Retain high-yield concepts with spaced repetition and timed realistic practice exams.",
+          badge: "Offline-First",
+        },
+        {
+          icon: MailCheck,
+          title: "Offline Past Papers Archive",
+          desc: "Download past papers locally onto your device and revise seamlessly anywhere, even offline.",
+          badge: "Ready to Excel",
         },
       ];
 
+  const activeSlide = slides[slideIdx];
+  const SlideIcon = activeSlide.icon;
+  const isLastSlide = slideIdx === slides.length - 1;
+
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-slate-950">
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-6 py-5">
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] dark:bg-[#0A0E1A]">
+      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-4 sm:px-6 sm:py-5">
         <MindoraLogo size="md" />
-        <button
-          type="button"
-          onClick={() =>
-            setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
-          }
-          className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
-        >
-          <Globe className="h-3.5 w-3.5" />
-          <span>{state.language === AppLanguage.EN ? "Français" : "English"}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => completeWelcomeOnboarding("/login")}
+            className="rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
+          >
+            {isFr ? "Passer" : "Skip"}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
+            }
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-xs hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-slate-200 dark:hover:bg-[#1E2433]"
+          >
+            <Globe className="h-3.5 w-3.5" />
+            <span>{state.language === AppLanguage.EN ? "FR" : "EN"}</span>
+          </button>
+        </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-10 px-6 py-8 lg:flex-row lg:items-center lg:gap-14">
+      <main className="mx-auto flex w-full max-w-5xl flex-1 flex-col justify-center gap-8 px-5 py-6 lg:flex-row lg:items-center lg:gap-14">
         <div className="flex-1 space-y-6">
-          <p className="text-xs font-bold uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
-            {s.tagline}
-          </p>
-          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
-            {slides[slideIdx].title}
-          </h1>
-          <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-            {slides[slideIdx].desc}
-          </p>
+          <div className="inline-flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-indigo-600 dark:bg-[#1E2433] dark:text-[#818CF8]">
+            <SlideIcon className="h-3.5 w-3.5" />
+            <span>{activeSlide.badge}</span>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={slideIdx}
+              initial={{ opacity: 0, x: 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -18 }}
+              transition={{ duration: 0.22 }}
+              className="space-y-4"
+            >
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+                {activeSlide.title}
+              </h1>
+              <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+                {activeSlide.desc}
+              </p>
+            </motion.div>
+          </AnimatePresence>
 
           <div className="flex items-center gap-3">
             <button
               type="button"
               aria-label="Previous slide"
               onClick={() => setSlideIdx((i) => (i - 1 + slides.length) % slides.length)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-slate-300"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
@@ -113,7 +157,7 @@ export const WelcomeScreen: React.FC = () => {
                   onClick={() => setSlideIdx(idx)}
                   className={`h-2 rounded-full transition-all ${
                     idx === slideIdx
-                      ? "w-7 bg-indigo-600 dark:bg-indigo-400"
+                      ? "w-7 bg-indigo-600 dark:bg-[#818CF8]"
                       : "w-2 bg-slate-300 dark:bg-slate-700"
                   }`}
                 />
@@ -123,36 +167,57 @@ export const WelcomeScreen: React.FC = () => {
               type="button"
               aria-label="Next slide"
               onClick={() => setSlideIdx((i) => (i + 1) % slides.length)}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-slate-300"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
+            {!isLastSlide ? (
+              <button
+                type="button"
+                onClick={() => setSlideIdx((i) => Math.min(slides.length - 1, i + 1))}
+                className="btn-interactive inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                <span>{isFr ? "Suivant" : "Next"}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => completeWelcomeOnboarding("/register")}
+                className="btn-interactive inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                <span>{s.welcome.ctaStart}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => navigate("/register")}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700"
-            >
-              <span>{s.welcome.ctaStart}</span>
-              <ArrowRight className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/login")}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800"
+              onClick={() => completeWelcomeOnboarding("/login")}
+              className="btn-interactive inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-slate-100 dark:hover:bg-[#1E2433]"
             >
               {s.welcome.ctaLogin}
             </button>
+            {isNative && (
+              <button
+                type="button"
+                onClick={() => {
+                  completeWelcomeOnboarding("/home").then(() => enterOfflineMode());
+                }}
+                className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+              >
+                {isFr ? "Explorer hors-ligne" : "Explore offline"}
+              </button>
+            )}
           </div>
         </div>
 
-        {/* Product Architecture Overview Card (Zero Fabricated Student Stats) */}
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-slate-800 dark:bg-slate-900">
-          <div className="border-b border-slate-100 pb-4 dark:border-slate-800">
-            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-              {isFr ? "MINESEC · MINESUP · International" : "MINESEC · MINESUP · International"}
+        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-xl dark:border-[#2D3748] dark:bg-[#131824]">
+          <div className="border-b border-slate-100 pb-4 dark:border-[#2D3748]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]">
+              MINESEC · MINESUP · International
             </p>
             <p className="mt-1 font-display text-lg font-bold text-slate-900 dark:text-white">
               {isFr
@@ -162,21 +227,21 @@ export const WelcomeScreen: React.FC = () => {
           </div>
 
           <div className="mt-5 space-y-3">
-            {featureHighlights.map((row) => {
+            {slides.slice(1).map((row) => {
               const Icon = row.icon;
               return (
                 <div
                   key={row.title}
-                  className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-slate-800/60"
+                  className="flex items-start gap-3 rounded-2xl bg-slate-50 p-3.5 dark:bg-[#1E2433]/80"
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div>
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">
                       {row.title}
                     </p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">{row.sub}</p>
+                    <p className="text-xs text-slate-500 dark:text-[#94A3B8]">{row.desc}</p>
                   </div>
                 </div>
               );
@@ -194,6 +259,8 @@ export const LoginScreen: React.FC = () => {
     currentPath,
     navigate,
     login,
+    requestPasswordReset,
+    confirmPasswordReset,
     setLanguage,
     isOffline,
     backendOffline,
@@ -212,6 +279,12 @@ export const LoginScreen: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [resetMode, setResetMode] = useState<"closed" | "request" | "confirm">("closed");
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetCode, setResetCode] = useState("");
+  const [resetNewPass, setResetNewPass] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
@@ -224,6 +297,32 @@ export const LoginScreen: React.FC = () => {
     }
     if (!res.ok && res.error) {
       setErrorMsg(res.error);
+    }
+  };
+
+  const handleRequestReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (resetBusy || !resetEmail.trim()) return;
+    setResetBusy(true);
+    const res = await requestPasswordReset(resetEmail);
+    setResetBusy(false);
+    if (res.ok) {
+      setResetMode("confirm");
+    }
+  };
+
+  const handleConfirmReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (resetBusy) return;
+    setResetBusy(true);
+    const res = await confirmPasswordReset(resetEmail, resetCode, resetNewPass);
+    setResetBusy(false);
+    if (res.ok) {
+      setEmail(resetEmail.trim());
+      setPassword("");
+      setResetMode("closed");
+      setResetCode("");
+      setResetNewPass("");
     }
   };
 
@@ -357,6 +456,19 @@ export const LoginScreen: React.FC = () => {
             </div>
           )}
 
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                setResetEmail(email);
+                setResetMode((m) => (m === "closed" ? "request" : "closed"));
+              }}
+              className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+            >
+              {isFr ? "Mot de passe oublié ?" : "Forgot password?"}
+            </button>
+          </div>
+
           <button
             type="submit"
             disabled={submitting}
@@ -366,6 +478,73 @@ export const LoginScreen: React.FC = () => {
             <span>{s.auth.signIn}</span>
           </button>
         </form>
+
+        {resetMode !== "closed" && (
+          <div className="mt-5 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 dark:border-indigo-900/60 dark:bg-[#1E2433]">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]">
+                {isFr ? "Réinitialiser le mot de passe" : "Reset password"}
+              </p>
+              <button
+                type="button"
+                onClick={() => setResetMode("closed")}
+                className="text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-300"
+              >
+                {s.common.close}
+              </button>
+            </div>
+            {resetMode === "request" ? (
+              <form onSubmit={handleRequestReset} className="mt-3 space-y-2.5">
+                <input
+                  type="email"
+                  required
+                  value={resetEmail}
+                  onChange={(e) => setResetEmail(e.target.value)}
+                  placeholder="name@example.com"
+                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={resetBusy}
+                  className="btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                >
+                  {resetBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isFr ? "Envoyer le code OTP" : "Send reset OTP"}</span>
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleConfirmReset} className="mt-3 space-y-2.5">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  required
+                  maxLength={6}
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value.replace(/\D/g, ""))}
+                  placeholder={isFr ? "Code OTP à 6 chiffres" : "6-digit OTP code"}
+                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={6}
+                  value={resetNewPass}
+                  onChange={(e) => setResetNewPass(e.target.value)}
+                  placeholder={isFr ? "Nouveau mot de passe (min 6 car.)" : "New password (min 6 chars)"}
+                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                />
+                <button
+                  type="submit"
+                  disabled={resetBusy || resetCode.length !== 6}
+                  className="btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                >
+                  {resetBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>{isFr ? "Valider le nouveau mot de passe" : "Confirm new password"}</span>
+                </button>
+              </form>
+            )}
+          </div>
+        )}
 
         <p className="mt-5 text-center text-sm text-slate-600 dark:text-[#94A3B8]">
           {s.auth.noAccount}{" "}
@@ -870,17 +1049,27 @@ export const OnboardingWizardScreen: React.FC = () => {
             })}
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic(12);
-              setShowWelcomeIntro(false);
-            }}
-            className="btn-interactive mt-7 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
-          >
-            <span>{isFr ? "Commencer" : "Get Started"}</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic(12);
+                setShowWelcomeIntro(false);
+              }}
+              className="btn-interactive inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              <span>{isFr ? "Commencer" : "Get Started"}</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={handleFinish}
+              disabled={saving}
+              className="btn-interactive inline-flex min-h-[48px] items-center justify-center rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            >
+              {isFr ? "Passer" : "Skip"}
+            </button>
+          </div>
         </motion.div>
       </div>
     );
@@ -891,9 +1080,19 @@ export const OnboardingWizardScreen: React.FC = () => {
       <div className="w-full max-w-2xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-[#2D3748] dark:bg-[#131824] sm:p-8">
         <div className="flex items-center justify-between gap-4">
           <MindoraLogo size="sm" />
-          <span className="text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
-            {step + 1} / 10 · {stepLabels[step]}
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+              {step + 1} / 10 · {stepLabels[step]}
+            </span>
+            <button
+              type="button"
+              onClick={handleFinish}
+              disabled={saving}
+              className="text-xs font-semibold text-slate-500 hover:text-indigo-600 dark:text-[#94A3B8]"
+            >
+              {isFr ? "Passer" : "Skip"}
+            </button>
+          </div>
         </div>
 
         {/* Animated Progress Dots + Track */}

@@ -40,7 +40,10 @@ import {
 } from "../components/MindoraComponents";
 import { EmptyIllustration } from "../components/EmptyIllustrations";
 import { ChatSkeleton } from "../components/Skeletons";
-import { resolveApiUrl } from "../utils/apiBase";
+import { getShareBaseUrl, isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
+import { Browser } from "@capacitor/browser";
+import { SpeechRecognition } from "@capacitor-community/speech-recognition";
+import { TextToSpeech } from "@capacitor-community/text-to-speech";
 
 interface BrowserSpeechRecognition {
   lang: string;
@@ -163,17 +166,82 @@ export const AiTutorView: React.FC = () => {
     const res = await shareConversation(activeConv.id);
     if (res) {
       setShareModal({ shareId: res.shareId, shareHashUrl: res.shareHashUrl });
-      const fullUrl = `${window.location.origin}/${res.shareHashUrl}`;
+      const fullUrl = `${getShareBaseUrl()}/${res.shareHashUrl}`;
       navigator.clipboard?.writeText(fullUrl).then(() => setCopiedShare(true)).catch(() => {});
     }
   };
 
-  const toggleVoiceInput = () => {
+  const toggleVoiceInput = async () => {
     if (listening) {
-      recognitionRef.current?.stop();
+      if (isCapacitorNative()) {
+        await SpeechRecognition.stop().catch(() => {});
+        await SpeechRecognition.removeAllListeners().catch(() => {});
+      } else {
+        recognitionRef.current?.stop();
+      }
       setListening(false);
       return;
     }
+
+    if (isCapacitorNative()) {
+      try {
+        const avail = await SpeechRecognition.available();
+        if (!avail.available) {
+          showToast(
+            isFr
+              ? "La dictée vocale n'est pas disponible sur cet appareil."
+              : "Speech recognition is unavailable on this device.",
+            "info"
+          );
+          return;
+        }
+        const perm = await SpeechRecognition.requestPermissions();
+        if (perm.speechRecognition !== "granted") {
+          showToast(
+            isFr
+              ? "Permission micro refusée."
+              : "Microphone permission denied.",
+            "error"
+          );
+          return;
+        }
+        setListening(true);
+        await SpeechRecognition.removeAllListeners().catch(() => {});
+        await SpeechRecognition.addListener("partialResults", (data) => {
+          const text = data.matches?.[0];
+          if (text) {
+            setInputText((prev) => (prev ? `${prev} ${text}` : text));
+          }
+        });
+        await SpeechRecognition.addListener("listeningState", (stateEvt) => {
+          if (stateEvt.status === "stopped") {
+            setListening(false);
+          }
+        });
+        const result = await SpeechRecognition.start({
+          language: isFr ? "fr-FR" : "en-US",
+          maxResults: 3,
+          prompt: isFr ? "Parlez maintenant..." : "Speak now...",
+          partialResults: false,
+          popup: false,
+        });
+        const match = result?.matches?.[0];
+        if (match) {
+          setInputText((prev) => (prev ? `${prev} ${match}` : match));
+        }
+      } catch {
+        showToast(
+          isFr
+            ? "La dictée vocale a été interrompue."
+            : "Voice dictation stopped.",
+          "info"
+        );
+      } finally {
+        setListening(false);
+      }
+      return;
+    }
+
     const win = window as unknown as {
       SpeechRecognition?: new () => BrowserSpeechRecognition;
       webkitSpeechRecognition?: new () => BrowserSpeechRecognition;
@@ -204,15 +272,36 @@ export const AiTutorView: React.FC = () => {
     rec.start();
   };
 
-  const toggleSpeak = (msgId: string, content: string) => {
-    if (!window.speechSynthesis) return;
+  const toggleSpeak = async (msgId: string, content: string) => {
     if (speakingMsgId === msgId) {
-      window.speechSynthesis.cancel();
+      if (isCapacitorNative()) {
+        await TextToSpeech.stop().catch(() => {});
+      } else if (window.speechSynthesis) {
+        window.speechSynthesis.cancel();
+      }
       setSpeakingMsgId(null);
       return;
     }
+    const clean = content.replace(/\*\*/g, "").trim();
+    if (!clean) return;
+    if (isCapacitorNative()) {
+      setSpeakingMsgId(msgId);
+      try {
+        await TextToSpeech.speak({
+          text: clean,
+          lang: isFr ? "fr-FR" : "en-US",
+          rate: 0.96,
+        });
+      } catch {
+        // Ignore TTS engine failure
+      } finally {
+        setSpeakingMsgId(null);
+      }
+      return;
+    }
+    if (!window.speechSynthesis) return;
     window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(content.replace(/\*\*/g, ""));
+    const utter = new SpeechSynthesisUtterance(clean);
     utter.lang = isFr ? "fr-FR" : "en-US";
     utter.onend = () => setSpeakingMsgId(null);
     utter.onerror = () => setSpeakingMsgId(null);
@@ -310,7 +399,7 @@ export const AiTutorView: React.FC = () => {
                     type="button"
                     onClick={() => deleteConversation(conv.id)}
                     aria-label="Delete conversation"
-                    className="ml-1 rounded-lg p-1 text-slate-400 opacity-0 transition hover:text-rose-500 group-hover:opacity-100"
+                    className="ml-1 rounded-lg p-1.5 text-slate-400 opacity-80 md:opacity-0 transition active:scale-95 hover:text-rose-500 md:group-hover:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -754,7 +843,7 @@ export const AiTutorView: React.FC = () => {
             </p>
             <div className="mt-3 flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono text-slate-700 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]">
               <Link2 className="h-4 w-4 shrink-0 text-indigo-500 dark:text-[#818CF8]" />
-              <span className="truncate">{`${window.location.origin}/${shareModal.shareHashUrl}`}</span>
+              <span className="truncate">{`${getShareBaseUrl()}/${shareModal.shareHashUrl}`}</span>
             </div>
             <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
               <button
@@ -772,10 +861,19 @@ export const AiTutorView: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <a
                   href={`https://wa.me/?text=${encodeURIComponent(
-                    `${window.location.origin}/${shareModal.shareHashUrl}`
+                    `${getShareBaseUrl()}/${shareModal.shareHashUrl}`
                   )}`}
                   target="_blank"
                   rel="noreferrer"
+                  onClick={(e) => {
+                    if (isCapacitorNative()) {
+                      e.preventDefault();
+                      const waUrl = `https://wa.me/?text=${encodeURIComponent(
+                        `${getShareBaseUrl()}/${shareModal.shareHashUrl}`
+                      )}`;
+                      Browser.open({ url: waUrl }).catch(() => {});
+                    }
+                  }}
                   className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />

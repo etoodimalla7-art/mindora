@@ -1,6 +1,8 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { NotificationPrefs, NotificationType } from "../src/types/mindora";
+import { readServiceAccountJson } from "./pgStore";
 
 const DATA_DIR = path.resolve(process.cwd(), ".data");
 const DEV_PUSH_LOG = path.join(DATA_DIR, "dev-push.log");
@@ -13,7 +15,7 @@ export interface SendPushOptions {
 }
 
 export interface SendPushResult {
-  deliveredVia: "fcm" | "dev_log" | "skipped";
+  deliveredVia: "fcm_v1" | "dev_log" | "skipped";
   tokenCount: number;
 }
 
@@ -51,7 +53,6 @@ export function isWithinQuietHours(prefs: NotificationPrefs, now: Date = new Dat
   if (startMin < endMin) {
     return curMin >= startMin && curMin < endMin;
   }
-  // Crosses midnight (e.g. 22:00 -> 07:00)
   return curMin >= startMin || curMin < endMin;
 }
 
@@ -79,6 +80,76 @@ export function shouldDeliverNotification(prefs: NotificationPrefs, type: Notifi
   }
 }
 
+let cachedAccessToken: { token: string; expiresAtMs: number } | null = null;
+
+function base64UrlEncode(input: Buffer | string): string {
+  return Buffer.from(input)
+    .toString("base64")
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/g, "");
+}
+
+async function getFcmV1AccessToken(serviceAccount: {
+  client_email: string;
+  private_key: string;
+}): Promise<string> {
+  const now = Date.now();
+  if (cachedAccessToken && cachedAccessToken.expiresAtMs - 60_000 > now) {
+    return cachedAccessToken.token;
+  }
+
+  const iat = Math.floor(now / 1000);
+  const exp = iat + 3600;
+  const header = base64UrlEncode(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claim = base64UrlEncode(
+    JSON.stringify({
+      iss: serviceAccount.client_email,
+      scope: "https://www.googleapis.com/auth/firebase.messaging",
+      aud: "https://oauth2.googleapis.com/token",
+      iat,
+      exp,
+    })
+  );
+
+  const signingInput = `${header}.${claim}`;
+  const signer = crypto.createSign("RSA-SHA256");
+  signer.update(signingInput);
+  signer.end();
+  const signature = base64UrlEncode(
+    signer.sign(serviceAccount.private_key.replace(/\\n/g, "\n"))
+  );
+  const assertion = `${signingInput}.${signature}`;
+
+  const tokenResp = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion,
+    }),
+  });
+  if (!tokenResp.ok) {
+    const errBody = await tokenResp.text().catch(() => tokenResp.statusText);
+    throw new Error(`OAuth2 token exchange failed (${tokenResp.status}): ${errBody}`);
+  }
+  const tokenJson = (await tokenResp.json()) as { access_token?: string; expires_in?: number };
+  if (!tokenJson.access_token) {
+    throw new Error("OAuth2 response missing access_token.");
+  }
+  cachedAccessToken = {
+    token: tokenJson.access_token,
+    expiresAtMs: now + (tokenJson.expires_in || 3600) * 1000,
+  };
+  return tokenJson.access_token;
+}
+
+export function isFcmV1Configured(): boolean {
+  const sa = readServiceAccountJson();
+  const projectId = process.env.FCM_PROJECT_ID?.trim() || sa?.project_id?.trim();
+  return Boolean(projectId && sa?.client_email && sa?.private_key);
+}
+
 export async function sendFcmPush(opts: SendPushOptions): Promise<SendPushResult> {
   const cleanTokens = Array.from(
     new Set(opts.tokens.map((t) => String(t || "").trim()).filter(Boolean))
@@ -87,37 +158,61 @@ export async function sendFcmPush(opts: SendPushOptions): Promise<SendPushResult
     return { deliveredVia: "skipped", tokenCount: 0 };
   }
 
-  const serverKey = process.env.FIREBASE_SERVER_KEY?.trim();
-  if (serverKey) {
+  const sa = readServiceAccountJson();
+  const projectId = process.env.FCM_PROJECT_ID?.trim() || sa?.project_id?.trim();
+
+  if (projectId && sa?.client_email && sa?.private_key) {
     try {
-      const resp = await fetch("https://fcm.googleapis.com/fcm/send", {
-        method: "POST",
-        headers: {
-          Authorization: `key=${serverKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          registration_ids: cleanTokens,
-          notification: {
-            title: opts.title,
-            body: opts.body,
-          },
-          data: opts.data || {},
-        }),
+      const accessToken = await getFcmV1AccessToken({
+        client_email: sa.client_email,
+        private_key: sa.private_key,
       });
-      if (resp.ok) {
-        return { deliveredVia: "fcm", tokenCount: cleanTokens.length };
+      const endpoint = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/messages:send`;
+      let successCount = 0;
+
+      for (const token of cleanTokens) {
+        const resp = await fetch(endpoint, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            message: {
+              token,
+              notification: {
+                title: opts.title,
+                body: opts.body,
+              },
+              data: opts.data || {},
+              android: {
+                priority: "HIGH",
+                notification: {
+                  sound: "default",
+                  channel_id: "mindora_study_alerts",
+                },
+              },
+            },
+          }),
+        });
+        if (resp.ok) {
+          successCount++;
+        } else {
+          const errText = await resp.text().catch(() => resp.statusText);
+          console.warn(`[PUSH][FCMv1] Delivery returned ${resp.status}: ${errText}`);
+        }
       }
-      const errText = await resp.text().catch(() => resp.statusText);
-      console.warn(`[PUSH][FCM] Delivery returned ${resp.status}: ${errText}`);
+
+      if (successCount > 0) {
+        return { deliveredVia: "fcm_v1", tokenCount: successCount };
+      }
     } catch (err) {
       console.warn(
-        `[PUSH][FCM] Network error: ${err instanceof Error ? err.message : "unknown"}`
+        `[PUSH][FCMv1] Error: ${err instanceof Error ? err.message : "unknown"}`
       );
     }
   }
 
-  // Dev fallback when FIREBASE_SERVER_KEY is absent: log server-side only (never sent to client)
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const entry = `[${new Date().toISOString()}] TOKENS=${cleanTokens.length} | TITLE=${JSON.stringify(
     opts.title

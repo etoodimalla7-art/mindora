@@ -16,7 +16,7 @@
 | **App Category** | Education |
 | **Tags Play Store** | Education, Study Aids, Exam Prep, AI Tutor, Flashcards |
 | **Content Rating** | Tout public / Everyone (`PEGI 3`) |
-| **Free / Paid** | Gratuit (avec pack crédits / abonnement optionnel) |
+| **Free / Paid** | 100% Gratuit (Édition Lancement Bêta v1 — aucun achat intégré) |
 | **Website** | `https://mindora.dev` |
 | **Privacy Policy URL** | `https://mindora.dev/privacy` |
 | **Support Email** | `support@mindora.dev` |

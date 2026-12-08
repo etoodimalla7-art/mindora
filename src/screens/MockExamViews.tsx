@@ -281,21 +281,38 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
   const totalSeconds = (exam?.durationMinutes || 15) * 60;
   const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
   const [currentIdx, setCurrentIdx] = useState(0);
+  const endTimeRef = React.useRef<number>(Date.now() + totalSeconds * 1000);
+  const submittedOnceRef = React.useRef(false);
+
+  useEffect(() => {
+    endTimeRef.current = Date.now() + totalSeconds * 1000;
+    setSecondsLeft(totalSeconds);
+    submittedOnceRef.current = false;
+  }, [examId, totalSeconds]);
 
   useEffect(() => {
     if (!exam || exam.status === ExamStatus.SUBMITTED) return;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          submitMockExam(exam.id, totalSeconds);
-          navigate(`/mock-exams/results/${exam.id}`);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [exam, navigate, submitMockExam, totalSeconds]);
+    const syncRemaining = () => {
+      const rem = Math.max(0, Math.ceil((endTimeRef.current - Date.now()) / 1000));
+      setSecondsLeft(rem);
+    };
+    syncRemaining();
+    const timer = window.setInterval(syncRemaining, 1000);
+    document.addEventListener("visibilitychange", syncRemaining);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncRemaining);
+    };
+  }, [exam]);
+
+  useEffect(() => {
+    if (!exam || exam.status === ExamStatus.SUBMITTED) return;
+    if (secondsLeft === 0 && !submittedOnceRef.current) {
+      submittedOnceRef.current = true;
+      submitMockExam(exam.id, totalSeconds);
+      navigate(`/mock-exams/results/${exam.id}`);
+    }
+  }, [exam, navigate, secondsLeft, submitMockExam, totalSeconds]);
 
   if (!exam) return <PageHeader title="Exam not found" onBack={goBack} />;
 
@@ -304,7 +321,9 @@ export const TakeMockExamView: React.FC<{ examId: string }> = ({ examId }) => {
   const ss = String(secondsLeft % 60).padStart(2, "0");
 
   const handleFinish = () => {
-    submitMockExam(exam.id, totalSeconds - secondsLeft);
+    if (submittedOnceRef.current) return;
+    submittedOnceRef.current = true;
+    submitMockExam(exam.id, Math.max(0, totalSeconds - secondsLeft));
     navigate(`/mock-exams/results/${exam.id}`);
   };
 

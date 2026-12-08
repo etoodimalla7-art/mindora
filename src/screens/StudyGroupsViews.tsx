@@ -35,7 +35,8 @@ import {
 import { CardListSkeleton, ChatSkeleton, GroupsSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
 import { getAccessToken } from "../utils/authStorage";
-import { resolveWsUrl } from "../utils/apiBase";
+import { getShareBaseUrl, resolveWsUrl } from "../utils/apiBase";
+import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
 
 type GroupTab = "all" | "official" | "recommended" | "joined";
 
@@ -708,67 +709,73 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   useEffect(() => {
     const tok = getAccessToken();
     const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
-    const ws = new WebSocket(resolveWsUrl(`/api/study-groups/${groupId}/ws${qs}`));
-    wsRef.current = ws;
-
-    ws.onmessage = (ev) => {
-      try {
-        const packet = JSON.parse(String(ev.data)) as {
-          event: string;
-          payload: Record<string, unknown>;
-        };
-        if (packet.event === "message:created" && packet.payload?.message) {
-          applyRealtimeGroupMessage(groupId, packet.payload.message as GroupMessage, "created");
-          markGroupReadAll(groupId);
-        } else if (packet.event === "message:updated" && packet.payload?.message) {
-          applyRealtimeGroupMessage(groupId, packet.payload.message as GroupMessage, "updated");
-        } else if (packet.event === "message:deleted") {
-          applyRealtimeGroupMessage(
-            groupId,
-            {} as GroupMessage,
-            "deleted",
-            { messageId: String(packet.payload?.messageId || "") }
-          );
-        } else if (packet.event === "message:read" && packet.payload?.userId) {
-          applyRealtimeGroupMessage(
-            groupId,
-            {} as GroupMessage,
-            "read",
-            { readByUserId: String(packet.payload.userId) }
-          );
-        } else if (packet.event === "group:read_all" && packet.payload?.userId) {
-          applyRealtimeGroupMessage(
-            groupId,
-            {} as GroupMessage,
-            "read",
-            { readByUserId: String(packet.payload.userId) }
-          );
-        } else if (packet.event === "typing:start") {
-          const uid = String(packet.payload?.userId || "");
-          const uname = String(packet.payload?.userName || "");
-          if (uid && uid !== state.user.id && uname) {
-            setTypingMap((prev) => ({ ...prev, [uid]: uname }));
+    const handle = createReconnectingSocket({
+      url: resolveWsUrl(`/api/study-groups/${groupId}/ws${qs}`),
+      onOpen: (ws) => {
+        wsRef.current = ws;
+      },
+      onReconnect: () => {
+        fetchStudyGroupDetail(groupId);
+      },
+      onMessage: (ev) => {
+        try {
+          const packet = JSON.parse(String(ev.data)) as {
+            event: string;
+            payload: Record<string, unknown>;
+          };
+          if (packet.event === "message:created" && packet.payload?.message) {
+            applyRealtimeGroupMessage(groupId, packet.payload.message as GroupMessage, "created");
+            markGroupReadAll(groupId);
+          } else if (packet.event === "message:updated" && packet.payload?.message) {
+            applyRealtimeGroupMessage(groupId, packet.payload.message as GroupMessage, "updated");
+          } else if (packet.event === "message:deleted") {
+            applyRealtimeGroupMessage(
+              groupId,
+              {} as GroupMessage,
+              "deleted",
+              { messageId: String(packet.payload?.messageId || "") }
+            );
+          } else if (packet.event === "message:read" && packet.payload?.userId) {
+            applyRealtimeGroupMessage(
+              groupId,
+              {} as GroupMessage,
+              "read",
+              { readByUserId: String(packet.payload.userId) }
+            );
+          } else if (packet.event === "group:read_all" && packet.payload?.userId) {
+            applyRealtimeGroupMessage(
+              groupId,
+              {} as GroupMessage,
+              "read",
+              { readByUserId: String(packet.payload.userId) }
+            );
+          } else if (packet.event === "typing:start") {
+            const uid = String(packet.payload?.userId || "");
+            const uname = String(packet.payload?.userName || "");
+            if (uid && uid !== state.user.id && uname) {
+              setTypingMap((prev) => ({ ...prev, [uid]: uname }));
+            }
+          } else if (packet.event === "typing:stop") {
+            const uid = String(packet.payload?.userId || "");
+            if (uid) {
+              setTypingMap((prev) => {
+                const next = { ...prev };
+                delete next[uid];
+                return next;
+              });
+            }
           }
-        } else if (packet.event === "typing:stop") {
-          const uid = String(packet.payload?.userId || "");
-          if (uid) {
-            setTypingMap((prev) => {
-              const next = { ...prev };
-              delete next[uid];
-              return next;
-            });
-          }
+        } catch {
+          // Ignore malformed WS message
         }
-      } catch {
-        // Ignore malformed WS message
-      }
-    };
+      },
+    });
 
     return () => {
-      ws.close();
+      handle.close();
       wsRef.current = null;
     };
-  }, [applyRealtimeGroupMessage, groupId, markGroupReadAll, state.user.id]);
+  }, [applyRealtimeGroupMessage, fetchStudyGroupDetail, groupId, markGroupReadAll, state.user.id]);
 
   if (loading) {
     return <ChatSkeleton />;
@@ -896,7 +903,7 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
   }, [fetchStudyGroupDetail, groupId]);
 
   const inviteUrl = group?.inviteCode
-    ? `${window.location.origin}/#/groups?code=${group.inviteCode}`
+    ? `${getShareBaseUrl()}/#/groups?code=${group.inviteCode}`
     : "";
 
   useEffect(() => {

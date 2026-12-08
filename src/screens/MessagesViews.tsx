@@ -25,6 +25,7 @@ import { ChatSkeleton, DmSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
 import { getAccessToken } from "../utils/authStorage";
 import { resolveWsUrl } from "../utils/apiBase";
+import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
 
 function mapDirectMessages(messages: DirectMessage[], myUserId: string): UnifiedChatMessage[] {
   return messages.map((m) => ({
@@ -407,62 +408,73 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
   useEffect(() => {
     const tok = getAccessToken();
     const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
-    const ws = new WebSocket(resolveWsUrl(`/api/dm/${conversationId}/ws${qs}`));
-    wsRef.current = ws;
-
-    ws.onmessage = (ev) => {
-      try {
-        const packet = JSON.parse(String(ev.data)) as {
-          event: string;
-          payload: Record<string, unknown>;
-        };
-        if (packet.event === "dm:created" && packet.payload?.message) {
-          const incoming = packet.payload.message as DirectMessage;
-          const normalized = { ...incoming, isMe: incoming.senderId === state.user.id };
-          setMessages((prev) =>
-            prev.some((m) => m.id === normalized.id)
-              ? prev.map((m) => (m.id === normalized.id ? normalized : m))
-              : [...prev, normalized]
-          );
-          if (incoming.senderId !== state.user.id) {
-            markDmConversationRead(conversationId);
-          }
-        } else if (packet.event === "dm:updated" && packet.payload?.message) {
-          const updated = packet.payload.message as DirectMessage;
-          const normalized = { ...updated, isMe: updated.senderId === state.user.id };
-          setMessages((prev) => prev.map((m) => (m.id === normalized.id ? normalized : m)));
-        } else if (packet.event === "dm:deleted" && packet.payload?.messageId) {
-          const msgId = String(packet.payload.messageId);
-          const deletedAt = String(packet.payload.deletedAt || new Date().toISOString());
-          setMessages((prev) =>
-            prev.map((m) => (m.id === msgId ? { ...m, content: "", deletedAt } : m))
-          );
-        } else if (packet.event === "dm:read" && packet.payload?.readAt) {
-          const readerId = String(packet.payload.readerId || "");
-          const readAt = String(packet.payload.readAt);
-          if (readerId !== state.user.id) {
-            setMessages((prev) =>
-              prev.map((m) => (m.senderId === state.user.id ? { ...m, readAt } : m))
-            );
-          }
-        } else if (packet.event === "typing:start") {
-          const uid = String(packet.payload?.userId || "");
-          const uname = String(packet.payload?.userName || "");
-          if (uid && uid !== state.user.id) setPeerTyping(uname || "Peer");
-        } else if (packet.event === "typing:stop") {
-          const uid = String(packet.payload?.userId || "");
-          if (uid && uid !== state.user.id) setPeerTyping(null);
+    const handle = createReconnectingSocket({
+      url: resolveWsUrl(`/api/dm/${conversationId}/ws${qs}`),
+      onOpen: (ws) => {
+        wsRef.current = ws;
+      },
+      onReconnect: async () => {
+        const res = await fetchDmMessages(conversationId);
+        if (res) {
+          setConversation(res.conversation);
+          setMessages(res.messages);
+          markDmConversationRead(conversationId);
         }
-      } catch {
-        // Ignore malformed WS frame
-      }
-    };
+      },
+      onMessage: (ev) => {
+        try {
+          const packet = JSON.parse(String(ev.data)) as {
+            event: string;
+            payload: Record<string, unknown>;
+          };
+          if (packet.event === "dm:created" && packet.payload?.message) {
+            const incoming = packet.payload.message as DirectMessage;
+            const normalized = { ...incoming, isMe: incoming.senderId === state.user.id };
+            setMessages((prev) =>
+              prev.some((m) => m.id === normalized.id)
+                ? prev.map((m) => (m.id === normalized.id ? normalized : m))
+                : [...prev, normalized]
+            );
+            if (incoming.senderId !== state.user.id) {
+              markDmConversationRead(conversationId);
+            }
+          } else if (packet.event === "dm:updated" && packet.payload?.message) {
+            const updated = packet.payload.message as DirectMessage;
+            const normalized = { ...updated, isMe: updated.senderId === state.user.id };
+            setMessages((prev) => prev.map((m) => (m.id === normalized.id ? normalized : m)));
+          } else if (packet.event === "dm:deleted" && packet.payload?.messageId) {
+            const msgId = String(packet.payload.messageId);
+            const deletedAt = String(packet.payload.deletedAt || new Date().toISOString());
+            setMessages((prev) =>
+              prev.map((m) => (m.id === msgId ? { ...m, content: "", deletedAt } : m))
+            );
+          } else if (packet.event === "dm:read" && packet.payload?.readAt) {
+            const readerId = String(packet.payload.readerId || "");
+            const readAt = String(packet.payload.readAt);
+            if (readerId !== state.user.id) {
+              setMessages((prev) =>
+                prev.map((m) => (m.senderId === state.user.id ? { ...m, readAt } : m))
+              );
+            }
+          } else if (packet.event === "typing:start") {
+            const uid = String(packet.payload?.userId || "");
+            const uname = String(packet.payload?.userName || "");
+            if (uid && uid !== state.user.id) setPeerTyping(uname || "Peer");
+          } else if (packet.event === "typing:stop") {
+            const uid = String(packet.payload?.userId || "");
+            if (uid && uid !== state.user.id) setPeerTyping(null);
+          }
+        } catch {
+          // Ignore malformed WS frame
+        }
+      },
+    });
 
     return () => {
-      ws.close();
+      handle.close();
       wsRef.current = null;
     };
-  }, [conversationId, markDmConversationRead, state.user.id]);
+  }, [conversationId, fetchDmMessages, markDmConversationRead, state.user.id]);
 
   if (loading) return <ChatSkeleton />;
   if (!conversation) {

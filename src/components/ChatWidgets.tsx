@@ -217,12 +217,12 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
 
                 {/* Message quick actions */}
                 {!isDeleted && (
-                  <div className="flex items-center gap-1 opacity-0 transition group-hover:opacity-100">
+                  <div className="flex items-center gap-1 opacity-100 md:opacity-0 transition md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                     <button
                       type="button"
                       onClick={() => onReply(m)}
                       title={isFr ? "Répondre" : "Reply"}
-                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
                     >
                       <Reply className="h-3.5 w-3.5" />
                     </button>
@@ -231,7 +231,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         type="button"
                         onClick={() => startEdit(m)}
                         title={isFr ? "Modifier" : "Edit"}
-                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -241,7 +241,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         type="button"
                         onClick={() => onDelete(m.id)}
                         title={isFr ? "Supprimer" : "Delete"}
-                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>

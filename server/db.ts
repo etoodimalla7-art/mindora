@@ -78,6 +78,7 @@ import {
   sendFcmPush,
   shouldDeliverNotification,
 } from "./push";
+import { initPgAndLoadState, schedulePgSave } from "./pgStore";
 
 const DATA_DIR = path.resolve(process.cwd(), ".data");
 const DB_FILE = path.join(DATA_DIR, "mindora-db.json");
@@ -125,7 +126,7 @@ export interface OtpChallengeRecord {
   key: string;
   userId: string;
   email: string;
-  purpose: "verify_email" | "change_email";
+  purpose: "verify_email" | "change_email" | "reset_password";
   codeHash: string;
   salt: string;
   expiresAt: number;
@@ -472,7 +473,17 @@ export function reloadDbFromDisk(): MindoraDatabase {
   return dbCache;
 }
 
-export function saveDb(): void {
+export async function hydrateDbFromPostgres(): Promise<void> {
+  const pgPayload = await initPgAndLoadState();
+  if (!pgPayload) return;
+  dbCache = {
+    ...structuredClone(DEFAULT_DB),
+    ...(pgPayload as Partial<MindoraDatabase>),
+  };
+  saveDbLocalOnly();
+}
+
+function saveDbLocalOnly(): void {
   fs.mkdirSync(DATA_DIR, { recursive: true });
   const tmpFile = `${DB_FILE}.tmp`;
   fs.writeFileSync(tmpFile, JSON.stringify(dbCache, null, 2), "utf8");
@@ -482,6 +493,11 @@ export function saveDb(): void {
   } catch {
     lastLoadedMtimeMs = Date.now();
   }
+}
+
+export function saveDb(): void {
+  saveDbLocalOnly();
+  schedulePgSave(dbCache);
 }
 
 export function hashPassword(password: string): string {
@@ -627,7 +643,7 @@ export function createUserNotificationAndPush(params: {
     body: params.body,
     bodyFr: params.bodyFr,
     category: params.category,
-    createdAt: todayIsoDate(),
+    createdAt: new Date().toISOString(),
     read: false,
     targetRoute: params.targetRoute,
     data: {

@@ -30,6 +30,7 @@ import { CardListSkeleton } from "../components/Skeletons";
 import { triggerConfetti, triggerHaptic } from "../utils/feedback";
 import { getAccessToken } from "../utils/authStorage";
 import { resolveWsUrl } from "../utils/apiBase";
+import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
 import { AchievementBadgeSvg } from "../components/AchievementBadges";
 
 export const AchievementsView: React.FC = () => {
@@ -533,22 +534,25 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
   useEffect(() => {
     const tok = getAccessToken();
     const qs = tok ? `?token=${encodeURIComponent(tok)}` : "";
-    const ws = new WebSocket(resolveWsUrl(`/api/battles/${battleId}/ws${qs}`));
-    ws.onmessage = (ev) => {
-      try {
-        const packet = JSON.parse(String(ev.data)) as { event: string };
-        if (
-          packet.event === "battle:started" ||
-          packet.event === "battle:updated" ||
-          packet.event === "battle:declined"
-        ) {
-          loadBattle();
+    const handle = createReconnectingSocket({
+      url: resolveWsUrl(`/api/battles/${battleId}/ws${qs}`),
+      onReconnect: loadBattle,
+      onMessage: (ev) => {
+        try {
+          const packet = JSON.parse(String(ev.data)) as { event: string };
+          if (
+            packet.event === "battle:started" ||
+            packet.event === "battle:updated" ||
+            packet.event === "battle:declined"
+          ) {
+            loadBattle();
+          }
+        } catch {
+          // Ignore
         }
-      } catch {
-        // Ignore
-      }
-    };
-    return () => ws.close();
+      },
+    });
+    return () => handle.close();
   }, [battleId, loadBattle]);
 
   useEffect(() => {

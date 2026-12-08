@@ -17,19 +17,31 @@ export const StudySessionFocusView: React.FC<{ sessionId: string }> = ({ session
   const [running, setRunning] = useState(false);
   const [saving, setSaving] = useState(false);
   const [notes, setNotes] = useState(session?.notes || "");
+  const deadlineRef = React.useRef<number | null>(null);
 
   useEffect(() => {
-    if (!running) return;
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          setRunning(false);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => window.clearInterval(timer);
+    if (!running) {
+      deadlineRef.current = null;
+      return;
+    }
+    if (!deadlineRef.current) {
+      deadlineRef.current = Date.now() + secondsLeft * 1000;
+    }
+    const tick = () => {
+      if (!deadlineRef.current) return;
+      const rem = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+      setSecondsLeft(rem);
+      if (rem === 0) {
+        setRunning(false);
+      }
+    };
+    const timer = window.setInterval(tick, 1000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
   if (!session) {
@@ -69,7 +81,12 @@ export const StudySessionFocusView: React.FC<{ sessionId: string }> = ({ session
         <div className="mt-6 flex items-center justify-center gap-3">
           <button
             type="button"
-            onClick={() => setRunning((r) => !r)}
+            onClick={() => {
+              if (!running && secondsLeft === 0) {
+                setSecondsLeft(initialSeconds);
+              }
+              setRunning((r) => !r);
+            }}
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-700"
           >
             {running ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
@@ -78,6 +95,7 @@ export const StudySessionFocusView: React.FC<{ sessionId: string }> = ({ session
           <button
             type="button"
             onClick={() => {
+              deadlineRef.current = null;
               setRunning(false);
               setSecondsLeft(initialSeconds);
             }}

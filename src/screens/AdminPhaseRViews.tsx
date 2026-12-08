@@ -48,6 +48,7 @@ import {
   isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
+import { PdfCanvasViewer } from "../components/PdfCanvasViewer";
 import {
   EmptyState,
   MindoraCard,
@@ -2161,10 +2162,11 @@ export const AdminContributionDetailView: React.FC<{ docId: string }> = ({ docId
         )}
 
         {doc.fileUrl && isPdf && (
-          <iframe
-            src={doc.fileUrl}
+          <PdfCanvasViewer
+            url={doc.fileUrl}
             title={doc.title}
-            className="h-[440px] w-full rounded-xl border border-slate-200 dark:border-slate-800"
+            heightClass="h-[440px]"
+            isFr={isFr}
           />
         )}
 

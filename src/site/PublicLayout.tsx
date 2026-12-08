@@ -40,8 +40,8 @@ export const ApkUnavailableModal: React.FC<{
           </div>
           <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
             {isFr
-              ? "Aucun binaire APK Android signé n'est encore compilé sur ce serveur (Flutter SDK et Android SDK apksigner requis). Par sécurité, le serveur bloque les fichiers ZIP incomplets."
-              : "No signed native Android APK binary is compiled in this server environment yet (Flutter SDK & Android SDK apksigner required)."}
+              ? "Aucun binaire APK Android signé n'est encore compilé sur ce serveur (Android SDK, Gradle et apksigner requis). Par sécurité, le serveur bloque les fichiers ZIP incomplets."
+              : "No signed native Android APK binary is compiled in this server environment yet (Android SDK, Gradle & apksigner required)."}
           </p>
         </div>
         <div className="flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">

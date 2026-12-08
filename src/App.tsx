@@ -164,8 +164,11 @@ const MindoraRouter: React.FC = () => {
   const {
     state,
     isLoadingWorkspace,
+    isSlowServerWakeup,
+    welcomeOnboardingDone,
     workspaceError,
     refreshWorkspace,
+    enterOfflineMode,
     currentPath,
   } = useMindora();
 
@@ -178,14 +181,48 @@ const MindoraRouter: React.FC = () => {
 
   const isNativeMobile = isCapacitorNative();
 
+  useEffect(() => {
+    if (!isNativeMobile || isLoadingWorkspace) return;
+    SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
+  }, [isNativeMobile, isLoadingWorkspace]);
+
   if (routePath.startsWith("/shared/")) {
     return <SharedChatView shareId={routePath.replace("/shared/", "")} />;
   }
 
   if (isLoadingWorkspace) {
+    const isFr = state.language === AppLanguage.FR;
     return (
       <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0A0E1A]">
-        <div className="mx-auto max-w-4xl px-4 py-12">
+        <div className="mx-auto max-w-4xl space-y-5 px-4 py-12">
+          {isSlowServerWakeup && (
+            <div
+              role="status"
+              className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-5 py-4 text-sm text-indigo-950 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-indigo-100 sm:flex-row sm:items-center"
+            >
+              <div>
+                <p className="font-semibold">
+                  {isFr
+                    ? "Réveil du serveur MINDORA en cours..."
+                    : "Waking up MINDORA cloud server..."}
+                </p>
+                <p className="mt-0.5 text-xs opacity-80">
+                  {isFr
+                    ? "Le serveur démarre (jusqu'à 30–60s). Vos cours hors-ligne restent accessibles."
+                    : "Cold start in progress (up to 30–60s). Your offline notes remain accessible."}
+                </p>
+              </div>
+              {isNativeMobile && (
+                <button
+                  type="button"
+                  onClick={enterOfflineMode}
+                  className="shrink-0 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                >
+                  {isFr ? "Ouvrir hors-ligne" : "Continue offline"}
+                </button>
+              )}
+            </div>
+          )}
           <DashboardSkeleton />
         </div>
       </div>
@@ -227,9 +264,12 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/register") return <RegisterScreen />;
     if (routePath === "/verify-otp") return <VerifyOtpScreen />;
     if (isNativeMobile) {
-      if (routePath === "/welcome") return <WelcomeScreen />;
+      if (routePath === "/welcome" || (!welcomeOnboardingDone && routePath !== "/login")) {
+        return <WelcomeScreen />;
+      }
       return <LoginScreen />;
     }
+    if (routePath === "/welcome") return <WelcomeScreen />;
 
     if (routePath === "/login" || routePath === "/admin" || routePath.startsWith("/admin/")) {
       return <LoginScreen />;
@@ -388,14 +428,6 @@ const MindoraRouter: React.FC = () => {
 };
 
 export function App() {
-  useEffect(() => {
-    if (!isCapacitorNative()) return;
-    const timer = setTimeout(() => {
-      SplashScreen.hide().catch(() => {});
-    }, 1500);
-    return () => clearTimeout(timer);
-  }, []);
-
   return (
     <MindoraProvider>
       <MindoraRouter />

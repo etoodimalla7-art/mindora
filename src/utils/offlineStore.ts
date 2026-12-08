@@ -1,0 +1,311 @@
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Preferences } from "@capacitor/preferences";
+import { isCapacitorNative, resolveApiUrl } from "./apiBase";
+
+const OFFLINE_OUTBOX_KEY = "mindora_offline_outbox_v1";
+const OFFLINE_PAPERS_INDEX_KEY = "mindora_offline_papers_v1";
+const OFFLINE_DECKS_CACHE_KEY = "mindora_offline_decks_v1";
+const WEB_PDF_CACHE_NAME = "mindora-offline-pdfs-v1";
+
+export interface FlashcardReviewMutation {
+  id: string;
+  type: "flashcard_review";
+  deckId: string;
+  cardId: string;
+  quality: number;
+  createdAt: number;
+}
+
+export interface SessionStatusMutation {
+  id: string;
+  type: "session_status";
+  sessionId: string;
+  status: string;
+  notes?: string;
+  createdAt: number;
+}
+
+export type OfflineMutation = FlashcardReviewMutation | SessionStatusMutation;
+export type OfflineMutationInput =
+  | Omit<FlashcardReviewMutation, "id" | "createdAt">
+  | Omit<SessionStatusMutation, "id" | "createdAt">;
+
+export interface OfflinePaperEntry {
+  paperId: string;
+  fileName: string;
+  localPath: string;
+  sizeBytes: number;
+  downloadedAt: string;
+  sourceUrl: string;
+}
+
+async function prefGet(key: string): Promise<string | null> {
+  try {
+    const res = await Preferences.get({ key });
+    if (res?.value !== null && res?.value !== undefined) return res.value;
+  } catch {
+    // Fallback
+  }
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+async function prefSet(key: string, value: string): Promise<void> {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Ignore quota errors
+  }
+  try {
+    await Preferences.set({ key, value });
+  } catch {
+    // Ignore
+  }
+}
+
+export async function getOfflineOutbox(): Promise<OfflineMutation[]> {
+  try {
+    const raw = await prefGet(OFFLINE_OUTBOX_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function enqueueOfflineMutation(
+  item: OfflineMutationInput
+): Promise<void> {
+  const queue = await getOfflineOutbox();
+  const nextItem = {
+    ...item,
+    id: `mut-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    createdAt: Date.now(),
+  } as OfflineMutation;
+  queue.push(nextItem);
+  await prefSet(OFFLINE_OUTBOX_KEY, JSON.stringify(queue.slice(-200)));
+}
+
+export async function replaceOfflineOutbox(items: OfflineMutation[]): Promise<void> {
+  await prefSet(OFFLINE_OUTBOX_KEY, JSON.stringify(items));
+}
+
+export async function saveOfflineDecksSnapshot(decks: unknown[]): Promise<void> {
+  await prefSet(OFFLINE_DECKS_CACHE_KEY, JSON.stringify(decks));
+}
+
+export async function loadOfflineDecksSnapshot<T = unknown>(): Promise<T[] | null> {
+  try {
+    const raw = await prefGet(OFFLINE_DECKS_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as T[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getOfflinePapersIndex(): Promise<Record<string, OfflinePaperEntry>> {
+  try {
+    const raw = await prefGet(OFFLINE_PAPERS_INDEX_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw) as Record<string, OfflinePaperEntry>;
+  } catch {
+    return {};
+  }
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    const sub = bytes.subarray(i, i + chunkSize);
+    binary += String.fromCharCode(...sub);
+  }
+  return btoa(binary);
+}
+
+function base64ToUint8(base64: string): Uint8Array {
+  const clean = base64.includes(",") ? base64.split(",")[1] : base64;
+  const bin = atob(clean);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
+  return bytes;
+}
+
+/**
+ * Generate a clean deterministic offline study PDF for catalog past papers when no binary URL exists,
+ * or fetch the real PDF bytes from the server URL.
+ */
+export function buildSampleExamPdfBytes(title: string, subject: string, year: number, lines: string[]): Uint8Array {
+  const safeAscii = (s: string) =>
+    s
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^\x20-\x7e]/g, " ")
+      .replace(/[()\\]/g, " ")
+      .slice(0, 88);
+
+  const bodyLines = [
+    `MINDORA OFFICIAL PAST PAPER ARCHIVE`,
+    `${safeAscii(title)} (${year})`,
+    `Subject: ${safeAscii(subject)}`,
+    `------------------------------------------------------------`,
+    ...lines.slice(0, 28).map((l) => safeAscii(l)),
+  ];
+
+  const streamOps = [
+    "BT",
+    "/F1 12 Tf",
+    "48 760 Td",
+    "16 TL",
+    ...bodyLines.map((l, idx) => (idx === 0 ? `(${l}) Tj` : `T* (${l}) Tj`)),
+    "ET",
+  ].join("\n");
+
+  const objects = [
+    "1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n",
+    "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n",
+    "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj\n",
+    `4 0 obj << /Length ${streamOps.length} >> stream\n${streamOps}\nendstream endobj\n`,
+    "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj\n",
+  ];
+
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [0];
+  for (const obj of objects) {
+    offsets.push(pdf.length);
+    pdf += obj;
+  }
+  const xrefOffset = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (let i = 1; i <= objects.length; i++) {
+    pdf += `${String(offsets[i]).padStart(10, "0")} 00000 n \n`;
+  }
+  pdf += `trailer << /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  return new TextEncoder().encode(pdf);
+}
+
+export async function downloadPdfForOffline(params: {
+  paperId: string;
+  fileName: string;
+  url?: string;
+  fallbackText?: { title: string; subject: string; year: number; lines: string[] };
+}): Promise<OfflinePaperEntry> {
+  let bytes: Uint8Array | null = null;
+  const resolved = params.url ? resolveApiUrl(params.url) : "";
+  if (resolved) {
+    try {
+      const resp = await fetch(resolved);
+      if (resp.ok) {
+        const ct = (resp.headers.get("content-type") || "").toLowerCase();
+        if (ct.includes("pdf") || ct.includes("octet-stream")) {
+          bytes = new Uint8Array(await resp.arrayBuffer());
+        }
+      }
+    } catch {
+      // Fallback to generated local study PDF if external host unreachable
+    }
+  }
+  if (!bytes || bytes.length < 20) {
+    const fb = params.fallbackText || {
+      title: params.fileName,
+      subject: "Revision",
+      year: new Date().getFullYear(),
+      lines: ["MINDORA Offline Study Document"],
+    };
+    bytes = buildSampleExamPdfBytes(fb.title, fb.subject, fb.year, fb.lines);
+  }
+
+  const cleanName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const localPath = `mindora_pdfs/${params.paperId}_${cleanName}.pdf`;
+
+  if (isCapacitorNative()) {
+    await Filesystem.mkdir({
+      path: "mindora_pdfs",
+      directory: Directory.Data,
+      recursive: true,
+    }).catch(() => {});
+    await Filesystem.writeFile({
+      path: localPath,
+      data: uint8ToBase64(bytes),
+      directory: Directory.Data,
+      recursive: true,
+    });
+  } else if (typeof caches !== "undefined") {
+    const cache = await caches.open(WEB_PDF_CACHE_NAME);
+    const resp = new Response(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, {
+      headers: { "Content-Type": "application/pdf" },
+    });
+    await cache.put(`/${localPath}`, resp);
+  }
+
+  const index = await getOfflinePapersIndex();
+  const entry: OfflinePaperEntry = {
+    paperId: params.paperId,
+    fileName: cleanName,
+    localPath,
+    sizeBytes: bytes.length,
+    downloadedAt: new Date().toISOString(),
+    sourceUrl: resolved,
+  };
+  index[params.paperId] = entry;
+  await prefSet(OFFLINE_PAPERS_INDEX_KEY, JSON.stringify(index));
+  return entry;
+}
+
+export async function removeOfflinePdf(paperId: string): Promise<void> {
+  const index = await getOfflinePapersIndex();
+  const entry = index[paperId];
+  if (!entry) return;
+  if (isCapacitorNative()) {
+    await Filesystem.deleteFile({
+      path: entry.localPath,
+      directory: Directory.Data,
+    }).catch(() => {});
+  } else if (typeof caches !== "undefined") {
+    const cache = await caches.open(WEB_PDF_CACHE_NAME);
+    await cache.delete(`/${entry.localPath}`).catch(() => {});
+  }
+  delete index[paperId];
+  await prefSet(OFFLINE_PAPERS_INDEX_KEY, JSON.stringify(index));
+}
+
+export async function readOfflinePdfBytes(paperId: string): Promise<Uint8Array | null> {
+  const index = await getOfflinePapersIndex();
+  const entry = index[paperId];
+  if (!entry) return null;
+  if (isCapacitorNative()) {
+    try {
+      const res = await Filesystem.readFile({
+        path: entry.localPath,
+        directory: Directory.Data,
+      });
+      if (typeof res.data === "string") {
+        return base64ToUint8(res.data);
+      }
+      if (res.data instanceof Blob) {
+        return new Uint8Array(await res.data.arrayBuffer());
+      }
+    } catch {
+      return null;
+    }
+  } else if (typeof caches !== "undefined") {
+    try {
+      const cache = await caches.open(WEB_PDF_CACHE_NAME);
+      const match = await cache.match(`/${entry.localPath}`);
+      if (match) {
+        return new Uint8Array(await match.arrayBuffer());
+      }
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}

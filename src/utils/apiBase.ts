@@ -1,6 +1,8 @@
 import { Capacitor } from "@capacitor/core";
 
 export const DEFAULT_MOBILE_API_URL = "https://mindora-w3jv.onrender.com";
+export const PUBLIC_APP_WEB_URL = "https://mindora.dev";
+export const API_FETCH_TIMEOUT_MS = 60_000;
 
 export function isCapacitorNative(): boolean {
   try {
@@ -24,9 +26,24 @@ export function getApiBaseUrl(): string {
   return "";
 }
 
+export function getShareBaseUrl(): string {
+  const configured = (import.meta.env?.VITE_PUBLIC_WEB_URL || "").trim().replace(/\/+$/, "");
+  if (configured) return configured;
+  if (isCapacitorNative()) return PUBLIC_APP_WEB_URL;
+  if (typeof window !== "undefined") {
+    const origin = window.location.origin;
+    if (origin && !origin.includes("localhost") && !origin.startsWith("capacitor://")) {
+      return origin;
+    }
+  }
+  return PUBLIC_APP_WEB_URL;
+}
+
 export function resolveApiUrl(url: string): string {
   if (!url) return url;
-  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("blob:") || url.startsWith("data:")) {
+    return url;
+  }
   const base = getApiBaseUrl();
   if (base && (url.startsWith("/api/") || url.startsWith("/uploads/"))) {
     return `${base}${url}`;

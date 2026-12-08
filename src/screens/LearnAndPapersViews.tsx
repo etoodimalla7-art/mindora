@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from "react";
 import {
   Award,
+  Camera,
   CheckCircle2,
   Download,
   Eye,
@@ -25,7 +26,9 @@ import {
   ModalContainer,
   PageHeader,
 } from "../components/MindoraComponents";
+import { PdfCanvasViewer } from "../components/PdfCanvasViewer";
 import { CardListSkeleton } from "../components/Skeletons";
+import { buildSampleExamPdfBytes, readOfflinePdfBytes } from "../utils/offlineStore";
 import { triggerConfetti } from "../utils/feedback";
 import { trackEvent } from "../utils/analytics";
 
@@ -244,7 +247,7 @@ export const LearnHubView: React.FC = () => {
 };
 
 export const PastPapersView: React.FC = () => {
-  const { state, goBack, toggleDownloadPaper } = useMindora();
+  const { state, goBack, toggleDownloadPaper, offlinePapersIndex } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
@@ -252,6 +255,38 @@ export const PastPapersView: React.FC = () => {
   const [query, setQuery] = useState("");
   const [previewPaper, setPreviewPaper] = useState<PastPaper | null>(null);
   const [showMarkScheme, setShowMarkScheme] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"questions" | "pdf">("questions");
+  const [offlinePdfBytes, setOfflinePdfBytes] = useState<Uint8Array | null>(null);
+
+  React.useEffect(() => {
+    let active = true;
+    if (!previewPaper) {
+      setOfflinePdfBytes(null);
+      return;
+    }
+    (async () => {
+      const saved = await readOfflinePdfBytes(previewPaper.id);
+      if (!active) return;
+      if (saved) {
+        setOfflinePdfBytes(saved);
+      } else {
+        setOfflinePdfBytes(
+          buildSampleExamPdfBytes(
+            previewPaper.title,
+            previewPaper.subject,
+            previewPaper.year,
+            [
+              ...previewPaper.sampleQuestions,
+              ...(previewPaper.hasMarkScheme ? ["---", ...previewPaper.markSchemeHighlights] : []),
+            ]
+          )
+        );
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [previewPaper, offlinePapersIndex]);
 
   const subjects = useMemo(
     () => ["ALL", ...Array.from(new Set(state.pastPapers.map((p) => p.subject)))],
@@ -330,15 +365,20 @@ export const PastPapersView: React.FC = () => {
                     type="button"
                     onClick={() => toggleDownloadPaper(paper.id)}
                     className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
-                      paper.isDownloaded
+                      paper.isDownloaded || offlinePapersIndex[paper.id]
                         ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                         : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
                     }`}
                   >
-                    {paper.isDownloaded ? (
+                    {paper.isDownloaded || offlinePapersIndex[paper.id] ? (
                       <>
                         <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>{isFr ? "Hors ligne" : "Saved"}</span>
+                        <span>
+                          {isFr ? "Hors ligne" : "Saved"}
+                          {offlinePapersIndex[paper.id]
+                            ? ` (${Math.max(1, Math.round(offlinePapersIndex[paper.id].sizeBytes / 1024))} KB)`
+                            : ""}
+                        </span>
                       </>
                     ) : (
                       <>
@@ -352,6 +392,7 @@ export const PastPapersView: React.FC = () => {
                     onClick={() => {
                       setPreviewPaper(paper);
                       setShowMarkScheme(false);
+                      setPreviewMode("questions");
                       trackEvent("past_paper_viewed", {
                         paperId: paper.id,
                         subject: paper.subject,
@@ -399,24 +440,70 @@ export const PastPapersView: React.FC = () => {
               </button>
             </div>
 
-            <div className="flex-1 space-y-5 overflow-y-auto pt-4 text-sm">
-              <div>
-                <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]">
-                  {isFr ? "Questions extraites" : "Official Paper Questions"}
-                </h4>
-                <div className="mt-2.5 space-y-3">
-                  {previewPaper.sampleQuestions.map((q, idx) => (
-                    <div
-                      key={idx}
-                      className="rounded-xl bg-slate-50 p-3.5 text-slate-800 dark:bg-[#1E2433] dark:text-[#E2E8F0]"
-                    >
-                      {q}
-                    </div>
-                  ))}
-                </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2.5 dark:border-[#2D3748]">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode("questions")}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    previewMode === "questions"
+                      ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                      : "bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+                  }`}
+                >
+                  {isFr ? "Texte & Corrigé" : "Questions & Key"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewMode("pdf")}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    previewMode === "pdf"
+                      ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                      : "bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+                  }`}
+                >
+                  {isFr ? "Lecteur PDF hors-ligne" : "Offline PDF Viewer"}
+                </button>
               </div>
+              {!(previewPaper.isDownloaded || offlinePapersIndex[previewPaper.id]) && (
+                <button
+                  type="button"
+                  onClick={() => toggleDownloadPaper(previewPaper.id)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-[#818CF8]"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  <span>{isFr ? "Télécharger PDF" : "Download PDF"}</span>
+                </button>
+              )}
+            </div>
 
-              {previewPaper.hasMarkScheme && (
+            <div className="flex-1 space-y-5 overflow-y-auto pt-4 text-sm">
+              {previewMode === "pdf" ? (
+                <PdfCanvasViewer
+                  data={offlinePdfBytes}
+                  title={`${previewPaper.subject} ${previewPaper.year}`}
+                  heightClass="h-[52vh]"
+                  isFr={isFr}
+                />
+              ) : (
+                <>
+                  <div>
+                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]">
+                      {isFr ? "Questions extraites" : "Official Paper Questions"}
+                    </h4>
+                    <div className="mt-2.5 space-y-3">
+                      {previewPaper.sampleQuestions.map((q, idx) => (
+                        <div
+                          key={idx}
+                          className="rounded-xl bg-slate-50 p-3.5 text-slate-800 dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+                        >
+                          {q}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {previewPaper.hasMarkScheme && (
                 <div>
                   <button
                     type="button"
@@ -442,6 +529,8 @@ export const PastPapersView: React.FC = () => {
                     </div>
                   )}
                 </div>
+                  )}
+                </>
               )}
             </div>
           </div>
@@ -890,15 +979,29 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                       ? "Glissez-déposez un fichier ici (PDF, JPG, PNG, TXT — 10 Mo max)"
                       : "Drag and drop a file here (PDF, JPG, PNG, TXT — 10 MB max)"}
                 </p>
-                <label className="mt-3 inline-block cursor-pointer rounded-xl bg-white px-4 py-1.5 text-xs font-semibold text-indigo-600 shadow-xs hover:bg-indigo-50 dark:bg-slate-800 dark:text-indigo-300">
-                  <span>{isFr ? "Parcourir les fichiers" : "Browse Files"}</span>
-                  <input
-                    type="file"
-                    accept=".pdf,image/png,image/jpeg,.txt"
-                    onChange={(e) => handleSelectFile(e.target.files?.[0])}
-                    className="hidden"
-                  />
-                </label>
+                <div className="mt-3 flex flex-wrap items-center justify-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-white px-4 py-1.5 text-xs font-semibold text-indigo-600 shadow-xs hover:bg-indigo-50 dark:bg-slate-800 dark:text-indigo-300">
+                    <FolderUp className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Parcourir les fichiers" : "Browse Files"}</span>
+                    <input
+                      type="file"
+                      accept=".pdf,image/png,image/jpeg,.txt"
+                      onChange={(e) => handleSelectFile(e.target.files?.[0])}
+                      className="hidden"
+                    />
+                  </label>
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-[#818CF8]">
+                    <Camera className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Scanner (Caméra)" : "Scan (Camera)"}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={(e) => handleSelectFile(e.target.files?.[0])}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
               </div>
 
               {/* Live Preview */}
@@ -912,10 +1015,11 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                 </div>
               )}
               {previewUrl && selectedFile?.type === "application/pdf" && (
-                <iframe
-                  src={previewUrl}
-                  title="PDF Preview"
-                  className="h-56 w-full rounded-xl border border-slate-200 dark:border-slate-800"
+                <PdfCanvasViewer
+                  url={previewUrl}
+                  title={selectedFile.name}
+                  heightClass="h-64"
+                  isFr={isFr}
                 />
               )}
               {txtPreview && (
@@ -1198,10 +1302,11 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
         )}
 
         {doc.fileUrl && isPdf && (
-          <iframe
-            src={doc.fileUrl}
+          <PdfCanvasViewer
+            url={doc.fileUrl}
             title={doc.title}
-            className="h-[460px] w-full rounded-xl border border-slate-200 dark:border-slate-800"
+            heightClass="h-[460px]"
+            isFr={isFr}
           />
         )}
 

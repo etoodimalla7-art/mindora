@@ -1,22 +1,8 @@
+import { Preferences } from "@capacitor/preferences";
+
 const ACCESS_KEY = "mindora_access_token";
 const REFRESH_KEY = "mindora_refresh_token";
-
-interface CapacitorPreferencesPlugin {
-  get: (opts: { key: string }) => Promise<{ value: string | null }>;
-  set: (opts: { key: string; value: string }) => Promise<void>;
-  remove: (opts: { key: string }) => Promise<void>;
-}
-
-function getCapacitorPreferences(): CapacitorPreferencesPlugin | null {
-  try {
-    const cap = (window as unknown as {
-      Capacitor?: { Plugins?: { Preferences?: CapacitorPreferencesPlugin } };
-    })?.Capacitor;
-    return cap?.Plugins?.Preferences || null;
-  } catch {
-    return null;
-  }
-}
+const ONBOARDING_SLIDES_KEY = "onboarding_done";
 
 export function getAccessToken(): string | null {
   try {
@@ -40,26 +26,23 @@ export async function hydrateTokensFromNative(): Promise<{
 }> {
   let access = getAccessToken();
   let refresh = getRefreshToken();
-  const prefs = getCapacitorPreferences();
-  if (prefs) {
-    try {
-      if (!access) {
-        const res = await prefs.get({ key: ACCESS_KEY });
-        if (res?.value) {
-          access = res.value;
-          localStorage.setItem(ACCESS_KEY, access);
-        }
+  try {
+    if (!access) {
+      const res = await Preferences.get({ key: ACCESS_KEY });
+      if (res?.value) {
+        access = res.value;
+        localStorage.setItem(ACCESS_KEY, access);
       }
-      if (!refresh) {
-        const res = await prefs.get({ key: REFRESH_KEY });
-        if (res?.value) {
-          refresh = res.value;
-          localStorage.setItem(REFRESH_KEY, refresh);
-        }
-      }
-    } catch {
-      // Non-fatal fallback to localStorage
     }
+    if (!refresh) {
+      const res = await Preferences.get({ key: REFRESH_KEY });
+      if (res?.value) {
+        refresh = res.value;
+        localStorage.setItem(REFRESH_KEY, refresh);
+      }
+    }
+  } catch {
+    // Fallback gracefully to localStorage
   }
   return { accessToken: access, refreshToken: refresh };
 }
@@ -76,16 +59,13 @@ export async function persistAuthTokens(
       localStorage.setItem(REFRESH_KEY, refreshToken);
     }
   } catch {
-    // Ignore storage quota / private mode issues
+    // Ignore storage quota issues
   }
-  const prefs = getCapacitorPreferences();
-  if (prefs) {
-    try {
-      if (accessToken) await prefs.set({ key: ACCESS_KEY, value: accessToken });
-      if (refreshToken) await prefs.set({ key: REFRESH_KEY, value: refreshToken });
-    } catch {
-      // Ignore native Preferences errors
-    }
+  try {
+    if (accessToken) await Preferences.set({ key: ACCESS_KEY, value: accessToken });
+    if (refreshToken) await Preferences.set({ key: REFRESH_KEY, value: refreshToken });
+  } catch {
+    // Ignore native Preferences errors
   }
 }
 
@@ -96,13 +76,38 @@ export async function clearAuthTokens(): Promise<void> {
   } catch {
     // Ignore
   }
-  const prefs = getCapacitorPreferences();
-  if (prefs) {
-    try {
-      await prefs.remove({ key: ACCESS_KEY });
-      await prefs.remove({ key: REFRESH_KEY });
-    } catch {
-      // Ignore
-    }
+  try {
+    await Preferences.remove({ key: ACCESS_KEY });
+    await Preferences.remove({ key: REFRESH_KEY });
+  } catch {
+    // Ignore
+  }
+}
+
+export async function getWelcomeOnboardingDone(): Promise<boolean> {
+  try {
+    const res = await Preferences.get({ key: ONBOARDING_SLIDES_KEY });
+    if (res?.value === "true") return true;
+  } catch {
+    // Fallback
+  }
+  try {
+    return localStorage.getItem(ONBOARDING_SLIDES_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export async function setWelcomeOnboardingDone(done: boolean = true): Promise<void> {
+  const val = done ? "true" : "false";
+  try {
+    localStorage.setItem(ONBOARDING_SLIDES_KEY, val);
+  } catch {
+    // Ignore
+  }
+  try {
+    await Preferences.set({ key: ONBOARDING_SLIDES_KEY, value: val });
+  } catch {
+    // Ignore
   }
 }

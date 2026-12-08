@@ -1,4 +1,7 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { App as CapApp } from "@capacitor/app";
+import { Network } from "@capacitor/network";
+import { PushNotifications } from "@capacitor/push-notifications";
 import {
   AboutMetadata,
   AchievementCatalogItem,
@@ -71,11 +74,25 @@ import {
   clearAuthTokens,
   getAccessToken,
   getRefreshToken,
+  getWelcomeOnboardingDone,
   hydrateTokensFromNative,
   persistAuthTokens,
+  setWelcomeOnboardingDone as persistWelcomeOnboardingDone,
 } from "../utils/authStorage";
 import { identifyUser, resetAnalytics, trackEvent } from "../utils/analytics";
-import { isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
+import { API_FETCH_TIMEOUT_MS, isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
+import {
+  downloadPdfForOffline,
+  enqueueOfflineMutation,
+  getOfflineOutbox,
+  getOfflinePapersIndex,
+  loadOfflineDecksSnapshot,
+  OfflinePaperEntry,
+  removeOfflinePdf,
+  replaceOfflineOutbox,
+  saveOfflineDecksSnapshot,
+} from "../utils/offlineStore";
+import { dismissTopModal } from "../utils/backNavigation";
 
 const UI_PREF_KEY = "mindora_ui_prefs_v2";
 const OFFLINE_WORKSPACE_CACHE_KEY = "mindora_offline_workspace_v1";
@@ -277,7 +294,11 @@ function getHashRoute(): string {
   if (hash) return hash;
   const pathname = window.location.pathname || "/";
   if (isCapacitorNative() && (pathname === "/" || pathname === "/index.html")) {
-    return "/login";
+    try {
+      return localStorage.getItem("onboarding_done") === "true" ? "/login" : "/welcome";
+    } catch {
+      return "/welcome";
+    }
   }
   if (pathname !== "/" && pathname !== "/index.html") {
     return `${pathname}${window.location.search || ""}`;
@@ -383,6 +404,8 @@ const NO_REFRESH_PATHS = [
   "/api/auth/register",
   "/api/auth/verify-otp",
   "/api/auth/send-otp",
+  "/api/auth/forgot-password",
+  "/api/auth/reset-password",
   "/api/auth/refresh",
   "/api/auth/logout",
 ];
@@ -407,7 +430,7 @@ async function authFetchRaw(url: string, options: RequestInit = {}): Promise<Res
       });
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 12000);
+    const timer = setTimeout(() => controller.abort(), API_FETCH_TIMEOUT_MS);
     try {
       return await fetch(resolvedUrl, {
         ...options,
@@ -537,11 +560,16 @@ interface WorkspacePayload {
 interface MindoraContextValue {
   state: MindoraState;
   isLoadingWorkspace: boolean;
+  isSlowServerWakeup: boolean;
+  welcomeOnboardingDone: boolean;
+  completeWelcomeOnboarding: (nextRoute?: string) => Promise<void>;
   workspaceError: string | null;
   currentPath: string;
   hasNativeApk: boolean;
   isOffline: boolean;
   backendOffline: boolean;
+  offlinePapersIndex: Record<string, OfflinePaperEntry>;
+  refreshOfflinePapersIndex: () => Promise<void>;
   toasts: ToastItem[];
   showToast: (message: string, variant?: ToastItem["variant"]) => void;
   dismissToast: (id: string) => void;
@@ -578,6 +606,12 @@ interface MindoraContextValue {
   register: (name: string, email: string, phone: string, password: string) => Promise<{ ok: boolean; error?: string }>;
   verifyOtp: (code: string) => Promise<{ ok: boolean; error?: string }>;
   resendOtp: () => Promise<{ ok: boolean; cooldownSeconds?: number; error?: string }>;
+  requestPasswordReset: (email: string) => Promise<{ ok: boolean; cooldownSeconds?: number; error?: string }>;
+  confirmPasswordReset: (
+    email: string,
+    code: string,
+    newPassword: string
+  ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
   exportAccountData: () => Promise<boolean>;
   deleteAccount: (password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -621,10 +655,26 @@ interface MindoraContextValue {
 
   // Flashcards
   createDeck: (title: string, subject: string, description: string) => Promise<string | null>;
+  updateDeck: (
+    deckId: string,
+    patch: { title?: string; subject?: string; description?: string }
+  ) => Promise<boolean>;
+  deleteDeck: (deckId: string) => Promise<boolean>;
   addCard: (deckId: string, front: string, back: string, hint?: string) => Promise<void>;
+  updateCard: (
+    deckId: string,
+    cardId: string,
+    patch: { front?: string; back?: string; hint?: string }
+  ) => Promise<boolean>;
   deleteCard: (deckId: string, cardId: string) => Promise<void>;
   reviewCard: (deckId: string, cardId: string, quality: number) => Promise<void>;
   generateAiFlashcards: (deckId: string, topic: string, count: number) => Promise<boolean>;
+  generateFlashcardsFromDocument: (input: {
+    file: File;
+    subject?: string;
+    deckId?: string;
+    count?: number;
+  }) => Promise<{ deckId?: string; cardsCount: number } | null>;
 
   // Mock Exams & Quiz Generator (W6)
   createMockExam: (input: {
@@ -856,8 +906,17 @@ const MindoraContext = createContext<MindoraContextValue | null>(null);
 export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<MindoraState>(() => buildEmptyState());
   const [isLoadingWorkspace, setIsLoadingWorkspace] = useState<boolean>(true);
+  const [isSlowServerWakeup, setIsSlowServerWakeup] = useState<boolean>(false);
+  const [welcomeOnboardingDone, setWelcomeOnboardingDoneState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("onboarding_done") === "true";
+    } catch {
+      return false;
+    }
+  });
   const [workspaceError, setWorkspaceError] = useState<string | null>(null);
   const [historyStack, setHistoryStack] = useState<string[]>(() => [getHashRoute()]);
+  const historyStackRef = useRef<string[]>(historyStack);
   const [hasNativeApk, setHasNativeApk] = useState<boolean>(false);
   const [isOffline, setIsOffline] = useState<boolean>(() =>
     typeof navigator !== "undefined" && typeof navigator.onLine === "boolean"
@@ -865,9 +924,16 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       : false
   );
   const [backendOffline, setBackendOffline] = useState<boolean>(false);
+  const [offlinePapersIndex, setOfflinePapersIndex] = useState<Record<string, OfflinePaperEntry>>({});
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  const currentPath = historyStack[historyStack.length - 1] || (isCapacitorNative() ? "/login" : "/welcome");
+  const currentPath =
+    historyStack[historyStack.length - 1] ||
+    (isCapacitorNative() ? (welcomeOnboardingDone ? "/login" : "/welcome") : "/welcome");
+
+  useEffect(() => {
+    historyStackRef.current = historyStack;
+  }, [historyStack]);
 
   const applyWorkspace = useCallback((payload: WorkspacePayload, fromCache: boolean = false) => {
     if (!payload || !payload.user || !payload.user.id) {
@@ -935,12 +1001,24 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     });
   }, []);
 
+  const refreshOfflinePapersIndex = useCallback(async () => {
+    const idx = await getOfflinePapersIndex();
+    setOfflinePapersIndex(idx);
+  }, []);
+
   const refreshWorkspace = useCallback(async () => {
     setIsLoadingWorkspace(true);
     setWorkspaceError(null);
     const nativeMobile = isCapacitorNative();
     try {
       await hydrateTokensFromNative();
+      const [slidesDone, offlinePapers] = await Promise.all([
+        getWelcomeOnboardingDone(),
+        getOfflinePapersIndex(),
+      ]);
+      setWelcomeOnboardingDoneState(slidesDone);
+      setOfflinePapersIndex(offlinePapers);
+
       const [publicSettingsRes, contactsRes, faqRes, aboutRes, reviewsRes, plansRes] =
         await Promise.all([
           apiFetch<PublicSettingsCatalog>("/api/settings/public").catch(() => null),
@@ -998,8 +1076,15 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       if (!settingsReachable && nativeMobile) {
         const cached = getAccessToken() ? loadOfflineWorkspaceCache() : null;
+        const cachedDecks = await loadOfflineDecksSnapshot<FlashcardDeck>();
         if (cached) {
-          applyWorkspace(cached, true);
+          applyWorkspace(
+            {
+              ...cached,
+              decks: cachedDecks && cachedDecks.length > 0 ? cachedDecks : cached.decks,
+            },
+            true
+          );
           setHistoryStack((prev) => {
             const last = prev[prev.length - 1];
             if (["/welcome", "/login", "/register", "/verify-otp", "/"].includes(last)) {
@@ -1013,9 +1098,15 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...buildEmptyState(),
           language: prev.language,
           theme: prev.theme,
+          decks: cachedDecks || prev.decks,
           settings: publicSettings,
           publicPlans: publicSettings.subscriptionPlans,
         }));
+        if (!slidesDone) {
+          setHistoryStack(["/welcome"]);
+        } else {
+          setHistoryStack((prev) => (prev[prev.length - 1] === "/" ? ["/login"] : prev));
+        }
         return;
       }
 
@@ -1116,6 +1207,24 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     refreshWorkspace();
   }, [refreshWorkspace]);
 
+  useEffect(() => {
+    if (!isLoadingWorkspace) {
+      setIsSlowServerWakeup(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      setIsSlowServerWakeup(true);
+    }, 3500);
+    return () => window.clearTimeout(timer);
+  }, [isLoadingWorkspace]);
+
+  // Persist flashcards snapshot cleanly to native Preferences
+  useEffect(() => {
+    if (state.isAuthenticated && state.decks.length > 0) {
+      saveOfflineDecksSnapshot(state.decks).catch(() => {});
+    }
+  }, [state.isAuthenticated, state.decks]);
+
   // Persist non-sensitive UI preferences only
   useEffect(() => {
     try {
@@ -1148,17 +1257,78 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => mq.removeEventListener?.("change", apply);
   }, [state.theme]);
 
-  // Online/offline listeners
+  const flushOfflineOutbox = useCallback(async () => {
+    const queue = await getOfflineOutbox();
+    if (queue.length === 0) return;
+    const remaining = [];
+    let syncedCount = 0;
+    for (const mut of queue) {
+      try {
+        if (mut.type === "flashcard_review") {
+          await apiFetch(`/api/flashcards/decks/${mut.deckId}/cards/${mut.cardId}/review`, {
+            method: "POST",
+            body: JSON.stringify({ quality: mut.quality }),
+          });
+          syncedCount += 1;
+        } else if (mut.type === "session_status") {
+          await apiFetch(`/api/sessions/${mut.sessionId}`, {
+            method: "PATCH",
+            body: JSON.stringify({ status: mut.status, notes: mut.notes }),
+          });
+          syncedCount += 1;
+        }
+      } catch (err) {
+        if (isNetworkOrHtmlError(err)) {
+          remaining.push(mut);
+        }
+      }
+    }
+    await replaceOfflineOutbox(remaining);
+    if (syncedCount > 0) {
+      refreshWorkspace().catch(() => {});
+    }
+  }, [refreshWorkspace]);
+
+  // Online/offline listeners (Browser + Capacitor Network plugin)
   useEffect(() => {
-    const onOnline = () => setIsOffline(false);
+    const onOnline = () => {
+      setIsOffline(false);
+      setBackendOffline(false);
+      flushOfflineOutbox().catch(() => {});
+    };
     const onOffline = () => setIsOffline(true);
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
+
+    let netHandle: { remove: () => Promise<void> } | null = null;
+    if (isCapacitorNative()) {
+      Network.getStatus()
+        .then((status) => setIsOffline(!status.connected))
+        .catch(() => {});
+      Network.addListener("networkStatusChange", (status) => {
+        setIsOffline(!status.connected);
+        if (status.connected) {
+          setBackendOffline(false);
+          flushOfflineOutbox().catch(() => {});
+        }
+      })
+        .then((h) => {
+          netHandle = h;
+        })
+        .catch(() => {});
+    }
     return () => {
       window.removeEventListener("online", onOnline);
       window.removeEventListener("offline", onOffline);
+      netHandle?.remove().catch(() => {});
     };
-  }, []);
+  }, [flushOfflineOutbox]);
+
+  useEffect(() => {
+    if (state.isAuthenticated && !isOffline && !backendOffline) {
+      flushOfflineOutbox().catch(() => {});
+    }
+  }, [state.isAuthenticated, isOffline, backendOffline, flushOfflineOutbox]);
 
   useEffect(() => {
     window.location.hash = `#${currentPath}`;
@@ -1221,13 +1391,59 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
+  const completeWelcomeOnboarding = useCallback(
+    async (nextRoute: string = "/login") => {
+      await persistWelcomeOnboardingDone(true);
+      setWelcomeOnboardingDoneState(true);
+      navigate(nextRoute);
+    },
+    [navigate]
+  );
+
   const goBack = useCallback(() => {
     setHistoryStack((prev) => {
       if (prev.length <= 1) {
-        return [state.isAuthenticated ? "/home" : isCapacitorNative() ? "/login" : "/welcome"];
+        return [
+          state.isAuthenticated
+            ? "/home"
+            : isCapacitorNative()
+              ? welcomeOnboardingDone
+                ? "/login"
+                : "/welcome"
+              : "/welcome",
+        ];
       }
       return prev.slice(0, -1);
     });
+  }, [state.isAuthenticated, welcomeOnboardingDone]);
+
+  // Android Hardware Back Button support (Modal -> History -> Minimize)
+  useEffect(() => {
+    if (!isCapacitorNative()) return;
+    let handle: { remove: () => Promise<void> } | null = null;
+    CapApp.addListener("backButton", () => {
+      if (dismissTopModal()) {
+        return;
+      }
+      const stack = historyStackRef.current;
+      if (stack.length > 1) {
+        setHistoryStack((prev) => prev.slice(0, -1));
+        return;
+      }
+      const top = stack[0] || "";
+      if (state.isAuthenticated && top !== "/home" && top !== "/onboarding") {
+        setHistoryStack(["/home"]);
+        return;
+      }
+      CapApp.minimizeApp().catch(() => {});
+    })
+      .then((h) => {
+        handle = h;
+      })
+      .catch(() => {});
+    return () => {
+      handle?.remove().catch(() => {});
+    };
   }, [state.isAuthenticated]);
 
   const enterOfflineMode = useCallback(() => {
@@ -1502,6 +1718,59 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, [showToast, state.language, state.pendingVerificationEmail]);
 
+  const requestPasswordReset = useCallback(
+    async (email: string) => {
+      try {
+        const res = await apiFetch<{ ok: boolean; cooldownSeconds?: number }>(
+          "/api/auth/forgot-password",
+          {
+            method: "POST",
+            body: JSON.stringify({ email: email.trim(), language: state.language }),
+          }
+        );
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Si ce compte existe, un code à 6 chiffres a été envoyé par e-mail."
+            : "If this account exists, a 6-digit reset code was sent by email.",
+          "info"
+        );
+        return { ok: true, cooldownSeconds: res.cooldownSeconds };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to send reset code.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const confirmPasswordReset = useCallback(
+    async (email: string, code: string, newPassword: string) => {
+      try {
+        await apiFetch("/api/auth/reset-password", {
+          method: "POST",
+          body: JSON.stringify({
+            email: email.trim(),
+            code: code.trim(),
+            newPassword,
+          }),
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Mot de passe réinitialisé avec succès ! Connectez-vous."
+            : "Password reset successfully! You can now sign in.",
+          "success"
+        );
+        return { ok: true };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to reset password.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [showToast, state.language]
+  );
+
   const logout = useCallback(async () => {
     const refreshToken = getRefreshToken();
     try {
@@ -1636,10 +1905,24 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
       return true;
     } catch (err) {
+      if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+        setState((prev) => ({
+          ...prev,
+          user: { ...prev.user, onboardingCompleted: true },
+        }));
+        navigate("/home");
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Configuration enregistrée localement (mode hors-ligne)."
+            : "Setup saved locally (offline mode).",
+          "info"
+        );
+        return true;
+      }
       showToast(err instanceof Error ? err.message : "Failed to save onboarding.", "error");
       return false;
     }
-  }, [navigate, refreshWorkspace, showToast, state.language, state.user]);
+  }, [backendOffline, isOffline, navigate, refreshWorkspace, showToast, state.language, state.user]);
 
   // Settings, Profile & Custom Subjects
   const setLanguage = useCallback(
@@ -1866,11 +2149,45 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           "success"
         );
       } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          await enqueueOfflineMutation({
+            type: "session_status",
+            sessionId,
+            status: SessionStatus.COMPLETED,
+            notes,
+          });
+          setState((prev) => ({
+            ...prev,
+            progress: {
+              ...prev.progress,
+              completedSessions: prev.progress.completedSessions + 1,
+            },
+            studyPlans: prev.studyPlans.map((plan) => {
+              const sessions = plan.sessions.map((s) =>
+                s.id === sessionId ? { ...s, status: SessionStatus.COMPLETED, notes } : s
+              );
+              return {
+                ...plan,
+                sessions,
+                completedSessions: sessions.filter((s) => s.status === SessionStatus.COMPLETED).length,
+              };
+            }),
+          }));
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Séance validée hors-ligne (synchronisation à la reconnexion)."
+              : "Session saved offline (will sync when reconnected).",
+            "info"
+          );
+          return;
+        }
         showToast(err instanceof Error ? err.message : "Failed to complete session.", "error");
       }
     },
     [
+      backendOffline,
       handleAchievementRewards,
+      isOffline,
       showToast,
       state.language,
       state.progress.completedSessions,
@@ -1905,10 +2222,33 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           }),
         }));
       } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          await enqueueOfflineMutation({ type: "session_status", sessionId, status });
+          setState((prev) => ({
+            ...prev,
+            studyPlans: prev.studyPlans.map((plan) => {
+              const sessions = plan.sessions.map((s) =>
+                s.id === sessionId ? { ...s, status } : s
+              );
+              return {
+                ...plan,
+                sessions,
+                completedSessions: sessions.filter((s) => s.status === SessionStatus.COMPLETED).length,
+              };
+            }),
+          }));
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Statut enregistré hors-ligne."
+              : "Status saved offline.",
+            "info"
+          );
+          return;
+        }
         showToast(err instanceof Error ? err.message : "Failed to update session.", "error");
       }
     },
-    [showToast]
+    [backendOffline, isOffline, showToast, state.language]
   );
 
   const deleteStudyPlan = useCallback(
@@ -1930,28 +2270,74 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast, state.language]
   );
 
-  // Past Papers & Documents
+  // Past Papers & Documents (Real local download via @capacitor/filesystem + Cache API)
   const toggleDownloadPaper = useCallback(
     async (paperId: string) => {
+      const targetPaper = state.pastPapers.find((p) => p.id === paperId);
+      const currentlyDownloaded =
+        Boolean(offlinePapersIndex[paperId]) || Boolean(targetPaper?.isDownloaded);
+
       try {
-        const res = await apiFetch<{ isDownloaded: boolean }>(
-          `/api/past-papers/${paperId}/toggle-download`,
-          { method: "POST" }
-        );
+        if (currentlyDownloaded) {
+          await removeOfflinePdf(paperId);
+        } else if (targetPaper) {
+          await downloadPdfForOffline({
+            paperId: targetPaper.id,
+            fileName: `${targetPaper.subject}_${targetPaper.year}_${targetPaper.id}`,
+            fallbackText: {
+              title: targetPaper.title,
+              subject: targetPaper.subject,
+              year: targetPaper.year,
+              lines: [
+                `${targetPaper.country} · ${targetPaper.session} · ${targetPaper.level}`,
+                targetPaper.summary,
+                "",
+                "Questions:",
+                ...(targetPaper.sampleQuestions || []),
+                ...(targetPaper.hasMarkScheme && targetPaper.markSchemeHighlights?.length
+                  ? ["", "Mark Scheme / Corrigé:", ...targetPaper.markSchemeHighlights]
+                  : []),
+              ],
+            },
+          });
+        }
+
+        const nextIdx = await getOfflinePapersIndex();
+        setOfflinePapersIndex(nextIdx);
+        const nextDownloaded = !currentlyDownloaded;
+
         setState((prev) => ({
           ...prev,
           pastPapers: prev.pastPapers.map((p) =>
-            p.id === paperId ? { ...p, isDownloaded: res.isDownloaded } : p
+            p.id === paperId ? { ...p, isDownloaded: nextDownloaded } : p
           ),
         }));
-        if (res.isDownloaded) {
+
+        apiFetch<{ isDownloaded: boolean }>(`/api/past-papers/${paperId}/toggle-download`, {
+          method: "POST",
+        }).catch(() => {});
+
+        if (nextDownloaded) {
           trackEvent("past_paper_downloaded", { paperId });
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Sujet enregistré dans le stockage local hors-ligne !"
+              : "Past paper downloaded to offline storage!",
+            "success"
+          );
+        } else {
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Fichier hors-ligne supprimé."
+              : "Removed offline PDF copy.",
+            "info"
+          );
         }
       } catch (err) {
-        showToast(err instanceof Error ? err.message : "Failed to save paper.", "error");
+        showToast(err instanceof Error ? err.message : "Failed to save paper offline.", "error");
       }
     },
-    [showToast]
+    [offlinePapersIndex, showToast, state.language, state.pastPapers]
   );
 
   const contributeDocument = useCallback(
@@ -2022,6 +2408,52 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast, state.language]
   );
 
+  const updateDeck = useCallback(
+    async (
+      deckId: string,
+      patch: { title?: string; subject?: string; description?: string }
+    ) => {
+      try {
+        const res = await apiFetch<{ deck: FlashcardDeck }>(`/api/flashcards/decks/${deckId}`, {
+          method: "PATCH",
+          body: JSON.stringify(patch),
+        });
+        setState((prev) => ({
+          ...prev,
+          decks: prev.decks.map((d) => (d.id === deckId ? res.deck : d)),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Paquet mis à jour" : "Deck updated", "success");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update deck.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const deleteDeck = useCallback(
+    async (deckId: string) => {
+      try {
+        const res = await apiFetch<{ ok: boolean; progress: ProgressSummary }>(
+          `/api/flashcards/decks/${deckId}`,
+          { method: "DELETE" }
+        );
+        setState((prev) => ({
+          ...prev,
+          progress: res.progress || prev.progress,
+          decks: prev.decks.filter((d) => d.id !== deckId),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Paquet supprimé" : "Deck deleted", "info");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete deck.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
   const addCard = useCallback(
     async (deckId: string, front: string, back: string, hint?: string) => {
       try {
@@ -2044,6 +2476,38 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     },
     [showToast]
+  );
+
+  const updateCard = useCallback(
+    async (
+      deckId: string,
+      cardId: string,
+      patch: { front?: string; back?: string; hint?: string }
+    ) => {
+      try {
+        const res = await apiFetch<{ card: FlashcardDeck["cards"][number] }>(
+          `/api/flashcards/decks/${deckId}/cards/${cardId}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(patch),
+          }
+        );
+        setState((prev) => ({
+          ...prev,
+          decks: prev.decks.map((d) =>
+            d.id === deckId
+              ? { ...d, cards: d.cards.map((c) => (c.id === cardId ? res.card : c)) }
+              : d
+          ),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Carte modifiée" : "Card updated", "success");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update card.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
   );
 
   const deleteCard = useCallback(
@@ -2093,10 +2557,28 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
         trackEvent("flashcard_reviewed", { deckId, quality });
       } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          await enqueueOfflineMutation({ type: "flashcard_review", deckId, cardId, quality });
+          setState((prev) => ({
+            ...prev,
+            decks: prev.decks.map((d) =>
+              d.id === deckId
+                ? {
+                    ...d,
+                    cards: d.cards.map((c) =>
+                      c.id === cardId ? Sm2Engine.update(c, quality) : c
+                    ),
+                  }
+                : d
+            ),
+          }));
+          trackEvent("flashcard_reviewed", { deckId, quality, offline: true });
+          return;
+        }
         showToast(err instanceof Error ? err.message : "Failed to save review.", "error");
       }
     },
-    [handleAchievementRewards, showToast]
+    [backendOffline, handleAchievementRewards, isOffline, showToast]
   );
 
   const generateAiFlashcards = useCallback(
@@ -2139,6 +2621,49 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     },
     [showToast, state.decks, state.language]
+  );
+
+  const generateFlashcardsFromDocument = useCallback(
+    async (input: { file: File; subject?: string; deckId?: string; count?: number }) => {
+      try {
+        const fd = new FormData();
+        fd.append("file", input.file);
+        if (input.subject) fd.append("subject", input.subject);
+        if (input.deckId) fd.append("deckId", input.deckId);
+        fd.append("count", String(input.count || 6));
+        fd.append("language", state.language);
+
+        const res = await apiFormFetch<{
+          deck: FlashcardDeck;
+          cards: FlashcardDeck["cards"];
+          user?: UserProfile;
+          progress?: ProgressSummary;
+        }>("/api/ai/flashcards/from-document", fd);
+
+        setState((prev) => {
+          const exists = prev.decks.some((d) => d.id === res.deck.id);
+          return {
+            ...prev,
+            user: res.user || prev.user,
+            progress: res.progress || prev.progress,
+            decks: exists
+              ? prev.decks.map((d) => (d.id === res.deck.id ? res.deck : d))
+              : [res.deck, ...prev.decks],
+          };
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? `${res.cards.length} fiches créées depuis le PDF !`
+            : `${res.cards.length} flashcards created from PDF!`,
+          "success"
+        );
+        return { deckId: res.deck.id, cardsCount: res.cards.length };
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to analyze PDF.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
   );
 
   // Mock Exams
@@ -3497,13 +4022,60 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   const registerNotificationDevice = useCallback(
-    async (token?: string, platform: string = "web") => {
+    async (token?: string, platform: string = isCapacitorNative() ? "android" : "web") => {
+      let resolvedToken = token;
+      let resolvedPlatform = platform;
+
+      if (!resolvedToken && isCapacitorNative()) {
+        resolvedPlatform = "android";
+        try {
+          let perm = await PushNotifications.checkPermissions();
+          if (perm.receive !== "granted") {
+            perm = await PushNotifications.requestPermissions();
+          }
+          if (perm.receive === "granted") {
+            resolvedToken = await new Promise<string | undefined>((resolve) => {
+              let settled = false;
+              const timer = window.setTimeout(() => {
+                if (!settled) {
+                  settled = true;
+                  resolve(undefined);
+                }
+              }, 4500);
+              PushNotifications.addListener("registration", (ev) => {
+                if (!settled) {
+                  settled = true;
+                  window.clearTimeout(timer);
+                  resolve(ev.value);
+                }
+              }).catch(() => {});
+              PushNotifications.addListener("registrationError", () => {
+                if (!settled) {
+                  settled = true;
+                  window.clearTimeout(timer);
+                  resolve(undefined);
+                }
+              }).catch(() => {});
+              PushNotifications.register().catch(() => {
+                if (!settled) {
+                  settled = true;
+                  window.clearTimeout(timer);
+                  resolve(undefined);
+                }
+              });
+            });
+          }
+        } catch {
+          // Graceful fallback below if FCM Play Services unavailable on emulator/debug
+        }
+      }
+
       const generated =
-        token ||
+        resolvedToken ||
         (typeof window !== "undefined"
           ? localStorage.getItem("mindora_push_token") ||
-            `web-fcm-${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}`
-          : `web-fcm-${Date.now()}`);
+            `${resolvedPlatform}-fcm-${crypto.randomUUID?.() || Math.random().toString(36).slice(2)}`
+          : `${resolvedPlatform}-fcm-${Date.now()}`);
       if (typeof window !== "undefined") {
         try {
           localStorage.setItem("mindora_push_token", generated);
@@ -3514,7 +4086,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       try {
         await apiFetch("/api/notifications/register-device", {
           method: "POST",
-          body: JSON.stringify({ token: generated, platform }),
+          body: JSON.stringify({ token: generated, platform: resolvedPlatform }),
         });
         showToast(
           state.language === AppLanguage.FR
@@ -3532,6 +4104,16 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   useEffect(() => {
     if (!state.isAuthenticated || typeof window === "undefined") return;
+    if (isCapacitorNative()) {
+      PushNotifications.checkPermissions()
+        .then((perm) => {
+          if (perm.receive === "granted") {
+            PushNotifications.register().catch(() => {});
+          }
+        })
+        .catch(() => {});
+      return;
+    }
     if (typeof Notification !== "undefined" && Notification.permission === "granted") {
       const existingToken =
         localStorage.getItem("mindora_push_token") ||
@@ -4701,11 +5283,16 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const value: MindoraContextValue = {
     state,
     isLoadingWorkspace,
+    isSlowServerWakeup,
+    welcomeOnboardingDone,
+    completeWelcomeOnboarding,
     workspaceError,
     currentPath,
     hasNativeApk,
     isOffline,
     backendOffline,
+    offlinePapersIndex,
+    refreshOfflinePapersIndex,
     toasts,
     showToast,
     dismissToast,
@@ -4728,6 +5315,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     register,
     verifyOtp,
     resendOtp,
+    requestPasswordReset,
+    confirmPasswordReset,
     logout,
     exportAccountData,
     deleteAccount,
@@ -4746,10 +5335,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     toggleDownloadPaper,
     contributeDocument,
     createDeck,
+    updateDeck,
+    deleteDeck,
     addCard,
+    updateCard,
     deleteCard,
     reviewCard,
     generateAiFlashcards,
+    generateFlashcardsFromDocument,
     generateQuiz,
     createMockExam,
     saveExamAnswer,

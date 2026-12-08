@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
+import { registerBackDismissible } from "../utils/backNavigation";
 
 interface ResponsiveModalProps {
   open: boolean;
@@ -31,9 +32,11 @@ export const ResponsiveModal: React.FC<ResponsiveModalProps> = ({
       if (e.key === "Escape") onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
+    const unregisterBack = registerBackDismissible(onClose);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+      unregisterBack();
     };
   }, [open, onClose]);
 

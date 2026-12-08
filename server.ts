@@ -22,6 +22,7 @@ import {
   CAMEROON_CITIES,
 } from "./server/catalog";
 import { parseMultipartRequest } from "./server/multipart";
+import cors from "cors";
 import {
   UPLOADS_DIR,
   appendSecurityAuditLog,
@@ -50,6 +51,8 @@ import {
   getInitials,
   getUserNotificationPrefs,
   hashOtp,
+  hashPassword,
+  hydrateDbFromPostgres,
   isValidAnalyticsEventName,
   parseAnalyticsPeriod,
   pushAdminActivityEvent,
@@ -79,7 +82,16 @@ import {
   type StoredStudyGroup,
 } from "./server/db";
 import { sendEmail } from "./server/mailer";
-import { DEFAULT_NOTIFICATION_PREFS, sendFcmPush } from "./server/push";
+import { DEFAULT_NOTIFICATION_PREFS, isFcmV1Configured, sendFcmPush } from "./server/push";
+import {
+  deleteOtpChallenge,
+  fetchFromR2IfConfigured,
+  getOtpChallenge,
+  getStorageStatusSummary,
+  initRedis,
+  setOtpChallenge,
+  uploadToR2IfConfigured,
+} from "./server/pgStore";
 import {
   attachSentryErrorHandler,
   captureException,
@@ -125,10 +137,11 @@ import {
 } from "./src/types/mindora";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = 3000;
-const MODEL_NAME = "gemini-4-hydrogen";
+const PORT = Number(process.env.PORT || process.env.APP_PORT || 3000);
+const MODEL_NAME = (process.env.AI_DEFAULT_MODEL || "gemini-3.1-flash-lite").trim();
 const SESSION_COOKIE = "mindora_sid";
 const OTP_TTL_MS = 10 * 60 * 1000;
+const OTP_TTL_SECONDS = 600;
 const OTP_COOLDOWN_MS = 60 * 1000;
 const MAX_OTP_ATTEMPTS = 5;
 const MAX_STUDENT_GROUPS = 5;
@@ -279,8 +292,45 @@ function getAuthenticatedUser(req: Request): { user: ServerUser; token: string }
   return getAuthenticatedUserFromIncoming(req);
 }
 
+function getAllowedCorsOrigins(): string[] {
+  const defaults = [
+    "https://localhost",
+    "http://localhost",
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "capacitor://localhost",
+    "https://mindora-w3jv.onrender.com",
+    "https://mindora.dev",
+    "https://www.mindora.dev",
+  ];
+  const extra = `${process.env.ALLOWED_ORIGINS || ""},${process.env.CORS_ALLOWED_ORIGINS || ""},${process.env.APP_BASE_URL || ""}`
+    .split(",")
+    .map((s) => s.trim().replace(/\/+$/, ""))
+    .filter(Boolean);
+  return Array.from(new Set([...defaults, ...extra]));
+}
+
+function isOriginAllowed(origin: string | undefined): boolean {
+  if (!origin) return true;
+  const clean = origin.trim().replace(/\/+$/, "");
+  if (getAllowedCorsOrigins().includes(clean)) return true;
+  try {
+    const parsed = new URL(clean);
+    if (
+      parsed.hostname.endsWith(".run.app") ||
+      parsed.hostname.endsWith(".vercel.app") ||
+      parsed.hostname.endsWith(".aistudio.google.com")
+    ) {
+      return parsed.protocol === "https:";
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): void {
-  // Basic Origin CSRF check for browser mutating requests
+  // Basic Origin CSRF check for browser mutating requests (allow Capacitor & configured CORS origins)
   if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
     const origin = req.headers.origin;
     const host = req.headers.host;
@@ -290,7 +340,9 @@ function requireAuth(req: AuthedRequest, res: Response, next: NextFunction): voi
     if (origin && (host || forwardedHost)) {
       try {
         const originHost = new URL(origin).host;
-        if (originHost !== host && originHost !== forwardedHost) {
+        const isSameHost = originHost === host || originHost === forwardedHost;
+        const hasRequestedWith = Boolean(req.headers["x-requested-with"] || req.headers.authorization);
+        if (!isSameHost && !(isOriginAllowed(origin) && hasRequestedWith)) {
           res.status(403).json({ error: "Cross-origin request rejected." });
           return;
         }
@@ -363,10 +415,12 @@ function inspectVerifiedApk(filePath: string): {
 
 function resolveVerifiedNativeApk(): { path: string; sizeBytes: number } | null {
   const candidates = [
-    path.resolve(process.cwd(), "frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk"),
+    path.resolve(process.cwd(), "android/app/build/outputs/apk/release/app-release.apk"),
     path.resolve(process.cwd(), ".build-outputs/app-release.apk"),
     path.resolve(process.cwd(), "public/app-release.apk"),
     path.resolve(process.cwd(), "app-release.apk"),
+    path.resolve(process.cwd(), "android/app/build/outputs/apk/debug/app-debug.apk"),
+    path.resolve(process.cwd(), ".build-outputs/app-debug.apk"),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) {
@@ -436,6 +490,11 @@ function saveValidatedUpload(params: {
     throw new Error("Invalid upload path.");
   }
   fs.writeFileSync(targetPath, params.buffer);
+  void uploadToR2IfConfigured({
+    key: `uploads/${storedName}`,
+    buffer: params.buffer,
+    contentType: normMime,
+  });
   return {
     url: `/api/uploads/${storedName}`,
     fileSizeKb: Math.max(1, Math.round(params.buffer.length / 1024)),
@@ -558,12 +617,12 @@ function isValidPhone(phone: string): boolean {
 async function issueAndDispatchOtp(params: {
   userId: string;
   email: string;
-  purpose: "verify_email" | "change_email";
+  purpose: "verify_email" | "change_email" | "reset_password";
   language: AppLanguage;
 }): Promise<{ cooldownRemainingSec: number; deliveredVia: string }> {
   const db = getDb();
   const key = `${params.purpose}:${params.email.toLowerCase()}`;
-  const existing = db.otpChallenges[key];
+  const existing = await getOtpChallenge(key, db.otpChallenges);
   const now = Date.now();
   if (existing && now - existing.lastSentAt < OTP_COOLDOWN_MS) {
     const remaining = Math.ceil((OTP_COOLDOWN_MS - (now - existing.lastSentAt)) / 1000);
@@ -572,7 +631,7 @@ async function issueAndDispatchOtp(params: {
 
   const code = String(crypto.randomInt(100000, 1000000));
   const salt = crypto.randomBytes(16).toString("hex");
-  db.otpChallenges[key] = {
+  const record = {
     key,
     userId: params.userId,
     email: params.email.toLowerCase(),
@@ -583,15 +642,25 @@ async function issueAndDispatchOtp(params: {
     lastSentAt: now,
     attempts: 0,
   };
+  await setOtpChallenge(key, record, OTP_TTL_SECONDS, db.otpChallenges);
   saveDb();
 
   const isFr = params.language === AppLanguage.FR;
-  const subject = isFr
-    ? "MINDORA — Votre code de vérification"
-    : "MINDORA — Your verification code";
-  const text = isFr
-    ? `Bonjour,\n\nVotre code de vérification MINDORA à 6 chiffres est : ${code}\nCe code expire dans 10 minutes.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`
-    : `Hello,\n\nYour 6-digit MINDORA verification code is: ${code}\nThis code expires in 10 minutes.\n\nIf you did not request this, you can safely ignore this email.`;
+  const isReset = params.purpose === "reset_password";
+  const subject = isReset
+    ? isFr
+      ? "MINDORA — Réinitialisation de votre mot de passe"
+      : "MINDORA — Reset your password"
+    : isFr
+      ? "MINDORA — Votre code de vérification"
+      : "MINDORA — Your verification code";
+  const text = isReset
+    ? isFr
+      ? `Bonjour,\n\nVotre code à 6 chiffres pour réinitialiser votre mot de passe MINDORA est : ${code}\nCe code expire dans 10 minutes.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`
+      : `Hello,\n\nYour 6-digit code to reset your MINDORA password is: ${code}\nThis code expires in 10 minutes.\n\nIf you did not request this, you can safely ignore this email.`
+    : isFr
+      ? `Bonjour,\n\nVotre code de vérification MINDORA à 6 chiffres est : ${code}\nCe code expire dans 10 minutes.\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.`
+      : `Hello,\n\nYour 6-digit MINDORA verification code is: ${code}\nThis code expires in 10 minutes.\n\nIf you did not request this, you can safely ignore this email.`;
 
   const res = await sendEmail({
     to: params.email,
@@ -780,9 +849,29 @@ async function generateBattleQuestions(subject: string, level: string, lang: App
 
 async function startServer() {
   initSentry();
+  await hydrateDbFromPostgres();
+  await initRedis();
   const app = express();
   app.disable("x-powered-by");
+  app.set("trust proxy", 1);
   const httpServer = http.createServer(app);
+
+  const corsMiddleware = cors({
+    origin(origin, callback) {
+      if (isOriginAllowed(origin)) {
+        callback(null, true);
+      } else {
+        callback(null, false);
+      }
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+    maxAge: 86400,
+  });
+  app.use(corsMiddleware);
+  app.options("*", corsMiddleware);
+
   app.use(express.json({ limit: "14mb" }));
   registerAdminActivityListener((ev) => broadcastRoom("admin:feed", "activity:created", ev));
 
@@ -808,6 +897,9 @@ async function startServer() {
       service: "mindora-api",
       sentryEnabled: isSentryEnabled(),
       uptimeSeconds: Math.round(process.uptime()),
+      ...getStorageStatusSummary(),
+      fcmV1Enabled: isFcmV1Configured(),
+      model: MODEL_NAME,
     });
   });
 
@@ -820,6 +912,9 @@ async function startServer() {
       uptimeSeconds: Math.round(process.uptime()),
       usersLoaded: Object.keys(db.users).length,
       sentryEnabled: isSentryEnabled(),
+      ...getStorageStatusSummary(),
+      fcmV1Enabled: isFcmV1Configured(),
+      model: MODEL_NAME,
     });
   });
 
@@ -867,8 +962,8 @@ async function startServer() {
     res.json({ snapshot: publicSnapshot });
   });
 
-  // Media Uploads Serve (Q3/Q4/R1/R3)
-  app.get("/api/uploads/:filename", (req: Request, res: Response) => {
+  // Media Uploads Serve (Q3/Q4/R1/R3 + R2 fallback)
+  app.get("/api/uploads/:filename", async (req: Request, res: Response) => {
     const safeName = path.basename(req.params.filename || "");
     if (!/^[a-zA-Z0-9._-]+$/.test(safeName)) {
       res.status(400).json({ error: "Invalid filename." });
@@ -876,15 +971,23 @@ async function startServer() {
     }
     const resolvedRoot = path.resolve(UPLOADS_DIR);
     const filePath = path.resolve(resolvedRoot, safeName);
-    if (!filePath.startsWith(resolvedRoot + path.sep) || !fs.existsSync(filePath)) {
-      res.status(404).json({ error: "Media file not found." });
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    if (filePath.startsWith(resolvedRoot + path.sep) && fs.existsSync(filePath)) {
+      res.sendFile(filePath);
       return;
     }
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.sendFile(filePath);
+    const r2Obj = await fetchFromR2IfConfigured(`uploads/${safeName}`);
+    if (r2Obj) {
+      if (r2Obj.contentType) {
+        res.setHeader("Content-Type", r2Obj.contentType);
+      }
+      res.send(r2Obj.buffer);
+      return;
+    }
+    res.status(404).json({ error: "Media file not found." });
   });
 
-  app.post("/api/media/upload", requireAuth, (req: AuthedRequest, res: Response) => {
+  app.post("/api/media/upload", requireAuth, async (req: AuthedRequest, res: Response) => {
     const { filename = "attachment", mimeType = "", dataBase64 = "" } = (req.body || {}) as {
       filename?: string;
       mimeType?: string;
@@ -926,6 +1029,11 @@ async function startServer() {
           : ".txt";
     const storedName = `${crypto.randomUUID()}${rawExt || fallbackExt}`;
     fs.writeFileSync(path.join(UPLOADS_DIR, storedName), buf);
+    await uploadToR2IfConfigured({
+      key: `uploads/${storedName}`,
+      buffer: buf,
+      contentType: cleanMime,
+    });
 
     res.status(201).json({
       url: `/api/uploads/${storedName}`,
@@ -1045,7 +1153,7 @@ async function startServer() {
     }
   });
 
-  app.post("/api/auth/verify-otp", (req: Request, res: Response) => {
+  app.post("/api/auth/verify-otp", async (req: Request, res: Response) => {
     const { email = "", code = "" } = (req.body || {}) as { email?: string; code?: string };
     const cleanEmail = email.trim().toLowerCase();
     const cleanCode = code.trim();
@@ -1056,19 +1164,19 @@ async function startServer() {
 
     const db = getDb();
     const key = `verify_email:${cleanEmail}`;
-    const challenge = db.otpChallenges[key];
+    const challenge = await getOtpChallenge(key, db.otpChallenges);
     if (!challenge) {
       res.status(401).json({ error: "Invalid or expired verification code." });
       return;
     }
     if (challenge.expiresAt < Date.now()) {
-      delete db.otpChallenges[key];
+      await deleteOtpChallenge(key, db.otpChallenges);
       saveDb();
       res.status(401).json({ error: "Verification code has expired. Please request a new one." });
       return;
     }
     if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
-      delete db.otpChallenges[key];
+      await deleteOtpChallenge(key, db.otpChallenges);
       saveDb();
       res.status(401).json({ error: "Too many invalid attempts. Please request a new code." });
       return;
@@ -1077,6 +1185,7 @@ async function startServer() {
     const ok = verifyOtpHash(cleanCode, challenge.salt, challenge.codeHash);
     if (!ok) {
       challenge.attempts += 1;
+      await setOtpChallenge(key, challenge, OTP_TTL_SECONDS, db.otpChallenges);
       saveDb();
       res.status(401).json({ error: "Incorrect verification code." });
       return;
@@ -1089,7 +1198,7 @@ async function startServer() {
     }
 
     user.emailVerified = true;
-    delete db.otpChallenges[key];
+    await deleteOtpChallenge(key, db.otpChallenges);
     saveDb();
 
     const session = createSessionForUser(user.id);
@@ -1102,6 +1211,119 @@ async function startServer() {
       refreshToken: session.refreshToken,
       workspace: buildWorkspacePayload(user),
     });
+  });
+
+  app.post("/api/auth/forgot-password", async (req: Request, res: Response) => {
+    const { email = "", language = "EN" } = (req.body || {}) as {
+      email?: string;
+      language?: "EN" | "FR";
+    };
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isValidEmail(cleanEmail)) {
+      res.status(400).json({ error: "Please provide a valid email address." });
+      return;
+    }
+    const db = getDb();
+    const user = Object.values(db.users).find((u) => u.email === cleanEmail);
+    if (!user) {
+      res.json({
+        status: "reset_sent_if_exists",
+        email: cleanEmail,
+        cooldownSeconds: 60,
+        message: "If an account exists for this email, a 6-digit reset code has been sent.",
+      });
+      return;
+    }
+    try {
+      const dispatch = await issueAndDispatchOtp({
+        userId: user.id,
+        email: user.email,
+        purpose: "reset_password",
+        language: language === "FR" ? AppLanguage.FR : user.language,
+      });
+      if (dispatch.cooldownRemainingSec > 0) {
+        res.status(429).json({
+          error: `Please wait ${dispatch.cooldownRemainingSec}s before requesting another reset code.`,
+          cooldownSeconds: dispatch.cooldownRemainingSec,
+        });
+        return;
+      }
+      res.json({
+        status: "reset_sent",
+        email: user.email,
+        cooldownSeconds: 60,
+        message: "Password reset code dispatched to your email.",
+      });
+    } catch (err) {
+      res.status(500).json({
+        error: err instanceof Error ? err.message : "Failed to dispatch reset code.",
+      });
+    }
+  });
+
+  app.post("/api/auth/reset-password", async (req: Request, res: Response) => {
+    const { email = "", code = "", newPassword = "" } = (req.body || {}) as {
+      email?: string;
+      code?: string;
+      newPassword?: string;
+    };
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanCode = code.trim();
+    if (!isValidEmail(cleanEmail) || !/^\d{6}$/.test(cleanCode)) {
+      res.status(400).json({ error: "Valid email and 6-digit reset code are required." });
+      return;
+    }
+    if (String(newPassword).length < 6) {
+      res.status(400).json({ error: "New password must be at least 6 characters." });
+      return;
+    }
+    const db = getDb();
+    const key = `reset_password:${cleanEmail}`;
+    const challenge = await getOtpChallenge(key, db.otpChallenges);
+    if (!challenge) {
+      res.status(401).json({ error: "Invalid or expired password reset code." });
+      return;
+    }
+    if (challenge.expiresAt < Date.now()) {
+      await deleteOtpChallenge(key, db.otpChallenges);
+      saveDb();
+      res.status(401).json({ error: "Reset code has expired. Please request a new one." });
+      return;
+    }
+    if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
+      await deleteOtpChallenge(key, db.otpChallenges);
+      saveDb();
+      res.status(401).json({ error: "Too many invalid attempts. Please request a new code." });
+      return;
+    }
+    if (!verifyOtpHash(cleanCode, challenge.salt, challenge.codeHash)) {
+      challenge.attempts += 1;
+      await setOtpChallenge(key, challenge, OTP_TTL_SECONDS, db.otpChallenges);
+      saveDb();
+      res.status(401).json({ error: "Incorrect reset code." });
+      return;
+    }
+    const user = db.users[challenge.userId];
+    if (!user) {
+      res.status(404).json({ error: "Account not found." });
+      return;
+    }
+    user.passwordHash = hashPassword(newPassword);
+    user.emailVerified = true;
+    await deleteOtpChallenge(key, db.otpChallenges);
+    // Revoke existing sessions on password reset
+    for (const [tok, sess] of Object.entries(db.sessions)) {
+      if (sess.userId === user.id) delete db.sessions[tok];
+    }
+    appendSecurityAuditLog({
+      event: "PASSWORD_RESET",
+      actorId: user.id,
+      actorEmail: user.email,
+      ip: getClientIp(req),
+      details: "Password reset completed via 6-digit OTP",
+    });
+    saveDb();
+    res.json({ ok: true, message: "Password updated successfully." });
   });
 
   app.post("/api/auth/login", async (req: Request, res: Response) => {
@@ -1602,7 +1824,7 @@ async function startServer() {
     res.json({ ok: true });
   });
 
-  app.post("/api/users/me/verify-email-change", requireAuth, (req: AuthedRequest, res: Response) => {
+  app.post("/api/users/me/verify-email-change", requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     const db = getDb();
     const { code = "" } = (req.body || {}) as { code?: string };
@@ -1618,19 +1840,21 @@ async function startServer() {
     }
 
     const key = `change_email:${pendingEmail}`;
-    const challenge = db.otpChallenges[key];
+    const challenge = await getOtpChallenge(key, db.otpChallenges);
     if (!challenge || challenge.userId !== user.id || challenge.expiresAt < Date.now()) {
+      await deleteOtpChallenge(key, db.otpChallenges);
       res.status(401).json({ error: "Invalid or expired verification code." });
       return;
     }
     if (challenge.attempts >= MAX_OTP_ATTEMPTS) {
-      delete db.otpChallenges[key];
+      await deleteOtpChallenge(key, db.otpChallenges);
       saveDb();
       res.status(401).json({ error: "Too many invalid attempts. Request a new code." });
       return;
     }
     if (!verifyOtpHash(cleanCode, challenge.salt, challenge.codeHash)) {
       challenge.attempts += 1;
+      await setOtpChallenge(key, challenge, OTP_TTL_SECONDS, db.otpChallenges);
       saveDb();
       res.status(401).json({ error: "Incorrect verification code." });
       return;
@@ -1638,7 +1862,7 @@ async function startServer() {
 
     user.email = pendingEmail;
     delete user.pendingNewEmail;
-    delete db.otpChallenges[key];
+    await deleteOtpChallenge(key, db.otpChallenges);
     saveDb();
     res.json({ user: sanitizeUser(user) });
   });
@@ -2276,6 +2500,40 @@ async function startServer() {
     res.status(201).json({ deck: dto });
   });
 
+  app.patch("/api/flashcards/decks/:deckId", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const deck = db.decks.find((d) => d.id === req.params.deckId && d.userId === user.id);
+    if (!deck) {
+      res.status(404).json({ error: "Flashcard deck not found." });
+      return;
+    }
+    const { title, subject, description } = (req.body || {}) as {
+      title?: string;
+      subject?: string;
+      description?: string;
+    };
+    if (typeof title === "string" && title.trim()) deck.title = title.trim().slice(0, 120);
+    if (typeof subject === "string" && subject.trim()) deck.subject = subject.trim().slice(0, 80);
+    if (typeof description === "string") deck.description = description.trim().slice(0, 300);
+    saveDb();
+    const { userId: _u, ...dto } = deck;
+    res.json({ deck: dto });
+  });
+
+  app.delete("/api/flashcards/decks/:deckId", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const idx = db.decks.findIndex((d) => d.id === req.params.deckId && d.userId === user.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Flashcard deck not found." });
+      return;
+    }
+    db.decks.splice(idx, 1);
+    saveDb();
+    res.json({ ok: true, progress: computeUserProgress(user.id) });
+  });
+
   app.post("/api/flashcards/decks/:deckId/cards", requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     const db = getDb();
@@ -2308,6 +2566,35 @@ async function startServer() {
     saveDb();
     res.status(201).json({ card, progress: computeUserProgress(user.id) });
   });
+
+  app.patch(
+    "/api/flashcards/decks/:deckId/cards/:cardId",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const deck = db.decks.find((d) => d.id === req.params.deckId && d.userId === user.id);
+      if (!deck) {
+        res.status(404).json({ error: "Flashcard deck not found." });
+        return;
+      }
+      const card = deck.cards.find((c) => c.id === req.params.cardId);
+      if (!card) {
+        res.status(404).json({ error: "Flashcard not found." });
+        return;
+      }
+      const { front, back, hint } = (req.body || {}) as {
+        front?: string;
+        back?: string;
+        hint?: string;
+      };
+      if (typeof front === "string" && front.trim()) card.front = front.trim();
+      if (typeof back === "string" && back.trim()) card.back = back.trim();
+      if (typeof hint === "string") card.hint = hint.trim() || undefined;
+      saveDb();
+      res.json({ card });
+    }
+  );
 
   app.delete(
     "/api/flashcards/decks/:deckId/cards/:cardId",
@@ -2434,6 +2721,145 @@ async function startServer() {
     }
   });
 
+  app.post("/api/ai/flashcards/from-document", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    try {
+      const { fields, file } = await extractUploadedFile(req, {
+        maxBytes: MAX_CONTRIBUTE_BYTES,
+        fieldNames: ["file", "document"],
+      });
+      if (!file) {
+        res.status(400).json({ error: "Please attach a PDF or TXT course document (max 10 MB)." });
+        return;
+      }
+      const normMime = normalizeMime(file.mimeType, file.filename);
+      if (!["application/pdf", "text/plain", "image/jpeg", "image/png"].includes(normMime)) {
+        res.status(400).json({ error: "Unsupported document type. Use PDF, TXT, JPG, or PNG." });
+        return;
+      }
+      if (!validateMagicBytes(normMime, file.buffer)) {
+        res.status(400).json({ error: "File signature does not match declared file type." });
+        return;
+      }
+
+      const subject = (fields.subject || user.subjects[0] || "Mathematics").trim();
+      const deckId = (fields.deckId || "").trim();
+      const count = Math.max(3, Math.min(15, Number(fields.count || 6)));
+      const langLabel = (fields.language || user.language) === "FR" ? "French" : "English";
+
+      const ai = getAiClient();
+      const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [];
+      if (normMime === "text/plain") {
+        parts.push({
+          text: `Course text excerpt:\n${file.buffer.toString("utf8").slice(0, 18000)}`,
+        });
+      } else {
+        parts.push({
+          inlineData: {
+            mimeType: normMime,
+            data: file.buffer.toString("base64"),
+          },
+        });
+      }
+      parts.push({
+        text: `Analyze this uploaded course document (${file.filename}) and generate ${count} exam-focused flashcards AND 4 multiple-choice quiz questions in ${langLabel} for student level "${user.level}" in subject "${subject}". Return valid JSON matching the schema.`,
+      });
+
+      const response = await ai.models.generateContent({
+        model: MODEL_NAME,
+        contents: { parts },
+        config: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              title: { type: Type.STRING },
+              cards: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    front: { type: Type.STRING },
+                    back: { type: Type.STRING },
+                    hint: { type: Type.STRING },
+                  },
+                  required: ["front", "back", "hint"],
+                },
+              },
+              quizQuestions: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    prompt: { type: Type.STRING },
+                    options: { type: Type.ARRAY, items: { type: Type.STRING } },
+                    correctAnswer: { type: Type.STRING },
+                    explanation: { type: Type.STRING },
+                  },
+                  required: ["prompt", "options", "correctAnswer", "explanation"],
+                },
+              },
+            },
+            required: ["title", "cards"],
+          },
+        },
+      });
+
+      const parsed = JSON.parse((response.text || "{}").trim()) as {
+        title?: string;
+        cards?: Array<{ front: string; back: string; hint?: string }>;
+        quizQuestions?: Array<{
+          prompt: string;
+          options: string[];
+          correctAnswer: string;
+          explanation: string;
+        }>;
+      };
+      const cardsPayload = Array.isArray(parsed.cards) ? parsed.cards : [];
+
+      let targetDeck = deckId ? db.decks.find((d) => d.id === deckId && d.userId === user.id) : undefined;
+      if (!targetDeck) {
+        targetDeck = {
+          id: `deck-${crypto.randomUUID().slice(0, 8)}`,
+          userId: user.id,
+          title: (parsed.title || file.filename.replace(/\.[^.]+$/, "")).slice(0, 80),
+          subject,
+          description: `Generated from ${file.filename}`,
+          createdAt: todayIsoDate(),
+          cards: [],
+        };
+        db.decks.unshift(targetDeck);
+      }
+
+      const createdCards: Flashcard[] = cardsPayload.map((item) => ({
+        id: `fc-pdf-${crypto.randomUUID().slice(0, 8)}`,
+        deckId: targetDeck!.id,
+        front: item.front,
+        back: item.back,
+        hint: item.hint,
+        repetitions: 0,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        nextReviewAt: Date.now() - 1000,
+      }));
+      targetDeck.cards.push(...createdCards);
+      if (user.credits > 0) user.credits = Math.max(0, user.credits - 2);
+      saveDb();
+      const { userId: _u, ...deckDto } = targetDeck;
+      res.status(201).json({
+        deck: deckDto,
+        cards: createdCards,
+        quizQuestions: Array.isArray(parsed.quizQuestions) ? parsed.quizQuestions : [],
+        user: sanitizeUser(user),
+        progress: computeUserProgress(user.id),
+      });
+    } catch (err: unknown) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to generate flashcards from PDF.";
+      res.status(500).json({ error: errorMessage });
+    }
+  });
+
   // --- Mock Exams ---
   app.post("/api/mock-exams", requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.user!;
@@ -2460,58 +2886,11 @@ async function startServer() {
     const lang = language || user.language;
     const langLabel = lang === "FR" ? "French" : "English";
     let questions: ExamQuestion[] = [];
+    let usedAi = false;
 
-    if (useAi) {
-      try {
-        const ai = getAiClient();
-        const response = await ai.models.generateContent({
-          model: MODEL_NAME,
-          contents: `Create ${safeCount} ${difficulty} level multiple-choice exam questions in ${langLabel} tailored to student level "${user.level}" for subject "${subject}". Every question must have exactly 4 distinct options, one exact correctAnswer matching one of the options verbatim, a clear worked explanation, a topic label, and marks (1 to 3).`,
-          config: {
-            responseMimeType: "application/json",
-            responseSchema: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  prompt: { type: Type.STRING },
-                  options: { type: Type.ARRAY, items: { type: Type.STRING } },
-                  correctAnswer: { type: Type.STRING },
-                  explanation: { type: Type.STRING },
-                  topic: { type: Type.STRING },
-                  marks: { type: Type.INTEGER },
-                },
-                required: ["prompt", "options", "correctAnswer", "explanation", "topic", "marks"],
-              },
-            },
-          },
-        });
-        const parsed = JSON.parse((response.text || "[]").trim()) as Array<{
-          prompt: string;
-          options: string[];
-          correctAnswer: string;
-          explanation: string;
-          topic: string;
-          marks: number;
-        }>;
-        questions = (Array.isArray(parsed) ? parsed : []).map((q) => ({
-          id: `q-ai-${crypto.randomUUID().slice(0, 8)}`,
-          prompt: q.prompt,
-          type: QuestionType.MCQ,
-          options: q.options,
-          correctAnswer: q.correctAnswer,
-          explanation: q.explanation,
-          topic: q.topic || subject,
-          marks: Number(q.marks || 2),
-        }));
-      } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : "Failed to generate mock exam.";
-        res.status(500).json({ error: errorMessage });
-        return;
-      }
-    } else {
+    const buildCurriculumFallback = (): ExamQuestion[] => {
       const topics = SUBJECT_TOPICS[subject] || [`${subject} Fundamentals`];
-      questions = Array.from({ length: safeCount }).map((_, idx) => {
+      return Array.from({ length: safeCount }).map((_, idx) => {
         const topic = topics[idx % topics.length];
         return {
           id: `q-cur-${crypto.randomUUID().slice(0, 8)}`,
@@ -2546,6 +2925,63 @@ async function startServer() {
           marks: 2,
         };
       });
+    };
+
+    if (useAi) {
+      try {
+        const ai = getAiClient();
+        const response = await ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: `Create ${safeCount} ${difficulty} level multiple-choice exam questions in ${langLabel} tailored to student level "${user.level}" for subject "${subject}". Every question must have exactly 4 distinct options, one exact correctAnswer matching one of the options verbatim, a clear worked explanation, a topic label, and marks (1 to 3).`,
+          config: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: Type.ARRAY,
+              items: {
+                type: Type.OBJECT,
+                properties: {
+                  prompt: { type: Type.STRING },
+                  options: { type: Type.ARRAY, items: { type: Type.STRING } },
+                  correctAnswer: { type: Type.STRING },
+                  explanation: { type: Type.STRING },
+                  topic: { type: Type.STRING },
+                  marks: { type: Type.INTEGER },
+                },
+                required: ["prompt", "options", "correctAnswer", "explanation", "topic", "marks"],
+              },
+            },
+          },
+        });
+        const parsed = JSON.parse((response.text || "[]").trim()) as Array<{
+          prompt: string;
+          options: string[];
+          correctAnswer: string;
+          explanation: string;
+          topic: string;
+          marks: number;
+        }>;
+        const mapped = (Array.isArray(parsed) ? parsed : []).map((q) => ({
+          id: `q-ai-${crypto.randomUUID().slice(0, 8)}`,
+          prompt: q.prompt,
+          type: QuestionType.MCQ,
+          options: q.options,
+          correctAnswer: q.correctAnswer,
+          explanation: q.explanation,
+          topic: q.topic || subject,
+          marks: Number(q.marks || 2),
+        }));
+        if (mapped.length > 0) {
+          questions = mapped;
+          usedAi = true;
+        } else {
+          questions = buildCurriculumFallback();
+        }
+      } catch (err) {
+        console.warn("[MockExam AI fallback]", err instanceof Error ? err.message : err);
+        questions = buildCurriculumFallback();
+      }
+    } else {
+      questions = buildCurriculumFallback();
     }
 
     const totalMarks = questions.reduce((sum, q) => sum + q.marks, 0);
@@ -2563,7 +2999,7 @@ async function startServer() {
     };
 
     db.mockExams.unshift(exam);
-    if (useAi && user.credits > 0) user.credits = Math.max(0, user.credits - 3);
+    if (usedAi && user.credits > 0) user.credits = Math.max(0, user.credits - 3);
     saveDb();
 
     const { userId: _u, ...dto } = exam;
@@ -5656,11 +6092,11 @@ async function startServer() {
     }
     res.status(503).json({
       error:
-        "No signed native Android APK binary is available yet in this environment. Flutter SDK & Android SDK signing tools are required to compile app-release.apk.",
+        "No signed native Android APK binary is available yet in this environment. Android SDK signing tools are required to compile app-release.apk.",
       code: "APK_BINARY_UNAVAILABLE",
       hasNativeBinary: false,
       expectedPaths: [
-        "frontend/flutter_app/build/app/outputs/flutter-apk/app-release.apk",
+        "android/app/build/outputs/apk/release/app-release.apk",
         ".build-outputs/app-release.apk",
         "public/app-release.apk",
       ],
