@@ -53,13 +53,29 @@ const SentryFallback: React.FC<{
         <p className="mt-3 rounded-xl bg-slate-100 p-2.5 font-mono text-[11px] text-slate-700 break-words dark:bg-[#0A0E1A] dark:text-[#CBD5E1]">
           {msg.slice(0, 180)}
         </p>
-        <button
-          type="button"
-          onClick={resetError}
-          className="mt-4 min-h-[44px] w-full rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
-        >
-          Réessayer
-        </button>
+        <div className="mt-4 flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={resetError}
+            className="btn-interactive min-h-[44px] w-full rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 active:scale-95"
+          >
+            Réessayer
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              try {
+                window.location.hash = "#/login";
+              } catch {
+                // Ignore
+              }
+              resetError();
+            }}
+            className="btn-interactive min-h-[44px] w-full rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 active:scale-95 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+          >
+            Retour à l&apos;accueil / connexion
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -67,7 +83,10 @@ const SentryFallback: React.FC<{
 
 export const MindoraErrorBoundary: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <Sentry.ErrorBoundary
-    onError={(error) => captureClientException(error, { source: "ErrorBoundary" })}
+    onError={(error, componentStack) => {
+      console.error("[MINDORA ErrorBoundary crash]", error, componentStack);
+      captureClientException(error, { source: "ErrorBoundary", componentStack });
+    }}
     fallback={({ error, resetError }) => (
       <SentryFallback error={error} resetError={resetError} />
     )}

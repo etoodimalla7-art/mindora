@@ -361,11 +361,14 @@ let onAuthExpiredHandler: (() => void) | null = null;
 async function refreshAccessTokenSingleFlight(): Promise<string | null> {
   if (refreshInFlight) return refreshInFlight;
   refreshInFlight = (async () => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15_000);
     try {
       const refreshToken = getRefreshToken();
       const resp = await fetch(resolveApiUrl("/api/auth/refresh"), {
         method: "POST",
         credentials: "include",
+        signal: controller.signal,
         headers: {
           "Content-Type": "application/json",
           "X-Requested-With": "mindora-web",
@@ -393,6 +396,7 @@ async function refreshAccessTokenSingleFlight(): Promise<string | null> {
     } catch {
       return null;
     } finally {
+      clearTimeout(timer);
       refreshInFlight = null;
     }
   })();
@@ -410,9 +414,16 @@ const NO_REFRESH_PATHS = [
   "/api/auth/logout",
 ];
 
-async function authFetchRaw(url: string, options: RequestInit = {}): Promise<Response> {
+type ApiFetchOptions = RequestInit & {
+  timeoutMs?: number;
+  maxAttempts?: number;
+};
+
+async function authFetchRaw(url: string, options: ApiFetchOptions = {}): Promise<Response> {
+  const { timeoutMs, maxAttempts: _ignoredAttempts, ...fetchOptions } = options;
+  const effectiveTimeout = timeoutMs ?? API_FETCH_TIMEOUT_MS;
   const makeHeaders = (token: string | null): Headers => {
-    const headers = new Headers(options.headers || {});
+    const headers = new Headers(fetchOptions.headers || {});
     headers.set("X-Requested-With", "mindora-web");
     if (token && !headers.has("Authorization")) {
       headers.set("Authorization", `Bearer ${token}`);
@@ -422,18 +433,18 @@ async function authFetchRaw(url: string, options: RequestInit = {}): Promise<Res
 
   const resolvedUrl = resolveApiUrl(url);
   const fetchWithTimeout = async (headers: Headers): Promise<Response> => {
-    if (options.signal) {
+    if (fetchOptions.signal) {
       return fetch(resolvedUrl, {
-        ...options,
+        ...fetchOptions,
         headers,
         credentials: "include",
       });
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), API_FETCH_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), effectiveTimeout);
     try {
       return await fetch(resolvedUrl, {
-        ...options,
+        ...fetchOptions,
         headers,
         credentials: "include",
         signal: controller.signal,
@@ -459,7 +470,7 @@ async function authFetchRaw(url: string, options: RequestInit = {}): Promise<Res
 
 async function apiFetch<T = unknown>(
   url: string,
-  options: RequestInit = {}
+  options: ApiFetchOptions = {}
 ): Promise<T> {
   const headers = new Headers(options.headers || {});
   headers.set("X-Requested-With", "mindora-web");
@@ -467,7 +478,7 @@ async function apiFetch<T = unknown>(
     headers.set("Content-Type", "application/json");
   }
   const method = (options.method || "GET").toUpperCase();
-  const maxAttempts = method === "GET" ? 3 : 1;
+  const maxAttempts = options.maxAttempts ?? (method === "GET" ? 3 : 1);
 
   let lastErr: unknown;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
@@ -1006,39 +1017,204 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setOfflinePapersIndex(idx);
   }, []);
 
+  const initialBootDoneRef = useRef<boolean>(false);
+  const backgroundWakeupRunningRef = useRef<boolean>(false);
+  const authEpochRef = useRef<number>(0);
+
+  const runBackgroundServerWakeup = useCallback(
+    (epochAtStart: number) => {
+      if (backgroundWakeupRunningRef.current) return;
+      backgroundWakeupRunningRef.current = true;
+      (async () => {
+        try {
+          const [publicSettingsRes, plansRes, contactsRes, faqRes, aboutRes, reviewsRes] =
+            await Promise.all([
+              apiFetch<PublicSettingsCatalog>("/api/settings/public", {
+                timeoutMs: API_FETCH_TIMEOUT_MS,
+                maxAttempts: 2,
+              }).catch(() => null),
+              apiFetch<{ plans: SubscriptionPlan[]; hasNativeBinary?: boolean }>(
+                "/api/subscriptions/plans/public",
+                { timeoutMs: API_FETCH_TIMEOUT_MS, maxAttempts: 1 }
+              ).catch(() => null),
+              apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts", {
+                timeoutMs: API_FETCH_TIMEOUT_MS,
+                maxAttempts: 1,
+              }).catch(() => null),
+              apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq", {
+                timeoutMs: API_FETCH_TIMEOUT_MS,
+                maxAttempts: 1,
+              }).catch(() => null),
+              apiFetch<{ about: AboutMetadata }>("/api/about", {
+                timeoutMs: API_FETCH_TIMEOUT_MS,
+                maxAttempts: 1,
+              }).catch(() => null),
+              apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public", {
+                timeoutMs: API_FETCH_TIMEOUT_MS,
+                maxAttempts: 1,
+              }).catch(() => null),
+            ]);
+
+          if (publicSettingsRes) {
+            setBackendOffline(false);
+            const publicSettings = Array.isArray(publicSettingsRes.subscriptionPlans)
+              ? publicSettingsRes
+              : DEFAULT_PUBLIC_SETTINGS;
+            if (plansRes?.hasNativeBinary !== undefined) {
+              setHasNativeApk(Boolean(plansRes.hasNativeBinary));
+            }
+            setState((prev) => ({
+              ...prev,
+              settings: publicSettings,
+              supportContacts:
+                contactsRes && Array.isArray(contactsRes.contacts) && contactsRes.contacts.length > 0
+                  ? contactsRes.contacts
+                  : prev.supportContacts,
+              faqEntries:
+                faqRes && Array.isArray(faqRes.faqs) && faqRes.faqs.length > 0
+                  ? faqRes.faqs
+                  : prev.faqEntries,
+              aboutMetadata: aboutRes?.about || prev.aboutMetadata,
+              publicReviews:
+                reviewsRes && Array.isArray(reviewsRes.reviews)
+                  ? reviewsRes.reviews
+                  : prev.publicReviews,
+              publicPlans:
+                plansRes && Array.isArray(plansRes.plans) && plansRes.plans.length > 0
+                  ? plansRes.plans
+                  : publicSettings.subscriptionPlans,
+            }));
+
+            if (getAccessToken() && epochAtStart === authEpochRef.current) {
+              const ws = await apiFetch<WorkspacePayload>("/api/workspace", {
+                timeoutMs: API_FETCH_TIMEOUT_MS,
+                maxAttempts: 1,
+              }).catch(() => null);
+              if (ws && ws.user && ws.user.id && epochAtStart === authEpochRef.current) {
+                applyWorkspace(ws);
+              }
+            }
+          }
+        } catch {
+          // Silent background probe: keep offline/cached UI active
+        } finally {
+          backgroundWakeupRunningRef.current = false;
+        }
+      })();
+    },
+    [applyWorkspace]
+  );
+
   const refreshWorkspace = useCallback(async () => {
+    const isInitialBoot = !initialBootDoneRef.current;
+    initialBootDoneRef.current = true;
+    const epochAtStart = authEpochRef.current;
+
     setIsLoadingWorkspace(true);
     setWorkspaceError(null);
     const nativeMobile = isCapacitorNative();
+    const requestTimeoutMs = isInitialBoot ? 2400 : API_FETCH_TIMEOUT_MS;
+    const requestAttempts = isInitialBoot ? 1 : 3;
+
     try {
-      await hydrateTokensFromNative();
-      const [slidesDone, offlinePapers] = await Promise.all([
-        getWelcomeOnboardingDone(),
-        getOfflinePapersIndex(),
+      // Never allow native Preferences plugins to freeze startup (> 900ms cap)
+      await Promise.race([
+        hydrateTokensFromNative().catch(() => {}),
+        new Promise<void>((resolve) => setTimeout(resolve, 900)),
       ]);
+
+      const [slidesDone, offlinePapers, cachedDecks] = await Promise.race([
+        Promise.all([
+          getWelcomeOnboardingDone().catch(() => false),
+          getOfflinePapersIndex().catch(() => ({})),
+          loadOfflineDecksSnapshot<FlashcardDeck>().catch(() => null),
+        ]),
+        new Promise<[boolean, Record<string, OfflinePaperEntry>, FlashcardDeck[] | null]>((resolve) =>
+          setTimeout(() => {
+            let localDone = false;
+            try {
+              localDone = localStorage.getItem("onboarding_done") === "true";
+            } catch {
+              localDone = false;
+            }
+            resolve([localDone, {}, null]);
+          }, 900)
+        ),
+      ]);
+
       setWelcomeOnboardingDoneState(slidesDone);
       setOfflinePapersIndex(offlinePapers);
 
-      const [publicSettingsRes, contactsRes, faqRes, aboutRes, reviewsRes, plansRes] =
-        await Promise.all([
-          apiFetch<PublicSettingsCatalog>("/api/settings/public").catch(() => null),
-          apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts").catch(() => ({
-            contacts: [],
-          })),
-          apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq").catch(() => ({ faqs: [] })),
-          apiFetch<{ about: AboutMetadata }>("/api/about").catch(() => ({
-            about: null as AboutMetadata | null,
-          })),
-          apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public").catch(() => ({
-            reviews: [],
-          })),
-          apiFetch<{ plans: SubscriptionPlan[]; hasNativeBinary?: boolean }>(
-            "/api/subscriptions/plans/public"
-          ).catch(() => ({
-            plans: [],
-            hasNativeBinary: false,
-          })),
-        ]);
+      // Hydrate offline workspace cache immediately if a session token exists so UI is never blank
+      const earlyCached = getAccessToken() ? loadOfflineWorkspaceCache() : null;
+      if (earlyCached && isInitialBoot) {
+        applyWorkspace(
+          {
+            ...earlyCached,
+            decks: cachedDecks && cachedDecks.length > 0 ? cachedDecks : earlyCached.decks,
+          },
+          true
+        );
+      }
+
+      const fetchOpts: ApiFetchOptions = {
+        timeoutMs: requestTimeoutMs,
+        maxAttempts: requestAttempts,
+      };
+
+      const networkProbe = Promise.all([
+        apiFetch<PublicSettingsCatalog>("/api/settings/public", fetchOpts).catch(() => null),
+        apiFetch<{ contacts: SupportContact[] }>("/api/support/contacts", fetchOpts).catch(() => ({
+          contacts: [],
+        })),
+        apiFetch<{ faqs: FaqEntry[] }>("/api/support/faq", fetchOpts).catch(() => ({ faqs: [] })),
+        apiFetch<{ about: AboutMetadata }>("/api/about", fetchOpts).catch(() => ({
+          about: null as AboutMetadata | null,
+        })),
+        apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public", fetchOpts).catch(() => ({
+          reviews: [],
+        })),
+        apiFetch<{ plans: SubscriptionPlan[]; hasNativeBinary?: boolean }>(
+          "/api/subscriptions/plans/public",
+          fetchOpts
+        ).catch(() => ({
+          plans: [],
+          hasNativeBinary: false,
+        })),
+        apiFetch<WorkspacePayload>("/api/workspace", fetchOpts).catch((err) => err),
+      ]);
+
+      const [publicSettingsRes, contactsRes, faqRes, aboutRes, reviewsRes, plansRes, wsOrErr] =
+        isInitialBoot
+          ? await Promise.race([
+              networkProbe,
+              new Promise<
+                [
+                  PublicSettingsCatalog | null,
+                  { contacts: SupportContact[] },
+                  { faqs: FaqEntry[] },
+                  { about: AboutMetadata | null },
+                  { reviews: PublicReviewRecord[] },
+                  { plans: SubscriptionPlan[]; hasNativeBinary?: boolean },
+                  Error,
+                ]
+              >((resolve) =>
+                setTimeout(
+                  () =>
+                    resolve([
+                      null,
+                      { contacts: [] },
+                      { faqs: [] },
+                      { about: null },
+                      { reviews: [] },
+                      { plans: [], hasNativeBinary: false },
+                      Object.assign(new Error("Boot network timeout"), { name: "AbortError" }),
+                    ]),
+                  2500
+                )
+              ),
+            ])
+          : await networkProbe;
 
       const publicSettings =
         publicSettingsRes && Array.isArray(publicSettingsRes.subscriptionPlans)
@@ -1046,13 +1222,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           : DEFAULT_PUBLIC_SETTINGS;
 
       const settingsReachable = Boolean(publicSettingsRes);
-      if (!settingsReachable) {
-        setBackendOffline(true);
-      } else {
-        setBackendOffline(false);
-      }
-
+      setBackendOffline(!settingsReachable);
       setHasNativeApk(Boolean(plansRes?.hasNativeBinary));
+
       setState((prev) => ({
         ...prev,
         settings: publicSettings,
@@ -1074,94 +1246,89 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             : publicSettings.subscriptionPlans,
       }));
 
-      if (!settingsReachable && nativeMobile) {
-        const cached = getAccessToken() ? loadOfflineWorkspaceCache() : null;
-        const cachedDecks = await loadOfflineDecksSnapshot<FlashcardDeck>();
-        if (cached) {
+      const wsPayload =
+        wsOrErr && typeof wsOrErr === "object" && "user" in wsOrErr
+          ? (wsOrErr as WorkspacePayload)
+          : null;
+
+      if (wsPayload && wsPayload.user && wsPayload.user.id) {
+        setBackendOffline(false);
+        applyWorkspace(wsPayload);
+        setHistoryStack((prev) => {
+          const last = prev[prev.length - 1];
+          if (last.startsWith("/shared/")) return prev;
+          if (!wsPayload.user.onboardingCompleted) return ["/onboarding"];
+          if (["/welcome", "/login", "/register", "/verify-otp", "/"].includes(last)) {
+            return ["/home"];
+          }
+          return prev;
+        });
+        return;
+      }
+
+      const wsErr = wsOrErr instanceof Error ? wsOrErr : null;
+      const typedErr = (wsErr || {}) as { status?: number; isNonJson?: boolean };
+      const networkFallback = !settingsReachable || isNetworkOrHtmlError(wsErr);
+
+      if (networkFallback) {
+        setBackendOffline(true);
+        if (isInitialBoot) {
+          runBackgroundServerWakeup(epochAtStart);
+        }
+        if (earlyCached) {
           applyWorkspace(
             {
-              ...cached,
-              decks: cachedDecks && cachedDecks.length > 0 ? cachedDecks : cached.decks,
+              ...earlyCached,
+              decks: cachedDecks && cachedDecks.length > 0 ? cachedDecks : earlyCached.decks,
             },
             true
           );
           setHistoryStack((prev) => {
             const last = prev[prev.length - 1];
             if (["/welcome", "/login", "/register", "/verify-otp", "/"].includes(last)) {
-              return [cached.user.onboardingCompleted ? "/home" : "/onboarding"];
+              return [earlyCached.user.onboardingCompleted ? "/home" : "/onboarding"];
             }
             return prev;
           });
           return;
         }
+      }
+
+      if (typedErr.status === 401 || nativeMobile || networkFallback) {
         setState((prev) => ({
           ...buildEmptyState(),
           language: prev.language,
           theme: prev.theme,
           decks: cachedDecks || prev.decks,
           settings: publicSettings,
-          publicPlans: publicSettings.subscriptionPlans,
+          supportContacts:
+            Array.isArray(contactsRes?.contacts) && contactsRes.contacts.length > 0
+              ? contactsRes.contacts
+              : prev.supportContacts,
+          faqEntries:
+            Array.isArray(faqRes?.faqs) && faqRes.faqs.length > 0
+              ? faqRes.faqs
+              : prev.faqEntries,
+          aboutMetadata: aboutRes?.about || prev.aboutMetadata,
+          publicReviews: Array.isArray(reviewsRes?.reviews)
+            ? reviewsRes.reviews
+            : prev.publicReviews,
+          publicPlans:
+            Array.isArray(plansRes?.plans) && plansRes.plans.length > 0
+              ? plansRes.plans
+              : publicSettings.subscriptionPlans,
         }));
-        if (!slidesDone) {
-          setHistoryStack(["/welcome"]);
-        } else {
-          setHistoryStack((prev) => (prev[prev.length - 1] === "/" ? ["/login"] : prev));
-        }
-        return;
-      }
-
-      try {
-        const ws = await apiFetch<WorkspacePayload>("/api/workspace");
-        if (!ws || !ws.user || !ws.user.id) {
-          throw Object.assign(new Error("Invalid workspace payload."), { status: 401 });
-        }
-        setBackendOffline(false);
-        applyWorkspace(ws);
-        setHistoryStack((prev) => {
-          const last = prev[prev.length - 1];
-          if (last.startsWith("/shared/")) return prev;
-          if (!ws.user.onboardingCompleted) return ["/onboarding"];
-          if (["/welcome", "/login", "/register", "/verify-otp", "/"].includes(last)) {
-            return ["/home"];
-          }
-          return prev;
-        });
-      } catch (err) {
-        const typedErr = err as { status?: number; isNonJson?: boolean };
-        const networkFallback = isNetworkOrHtmlError(err);
-        if (networkFallback) {
-          setBackendOffline(true);
-          const cached = getAccessToken() ? loadOfflineWorkspaceCache() : null;
-          if (cached) {
-            applyWorkspace(cached, true);
-            setHistoryStack((prev) => {
-              const last = prev[prev.length - 1];
-              if (["/welcome", "/login", "/register", "/verify-otp", "/"].includes(last)) {
-                return [cached.user.onboardingCompleted ? "/home" : "/onboarding"];
-              }
-              return prev;
-            });
-            return;
+        if (nativeMobile) {
+          if (!slidesDone) {
+            setHistoryStack(["/welcome"]);
+          } else {
+            setHistoryStack((prev) =>
+              ["/", "/welcome"].includes(prev[prev.length - 1]) ? ["/login"] : prev
+            );
           }
         }
-        if (typedErr.status === 401 || (nativeMobile && networkFallback)) {
-          setState((prev) => ({
-            ...buildEmptyState(),
-            language: prev.language,
-            theme: prev.theme,
-            settings: publicSettings,
-            supportContacts: Array.isArray(contactsRes?.contacts) ? contactsRes.contacts : [],
-            faqEntries: Array.isArray(faqRes?.faqs) ? faqRes.faqs : [],
-            aboutMetadata: aboutRes?.about || null,
-            publicReviews: Array.isArray(reviewsRes?.reviews) ? reviewsRes.reviews : [],
-            publicPlans:
-              Array.isArray(plansRes?.plans) && plansRes.plans.length > 0
-                ? plansRes.plans
-                : publicSettings.subscriptionPlans,
-          }));
-        } else {
-          setWorkspaceError(err instanceof Error ? err.message : "Failed to load workspace.");
-        }
+      } else if (wsErr) {
+        setWorkspaceError(wsErr.message || "Failed to load workspace.");
       }
     } catch (err) {
       if (nativeMobile) {
@@ -1173,13 +1340,16 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           settings: DEFAULT_PUBLIC_SETTINGS,
           publicPlans: DEFAULT_PUBLIC_SETTINGS.subscriptionPlans,
         }));
+        if (isInitialBoot) {
+          runBackgroundServerWakeup(epochAtStart);
+        }
       } else {
         setWorkspaceError(err instanceof Error ? err.message : "Failed to connect to server.");
       }
     } finally {
       setIsLoadingWorkspace(false);
     }
-  }, [applyWorkspace]);
+  }, [applyWorkspace, runBackgroundServerWakeup]);
 
   useEffect(() => {
     onAuthExpiredHandler = () => {
@@ -1447,6 +1617,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [state.isAuthenticated]);
 
   const enterOfflineMode = useCallback(() => {
+    authEpochRef.current += 1;
     const cached = loadOfflineWorkspaceCache();
     if (cached) {
       applyWorkspace(cached, true);
@@ -1496,6 +1667,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             totpCode: totpCode ? totpCode.trim() : undefined,
           }),
         });
+        authEpochRef.current += 1;
         setBackendOffline(false);
         await persistAuthTokens(res.accessToken || res.token, res.refreshToken);
         applyWorkspace(res.workspace);
@@ -1675,6 +1847,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           method: "POST",
           body: JSON.stringify({ email, code: code.trim() }),
         });
+        authEpochRef.current += 1;
         await persistAuthTokens(res.accessToken || res.token, res.refreshToken);
         applyWorkspace(res.workspace);
         navigate(res.workspace.user.onboardingCompleted ? "/home" : "/onboarding");
@@ -1781,6 +1954,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch {
       // Ignore network errors on logout
     }
+    authEpochRef.current += 1;
     await clearAuthTokens();
     clearOfflineWorkspaceCache();
     resetAnalytics();
@@ -1830,6 +2004,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           method: "DELETE",
           body: JSON.stringify({ password }),
         });
+        authEpochRef.current += 1;
         await clearAuthTokens();
         clearOfflineWorkspaceCache();
         resetAnalytics();
@@ -2825,11 +3000,30 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
         return res.conversation.id;
       } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          const localId = `conv-local-${Date.now()}`;
+          const localConv: AiConversation = {
+            id: localId,
+            title: `${subject} (Hors-ligne)`,
+            subject,
+            mode,
+            attachedDocumentId,
+            updatedAt: currentTimeHHMM(),
+            lastMessagePreview: "",
+            messages: [],
+          };
+          setState((prev) => ({
+            ...prev,
+            conversations: [localConv, ...prev.conversations],
+            activeConversationId: localId,
+          }));
+          return localId;
+        }
         showToast(err instanceof Error ? err.message : "Failed to create conversation.", "error");
         return null;
       }
     },
-    [showToast]
+    [backendOffline, isOffline, showToast]
   );
 
   const selectConversation = useCallback((id: string) => {
@@ -3031,6 +3225,52 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         hasImage: Boolean(input.imageDataUrl),
       });
 
+      const buildOfflineFallbackReply = (reason?: string): { text: string; isError: boolean; tool: string } => {
+        const isFr = state.language === AppLanguage.FR;
+        if (mathCheck.ok) {
+          return {
+            isError: false,
+            tool: "Offline Math Engine",
+            text: isFr
+              ? `**Calcul exact vérifié hors-ligne :**\n\`${mathCheck.expression}\` = **${mathCheck.result}**`
+              : `**Offline verified calculation:**\n\`${mathCheck.expression}\` = **${mathCheck.result}**`,
+          };
+        }
+        return {
+          isError: true,
+          tool: isFr ? "Mode Hors-ligne" : "Offline Mode",
+          text: isFr
+            ? `Impossible de joindre le tuteur IA pour le moment (${reason || "mode hors-ligne"}).\n\nEn attendant le retour du réseau :\n- Révisez vos **Flashcards** enregistrées localement\n- Consultez vos **Annales PDF** téléchargées hors-ligne\n- Vous pouvez aussi poser un calcul numérique (ex: \`(12*5)+8\`) qui sera résolu localement.`
+            : `Unable to reach the AI Tutor right now (${reason || "offline mode"}).\n\nWhile offline, you can:\n- Review your locally saved **Flashcards**\n- Open your downloaded offline **Past Papers**\n- Ask arithmetic expressions (e.g. \`(12*5)+8\`) for instant local calculation.`,
+        };
+      };
+
+      if (isOffline || backendOffline) {
+        const fallback = buildOfflineFallbackReply(
+          state.language === AppLanguage.FR ? "connexion absente" : "no connection"
+        );
+        const offlineMsg: AiMessage = {
+          ...placeholderAssistant,
+          content: fallback.text,
+          toolUsed: fallback.tool,
+          isStreaming: false,
+          isError: fallback.isError,
+        };
+        setState((prev) => ({
+          ...prev,
+          conversations: prev.conversations.map((c) =>
+            c.id === targetConvId
+              ? {
+                  ...c,
+                  lastMessagePreview: offlineMsg.content.replace(/\s+/g, " ").trim().slice(0, 80),
+                  messages: c.messages.map((m) => (m.id === assistantMsgId ? offlineMsg : m)),
+                }
+              : c
+          ),
+        }));
+        return;
+      }
+
       try {
         const res = await authFetchRaw("/api/ai/chat", {
           method: "POST",
@@ -3038,7 +3278,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            conversationId: targetConvId,
+            conversationId: targetConvId.startsWith("conv-local-") ? undefined : targetConvId,
             message:
               isPureCalculation && mathCheck.ok
                 ? `${userText}\n[Exact calculation verified: ${mathCheck.expression} = ${mathCheck.result}]`
@@ -3155,27 +3395,44 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           tokens: completedTokens ?? Math.max(1, Math.round(resolvedMsg.content.length / 4)),
         });
       } catch (err) {
-        const msg = err instanceof Error ? err.message : "Failed to reach AI Tutor.";
+        const rawMsg = err instanceof Error ? err.message : "Failed to reach AI Tutor.";
+        const fallback = isNetworkOrHtmlError(err) || rawMsg.includes("503") || rawMsg.includes("502")
+          ? buildOfflineFallbackReply(rawMsg)
+          : mathCheck.ok
+            ? buildOfflineFallbackReply(rawMsg)
+            : { text: rawMsg, isError: true, tool: placeholderAssistant.toolUsed || "Mindora Tutor" };
+
         setState((prev) => ({
           ...prev,
           conversations: prev.conversations.map((c) =>
             c.id === targetConvId
               ? {
                   ...c,
+                  lastMessagePreview: fallback.text.replace(/\s+/g, " ").trim().slice(0, 80),
                   messages: c.messages.map((m) =>
                     m.id === assistantMsgId
-                      ? { ...m, content: msg, isStreaming: false, isError: true }
+                      ? {
+                          ...m,
+                          content: fallback.text,
+                          toolUsed: fallback.tool,
+                          isStreaming: false,
+                          isError: fallback.isError,
+                        }
                       : m
                   ),
                 }
               : c
           ),
         }));
-        showToast(msg, "error");
+        if (fallback.isError) {
+          showToast(rawMsg, "error");
+        }
       }
     },
     [
+      backendOffline,
       createConversation,
+      isOffline,
       showToast,
       state.conversations,
       state.documents,

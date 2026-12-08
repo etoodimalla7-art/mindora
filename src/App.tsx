@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect } from "react";
+import React, { Suspense, lazy, useEffect, useRef } from "react";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { MindoraProvider, useMindora } from "./store/MindoraContext";
 import {
@@ -180,11 +180,45 @@ const MindoraRouter: React.FC = () => {
   const searchParams = new URLSearchParams(queryString || "");
 
   const isNativeMobile = isCapacitorNative();
+  const isLoadingRef = useRef<boolean>(isLoadingWorkspace);
+  isLoadingRef.current = isLoadingWorkspace;
 
   useEffect(() => {
     if (!isNativeMobile || isLoadingWorkspace) return;
     SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
   }, [isNativeMobile, isLoadingWorkspace]);
+
+  useEffect(() => {
+    if (!isNativeMobile) return;
+    let cancelled = false;
+    const initSplashGuard = async () => {
+      try {
+        await Promise.race([
+          new Promise<void>((resolve) => {
+            const check = () => {
+              if (!isLoadingRef.current || cancelled) {
+                resolve();
+              } else {
+                setTimeout(check, 80);
+              }
+            };
+            check();
+          }),
+          new Promise<void>((resolve) => setTimeout(resolve, 2500)),
+        ]);
+      } catch (err) {
+        console.error("[MINDORA Boot Error]", err);
+      } finally {
+        if (!cancelled) {
+          await SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
+        }
+      }
+    };
+    initSplashGuard();
+    return () => {
+      cancelled = true;
+    };
+  }, [isNativeMobile]);
 
   if (routePath.startsWith("/shared/")) {
     return <SharedChatView shareId={routePath.replace("/shared/", "")} />;

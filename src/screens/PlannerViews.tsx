@@ -15,7 +15,7 @@ import {
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, SessionStatus } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
-import { MindoraCard, PageHeader, ProgressBar } from "../components/MindoraComponents";
+import { EmptyState, MindoraCard, PageHeader, ProgressBar } from "../components/MindoraComponents";
 
 type PlannerTemplateId = "exam30" | "daily" | "mastery";
 
@@ -83,6 +83,15 @@ export const PlannerListView: React.FC = () => {
 
       {state.studyPlans.length === 0 ? (
         <div className="space-y-5">
+          <EmptyState
+            illustration="planner"
+            title={isFr ? "Aucun planning actif" : "No active study plan yet"}
+            description={
+              isFr
+                ? "Choisissez un modèle ci-dessous ou créez votre propre programme de révision adapté à votre examen."
+                : "Pick a template below or build a custom revision plan tailored to your target exam date."
+            }
+          />
           <MindoraCard className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
