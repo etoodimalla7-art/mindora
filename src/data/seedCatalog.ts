@@ -5,6 +5,7 @@ import type {
   PublicSettingsCatalog,
   SpecialtyOption,
   SubscriptionPlan,
+  FaqEntry,
 } from "../types/mindora";
 
 export const COUNTRIES_CATALOG: CountryOption[] = [
@@ -184,3 +185,103 @@ export function getSmartAiPrompts(lang: "EN" | "FR", level: string, subject: str
     `How do examiners award full method marks in ${subject}?`,
   ];
 }
+
+export const DEFAULT_CLIENT_FAQ_ENTRIES: FaqEntry[] = [
+  {
+    id: "faq-gce-1",
+    category: "GCE",
+    displayOrder: 1,
+    isPublished: true,
+    questionEn: "Are Cameroon GCE O-Level & A-Level past papers and marking guides available offline?",
+    questionFr: "Les annales du GCE O-Level & A-Level avec corrigés sont-elles disponibles hors-ligne ?",
+    answerEn:
+      "Open Learn -> Past Papers, tap Save/Offline on any GCE paper to store its PDF and marking scheme locally on your phone.",
+    answerFr:
+      "Ouvrez Apprendre -> Annales PDF, puis appuyez sur Enregistrer sur un sujet GCE pour sauvegarder le PDF et son corrigé sur votre téléphone.",
+  },
+  {
+    id: "faq-gce-2",
+    category: "GCE",
+    displayOrder: 2,
+    isPublished: true,
+    questionEn: "How does the AI Tutor grade GCE structured & essay questions?",
+    questionFr: "Comment le Tuteur IA évalue-t-il les questions rédigées du GCE ?",
+    answerEn:
+      "Choose Exam-Focused or Socratic mode in AI Tutor or take a Mock Exam. Grading follows GCE Board marking points with method marks.",
+    answerFr:
+      "Choisissez le mode Orienté Examen ou Socratique dans le Tuteur IA. La correction suit le barème du GCE Board point par point.",
+  },
+  {
+    id: "faq-bac-1",
+    category: "Bac",
+    displayOrder: 3,
+    isPublished: true,
+    questionEn: "Which Baccalauréat, Probatoire & BEPC series are supported?",
+    questionFr: "Quelles séries du Baccalauréat, Probatoire et BEPC sont couvertes ?",
+    answerEn:
+      "MINDORA covers Francophone series C, D, A4, TI, E, F, and G aligned with official MINESEC curricula.",
+    answerFr:
+      "MINDORA couvre les séries C, D, A4, TI, E, F et G (BEPC, Probatoire, Baccalauréat) alignées sur les programmes MINESEC.",
+  },
+  {
+    id: "faq-bac-2",
+    category: "Bac",
+    displayOrder: 4,
+    isPublished: true,
+    questionEn: "Can I revise for the Baccalauréat without an internet connection?",
+    questionFr: "Puis-je réviser mon Baccalauréat sans connexion internet ?",
+    answerEn:
+      "Yes. Your flashcard decks, downloaded Bac PDF past papers, favorites, and offline mock exams work offline and sync upon reconnection.",
+    answerFr:
+      "Oui. Vos paquets de fiches SM-2, annales PDF téléchargées, favoris et examens blancs fonctionnent hors-ligne et se synchronisent à la reconnexion.",
+  },
+  {
+    id: "faq-pay-1",
+    category: "Payments",
+    displayOrder: 5,
+    isPublished: true,
+    questionEn: "How do MINDORA credits and Mobile Money subscriptions work?",
+    questionFr: "Comment fonctionnent les crédits MINDORA et le paiement Mobile Money ?",
+    answerEn:
+      "Plans are priced in XAF (MTN Mobile Money, Orange Money, cards). You also earn free credits by sharing verified study documents (+2 to +10 cr).",
+    answerFr:
+      "Les offres sont en XAF (MTN Mobile Money, Orange Money, carte bancaire). Vous gagnez aussi des crédits gratuits en partageant des documents (+2 à +10 cr).",
+  },
+  {
+    id: "faq-tech-1",
+    category: "Technical",
+    displayOrder: 6,
+    isPublished: true,
+    questionEn: "How does the SM-2 flashcard spaced-repetition system work offline?",
+    questionFr: "Comment fonctionne la répétition espacée SM-2 hors-ligne ?",
+    answerEn:
+      "Your reviews are applied locally with SM-2 intervals (1d -> 6d -> ease factor) and queued for automatic synchronization once back online.",
+    answerFr:
+      "Vos révisions sont calculées localement selon SM-2 (1j -> 6j -> facteur de facilité) puis synchronisées automatiquement dès le retour du réseau.",
+  },
+  {
+    id: "faq-acc-1",
+    category: "Account",
+    displayOrder: 7,
+    isPublished: true,
+    questionEn: "Are my email and phone number hidden from other students?",
+    questionFr: "Mon e-mail et mon numéro sont-ils masqués aux autres élèves ?",
+    answerEn:
+      "Yes. Public profiles, study groups, and leaderboards never expose your personal phone number or email address.",
+    answerFr:
+      "Oui. Les profils publics, groupes d'étude et classements n'affichent jamais votre e-mail ni votre numéro de téléphone.",
+  },
+  {
+    id: "faq-ai-1",
+    category: "AI",
+    displayOrder: 8,
+    isPublished: true,
+    questionEn: "What is the difference between Socratic Mentor and Exam-Focused AI?",
+    questionFr: "Quelle est la différence entre Mentor Socratique et Orienté Examen ?",
+    answerEn:
+      "Socratic Mentor guides you step-by-step with hints first; Exam-Focused gives concise formulas, worked steps, and marking-scheme points.",
+    answerFr:
+      "Le Mentor Socratique vous guide étape par étape avec des indices ; Orienté Examen fournit directement formules clés, méthode et barème.",
+  },
+];
+

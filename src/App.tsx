@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useRef } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { SplashScreen } from "@capacitor/splash-screen";
 import { MindoraProvider, useMindora } from "./store/MindoraContext";
 import {
@@ -295,18 +296,38 @@ const MindoraRouter: React.FC = () => {
   };
 
   if (!state.isAuthenticated) {
-    if (routePath === "/register") return <RegisterScreen />;
-    if (routePath === "/verify-otp") return <VerifyOtpScreen />;
-    if (isNativeMobile) {
+    let authScreen: React.ReactNode = null;
+    if (routePath === "/register") authScreen = <RegisterScreen />;
+    else if (routePath === "/verify-otp") authScreen = <VerifyOtpScreen />;
+    else if (isNativeMobile) {
       if (routePath === "/welcome" || (!welcomeOnboardingDone && routePath !== "/login")) {
-        return <WelcomeScreen />;
+        authScreen = <WelcomeScreen />;
+      } else {
+        authScreen = <LoginScreen />;
       }
-      return <LoginScreen />;
+    } else if (routePath === "/welcome") {
+      authScreen = <WelcomeScreen />;
+    } else if (routePath === "/login" || routePath === "/admin" || routePath.startsWith("/admin/")) {
+      authScreen = <LoginScreen />;
     }
-    if (routePath === "/welcome") return <WelcomeScreen />;
 
-    if (routePath === "/login" || routePath === "/admin" || routePath.startsWith("/admin/")) {
-      return <LoginScreen />;
+    if (authScreen) {
+      return (
+        <MotionConfig reducedMotion="user">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={routePath}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -16 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="min-h-screen"
+            >
+              {authScreen}
+            </motion.div>
+          </AnimatePresence>
+        </MotionConfig>
+      );
     }
 
     const isProtected = PROTECTED_ROUTE_PREFIXES.some(
@@ -329,7 +350,18 @@ const MindoraRouter: React.FC = () => {
   }
 
   if (!state.user.onboardingCompleted) {
-    return <OnboardingWizardScreen />;
+    return (
+      <MotionConfig reducedMotion="user">
+        <motion.div
+          key="/onboarding"
+          initial={{ opacity: 0, x: 20 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <OnboardingWizardScreen />
+        </motion.div>
+      </MotionConfig>
+    );
   }
 
   const standaloneForAuthed =

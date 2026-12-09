@@ -12,8 +12,10 @@ import {
   Loader2,
   MailCheck,
   Plus,
+  RefreshCw,
   Sparkles,
   Trash2,
+  WifiOff,
   Wrench,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
@@ -264,14 +266,15 @@ export const LoginScreen: React.FC = () => {
     setLanguage,
     isOffline,
     backendOffline,
-    refreshWorkspace,
+    isWakingBackend,
+    retryBackendConnection,
     enterOfflineMode,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const isAdminRoute = currentPath.split("?")[0].startsWith("/admin");
-  const isNativeMobile = isCapacitorNative();
   const showOfflineBanner = isOffline || backendOffline;
+  const serverUnreachable = isOffline || (backendOffline && !isWakingBackend);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
@@ -327,8 +330,60 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10 dark:bg-[#0A0E1A]">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-[#2D3748] dark:bg-[#131824]">
+    <div className="relative flex min-h-screen flex-col items-center justify-center bg-[#F8FAFC] px-4 py-14 dark:bg-[#0A0E1A]">
+      {/* Discreet Top Status Snackbar for Render Cold Start / Offline */}
+      {(isWakingBackend || showOfflineBanner) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95"
+        >
+          <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-2 text-xs">
+            <div className="flex min-w-0 items-center gap-2">
+              {isWakingBackend ? (
+                <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-indigo-600 dark:text-[#818CF8]" />
+              ) : (
+                <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+              )}
+              <span className="truncate font-semibold text-slate-700 dark:text-slate-200">
+                {isWakingBackend
+                  ? isFr
+                    ? "Réveil du serveur..."
+                    : "Waking server..."
+                  : isFr
+                    ? "Serveur hors-ligne"
+                    : "Offline mode active"}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {!isWakingBackend && (
+                <button
+                  type="button"
+                  onClick={() => retryBackendConnection()}
+                  className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-slate-200"
+                >
+                  <RefreshCw className="h-3 w-3" />
+                  <span>{isFr ? "Réessayer" : "Retry"}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={enterOfflineMode}
+                className="min-h-[32px] rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                {isFr ? "Hors-ligne" : "Offline"}
+              </button>
+            </div>
+          </div>
+          {isWakingBackend && (
+            <div className="h-0.5 w-full overflow-hidden bg-indigo-100 dark:bg-indigo-950">
+              <div className="h-full w-1/2 animate-pulse rounded-full bg-indigo-600 dark:bg-[#818CF8]" />
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-[#2D3748] dark:bg-[#131824]">
         <div className="mb-6 flex items-center justify-between">
           <button type="button" onClick={() => navigate("/welcome")}>
             <MindoraLogo size="sm" />
@@ -338,7 +393,7 @@ export const LoginScreen: React.FC = () => {
             onClick={() =>
               setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200"
           >
             <Globe className="h-3.5 w-3.5" />
             <span>{state.language}</span>
@@ -352,49 +407,13 @@ export const LoginScreen: React.FC = () => {
               : "Admin Console Sign In"
             : s.auth.loginTitle}
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-[#E2E8F0]">
+        <p className="mt-1 text-sm text-slate-600 dark:text-[#94A3B8]">
           {isAdminRoute
             ? isFr
               ? "Connectez-vous avec un compte administrateur MINDORA."
               : "Sign in with a MINDORA administrator account."
             : s.auth.loginSub}
         </p>
-
-        {showOfflineBanner && (
-          <div
-            role="status"
-            className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
-          >
-            <p className="font-semibold">
-              {isFr
-                ? "Mode hors-ligne actif — Connectez-vous plus tard"
-                : "Offline mode active — Connect later"}
-            </p>
-            <p className="mt-1 text-[11px] opacity-90">
-              {isFr
-                ? "Le serveur est momentanément inaccessible. Vous pouvez réessayer ou ouvrir l'espace local."
-                : "The server is temporarily unreachable. You can retry or continue in offline mode."}
-            </p>
-            <div className="mt-2.5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => refreshWorkspace()}
-                className="rounded-lg bg-amber-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-700"
-              >
-                {isFr ? "Réessayer" : "Retry"}
-              </button>
-              {isNativeMobile && (
-                <button
-                  type="button"
-                  onClick={enterOfflineMode}
-                  className="rounded-lg border border-amber-400 bg-white px-3 py-1.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-[#0A0E1A] dark:text-amber-200"
-                >
-                  {isFr ? "Continuer hors-ligne" : "Continue offline"}
-                </button>
-              )}
-            </div>
-          </div>
-        )}
 
         {errorMsg && (
           <div
@@ -471,12 +490,35 @@ export const LoginScreen: React.FC = () => {
 
           <button
             type="submit"
-            disabled={submitting}
-            className="btn-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            disabled={submitting || serverUnreachable}
+            className="btn-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
-            {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
-            <span>{s.auth.signIn}</span>
+            {(submitting || isWakingBackend) && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>
+              {isWakingBackend
+                ? isFr
+                  ? "Connexion au serveur..."
+                  : "Connecting to server..."
+                : s.auth.signIn}
+            </span>
           </button>
+
+          {serverUnreachable && (
+            <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-center dark:bg-[#1E2433]/70">
+              <p className="text-xs text-slate-600 dark:text-[#94A3B8]">
+                {isFr
+                  ? "Le serveur est momentanément injoignable. Révisez vos cours en mode hors-ligne ou réessayez."
+                  : "Server currently unreachable. Access your local courses offline or retry."}
+              </p>
+              <button
+                type="button"
+                onClick={enterOfflineMode}
+                className="btn-interactive inline-flex min-h-[44px] w-full items-center justify-center rounded-xl border border-indigo-200 bg-white px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-[#0A0E1A] dark:text-[#818CF8]"
+              >
+                {isFr ? "Continuer hors-ligne" : "Continue offline"}
+              </button>
+            </div>
+          )}
         </form>
 
         {resetMode !== "closed" && (
@@ -562,7 +604,16 @@ export const LoginScreen: React.FC = () => {
 };
 
 export const RegisterScreen: React.FC = () => {
-  const { state, navigate, register, isOffline, backendOffline } = useMindora();
+  const {
+    state,
+    navigate,
+    register,
+    isOffline,
+    backendOffline,
+    isWakingBackend,
+    retryBackendConnection,
+    enterOfflineMode,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const [name, setName] = useState("");
@@ -599,9 +650,55 @@ export const RegisterScreen: React.FC = () => {
     }
   };
 
+  const serverUnreachable = isOffline || (backendOffline && !isWakingBackend);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-10 dark:bg-[#0A0E1A]">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-7 shadow-sm dark:border-[#2D3748] dark:bg-[#131824]">
+    <div className="relative flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-14 dark:bg-[#0A0E1A]">
+      {(isWakingBackend || isOffline || backendOffline) && (
+        <div
+          role="status"
+          className="fixed inset-x-0 top-0 z-40 border-b border-slate-200/80 bg-white/95 px-4 py-2 text-xs backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95"
+        >
+          <div className="mx-auto flex max-w-md items-center justify-between gap-2">
+            <span className="flex items-center gap-2 truncate font-semibold text-slate-700 dark:text-slate-200">
+              {isWakingBackend ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-600" />
+              ) : (
+                <WifiOff className="h-3.5 w-3.5 text-amber-600" />
+              )}
+              <span className="truncate">
+                {isWakingBackend
+                  ? isFr
+                    ? "Réveil du serveur..."
+                    : "Waking server..."
+                  : isFr
+                    ? "Serveur hors-ligne"
+                    : "Offline mode active"}
+              </span>
+            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {!isWakingBackend && (
+                <button
+                  type="button"
+                  onClick={() => retryBackendConnection()}
+                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-slate-700 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-slate-200"
+                >
+                  {isFr ? "Réessayer" : "Retry"}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={enterOfflineMode}
+                className="rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-semibold text-white"
+              >
+                {isFr ? "Hors-ligne" : "Offline"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-[#2D3748] dark:bg-[#131824]">
         <button type="button" onClick={() => navigate("/welcome")} className="mb-6">
           <MindoraLogo size="sm" />
         </button>
@@ -609,17 +706,14 @@ export const RegisterScreen: React.FC = () => {
         <h1 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
           {s.auth.registerTitle}
         </h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-[#E2E8F0]">{s.auth.registerSub}</p>
+        <p className="mt-1 text-sm text-slate-600 dark:text-[#94A3B8]">{s.auth.registerSub}</p>
 
-        {(isOffline || backendOffline) && (
-          <div
-            role="status"
-            className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
-          >
+        {serverUnreachable && (
+          <p className="mt-3 text-xs font-medium text-amber-700 dark:text-amber-300">
             {isFr
-              ? "Mode hors-ligne actif — Connectez-vous plus tard."
-              : "Offline mode active — Connect later."}
-          </div>
+              ? "Connexion au serveur requise pour créer un compte."
+              : "Server connection required to create an account."}
+          </p>
         )}
 
         {errorMsg && (

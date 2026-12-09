@@ -77,6 +77,85 @@ import { CardListSkeleton, ProfileSkeleton } from "../components/Skeletons";
 import { AchievementBadgeSvg } from "../components/AchievementBadges";
 import { getSoundEnabled, playSuccessSound, setSoundEnabled } from "../utils/feedback";
 
+type AiStyleOption = { id: string; en: string; fr: string };
+
+const AiStyleSelectorButton: React.FC<{
+  value: string;
+  options: AiStyleOption[];
+  isFr: boolean;
+  onSelect: (styleId: string) => void;
+}> = ({ value, options, isFr, onSelect }) => {
+  const [open, setOpen] = useState(false);
+  const selectedOpt =
+    options.find((opt) => opt.id === value || opt.en === value || opt.fr === value) || options[0];
+  const currentLabel = selectedOpt ? (isFr ? selectedOpt.fr : selectedOpt.en) : value;
+  const currentTitle = currentLabel.split(/\s+[—-]\s+|\s*:\s*/)[0];
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="mt-1.5 flex min-h-[48px] w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 text-left transition hover:border-indigo-400 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:hover:border-[#818CF8]"
+      >
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Sparkles className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+          <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+            {currentTitle || (isFr ? "Choisir un style" : "Choose style")}
+          </span>
+        </div>
+        <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+      </button>
+
+      <ResponsiveModal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={isFr ? "Style du Tuteur IA" : "AI Tutor Style"}
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-2.5">
+          {options.map((styleOpt) => {
+              const label = isFr ? styleOpt.fr : styleOpt.en;
+              const [title, ...rest] = label.split(/\s+[—-]\s+|\s*:\s*/);
+              const desc = rest.join(" — ");
+              const active =
+                value === styleOpt.id || value === styleOpt.en || value === styleOpt.fr;
+              return (
+                <button
+                  key={styleOpt.id}
+                  type="button"
+                  onClick={() => {
+                    onSelect(styleOpt.id);
+                    setOpen(false);
+                  }}
+                  className={`flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border p-3.5 text-left transition ${
+                    active
+                      ? "border-indigo-600 bg-indigo-50/80 dark:border-[#818CF8] dark:bg-indigo-950/40"
+                      : "border-slate-200 bg-white hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:hover:bg-[#1E2433]"
+                  }`}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">
+                      {title || label}
+                    </p>
+                    {desc && (
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]">
+                        {desc}
+                      </p>
+                    )}
+                  </div>
+                  {active && (
+                    <Check className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+                  )}
+                </button>
+              );
+          })}
+        </div>
+      </ResponsiveModal>
+    </>
+  );
+};
+
 const DeleteAccountModal: React.FC<{
   open: boolean;
   onClose: () => void;
@@ -1761,14 +1840,14 @@ export const EditProfileView: React.FC = () => {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {isFr ? "Spécialité" : "Specialty"}
               </label>
               <select
                 value={specialty}
                 onChange={(e) => setSpecialty(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 min-h-[44px] w-full max-w-full truncate rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               >
                 {catalog.specialties.map((sp) => {
                   const lbl = isFr ? sp.nameFr : sp.nameEn;
@@ -1794,34 +1873,29 @@ export const EditProfileView: React.FC = () => {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {isFr ? "Langue préférée" : "Language"}
               </label>
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 min-h-[44px] w-full max-w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
               >
                 <option value={AppLanguage.EN}>English</option>
                 <option value={AppLanguage.FR}>Français</option>
               </select>
             </div>
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {isFr ? "Style du Tuteur IA" : "AI Tutor Style"}
               </label>
-              <select
+              <AiStyleSelectorButton
                 value={aiStyle}
-                onChange={(e) => setAiStyle(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                {catalog.aiStyles.map((st) => (
-                  <option key={st.id} value={st.id}>
-                    {isFr ? st.fr : st.en}
-                  </option>
-                ))}
-              </select>
+                options={catalog.aiStyles}
+                isFr={isFr}
+                onSelect={setAiStyle}
+              />
             </div>
           </div>
 
@@ -2029,21 +2103,16 @@ export const SettingsView: React.FC = () => {
           ))}
         </div>
 
-        <div>
+        <div className="min-w-0">
           <label className="block text-xs font-semibold text-slate-600 dark:text-[#94A3B8]">
             {isFr ? "Style du Tuteur IA" : "AI Tutor Style"}
           </label>
-          <select
+          <AiStyleSelectorButton
             value={state.user.aiStyle}
-            onChange={(e) => updateProfile({ aiStyle: e.target.value })}
-            className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            {state.settings.aiStyles.map((st) => (
-              <option key={st.id} value={st.id}>
-                {isFr ? st.fr : st.en}
-              </option>
-            ))}
-          </select>
+            options={state.settings.aiStyles}
+            isFr={isFr}
+            onSelect={(nextStyle) => updateProfile({ aiStyle: nextStyle })}
+          />
         </div>
       </MindoraCard>
 

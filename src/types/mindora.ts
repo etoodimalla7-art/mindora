@@ -77,6 +77,7 @@ export interface UserProfile {
   followingCount?: number;
   role?: UserRole;
   friendIds?: string[];
+  favoriteIds?: string[];
   emailVerified: boolean;
   totpEnabled?: boolean;
   pendingNewEmail?: string;
@@ -499,6 +500,18 @@ export interface PeerProfileSummary {
   isFollowing?: boolean;
 }
 
+export interface FriendScoreSummary {
+  id: string;
+  name: string;
+  initials: string;
+  avatarUrl?: string;
+  level: string;
+  educationSystem: string;
+  streakDays: number;
+  xp: number;
+  battlesWon: number;
+}
+
 export interface DirectMessage {
   id: string;
   conversationId: string;
@@ -709,7 +722,7 @@ export interface SupportContact {
   displayOrder: number;
 }
 
-export type FaqCategory = "Account" | "AI" | "Payments" | "Technical";
+export type FaqCategory = "GCE" | "Bac" | "Account" | "AI" | "Payments" | "Technical";
 
 export interface FaqEntry {
   id: string;

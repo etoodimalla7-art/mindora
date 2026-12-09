@@ -2,7 +2,8 @@ import { Preferences } from "@capacitor/preferences";
 
 const ACCESS_KEY = "mindora_access_token";
 const REFRESH_KEY = "mindora_refresh_token";
-const ONBOARDING_SLIDES_KEY = "onboarding_done";
+const HAS_SEEN_ONBOARDING_KEY = "has_seen_onboarding";
+const LEGACY_ONBOARDING_KEY = "onboarding_done";
 
 export function getAccessToken(): string | null {
   try {
@@ -31,14 +32,22 @@ export async function hydrateTokensFromNative(): Promise<{
       const res = await Preferences.get({ key: ACCESS_KEY });
       if (res?.value) {
         access = res.value;
-        localStorage.setItem(ACCESS_KEY, access);
+        try {
+          localStorage.setItem(ACCESS_KEY, access);
+        } catch {
+          // Ignore storage quota issues
+        }
       }
     }
     if (!refresh) {
       const res = await Preferences.get({ key: REFRESH_KEY });
       if (res?.value) {
         refresh = res.value;
-        localStorage.setItem(REFRESH_KEY, refresh);
+        try {
+          localStorage.setItem(REFRESH_KEY, refresh);
+        } catch {
+          // Ignore storage quota issues
+        }
       }
     }
   } catch {
@@ -84,30 +93,69 @@ export async function clearAuthTokens(): Promise<void> {
   }
 }
 
-export async function getWelcomeOnboardingDone(): Promise<boolean> {
+export function getWelcomeOnboardingDoneSync(): boolean {
   try {
-    const res = await Preferences.get({ key: ONBOARDING_SLIDES_KEY });
-    if (res?.value === "true") return true;
-  } catch {
-    // Fallback
-  }
-  try {
-    return localStorage.getItem(ONBOARDING_SLIDES_KEY) === "true";
+    return (
+      localStorage.getItem(HAS_SEEN_ONBOARDING_KEY) === "true" ||
+      localStorage.getItem(LEGACY_ONBOARDING_KEY) === "true"
+    );
   } catch {
     return false;
   }
 }
 
+export async function getWelcomeOnboardingDone(): Promise<boolean> {
+  try {
+    const [seenRes, legacyRes] = await Promise.all([
+      Preferences.get({ key: HAS_SEEN_ONBOARDING_KEY }).catch(() => ({ value: null })),
+      Preferences.get({ key: LEGACY_ONBOARDING_KEY }).catch(() => ({ value: null })),
+    ]);
+    if (seenRes?.value === "true" || legacyRes?.value === "true") {
+      try {
+        localStorage.setItem(HAS_SEEN_ONBOARDING_KEY, "true");
+        localStorage.setItem(LEGACY_ONBOARDING_KEY, "true");
+      } catch {
+        // Ignore
+      }
+      if (seenRes?.value !== "true") {
+        Preferences.set({ key: HAS_SEEN_ONBOARDING_KEY, value: "true" }).catch(() => {});
+      }
+      return true;
+    }
+  } catch {
+    // Fallback to localStorage
+  }
+  return getWelcomeOnboardingDoneSync();
+}
+
 export async function setWelcomeOnboardingDone(done: boolean = true): Promise<void> {
   const val = done ? "true" : "false";
   try {
-    localStorage.setItem(ONBOARDING_SLIDES_KEY, val);
+    localStorage.setItem(HAS_SEEN_ONBOARDING_KEY, val);
+    localStorage.setItem(LEGACY_ONBOARDING_KEY, val);
   } catch {
     // Ignore
   }
   try {
-    await Preferences.set({ key: ONBOARDING_SLIDES_KEY, value: val });
+    await Promise.all([
+      Preferences.set({ key: HAS_SEEN_ONBOARDING_KEY, value: val }),
+      Preferences.set({ key: LEGACY_ONBOARDING_KEY, value: val }),
+    ]);
   } catch {
     // Ignore
   }
+}
+
+/**
+ * Pre-initializes Capacitor Preferences (auth tokens + has_seen_onboarding) BEFORE React mounts
+ * with a strict 700ms ceiling so native storage is ready without ever delaying launch.
+ */
+export async function bootstrapCapacitorBeforeMount(): Promise<void> {
+  await Promise.race([
+    Promise.all([
+      hydrateTokensFromNative().catch(() => null),
+      getWelcomeOnboardingDone().catch(() => false),
+    ]),
+    new Promise<void>((resolve) => setTimeout(resolve, 700)),
+  ]).catch(() => {});
 }

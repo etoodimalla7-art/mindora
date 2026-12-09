@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Award,
   BarChart3,
@@ -6,12 +7,14 @@ import {
   BellRing,
   CalendarClock,
   Check,
+  ChevronDown,
   CreditCard,
   Flame,
   Hourglass,
   LifeBuoy,
   Mail,
   MessageCircle,
+  MessageSquarePlus,
   Moon,
   Phone,
   Plus,
@@ -355,54 +358,60 @@ export const NotificationsView: React.FC = () => {
                   if (!n.read) markNotificationRead(n.id);
                   if (n.targetRoute) navigate(n.targetRoute);
                 }}
-                className={`p-4 transition ${
+                className={`rounded-2xl p-4 transition ${
                   !n.read
-                    ? "border-indigo-300 bg-indigo-50/40 dark:border-indigo-800 dark:bg-indigo-950/20"
+                    ? "border-indigo-300 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-950/25"
                     : ""
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 flex-1 items-start gap-3">
-                    <div
-                      className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${meta.tone}`}
-                    >
-                      <Icon className="h-4 w-4" />
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1">
-                      <div className="flex items-center gap-2">
+                <div className="flex items-start gap-3">
+                  <div
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${meta.tone}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className="flex min-w-0 items-center gap-2">
                         {!n.read && (
                           <span
                             aria-label={isFr ? "Non lue" : "Unread"}
                             className="h-2 w-2 shrink-0 rounded-full bg-indigo-600 dark:bg-indigo-400"
                           />
                         )}
-                        <p className="font-display text-sm font-bold text-slate-900 break-words dark:text-white">
+                        <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
                           {isFr ? n.titleFr : n.title}
                         </p>
                       </div>
-                      <p className="text-xs text-slate-600 break-words dark:text-slate-400">
-                        {isFr ? n.bodyFr : n.body}
-                      </p>
-                      {n.targetRoute && (
-                        <p className="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">
-                          {isFr ? "Ouvrir →" : "Open →"}
-                        </p>
-                      )}
+                      <span className="shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
+                        {n.createdAt}
+                      </span>
                     </div>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2">
-                    <span className="text-[11px] text-slate-400 tabular-nums">{n.createdAt}</span>
-                    {!n.read && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          markNotificationRead(n.id);
-                        }}
-                        className="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-300 dark:hover:bg-[#1E2433]"
-                      >
-                        {isFr ? "Marquer lu" : "Mark read"}
-                      </button>
+                    <p className="text-xs leading-relaxed text-slate-600 break-words dark:text-slate-400">
+                      {isFr ? n.bodyFr : n.body}
+                    </p>
+                    {(n.targetRoute || !n.read) && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        {n.targetRoute ? (
+                          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                            {isFr ? "Ouvrir →" : "Open →"}
+                          </span>
+                        ) : (
+                          <span />
+                        )}
+                        {!n.read && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              markNotificationRead(n.id);
+                            }}
+                            className="min-h-[34px] rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200 dark:hover:bg-[#1E2433]"
+                          >
+                            {isFr ? "Marquer lu" : "Mark read"}
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
                 </div>
@@ -564,16 +573,48 @@ export const SupportView: React.FC = () => {
         }
         onBack={goBack}
         actions={
-          <button
-            type="button"
-            onClick={() => setShowNew((v) => !v)}
-            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>{isFr ? "Nouveau ticket" : "New Ticket"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/profile/feedback")}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 whitespace-nowrap shrink-0 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]"
+            >
+              <MessageSquarePlus className="h-4 w-4" />
+              <span>{isFr ? "Envoyer un feedback" : "Send Feedback"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowNew((v) => !v)}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{isFr ? "Nouveau ticket" : "New Ticket"}</span>
+            </button>
+          </div>
         }
       />
+
+      {/* Quick Feedback Banner */}
+      <MindoraCard className="flex flex-col justify-between gap-3 border-indigo-200 bg-indigo-50/60 p-4 sm:flex-row sm:items-center dark:border-indigo-900/60 dark:bg-indigo-950/25">
+        <div className="min-w-0 space-y-0.5">
+          <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+            {isFr ? "Signaler un bug ou proposer une amélioration" : "Report a bug or suggest a feature"}
+          </p>
+          <p className="text-xs text-slate-600 dark:text-slate-300">
+            {isFr
+              ? "Votre retour aide directement l'équipe MINDORA à améliorer l'application."
+              : "Your feedback goes straight to the MINDORA team to improve the app."}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => navigate("/profile/feedback")}
+          className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+        >
+          <MessageSquarePlus className="h-4 w-4" />
+          <span>{isFr ? "Envoyer un feedback" : "Send Feedback"}</span>
+        </button>
+      </MindoraCard>
 
       {/* Section 1: Direct Admin Contacts */}
       <div className="space-y-3">
@@ -658,19 +699,21 @@ export const SupportView: React.FC = () => {
             {(
               [
                 { id: "All", label: s.common.all },
-                { id: "Account", label: isFr ? "Compte" : "Account" },
-                { id: "AI", label: "AI" },
+                { id: "GCE", label: "GCE" },
+                { id: "Bac", label: "Bac" },
                 { id: "Payments", label: isFr ? "Paiements" : "Payments" },
                 { id: "Technical", label: isFr ? "Technique" : "Technical" },
+                { id: "Account", label: isFr ? "Compte" : "Account" },
+                { id: "AI", label: "IA" },
               ] as const
             ).map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setFaqCategory(cat.id)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold ${
+                className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                   faqCategory === cat.id
-                    ? "bg-indigo-600 text-white"
+                    ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
                 }`}
               >
@@ -685,9 +728,11 @@ export const SupportView: React.FC = () => {
           value={faqQuery}
           onChange={(e) => setFaqQuery(e.target.value)}
           placeholder={
-            isFr ? "Rechercher dans la FAQ (OTP, Tuteur IA, Crédits...)" : "Search FAQ (OTP, AI Tutor, Credits...)"
+            isFr
+              ? "Rechercher dans la FAQ (GCE, Bac, Paiements, Hors-ligne...)"
+              : "Search FAQ (GCE, Bac, Payments, Offline...)"
           }
-          className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+          className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
         />
 
         {filteredFaqs.length === 0 ? (
@@ -706,7 +751,7 @@ export const SupportView: React.FC = () => {
                     onClick={() => setOpenFaqId(isOpen ? null : faq.id)}
                     className="flex min-h-[44px] w-full items-center justify-between gap-3 text-left"
                   >
-                    <div>
+                    <div className="min-w-0">
                       <span className="text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]">
                         {faq.category}
                       </span>
@@ -714,15 +759,27 @@ export const SupportView: React.FC = () => {
                         {isFr ? faq.questionFr : faq.questionEn}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-sm font-bold text-slate-400">
-                      {isOpen ? "−" : "+"}
-                    </span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${
+                        isOpen ? "rotate-180 text-indigo-600 dark:text-[#818CF8]" : ""
+                      }`}
+                    />
                   </button>
-                  {isOpen && (
-                    <p className="mt-2 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
-                      {isFr ? faq.answerFr : faq.answerEn}
-                    </p>
-                  )}
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <p className="mt-2 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs leading-relaxed text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                          {isFr ? faq.answerFr : faq.answerEn}
+                        </p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </div>
               );
             })}

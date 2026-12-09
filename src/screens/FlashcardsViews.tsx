@@ -6,6 +6,7 @@ import {
   Edit3,
   Eye,
   FileUp,
+  Heart,
   Keyboard,
   Layers,
   ListChecks,
@@ -72,10 +73,13 @@ export const FlashcardsListView: React.FC = () => {
     deleteCard,
     generateAiFlashcards,
     generateFlashcardsFromDocument,
+    favorites,
+    toggleFavorite,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [showCreateDeck, setShowCreateDeck] = useState(false);
   const [deckTitle, setDeckTitle] = useState("");
   const [deckSubject, setDeckSubject] = useState(
@@ -234,6 +238,9 @@ export const FlashcardsListView: React.FC = () => {
   const inspectedDeck = state.decks.find((d) => d.id === inspectDeckId);
   const deckToDelete = state.decks.find((d) => d.id === confirmDeleteDeckId);
 
+  const favDeckCount = state.decks.filter((d) => favorites.includes(d.id)).length;
+  const visibleDecks = state.decks.filter((d) => !onlyFavorites || favorites.includes(d.id));
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -242,6 +249,21 @@ export const FlashcardsListView: React.FC = () => {
         onBack={goBack}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={onlyFavorites}
+              onClick={() => setOnlyFavorites((v) => !v)}
+              className={`btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                onlyFavorites
+                  ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? "fill-rose-500 text-rose-500" : ""}`} />
+              <span>
+                {isFr ? "Favoris" : "Favorites"} ({favDeckCount})
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => setShowPdfImport(true)}
@@ -262,16 +284,31 @@ export const FlashcardsListView: React.FC = () => {
         }
       />
 
-      {state.decks.length === 0 ? (
+      {visibleDecks.length === 0 ? (
         <EmptyState
           illustration="flashcards"
-          title={isFr ? "Aucun paquet" : "No flashcard decks"}
-          description={s.learn.flashcardsDesc}
+          title={
+            onlyFavorites
+              ? isFr
+                ? "Aucun paquet favori"
+                : "No favorite decks"
+              : isFr
+                ? "Aucun paquet"
+                : "No flashcard decks"
+          }
+          description={
+            onlyFavorites
+              ? isFr
+                ? "Touchez le cœur sur un paquet pour le marquer en favori."
+                : "Tap the heart on any flashcard deck to add it to favorites."
+              : s.learn.flashcardsDesc
+          }
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {state.decks.map((deck) => {
+          {visibleDecks.map((deck) => {
             const dueCount = deck.cards.filter((c) => Sm2Engine.isDue(c)).length;
+            const isFav = favorites.includes(deck.id);
             return (
               <MindoraCard key={deck.id} className="flex flex-col justify-between gap-4">
                 <div>
@@ -288,6 +325,19 @@ export const FlashcardsListView: React.FC = () => {
                         {dueCount} {isFr ? "dues" : "due"} · {deck.cards.length}{" "}
                         {isFr ? "fiches" : "cards"}
                       </span>
+                      <button
+                        type="button"
+                        aria-label={isFr ? "Ajouter aux favoris" : "Toggle favorite"}
+                        aria-pressed={isFav}
+                        onClick={() => toggleFavorite(deck.id)}
+                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                          isFav
+                            ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
+                            : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
+                        }`}
+                      >
+                        <Heart className={`h-3.5 w-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                      </button>
                       <button
                         type="button"
                         aria-label={isFr ? "Modifier le paquet" : "Edit deck"}

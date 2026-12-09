@@ -8,15 +8,31 @@ import "@fontsource/manrope/800.css";
 import App from "./App";
 import "./index.css";
 import { initAnalytics } from "./utils/analytics";
-import { initSentry, MindoraErrorBoundary } from "./utils/sentry";
+import { bootstrapCapacitorBeforeMount } from "./utils/authStorage";
+import {
+  initSentry,
+  installGlobalErrorHandlers,
+  MindoraErrorBoundary,
+} from "./utils/sentry";
 
 initSentry();
+installGlobalErrorHandlers();
 initAnalytics();
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <MindoraErrorBoundary>
-      <App />
-    </MindoraErrorBoundary>
-  </React.StrictMode>
-);
+async function mountApp() {
+  try {
+    await bootstrapCapacitorBeforeMount();
+  } catch {
+    // Never block app mount if native plugin hydration throws
+  }
+
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <MindoraErrorBoundary>
+        <App />
+      </MindoraErrorBoundary>
+    </React.StrictMode>
+  );
+}
+
+mountApp();

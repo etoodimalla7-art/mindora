@@ -122,6 +122,38 @@ test.describe("MINDORA Play Store & Responsive E2E", () => {
     await page.goto("/#/subscriptions");
     await expect(page.getByText(/Bêta v1|Beta v1/i).first()).toBeVisible();
 
+    // 5. Favorites persistence on Past Papers + Filter
+    await page.goto("/#/past-papers");
+    const favToggle = page.getByRole("button", { name: /Ajouter aux favoris|Toggle favorite/i }).first();
+    await expect(favToggle).toBeVisible({ timeout: 10_000 });
+    await favToggle.click();
+    await expect(favToggle).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: /Favoris \(1\)|Favorites \(1\)/i }).click();
+    await expect(page.getByRole("button", { name: /^Ouvrir$|^Open$/i }).first()).toBeVisible();
+
+    // 6. Help & Support: GCE/Bac FAQ + Send Feedback CTA
+    await page.goto("/#/support");
+    await expect(page.getByRole("button", { name: /Envoyer un feedback|Send Feedback/i }).first()).toBeVisible();
+    const gceFilter = page.getByRole("button", { name: /^GCE$/i });
+    await expect(gceFilter).toBeVisible();
+    await gceFilter.click();
+    await expect(page.getByText(/GCE/i).first()).toBeVisible();
+
+    // 7. Home: Friends section ("Mes amis")
+    await page.goto("/#/home");
+    await expect(page.getByText(/Mes amis|My Friends/i)).toBeVisible();
+
+    // 8. Settings: AI Tutor Style Bottom Sheet without horizontal overflow
+    await page.goto("/#/settings");
+    const aiPickerTrigger = page
+      .locator("button")
+      .filter({ hasText: /Socratique|Socratic|Direct|Concise|Examinateur|Exam/i })
+      .first();
+    await expect(aiPickerTrigger).toBeVisible();
+    await aiPickerTrigger.click();
+    await expect(page.getByRole("heading", { name: /Style du Tuteur IA|AI Tutor Style/i })).toBeVisible();
+    await page.getByRole("button", { name: /Fermer|Close/i }).first().click();
+
     // Responsive check on current viewport
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth + 2

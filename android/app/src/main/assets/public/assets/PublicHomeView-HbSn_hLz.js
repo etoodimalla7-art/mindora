@@ -1,0 +1,537 @@
+import { c as createLucideIcon, u as useMindora, A as AppLanguage, r as reactExports, t as trackEvent, j as jsxRuntimeExports, M as MotionConfig, m as motion, S as Smartphone, a as ArrowRight, U as UserPlus, b as Sparkles, T as Trophy, C as Check, d as MessageSquarePlus, e as Swords, f as ChartColumn, g as Users, h as Calendar, L as Layers, F as FileText, D as Download, Q as QRCodeSVG } from "./index-DjANNJYx.js";
+import { s as siteStrings, u as usePageSeo, P as PublicNavbar, H as HeroDashboardMockup, F as FeaturePhoneMockup, S as Star, a as PublicFooter, I as IosNotifyModal, R as ReviewModal, A as ApkUnavailableModal } from "./PublicLayout-CV0MYl2e.js";
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode = [
+  ["line", { x1: "10", x2: "14", y1: "2", y2: "2", key: "14vaq8" }],
+  ["line", { x1: "12", x2: "15", y1: "14", y2: "11", key: "17fdiu" }],
+  ["circle", { cx: "12", cy: "14", r: "8", key: "1e1u0o" }]
+];
+const Timer = createLucideIcon("timer", __iconNode);
+const FEATURE_ICONS = {
+  ai_tutor: Sparkles,
+  past_papers: FileText,
+  flashcards: Layers,
+  mock_exams: Timer,
+  planner: Calendar,
+  study_groups: Users,
+  progress: ChartColumn,
+  gamification: Swords,
+  profile: UserPlus,
+  support: MessageSquarePlus
+};
+const STEP_ICONS = [UserPlus, Sparkles, Trophy];
+const PublicHomeView = () => {
+  const { state, navigate, refreshPublicSiteData, hasNativeApk } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const [iosModalOpen, setIosModalOpen] = reactExports.useState(false);
+  const [reviewModalOpen, setReviewModalOpen] = reactExports.useState(false);
+  const [apkModalOpen, setApkModalOpen] = reactExports.useState(false);
+  usePageSeo({
+    title: copy.seo.home.title,
+    description: copy.seo.home.description,
+    path: "/",
+    language: state.language
+  });
+  reactExports.useEffect(() => {
+    trackEvent("pageview", { page: "home", lang: state.language });
+    refreshPublicSiteData();
+  }, [refreshPublicSiteData, state.language]);
+  const homeFeatures = copy.features.items.slice(0, 8);
+  const plans = state.publicPlans.length > 0 ? state.publicPlans : state.settings.subscriptionPlans;
+  const reviews = state.publicReviews || [];
+  const apkFullUrl = typeof window !== "undefined" ? `${window.location.origin}/app-release.apk` : "https://mindora.dev/app-release.apk";
+  const scrollToFeatures = () => {
+    const el = document.getElementById("home-features");
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+    else navigate("/features");
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(MotionConfig, { reducedMotion: "user", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-50", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(PublicNavbar, { heroOverlay: true }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] text-white", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "div",
+        {
+          "aria-hidden": "true",
+          className: "pointer-events-none absolute inset-0 opacity-15",
+          style: {
+            backgroundImage: "linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)",
+            backgroundSize: "48px 48px"
+          }
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        motion.div,
+        {
+          "aria-hidden": "true",
+          animate: { x: [0, 24, 0], y: [0, -18, 0], scale: [1, 1.06, 1] },
+          transition: { duration: 11, repeat: Infinity, ease: "easeInOut" },
+          className: "pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-indigo-400/30 blur-3xl"
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        motion.div,
+        {
+          "aria-hidden": "true",
+          animate: { x: [0, -28, 0], y: [0, 22, 0], scale: [1, 1.08, 1] },
+          transition: { duration: 14, repeat: Infinity, ease: "easeInOut" },
+          className: "pointer-events-none absolute -bottom-28 right-1/4 h-96 w-96 rounded-full bg-fuchsia-400/25 blur-3xl"
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        motion.div,
+        {
+          "aria-hidden": "true",
+          animate: { y: [0, -16, 0], opacity: [0.22, 0.36, 0.22] },
+          transition: { duration: 9, repeat: Infinity, ease: "easeInOut" },
+          className: "pointer-events-none absolute top-16 right-8 h-64 w-64 rounded-full bg-amber-300/20 blur-3xl"
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-24", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          motion.div,
+          {
+            initial: { opacity: 0, y: 20, scale: 0.98 },
+            animate: { opacity: 1, y: 0, scale: 1 },
+            transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+            className: "space-y-6 lg:col-span-7",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold tracking-widest text-indigo-100", children: copy.hero.kicker }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "h1",
+                {
+                  className: "font-display font-extrabold tracking-tight text-white text-balance",
+                  style: { fontSize: "clamp(2.25rem, 4.2vw, 3.75rem)", lineHeight: 1.12 },
+                  children: copy.hero.title
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "max-w-xl text-base leading-relaxed text-indigo-100 sm:text-lg", children: copy.hero.subtitle }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3.5 pt-2", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "a",
+                  {
+                    href: "/app-release.apk",
+                    download: "mindora-app-release.apk",
+                    onClick: (e) => {
+                      trackEvent("apk_download_click", { source: "hero", hasNativeApk });
+                      if (!hasNativeApk) {
+                        e.preventDefault();
+                        setApkModalOpen(true);
+                      }
+                    },
+                    className: "inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 active:scale-[0.98] whitespace-nowrap shrink-0 sm:w-auto sm:min-w-[200px]",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "h-4 w-4" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaApk })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: scrollToFeatures,
+                    className: "inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 active:scale-[0.98] whitespace-nowrap shrink-0",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaFeatures }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
+                    ]
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "pt-1", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => navigate("/register"),
+                  className: "inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-100 underline underline-offset-4 hover:text-white",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaWebApp }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-3.5 w-3.5" })
+                  ]
+                }
+              ) })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          motion.div,
+          {
+            initial: { opacity: 0, y: 28, scale: 0.95 },
+            animate: { opacity: 1, y: 0, scale: 1 },
+            transition: { duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] },
+            className: "lg:col-span-5",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              motion.div,
+              {
+                animate: { y: [0, -10, 0] },
+                transition: { duration: 5.5, repeat: Infinity, ease: "easeInOut" },
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  HeroDashboardMockup,
+                  {
+                    isFr,
+                    label: copy.hero.mockupLabel,
+                    greeting: copy.hero.mockupGreeting,
+                    readinessLabel: copy.hero.mockupReadiness,
+                    streakLabel: copy.hero.mockupStreak,
+                    nextExam: copy.hero.mockupNextExam
+                  }
+                )
+              }
+            )
+          }
+        )
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "border-b border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/40 lg:py-28", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        motion.div,
+        {
+          initial: { opacity: 0, y: 16 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount: 0.3 },
+          transition: { duration: 0.4 },
+          className: "mx-auto max-w-2xl text-center",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance", children: copy.howItWorks.title }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-base text-slate-600 dark:text-slate-400", children: copy.howItWorks.subtitle })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-14 grid items-stretch gap-6 lg:grid-cols-3 lg:gap-8", children: copy.howItWorks.steps.map((step, idx) => {
+        const StepIcon = STEP_ICONS[idx] || Sparkles;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          motion.div,
+          {
+            initial: { opacity: 0, y: 20 },
+            whileInView: { opacity: 1, y: 0 },
+            viewport: { once: true, amount: 0.2 },
+            transition: { duration: 0.45, delay: idx * 0.12 },
+            className: "relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-400", children: /* @__PURE__ */ jsxRuntimeExports.jsx(StepIcon, { className: "h-5 w-5" }) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-sm font-bold text-slate-400 tabular-nums", children: step.number })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "mt-5 font-display text-xl font-semibold text-slate-900 dark:text-white", children: step.title }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400", children: step.description })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950", children: [
+                idx === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium text-slate-700 dark:text-slate-300", children: isFr ? "Système : Francophone · BAC C" : "Track: Anglophone · GCE A-Level" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-4 w-4 text-emerald-500" })
+                ] }),
+                idx === 1 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium text-slate-700 dark:text-slate-300", children: isFr ? "Mode RAG Document + Fiches SM-2" : "Document RAG + SM-2 Cards" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-4 w-4 text-[#4F46E5]" })
+                ] }),
+                idx === 2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium text-slate-700 dark:text-slate-300", children: isFr ? "Score Examen Blanc · Corrigé" : "Mock Exam Score · Rubric" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Trophy, { className: "h-4 w-4 text-amber-500" })
+                ] })
+              ] }),
+              idx < 2 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                motion.div,
+                {
+                  "aria-hidden": "true",
+                  animate: { x: [0, 5, 0] },
+                  transition: { duration: 2, repeat: Infinity, ease: "easeInOut" },
+                  className: "pointer-events-none absolute -right-6 top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-slate-200 bg-white p-1.5 text-[#4F46E5] shadow-xs dark:border-slate-700 dark:bg-slate-900 lg:flex",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
+                }
+              )
+            ]
+          },
+          step.number
+        );
+      }) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { id: "home-features", className: "py-20 lg:py-28", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        motion.div,
+        {
+          initial: { opacity: 0, y: 16 },
+          whileInView: { opacity: 1, y: 0 },
+          viewport: { once: true, amount: 0.3 },
+          transition: { duration: 0.4 },
+          className: "mx-auto max-w-2xl text-center",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance", children: copy.features.title }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-base text-slate-600 dark:text-slate-400", children: copy.features.subtitle })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-16 space-y-20 lg:space-y-24", children: homeFeatures.map((feat, idx) => {
+        const Icon = FEATURE_ICONS[feat.mockupType] || Sparkles;
+        const reverse = idx % 2 === 1;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: "grid items-center gap-10 lg:grid-cols-12 lg:gap-14",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                motion.div,
+                {
+                  initial: { opacity: 0, x: reverse ? 24 : -24 },
+                  whileInView: { opacity: 1, x: 0 },
+                  viewport: { once: true, amount: 0.25 },
+                  transition: { duration: 0.45 },
+                  className: `space-y-5 lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        motion.div,
+                        {
+                          animate: { scale: [1, 1.06, 1] },
+                          transition: { duration: 3, repeat: Infinity, ease: "easeInOut" },
+                          className: "flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-400",
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { className: "h-5 w-5" })
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-xs font-semibold text-slate-400 tabular-nums", children: String(idx + 1).padStart(2, "0") })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl", children: feat.title }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-base leading-relaxed text-slate-600 dark:text-slate-400", children: feat.shortDesc }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "space-y-2.5 pt-1 text-sm text-slate-700 dark:text-slate-300", children: feat.benefits.map((b) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-2.5", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "mt-0.5 h-4 w-4 shrink-0 text-emerald-500" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: b })
+                    ] }, b)) })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                motion.div,
+                {
+                  initial: { opacity: 0, x: reverse ? -24 : 24 },
+                  whileInView: { opacity: 1, x: 0 },
+                  viewport: { once: true, amount: 0.25 },
+                  transition: { duration: 0.45 },
+                  className: `lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`,
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(FeaturePhoneMockup, { type: feat.mockupType, isFr })
+                }
+              )
+            ]
+          },
+          feat.id
+        );
+      }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-16 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate("/features"),
+          className: "inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-6 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.features.viewAllCta }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
+          ]
+        }
+      ) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "border-y border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/40 lg:py-28", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-2xl", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl", children: copy.reviews.title }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-base text-slate-600 dark:text-slate-400", children: copy.reviews.subtitle })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setReviewModalOpen(true),
+            className: "inline-flex h-11 items-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-[#4338CA]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquarePlus, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.reviews.leaveReviewCta })
+            ]
+          }
+        )
+      ] }),
+      reviews.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "mx-auto h-8 w-8 text-amber-400" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "mt-4 font-display text-lg font-bold text-slate-900 dark:text-white", children: copy.reviews.emptyTitle }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mx-auto mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-400", children: copy.reviews.emptyDescription }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setReviewModalOpen(true),
+            className: "mt-5 inline-flex h-11 items-center gap-2 rounded-xl border border-[#4F46E5] px-5 text-xs font-semibold text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.reviews.leaveReviewCta })
+          }
+        )
+      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: reviews.slice(0, 6).map((rev) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "article",
+        {
+          className: "flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-1", children: [1, 2, 3, 4, 5].map((star) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Star,
+                {
+                  className: `h-4 w-4 ${star <= rev.rating ? "fill-amber-400 text-amber-400" : "text-slate-200 dark:text-slate-700"}`
+                },
+                star
+              )) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300", children: [
+                "“",
+                rev.comment,
+                "”"
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2.5", children: [
+                rev.userAvatarUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "img",
+                  {
+                    src: rev.userAvatarUrl,
+                    alt: rev.userName,
+                    referrerPolicy: "no-referrer",
+                    loading: "lazy",
+                    className: "h-9 w-9 rounded-full object-cover"
+                  }
+                ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 font-display text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", children: rev.userInitials }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-bold text-slate-900 dark:text-white", children: rev.userName }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: [rev.school, rev.city].filter(Boolean).join(" · ") || rev.level })
+                ] })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[11px] text-slate-400 tabular-nums", children: rev.createdAt })
+            ] })
+          ]
+        },
+        rev.id
+      )) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "py-20 lg:py-28", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-2xl text-center", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance", children: copy.pricing.title }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-base text-slate-600 dark:text-slate-400", children: copy.pricing.subtitle }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-xs font-semibold text-[#4F46E5] dark:text-indigo-400", children: copy.pricing.betaNotice })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-14 grid items-stretch gap-6 lg:grid-cols-3", children: plans.map((plan) => {
+        const isPopular = Boolean(plan.badge);
+        const featList = isFr ? plan.featuresFr : plan.featuresEn;
+        const priceDisplay = plan.priceMonthlyXaf === 0 ? copy.pricing.freeLabel : `${plan.priceMonthlyXaf.toLocaleString(isFr ? "fr-FR" : "en-US")} XAF`;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: `flex flex-col justify-between rounded-2xl border p-7 transition duration-200 hover:-translate-y-0.5 ${isPopular ? "border-[#4F46E5] bg-white shadow-md dark:bg-slate-900" : "border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-xl font-bold text-slate-900 dark:text-white", children: isFr ? plan.nameFr : plan.name }),
+                  isPopular && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-[#4F46E5] dark:text-indigo-400", children: copy.pricing.popularLabel })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-5 flex items-baseline gap-1.5", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display text-3xl font-extrabold text-slate-900 tabular-nums dark:text-white", children: priceDisplay }),
+                  plan.priceMonthlyXaf > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-sm text-slate-500", children: copy.pricing.perMonth })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 font-mono text-xs text-slate-500 tabular-nums", children: [
+                  plan.creditsMonthly,
+                  " ",
+                  copy.pricing.creditsLabel
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300", children: featList.map((f) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-2.5", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "mt-0.5 h-4 w-4 shrink-0 text-emerald-500" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: f })
+                ] }, f)) })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => navigate("/register"),
+                  className: `mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${isPopular ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]" : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"}`,
+                  children: copy.pricing.choosePlan
+                }
+              )
+            ]
+          },
+          plan.id
+        );
+      }) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] py-20 text-white lg:py-24", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6 lg:col-span-7", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl text-balance", children: copy.download.title }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-base text-indigo-100", children: copy.download.subtitle }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-4 pt-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "a",
+            {
+              href: "/app-release.apk",
+              download: "mindora-app-release.apk",
+              onClick: (e) => {
+                trackEvent("apk_download_click", { source: "download_section", hasNativeApk });
+                if (!hasNativeApk) {
+                  e.preventDefault();
+                  setApkModalOpen(true);
+                }
+              },
+              className: "inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 sm:w-auto sm:min-w-[210px]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.download.androidCta })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                disabled: true,
+                className: "inline-flex h-14 cursor-not-allowed items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white/70",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "h-4 w-4" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.download.iosCta })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setIosModalOpen(true),
+                className: "inline-flex h-14 items-center justify-center rounded-2xl border border-white/40 bg-indigo-950/30 px-4 text-xs font-semibold text-white transition hover:bg-indigo-950/50 whitespace-nowrap",
+                children: copy.download.iosNotifyCta
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center gap-4 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl bg-white p-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(QRCodeSVG, { value: apkFullUrl, size: 92, level: "M" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-xs space-y-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-sm font-bold text-white", children: copy.download.qrTitle }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-indigo-100", children: copy.download.qrDesc })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "lg:col-span-5", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        HeroDashboardMockup,
+        {
+          isFr,
+          label: copy.hero.mockupLabel,
+          greeting: copy.hero.mockupGreeting,
+          readinessLabel: copy.hero.mockupReadiness,
+          streakLabel: copy.hero.mockupStreak,
+          nextExam: copy.hero.mockupNextExam
+        }
+      ) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(PublicFooter, {}),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(IosNotifyModal, { open: iosModalOpen, onClose: () => setIosModalOpen(false) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ReviewModal, { open: reviewModalOpen, onClose: () => setReviewModalOpen(false) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ApkUnavailableModal, { open: apkModalOpen, onClose: () => setApkModalOpen(false) })
+  ] }) });
+};
+export {
+  PublicHomeView
+};

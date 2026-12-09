@@ -1063,6 +1063,54 @@ export const DEFAULT_FAQ_ENTRIES: FaqEntry[] = [
       "Après chaque fiche, notez votre facilité de mémorisation (0 à 5). Les cartes difficiles reviennent le lendemain ; celles maîtrisées s'espacent progressivement pour optimiser la rétention.",
   },
   {
+    id: "faq-gce-1",
+    category: "GCE",
+    displayOrder: 0,
+    isPublished: true,
+    questionEn: "Are Cameroon GCE O-Level & A-Level past papers and marking guides available offline?",
+    questionFr: "Les annales du GCE O-Level & A-Level avec corrigés sont-elles disponibles hors-ligne ?",
+    answerEn:
+      "Yes! Open Learn -> Past Papers, tap Save/Offline on any GCE O/A-Level paper to store the PDF and marking highlights directly on your phone for revision without internet.",
+    answerFr:
+      "Oui ! Allez dans Apprendre -> Annales PDF, puis appuyez sur Enregistrer sur un sujet GCE O/A-Level pour sauvegarder le PDF et son corrigé directement sur votre téléphone.",
+  },
+  {
+    id: "faq-gce-2",
+    category: "GCE",
+    displayOrder: 0,
+    isPublished: true,
+    questionEn: "How does the AI Tutor grade GCE structured & essay questions?",
+    questionFr: "Comment le Tuteur IA évalue-t-il les questions rédigées du GCE ?",
+    answerEn:
+      "Select Exam-Focused or Socratic mode in AI Tutor or take a Mock Exam. Our grading rubric follows GCE Board marking points, awarding step-by-step method marks.",
+    answerFr:
+      "Choisissez le mode Orienté Examen ou Socratique dans le Tuteur IA. Nos barèmes suivent la grille officielle du GCE Board avec attribution des points par étape.",
+  },
+  {
+    id: "faq-bac-1",
+    category: "Bac",
+    displayOrder: 0,
+    isPublished: true,
+    questionEn: "Which Baccalauréat, Probatoire & BEPC series are supported?",
+    questionFr: "Quelles séries du Baccalauréat, Probatoire et BEPC sont couvertes ?",
+    answerEn:
+      "MINDORA covers Francophone series C, D, A4, TI, E, F, and G (BEPC, Probatoire, Baccalauréat) aligned with the MINESEC curriculum and local past papers.",
+    answerFr:
+      "MINDORA couvre les séries C, D, A4, TI, E, F et G (BEPC, Probatoire, Baccalauréat) conformes aux programmes officiels MINESEC avec annales et fiches SM-2 dédiées.",
+  },
+  {
+    id: "faq-bac-2",
+    category: "Bac",
+    displayOrder: 0,
+    isPublished: true,
+    questionEn: "Can I train for Baccalauréat exams without an internet connection?",
+    questionFr: "Puis-je réviser mon Baccalauréat sans connexion internet ?",
+    answerEn:
+      "Yes. Your flashcard decks, downloaded Bac PDF past papers, favorites, and offline mock exams work offline and automatically sync your scores once you reconnect.",
+    answerFr:
+      "Oui. Vos paquets de flashcards SM-2, annales PDF téléchargées du Bac, favoris et examens blancs restent utilisables hors-ligne et se synchronisent dès le retour du réseau.",
+  },
+  {
     id: "faq-tech-3",
     category: "Technical",
     displayOrder: 12,

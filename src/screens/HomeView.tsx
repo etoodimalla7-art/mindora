@@ -1,17 +1,20 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
   Bell,
-  BookOpen,
   Calendar,
   CheckCircle2,
   Clock,
   FileText,
   Flame,
   GraduationCap,
+  Heart,
   Layers,
   Play,
   Sparkles,
+  Swords,
+  Trophy,
+  Users,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, ExamStatus, SessionStatus } from "../types/mindora";
@@ -29,7 +32,10 @@ export const HomeView: React.FC = () => {
     todaySessions,
     subjectReadinessList,
     completeStudySession,
+    favorites,
+    createBattle,
   } = useMindora();
+  const [challengingFriendId, setChallengingFriendId] = useState<string | null>(null);
   const viewedRef = useRef(false);
 
   useEffect(() => {
@@ -164,6 +170,104 @@ export const HomeView: React.FC = () => {
         </MindoraCard>
       </section>
 
+      {/* 2b. "Mes amis" — Friends scores & instant duel */}
+      <section className="space-y-3 border-t border-slate-200/70 pt-6 dark:border-[#2D3748]/80">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-display text-[length:var(--text-h2)] font-bold text-slate-900 dark:text-white">
+            <Users className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+            <span>{isFr ? "Mes amis" : "My Friends"}</span>
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate("/leaderboard")}
+            className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+          >
+            {isFr ? "Classement" : "Leaderboard"} →
+          </button>
+        </div>
+
+        {state.friends.length === 0 ? (
+          <MindoraCard className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+            <div className="min-w-0 space-y-0.5">
+              <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                {isFr ? "Ajoutez vos camarades de classe" : "Connect with classmates"}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                {isFr
+                  ? "Suivez leurs séries, leurs scores XP et lancez un duel en 1 clic."
+                  : "Track their streaks, XP progress, and challenge them to 1v1 quizzes."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/leaderboard")}
+              className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]"
+            >
+              <Users className="h-3.5 w-3.5" />
+              <span>{isFr ? "Découvrir des amis" : "Find Friends"}</span>
+            </button>
+          </MindoraCard>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {state.friends.slice(0, 6).map((friend) => (
+              <MindoraCard key={friend.id} className="flex items-center justify-between gap-3 p-4">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                  {friend.avatarUrl ? (
+                    <img
+                      src={friend.avatarUrl}
+                      alt={friend.name}
+                      className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 font-display text-xs font-bold text-indigo-700 dark:bg-indigo-950/80 dark:text-[#818CF8]">
+                      {friend.initials}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {friend.name}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                      {friend.level}
+                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold tabular-nums">
+                      <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-[#FBBF24]">
+                        <Flame className="h-3 w-3" />
+                        {friend.streakDays}d
+                      </span>
+                      <span className="font-mono text-indigo-600 dark:text-[#818CF8]">
+                        {friend.xp} XP
+                      </span>
+                      <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
+                        <Trophy className="h-3 w-3" />
+                        {friend.battlesWon}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={challengingFriendId === friend.id}
+                  onClick={async () => {
+                    setChallengingFriendId(friend.id);
+                    const battle = await createBattle(
+                      friend.id,
+                      state.user.subjects[0] || "Mathematics"
+                    );
+                    setChallengingFriendId(null);
+                    if (battle) navigate(`/battles/${battle.id}`);
+                  }}
+                  className="btn-interactive inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                >
+                  <Swords className="h-3.5 w-3.5" />
+                  <span>{isFr ? "Défier" : "Challenge"}</span>
+                </button>
+              </MindoraCard>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* 3. "Programme du jour" (max 3 items) */}
       <section className="space-y-3 border-t border-slate-200/70 pt-6 dark:border-[#2D3748]/80">
         <div className="flex items-center justify-between">
@@ -260,10 +364,10 @@ export const HomeView: React.FC = () => {
               sub: `${totalDueFlashcards} ${isFr ? "à réviser" : "due"}`,
             },
             {
-              path: "/documents/contribute",
-              icon: BookOpen,
-              title: s.learn.documents,
-              sub: `${state.documents.length} ${isFr ? "cours" : "docs"}`,
+              path: "/documents",
+              icon: Heart,
+              title: isFr ? "Documents & Favoris" : "Docs & Favorites",
+              sub: `${favorites.length} ${isFr ? "favori(s)" : "fav"} · ${state.documents.length} docs`,
             },
           ].map((item) => {
             const Icon = item.icon;

@@ -325,22 +325,22 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
           {(isOffline || backendOffline) && (
             <div
               role="status"
-              className="flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-xs font-semibold text-slate-950"
+              className="flex items-center justify-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200"
             >
               <WifiOff className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{s.common.offlineBanner}</span>
             </div>
           )}
 
-          {/* Screen transitions (T11) */}
+          {/* Native Horizontal Slide + Fade Screen Transitions */}
           <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-5 pb-20 sm:px-6 md:px-8 md:py-6 md:pb-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={routePath}
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                initial={{ opacity: 0, x: 18 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -14 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
                 className="min-w-0"
               >
                 {children}

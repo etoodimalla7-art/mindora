@@ -5,6 +5,7 @@ import { isCapacitorNative, resolveApiUrl } from "./apiBase";
 const OFFLINE_OUTBOX_KEY = "mindora_offline_outbox_v1";
 const OFFLINE_PAPERS_INDEX_KEY = "mindora_offline_papers_v1";
 const OFFLINE_DECKS_CACHE_KEY = "mindora_offline_decks_v1";
+const OFFLINE_FAVORITES_KEY = "mindora_favorites_v1";
 const WEB_PDF_CACHE_NAME = "mindora-offline-pdfs-v1";
 
 export interface FlashcardReviewMutation {
@@ -25,10 +26,32 @@ export interface SessionStatusMutation {
   createdAt: number;
 }
 
-export type OfflineMutation = FlashcardReviewMutation | SessionStatusMutation;
+export interface FavoriteToggleMutation {
+  id: string;
+  type: "favorite_toggle";
+  itemId: string;
+  createdAt: number;
+}
+
+export interface MockExamSubmitMutation {
+  id: string;
+  type: "mock_exam_submit";
+  examId: string;
+  answers: Record<string, string>;
+  timeSpentSeconds: number;
+  createdAt: number;
+}
+
+export type OfflineMutation =
+  | FlashcardReviewMutation
+  | SessionStatusMutation
+  | FavoriteToggleMutation
+  | MockExamSubmitMutation;
 export type OfflineMutationInput =
   | Omit<FlashcardReviewMutation, "id" | "createdAt">
-  | Omit<SessionStatusMutation, "id" | "createdAt">;
+  | Omit<SessionStatusMutation, "id" | "createdAt">
+  | Omit<FavoriteToggleMutation, "id" | "createdAt">
+  | Omit<MockExamSubmitMutation, "id" | "createdAt">;
 
 export interface OfflinePaperEntry {
   paperId: string;
@@ -64,6 +87,26 @@ async function prefSet(key: string, value: string): Promise<void> {
   } catch {
     // Ignore
   }
+}
+
+export async function loadFavoritesLocal(): Promise<string[]> {
+  try {
+    const raw = await prefGet(OFFLINE_FAVORITES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed)
+      ? Array.from(new Set(parsed.filter((x): x is string => typeof x === "string" && x.length > 0)))
+      : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function saveFavoritesLocal(ids: string[]): Promise<void> {
+  const unique = Array.from(
+    new Set(ids.filter((x): x is string => typeof x === "string" && x.length > 0))
+  );
+  await prefSet(OFFLINE_FAVORITES_KEY, JSON.stringify(unique));
 }
 
 export async function getOfflineOutbox(): Promise<OfflineMutation[]> {

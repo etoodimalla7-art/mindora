@@ -1215,6 +1215,8 @@ export const AdminFaqView: React.FC = () => {
                   }
                   className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
                 >
+                  <option value="GCE">GCE</option>
+                  <option value="Bac">Bac</option>
                   <option value="Account">{isFr ? "Compte" : "Account"}</option>
                   <option value="AI">AI</option>
                   <option value="Payments">{isFr ? "Paiements" : "Payments"}</option>

@@ -41,6 +41,7 @@ import {
   type FaqEntry,
   type FlashcardDeck,
   type FollowerSummary,
+  type FriendScoreSummary,
   type GroupMemberSummary,
   type GroupMessage,
   type GroupRole,
@@ -365,6 +366,15 @@ function readDb(): MindoraDatabase {
     }
     if (!Array.isArray(merged.faqEntries) || merged.faqEntries.length === 0) {
       merged.faqEntries = structuredClone(DEFAULT_FAQ_ENTRIES);
+    } else {
+      for (const def of DEFAULT_FAQ_ENTRIES) {
+        if (
+          (def.category === "GCE" || def.category === "Bac") &&
+          !merged.faqEntries.some((f) => f.id === def.id)
+        ) {
+          merged.faqEntries.push(structuredClone(def));
+        }
+      }
     }
     if (!merged.aboutMetadata || !merged.aboutMetadata.version) {
       merged.aboutMetadata = structuredClone(DEFAULT_ABOUT_METADATA);
@@ -381,6 +391,7 @@ function readDb(): MindoraDatabase {
     for (const user of Object.values(merged.users)) {
       if (!user.role) user.role = "student";
       if (!Array.isArray(user.friendIds)) user.friendIds = [];
+      if (!Array.isArray(user.favoriteIds)) user.favoriteIds = [];
       if (typeof user.xp !== "number") user.xp = 0;
       if (typeof user.battlesWon !== "number") user.battlesWon = 0;
       if (typeof user.school !== "string") user.school = "";
@@ -928,9 +939,25 @@ export function sanitizeUser(user: ServerUser): UserProfile {
     lastActivityAt: user.lastActivityAt,
     totpEnabled: Boolean(user.totpEnabled),
     friendIds: Array.isArray(user.friendIds) ? user.friendIds : [],
+    favoriteIds: Array.isArray(user.favoriteIds) ? user.favoriteIds : [],
     xp: user.xp || 0,
     battlesWon: user.battlesWon || 0,
     streakDays: computeStreakDays(user.activityDates),
+  };
+}
+
+export function toFriendScoreSummary(user: ServerUser): FriendScoreSummary {
+  const cleanName = stripHtmlBrackets(user.name || "Student");
+  return {
+    id: user.id,
+    name: cleanName,
+    initials: getInitials(cleanName),
+    avatarUrl: user.avatarUrl || undefined,
+    level: user.level || "",
+    educationSystem: user.educationSystem || "",
+    streakDays: computeStreakDays(user.activityDates),
+    xp: user.xp || 0,
+    battlesWon: user.battlesWon || 0,
   };
 }
 

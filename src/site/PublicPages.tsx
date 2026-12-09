@@ -465,7 +465,7 @@ export const PublicHelpPage: React.FC = () => {
     faqSchema,
   });
 
-  const categories: Array<"All" | FaqCategory> = ["All", "Account", "AI", "Payments", "Technical"];
+  const categories: Array<"All" | FaqCategory> = ["All", "GCE", "Bac", "Payments", "Technical", "Account", "AI"];
 
   return (
     <PublicShell>

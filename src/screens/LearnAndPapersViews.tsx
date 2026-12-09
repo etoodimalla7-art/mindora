@@ -8,6 +8,7 @@ import {
   FileText,
   FolderUp,
   GraduationCap,
+  Heart,
   Layers,
   Loader2,
   Search,
@@ -247,11 +248,19 @@ export const LearnHubView: React.FC = () => {
 };
 
 export const PastPapersView: React.FC = () => {
-  const { state, goBack, toggleDownloadPaper, offlinePapersIndex } = useMindora();
+  const {
+    state,
+    goBack,
+    toggleDownloadPaper,
+    offlinePapersIndex,
+    favorites,
+    toggleFavorite,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
   const [subjectFilter, setSubjectFilter] = useState("ALL");
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [query, setQuery] = useState("");
   const [previewPaper, setPreviewPaper] = useState<PastPaper | null>(null);
   const [showMarkScheme, setShowMarkScheme] = useState(false);
@@ -295,13 +304,16 @@ export const PastPapersView: React.FC = () => {
 
   const filtered = state.pastPapers.filter((p) => {
     const matchSubject = subjectFilter === "ALL" || p.subject === subjectFilter;
+    const matchFav = !onlyFavorites || favorites.includes(p.id);
     const matchQ =
       !query.trim() ||
       `${p.title} ${p.subject} ${p.year} ${p.country}`
         .toLowerCase()
         .includes(query.toLowerCase());
-    return matchSubject && matchQ;
+    return matchSubject && matchFav && matchQ;
   });
+
+  const favPaperCount = state.pastPapers.filter((p) => favorites.includes(p.id)).length;
 
   return (
     <div className="space-y-6">
@@ -315,13 +327,13 @@ export const PastPapersView: React.FC = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={s.common.search}
-            className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
         </div>
         <select
           value={subjectFilter}
           onChange={(e) => setSubjectFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900 dark:text-white"
         >
           {subjects.map((sub) => (
             <option key={sub} value={sub}>
@@ -329,26 +341,70 @@ export const PastPapersView: React.FC = () => {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          aria-pressed={onlyFavorites}
+          onClick={() => setOnlyFavorites((v) => !v)}
+          className={`btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+            onlyFavorites
+              ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+          }`}
+        >
+          <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? "fill-rose-500 text-rose-500" : ""}`} />
+          <span>
+            {isFr ? "Favoris" : "Favorites"} ({favPaperCount})
+          </span>
+        </button>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
           illustration="past_papers"
-          title={isFr ? "Aucun sujet trouvé" : "No past papers found"}
+          title={
+            onlyFavorites
+              ? isFr
+                ? "Aucun sujet favori"
+                : "No favorite past papers"
+              : isFr
+                ? "Aucun sujet trouvé"
+                : "No past papers found"
+          }
           description={
-            isFr
-              ? "Essayez un autre mot-clé ou réinitialisez le filtre matière."
-              : "Try another keyword or clear the subject filter."
+            onlyFavorites
+              ? isFr
+                ? "Touchez le cœur sur un sujet pour l'ajouter à vos favoris."
+                : "Tap the heart on any past paper to save it to your favorites."
+              : isFr
+                ? "Essayez un autre mot-clé ou réinitialisez le filtre matière."
+                : "Try another keyword or clear the subject filter."
           }
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {filtered.map((paper) => (
+          {filtered.map((paper) => {
+            const isFav = favorites.includes(paper.id);
+            return (
             <MindoraCard key={paper.id} className="flex flex-col justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                  {paper.subject} · {paper.year} · {paper.country}
-                </p>
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                    {paper.subject} · {paper.year} · {paper.country}
+                  </p>
+                  <button
+                    type="button"
+                    aria-label={isFr ? "Ajouter aux favoris" : "Toggle favorite"}
+                    aria-pressed={isFav}
+                    onClick={() => toggleFavorite(paper.id)}
+                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
+                      isFav
+                        ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
+                        : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
+                    }`}
+                  >
+                    <Heart className={`h-4 w-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                  </button>
+                </div>
                 <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-white">
                   {paper.title}
                 </h3>
@@ -407,7 +463,8 @@ export const PastPapersView: React.FC = () => {
                 </div>
               </div>
             </MindoraCard>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -541,9 +598,13 @@ export const PastPapersView: React.FC = () => {
 };
 
 export const DocumentsView: React.FC = () => {
-  const { state, goBack, navigate } = useMindora();
+  const { state, goBack, navigate, favorites, toggleFavorite } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const [onlyFavorites, setOnlyFavorites] = useState(false);
+
+  const favDocCount = state.documents.filter((d) => favorites.includes(d.id)).length;
+  const visibleDocs = state.documents.filter((d) => !onlyFavorites || favorites.includes(d.id));
 
   return (
     <div className="space-y-6">
@@ -552,67 +613,125 @@ export const DocumentsView: React.FC = () => {
         subtitle={s.learn.documentsDesc}
         onBack={goBack}
         actions={
-          <button
-            type="button"
-            onClick={() => navigate("/contribute")}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700"
-          >
-            <FolderUp className="h-4 w-4" />
-            <span>{isFr ? "Contribuer un document" : "Contribute Document"}</span>
-          </button>
-        }
-      />
-
-      {state.documents.length === 0 ? (
-        <EmptyState
-          illustration="documents"
-          title={isFr ? "Aucun document indexé" : "No indexed documents yet"}
-          description={s.learn.documentsDesc}
-          action={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              aria-pressed={onlyFavorites}
+              onClick={() => setOnlyFavorites((v) => !v)}
+              className={`btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                onlyFavorites
+                  ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? "fill-rose-500 text-rose-500" : ""}`} />
+              <span>
+                {isFr ? "Favoris" : "Favorites"} ({favDocCount})
+              </span>
+            </button>
             <button
               type="button"
               onClick={() => navigate("/contribute")}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              <FolderUp className="h-4 w-4" />
+              <span>{isFr ? "Contribuer un document" : "Contribute Document"}</span>
+            </button>
+          </div>
+        }
+      />
+
+      {visibleDocs.length === 0 ? (
+        <EmptyState
+          illustration="documents"
+          title={
+            onlyFavorites
+              ? isFr
+                ? "Aucun document favori"
+                : "No favorite documents"
+              : isFr
+                ? "Aucun document indexé"
+                : "No indexed documents yet"
+          }
+          description={
+            onlyFavorites
+              ? isFr
+                ? "Touchez le cœur sur un document pour le retrouver ici rapidement."
+                : "Tap the heart on any document to save it here."
+              : s.learn.documentsDesc
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => (onlyFavorites ? setOnlyFavorites(false) : navigate("/contribute"))}
               className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
-              {isFr ? "Contribuer un document" : "Contribute Document"}
+              {onlyFavorites
+                ? isFr
+                  ? "Afficher tous les documents"
+                  : "Show All Documents"
+                : isFr
+                  ? "Contribuer un document"
+                  : "Contribute Document"}
             </button>
           }
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {state.documents.map((doc) => (
-            <MindoraCard
-              key={doc.id}
-              onClick={() => navigate(`/contribute/${doc.id}`)}
-              className="space-y-2.5"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                  {doc.subject} · {doc.fileType} · {doc.fileSizeKb} KB
+          {visibleDocs.map((doc) => {
+            const isFav = favorites.includes(doc.id);
+            return (
+              <MindoraCard
+                key={doc.id}
+                onClick={() => navigate(`/contribute/${doc.id}`)}
+                className="space-y-2.5"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                    {doc.subject} · {doc.fileType} · {doc.fileSizeKb} KB
+                  </p>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <span
+                      className={`text-xs font-semibold ${
+                        doc.status === "REJECTED"
+                          ? "text-rose-600 dark:text-rose-400"
+                          : doc.status === "PENDING"
+                            ? "text-amber-600 dark:text-amber-400"
+                            : "text-emerald-600 dark:text-emerald-400"
+                      }`}
+                    >
+                      {doc.status} (+{doc.creditsAwarded || doc.creditsPotential || 0} cr)
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={isFr ? "Ajouter aux favoris" : "Toggle favorite"}
+                      aria-pressed={isFav}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        toggleFavorite(doc.id);
+                      }}
+                      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                        isFav
+                          ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
+                          : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
+                      }`}
+                    >
+                      <Heart className={`h-4 w-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                    </button>
+                  </div>
+                </div>
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  {doc.title}
+                </h3>
+                <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                  {doc.excerpt || doc.description}
                 </p>
-                <span
-                  className={`text-xs font-semibold ${
-                    doc.status === "REJECTED"
-                      ? "text-rose-600 dark:text-rose-400"
-                      : doc.status === "PENDING"
-                        ? "text-amber-600 dark:text-amber-400"
-                        : "text-emerald-600 dark:text-emerald-400"
-                  }`}
-                >
-                  {doc.status} (+{doc.creditsAwarded || doc.creditsPotential || 0} cr)
-                </span>
-              </div>
-              <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                {doc.title}
-              </h3>
-              <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                {doc.excerpt || doc.description}
-              </p>
-              <p className="text-[11px] text-slate-400">
-                {doc.level} · {doc.country} · {doc.uploadedAt}
-              </p>
-            </MindoraCard>
-          ))}
+                <p className="text-[11px] text-slate-400">
+                  {doc.level} · {doc.country} · {doc.uploadedAt}
+                </p>
+              </MindoraCard>
+            );
+          })}
         </div>
       )}
     </div>

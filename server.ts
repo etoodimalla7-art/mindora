@@ -68,6 +68,7 @@ import {
   toDirectConversationDto,
   toDirectMessageDto,
   toFollowerSummary,
+  toFriendScoreSummary,
   toGroupMessageDto,
   toPeerSummary,
   toStudyGroupDto,
@@ -746,6 +747,10 @@ function buildWorkspacePayload(user: ServerUser) {
     achievementsCatalog: ACHIEVEMENTS_CATALOG,
     userAchievements: db.userAchievements[user.id] || [],
     battles,
+    friends: (Array.isArray(user.friendIds) ? user.friendIds : [])
+      .map((fid) => db.users[fid])
+      .filter((u): u is ServerUser => Boolean(u))
+      .map(toFriendScoreSummary),
     notifications: db.notifications.filter((n) => n.userId === user.id).map(({ userId: _u, ...n }) => n),
     notificationPrefs: prefs,
     supportTickets: db.supportTickets.filter((t) => t.userId === user.id).map(({ userId: _u, ...t }) => t),
@@ -3257,7 +3262,17 @@ async function startServer() {
       res.status(404).json({ error: "Mock exam not found." });
       return;
     }
-    const { timeSpentSeconds = 0 } = (req.body || {}) as { timeSpentSeconds?: number };
+    const { timeSpentSeconds = 0, answers } = (req.body || {}) as {
+      timeSpentSeconds?: number;
+      answers?: Record<string, string>;
+    };
+    if (answers && typeof answers === "object") {
+      for (const q of exam.questions) {
+        if (typeof answers[q.id] === "string") {
+          q.userAnswer = answers[q.id];
+        }
+      }
+    }
     const earnedMarks = exam.questions.reduce(
       (sum, q) =>
         sum +
@@ -4036,6 +4051,16 @@ async function startServer() {
     res.json({ users: results });
   });
 
+  app.get("/api/users/me/friends", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const friends = (Array.isArray(user.friendIds) ? user.friendIds : [])
+      .map((fid) => db.users[fid])
+      .filter((u): u is ServerUser => Boolean(u))
+      .map(toFriendScoreSummary);
+    res.json({ friends });
+  });
+
   app.post("/api/users/me/friends/:targetId", requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     const db = getDb();
@@ -4050,7 +4075,54 @@ async function startServer() {
       ? user.friendIds.filter((id) => id !== target.id)
       : [...user.friendIds, target.id];
     saveDb();
-    res.json({ isFriend: !exists, user: sanitizeUser(user) });
+    const friends = user.friendIds
+      .map((fid) => db.users[fid])
+      .filter((u): u is ServerUser => Boolean(u))
+      .map(toFriendScoreSummary);
+    res.json({ isFriend: !exists, friends, user: sanitizeUser(user) });
+  });
+
+  app.post("/api/users/me/favorites/toggle", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const { itemId } = (req.body || {}) as { itemId?: string };
+    const cleanId = typeof itemId === "string" ? itemId.trim().slice(0, 120) : "";
+    if (!cleanId) {
+      res.status(400).json({ error: "Invalid favorite itemId." });
+      return;
+    }
+    if (!Array.isArray(user.favoriteIds)) user.favoriteIds = [];
+    const exists = user.favoriteIds.includes(cleanId);
+    user.favoriteIds = exists
+      ? user.favoriteIds.filter((id) => id !== cleanId)
+      : [...user.favoriteIds, cleanId];
+    saveDb();
+    res.json({
+      isFavorite: !exists,
+      favoriteIds: user.favoriteIds,
+      user: sanitizeUser(user),
+    });
+  });
+
+  app.put("/api/users/me/favorites", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const { favoriteIds } = (req.body || {}) as { favoriteIds?: unknown };
+    if (!Array.isArray(favoriteIds)) {
+      res.status(400).json({ error: "favoriteIds array required." });
+      return;
+    }
+    user.favoriteIds = Array.from(
+      new Set(
+        favoriteIds
+          .filter((id): id is string => typeof id === "string")
+          .map((id) => id.trim().slice(0, 120))
+          .filter(Boolean)
+      )
+    ).slice(0, 500);
+    saveDb();
+    res.json({
+      favoriteIds: user.favoriteIds,
+      user: sanitizeUser(user),
+    });
   });
 
   app.post("/api/users/:id/follow", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -5052,7 +5124,7 @@ async function startServer() {
       res.status(400).json({ error: "FAQ question is required." });
       return;
     }
-    const allowedCats: FaqCategory[] = ["Account", "AI", "Payments", "Technical"];
+    const allowedCats: FaqCategory[] = ["GCE", "Bac", "Account", "AI", "Payments", "Technical"];
     const category: FaqCategory = allowedCats.includes(body.category as FaqCategory)
       ? (body.category as FaqCategory)
       : "Account";
@@ -5080,7 +5152,7 @@ async function startServer() {
       return;
     }
     const patch = (req.body || {}) as Partial<FaqEntry>;
-    const allowedCats: FaqCategory[] = ["Account", "AI", "Payments", "Technical"];
+    const allowedCats: FaqCategory[] = ["GCE", "Bac", "Account", "AI", "Payments", "Technical"];
     if (patch.category && allowedCats.includes(patch.category)) faq.category = patch.category;
     if (typeof patch.questionEn === "string") faq.questionEn = patch.questionEn.trim();
     if (typeof patch.questionFr === "string") faq.questionFr = patch.questionFr.trim();
