@@ -35,6 +35,7 @@ import {
 } from "../components/MindoraComponents";
 import { CardListSkeleton, ChatSkeleton, GroupsSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { BlockUserConfirmSheet, ReportContentSheet } from "../components/ReportAndBlockModals";
 import { getAccessToken } from "../utils/authStorage";
 import { getShareBaseUrl, resolveWsUrl } from "../utils/apiBase";
@@ -289,47 +290,52 @@ export const StudyGroupsView: React.FC = () => {
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={isFr ? "Rechercher un groupe..." : "Search groups..."}
-              className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+              className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
             />
           </div>
 
-          <select
+          <BottomSheetPicker
             value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          >
-            {availableSubjects.map((sub) => (
-              <option key={sub} value={sub}>
-                {sub === "ALL" ? (isFr ? "Toutes les matières" : "All subjects") : sub}
-              </option>
-            ))}
-          </select>
+            sheetTitle={isFr ? "Filtrer par matière" : "Filter by Subject"}
+            searchable
+            searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+            options={availableSubjects.map((sub) => ({
+              value: sub,
+              label: sub === "ALL" ? (isFr ? "Toutes les matières" : "All subjects") : sub,
+            }))}
+            onSelect={(val) => setSubjectFilter(val)}
+            buttonClassName="mt-0 min-h-[44px] rounded-xl text-xs font-semibold dark:bg-slate-900"
+          />
 
-          <select
+          <BottomSheetPicker
             value={levelFilter}
-            onChange={(e) => setLevelFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          >
-            {availableLevels.map((lvl) => (
-              <option key={lvl} value={lvl}>
-                {lvl === "ALL" ? (isFr ? "Tous les niveaux" : "All levels") : lvl}
-              </option>
-            ))}
-          </select>
+            sheetTitle={isFr ? "Filtrer par niveau" : "Filter by Level"}
+            searchable
+            searchPlaceholder={isFr ? "Rechercher un niveau..." : "Search level..."}
+            options={availableLevels.map((lvl) => ({
+              value: lvl,
+              label: lvl === "ALL" ? (isFr ? "Tous les niveaux" : "All levels") : lvl,
+            }))}
+            onSelect={(val) => setLevelFilter(val)}
+            buttonClassName="mt-0 min-h-[44px] rounded-xl text-xs font-semibold dark:bg-slate-900"
+          />
 
-          <select
+          <BottomSheetPicker
             value={languageFilter}
-            onChange={(e) => setLanguageFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          >
-            <option value="ALL">{isFr ? "Toutes les langues" : "All languages"}</option>
-            <option value="EN">English</option>
-            <option value="FR">Français</option>
-          </select>
+            sheetTitle={isFr ? "Filtrer par langue" : "Filter by Language"}
+            options={[
+              { value: "ALL", label: isFr ? "Toutes les langues" : "All languages" },
+              { value: "EN", label: "English" },
+              { value: "FR", label: "Français" },
+            ]}
+            onSelect={(val) => setLanguageFilter(val)}
+            buttonClassName="mt-0 min-h-[44px] rounded-xl text-xs font-semibold dark:bg-slate-900"
+          />
         </div>
       </div>
 
@@ -490,66 +496,58 @@ export const StudyGroupsView: React.FC = () => {
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isFr ? "Matière" : "Subject"}
-                  </label>
-                  <select
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  >
-                    {state.settings.mergedSubjects.map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <BottomSheetPicker
+                  label={isFr ? "Matière" : "Subject"}
+                  sheetTitle={isFr ? "Choisir une matière" : "Select Subject"}
+                  searchable
+                  searchPlaceholder={isFr ? "Rechercher..." : "Search..."}
+                  value={subject}
+                  options={state.settings.mergedSubjects.map((sub) => ({
+                    value: sub,
+                    label: sub,
+                  }))}
+                  onSelect={(val) => setSubject(val)}
+                />
 
                 <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  <label className="mb-1.5 block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {isFr ? "Niveau" : "Level"}
                   </label>
                   <input
                     type="text"
+                    enterKeyHint="next"
                     value={level}
                     onChange={(e) => setLevel(e.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
                   />
                 </div>
               </div>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isFr ? "Langue" : "Language"}
-                  </label>
-                  <select
-                    value={language}
-                    onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  >
-                    <option value={AppLanguage.EN}>English</option>
-                    <option value={AppLanguage.FR}>Français</option>
-                  </select>
-                </div>
+                <BottomSheetPicker
+                  label={isFr ? "Langue" : "Language"}
+                  sheetTitle={isFr ? "Langue du groupe" : "Group Language"}
+                  value={language}
+                  options={[
+                    { value: AppLanguage.EN, label: "English" },
+                    { value: AppLanguage.FR, label: "Français" },
+                  ]}
+                  onSelect={(val) => setLanguage(val as AppLanguage)}
+                />
 
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isFr ? "Visibilité" : "Visibility"}
-                  </label>
-                  <select
-                    value={visibility}
-                    onChange={(e) => setVisibility(e.target.value as "public" | "private")}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  >
-                    <option value="public">{isFr ? "Public (ouvert)" : "Public (open)"}</option>
-                    <option value="private">
-                      {isFr ? "Privé (code d'invitation)" : "Private (invite code)"}
-                    </option>
-                  </select>
-                </div>
+                <BottomSheetPicker
+                  label={isFr ? "Visibilité" : "Visibility"}
+                  sheetTitle={isFr ? "Visibilité du groupe" : "Group Visibility"}
+                  value={visibility}
+                  options={[
+                    { value: "public", label: isFr ? "Public (ouvert)" : "Public (open)" },
+                    {
+                      value: "private",
+                      label: isFr ? "Privé (code d'invitation)" : "Private (invite code)",
+                    },
+                  ]}
+                  onSelect={(val) => setVisibility(val as "public" | "private")}
+                />
               </div>
 
               <div>
@@ -815,7 +813,7 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   };
 
   return (
-    <div className="flex h-[calc(100vh-9rem)] flex-col md:h-[calc(100vh-4rem)]">
+    <div className="flex h-[calc(100dvh-9rem)] flex-col md:h-[calc(100dvh-4rem)]">
       <PageHeader
         title={group.name}
         subtitle={`${group.subject} · ${group.level} · ${group.memberCount} ${
@@ -1478,67 +1476,78 @@ export const AdminStudyGroupsView: React.FC = () => {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <input
               type="text"
+              enterKeyHint="next"
               required
               minLength={3}
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder={isFr ? "Nom officiel du groupe" : "Official group name"}
-              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
-            <select
+            <BottomSheetPicker
+              sheetTitle={isFr ? "Matière" : "Subject"}
+              searchable
+              searchPlaceholder={isFr ? "Rechercher..." : "Search..."}
               value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            >
-              {state.settings.mergedSubjects.map((sub) => (
-                <option key={sub} value={sub}>
-                  {sub}
-                </option>
-              ))}
-            </select>
+              options={state.settings.mergedSubjects.map((sub) => ({
+                value: sub,
+                label: sub,
+              }))}
+              onSelect={(val) => setSubject(val)}
+              buttonClassName="mt-0 min-h-[44px]"
+            />
             <input
               type="text"
+              enterKeyHint="next"
               value={level}
               onChange={(e) => setLevel(e.target.value)}
               placeholder={isFr ? "Niveau" : "Level"}
-              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
-            <select
+            <BottomSheetPicker
+              sheetTitle={isFr ? "Langue" : "Language"}
               value={language}
-              onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            >
-              <option value={AppLanguage.EN}>English</option>
-              <option value={AppLanguage.FR}>Français</option>
-            </select>
+              options={[
+                { value: AppLanguage.EN, label: "English" },
+                { value: AppLanguage.FR, label: "Français" },
+              ]}
+              onSelect={(val) => setLanguage(val as AppLanguage)}
+              buttonClassName="mt-0 min-h-[44px]"
+            />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               type="text"
+              enterKeyHint="next"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder={isFr ? "Description du programme..." : "Curriculum description..."}
-              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
             <input
               type="text"
+              enterKeyHint="done"
               value={rules}
               onChange={(e) => setRules(e.target.value)}
               placeholder={isFr ? "Règles du groupe (optionnel)" : "Community rules (optional)"}
-              className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <select
-              value={visibility}
-              onChange={(e) => setVisibility(e.target.value as "public" | "private")}
-              className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
-            >
-              <option value="public">{isFr ? "Public" : "Public"}</option>
-              <option value="private">{isFr ? "Privé" : "Private"}</option>
-            </select>
+            <div className="w-44">
+              <BottomSheetPicker
+                sheetTitle={isFr ? "Visibilité" : "Visibility"}
+                value={visibility}
+                options={[
+                  { value: "public", label: isFr ? "Public" : "Public" },
+                  { value: "private", label: isFr ? "Privé" : "Private" },
+                ]}
+                onSelect={(val) => setVisibility(val as "public" | "private")}
+                buttonClassName="mt-0 min-h-[44px] text-xs font-semibold"
+              />
+            </div>
             <button
               type="submit"
               disabled={saving || name.trim().length < 3}

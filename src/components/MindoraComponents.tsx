@@ -290,7 +290,7 @@ export const ToastContainer: React.FC = () => {
                 type="button"
                 aria-label="Dismiss notification"
                 onClick={() => dismissToast(toast.id)}
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-[#131824] dark:hover:text-white"
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-[#131824] dark:hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>

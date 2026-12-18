@@ -1,13 +1,16 @@
 import React, { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
+  AlertTriangle,
   Award,
   BarChart3,
   Bell,
   BellRing,
   CalendarClock,
   Check,
+  CheckCircle2,
   ChevronDown,
+  Clock,
   CreditCard,
   Flame,
   Hourglass,
@@ -19,132 +22,647 @@ import {
   Phone,
   Plus,
   RefreshCw,
+  ShieldCheck,
+  Sparkles,
   Swords,
   Trash2,
   Users,
+  WifiOff,
+  XCircle,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage, AppNotification, SupportTicket } from "../types/mindora";
+import {
+  AppLanguage,
+  AppNotification,
+  PaymentProvider,
+  PaymentTransaction,
+  SubscriptionPlan,
+  SupportTicket,
+} from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
   EmptyState,
   MindoraCard,
   MindoraSwitch,
   PageHeader,
+  ProgressBar,
 } from "../components/MindoraComponents";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
+import { ResponsiveModal } from "../components/ResponsiveModal";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { isCapacitorNative } from "../utils/apiBase";
-import { isFirebasePushAvailable } from "../utils/capacitorSafe";
+import { getNativePlatform, isFirebasePushAvailable } from "../utils/capacitorSafe";
 import { normalizeReminderTime, REMINDER_TIME_OPTIONS } from "../utils/localReminders";
 
 export const SubscriptionsView: React.FC = () => {
-  const { state, goBack } = useMindora();
+  const {
+    state,
+    goBack,
+    navigate,
+    isOffline,
+    backendOffline,
+    fetchMySubscriptionOverview,
+    startSubscriptionCheckout,
+    confirmSubscriptionTransaction,
+    dismissQuotaAlert,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isNative = isCapacitorNative();
+  const offlineBlocked = isOffline || backendOffline;
 
-  const freeFeatures = isFr
-    ? [
-        "Accès complet au Tuteur IA Socratique & Math",
-        "Flashcards SM-2 illimitées + import PDF IA",
-        "Annales officielles téléchargeables hors-ligne",
-        "Examens blancs chronométrés & classements",
-        "Groupes d'étude, messages & duels 1v1",
-      ]
-    : [
-        "Full access to Socratic & Math AI Tutor",
-        "Unlimited SM-2 Flashcards + AI PDF import",
-        "Offline downloadable official past papers",
-        "Timed mock exams & subject analytics",
-        "Study groups, messaging & 1v1 arena battles",
-      ];
+  const [checkoutPlan, setCheckoutPlan] = useState<SubscriptionPlan | null>(null);
+  const [provider, setProvider] = useState<PaymentProvider>("demo_sandbox");
+  const [phoneNumber, setPhoneNumber] = useState(state.user.phone || "");
+  const [submitting, setSubmitting] = useState(false);
+  const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [busyTxId, setBusyTxId] = useState<string | null>(null);
+
+  useEffect(() => {
+    dismissQuotaAlert();
+    if (!offlineBlocked) {
+      fetchMySubscriptionOverview().catch(() => {});
+    }
+  }, [dismissQuotaAlert, fetchMySubscriptionOverview, offlineBlocked]);
+
+  const quota = state.user.quotaSummary || {
+    periodKey: new Date().toISOString().slice(0, 7),
+    subscriptionStatus: state.settings.betaFreeMode !== false ? "beta_free" : "active",
+    aiPromptsUsed: 0,
+    aiPromptsLimit: 15,
+    flashcardGenUsed: 0,
+    flashcardGenLimit: 5,
+    mockExamAiUsed: 0,
+    mockExamAiLimit: 3,
+    credits: state.user.credits || 0,
+    expiresAt: state.user.subscriptionExpiresAt,
+  };
+
+  const nativePlatform = getNativePlatform();
+  const isIosNative = nativePlatform === "ios";
+  const pendingTxs = isIosNative
+    ? []
+    : (state.paymentTransactions || []).filter((t) => t.status === "pending");
+  const betaFree = state.settings.betaFreeMode !== false;
+
+  const statusMeta =
+    !isIosNative && quota.subscriptionStatus === "expired"
+      ? {
+          badge: isFr ? "Abonnement expiré" : "Subscription Expired",
+          cls: "bg-rose-600 text-white",
+          desc: isFr
+            ? "Votre formule payante est arrivée à échéance. Renouvelez ci-dessous ou gagnez des crédits via Contribute."
+            : "Your paid plan has expired. Renew below or earn credits by sharing study notes.",
+        }
+      : isIosNative || (quota.subscriptionStatus === "beta_free" && state.user.subscriptionTier === "Starter")
+        ? {
+            badge: isFr ? "Bêta v1 · Accès Gratuit" : "Beta v1 · Free Access",
+            cls: "bg-emerald-600 text-white",
+            desc: isIosNative
+              ? isFr
+                ? "Bêta v1.0 iOS : tous les outils de révision sont accessibles gratuitement pendant la Bêta, sans achat requis."
+                : "iOS Beta v1.0: all study features are free to access during Beta, with no in-app purchase required."
+              : isFr
+                ? "Profitez des quotas mensuels offerts pendant la Bêta v1 ou passez à un forfait supérieur pour multiplier vos générations IA."
+                : "Enjoy free monthly AI quotas during Beta v1, or upgrade to unlock higher monthly limits and bonus credits.",
+          }
+        : {
+            badge: isFr ? "Abonnement Actif" : "Active Plan",
+            cls: "bg-indigo-600 text-white",
+            desc: isFr
+              ? `Votre forfait ${state.user.subscriptionTier} est actif${quota.expiresAt ? ` jusqu'au ${quota.expiresAt.slice(0, 10)}` : ""}.`
+              : `Your ${state.user.subscriptionTier} plan is active${quota.expiresAt ? ` until ${quota.expiresAt.slice(0, 10)}` : ""}.`,
+          };
+
+  const handleOpenCheckout = (plan: SubscriptionPlan) => {
+    setCheckoutError(null);
+    setProvider(isIosNative || plan.priceMonthlyXaf === 0 ? "demo_sandbox" : "mtn_momo");
+    setPhoneNumber(state.user.phone || "");
+    setCheckoutPlan(plan);
+  };
+
+  const handleSubmitCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!checkoutPlan || submitting || offlineBlocked) return;
+    setSubmitting(true);
+    setCheckoutError(null);
+    const res = await startSubscriptionCheckout({
+      planId: checkoutPlan.id,
+      provider,
+      phoneNumber: provider === "demo_sandbox" ? undefined : phoneNumber.trim(),
+    });
+    setSubmitting(false);
+    if (!res.ok) {
+      setCheckoutError(res.error || "Checkout failed.");
+      return;
+    }
+    setCheckoutPlan(null);
+  };
+
+  const handleTxAction = async (tx: PaymentTransaction, action: "confirm" | "cancel") => {
+    if (busyTxId || offlineBlocked) return;
+    setBusyTxId(tx.id);
+    await confirmSubscriptionTransaction(tx.id, action);
+    setBusyTxId(null);
+  };
+
+  const quotaBars = [
+    {
+      id: "ai_chat",
+      label: isFr ? "Messages Tuteur IA (mois)" : "AI Tutor Prompts (monthly)",
+      used: quota.aiPromptsUsed,
+      limit: quota.aiPromptsLimit,
+      color: "indigo" as const,
+    },
+    {
+      id: "flashcards",
+      label: isFr ? "Générations Fiches & PDF IA" : "AI Flashcard & PDF Generations",
+      used: quota.flashcardGenUsed,
+      limit: quota.flashcardGenLimit,
+      color: "amber" as const,
+    },
+    {
+      id: "mock_exam_ai",
+      label: isFr ? "Examens Blancs & Quiz IA" : "AI Mock Exams & Quizzes",
+      used: quota.mockExamAiUsed,
+      limit: quota.mockExamAiLimit,
+      color: "emerald" as const,
+    },
+  ];
+
+  const txStatusBadge = (status: PaymentTransaction["status"]) => {
+    switch (status) {
+      case "succeeded":
+        return (
+          <span className="inline-flex items-center gap-1 rounded-lg bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+            <CheckCircle2 className="h-3 w-3" />
+            {isFr ? "Réussi" : "Succeeded"}
+          </span>
+        );
+      case "pending":
+        return (
+          <span className="inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
+            <Clock className="h-3 w-3" />
+            {isFr ? "En attente" : "Pending"}
+          </span>
+        );
+      case "refunded":
+        return (
+          <span className="inline-flex items-center gap-1 rounded-lg bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            {isFr ? "Remboursé" : "Refunded"}
+          </span>
+        );
+      default:
+        return (
+          <span className="inline-flex items-center gap-1 rounded-lg bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+            <XCircle className="h-3 w-3" />
+            {isFr ? "Échoué" : "Failed"}
+          </span>
+        );
+    }
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-[env(safe-area-inset-bottom)]">
       <PageHeader
         title={s.profile.subscriptions}
         subtitle={
           isFr
-            ? `Accès actuel : Bêta v1 Gratuite · ${state.user.credits} crédits disponibles`
-            : `Current access: Free Beta v1 · ${state.user.credits} credits available`
+            ? `Forfait : ${state.user.subscriptionTier} · ${state.user.credits} crédits disponibles · Période ${quota.periodKey}`
+            : `Plan: ${state.user.subscriptionTier} · ${state.user.credits} credits available · Period ${quota.periodKey}`
         }
         onBack={goBack}
       />
 
-      <MindoraCard className="border-emerald-200 bg-emerald-50/70 p-6 dark:border-emerald-900/60 dark:bg-emerald-950/30">
+      {/* Guiding Principle N°1 Banner */}
+      <MindoraCard className="border-indigo-200 bg-indigo-50/70 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <span className="inline-block rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-white">
-              {isFr ? "100% Gratuit · Bêta v1" : "100% Free · Beta v1"}
-            </span>
-            <h2 className="mt-2 font-display text-xl font-bold text-slate-900 dark:text-white">
-              {isFr ? "MINDORA — Édition Lancement" : "MINDORA — Launch Edition"}
-            </h2>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
-              {isFr
-                ? "Toutes les fonctionnalités de révision et d'IA sont offertes gratuitement pendant la phase de lancement. Gagnez davantage de crédits IA en contribuant des cours."
-                : "All study and AI revision features are included free of charge during launch. Earn extra AI credits by sharing study notes."}
+          <div className="min-w-0 flex-1 space-y-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]">
+              {isFr ? "Où suis-je ? Quotas, Crédits & Abonnement" : "Where am I? Quotas, Credits & Plans"}
+            </p>
+            <p className="text-xs text-slate-700 dark:text-slate-300">
+              {isIosNative
+                ? isFr
+                  ? "Consultez votre consommation IA du mois et gagnez des crédits bonus en partageant vos cours (Bêta v1 gratuite sur iOS)."
+                  : "Track your monthly AI usage and earn bonus credits by sharing study notes (free iOS Beta v1 access)."
+                : isFr
+                  ? "Consultez votre consommation IA du mois, confirmez un paiement Mobile Money en attente, ou passez au forfait supérieur."
+                  : "Track your monthly AI usage, complete pending Mobile Money payments, or upgrade your plan."}
             </p>
           </div>
-          <div className="rounded-2xl border border-emerald-300 bg-white px-4 py-3 text-center dark:border-emerald-800 dark:bg-[#131824]">
+          <button
+            type="button"
+            onClick={() => navigate("/documents/contribute")}
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-300 bg-white px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-[#131824] dark:text-[#818CF8]"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>{isFr ? "Gagner des crédits (+Contribute)" : "Earn Credits (+Contribute)"}</span>
+          </button>
+        </div>
+      </MindoraCard>
+
+      {offlineBlocked && (
+        <MindoraCard className="border-amber-300 bg-amber-50/90 p-4 dark:border-amber-800 dark:bg-amber-950/40">
+          <div className="flex items-start gap-3">
+            <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-300" />
+            <div>
+              <p className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                {isFr ? "Paiements indisponibles hors-ligne" : "Payments unavailable offline"}
+              </p>
+              <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-300">
+                {isFr
+                  ? "Votre appareil ou le serveur est hors-ligne. Reconnectez-vous à Internet pour souscrire ou confirmer un paiement."
+                  : "Your device or server is offline. Reconnect to the internet before starting or confirming a payment."}
+              </p>
+            </div>
+          </div>
+        </MindoraCard>
+      )}
+
+      {/* Current Plan + Monthly Quotas Overview */}
+      <MindoraCard className="p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span className={`inline-block rounded-lg px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${statusMeta.cls}`}>
+              {statusMeta.badge}
+            </span>
+            <h2 className="mt-2 font-display text-xl font-bold text-slate-900 dark:text-white">
+              {state.user.subscriptionTier}
+              {betaFree && state.user.subscriptionTier === "Starter"
+                ? isFr
+                  ? " · Bêta v1"
+                  : " · Beta v1"
+                : ""}
+            </h2>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{statusMeta.desc}</p>
+          </div>
+          <div className="rounded-2xl border border-emerald-300 bg-emerald-50/70 px-4 py-3 text-center dark:border-emerald-800 dark:bg-emerald-950/30">
             <p className="font-mono text-2xl font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400">
               {state.user.credits}
             </p>
-            <p className="text-[11px] font-semibold text-slate-500 dark:text-[#94A3B8]">
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
               {s.common.credits}
             </p>
           </div>
         </div>
 
-        <ul className="mt-5 grid gap-2.5 text-xs text-slate-700 dark:text-slate-200 sm:grid-cols-2">
-          {freeFeatures.map((feat) => (
-            <li key={feat} className="flex items-start gap-2">
-              <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-              <span>{feat}</span>
-            </li>
-          ))}
-        </ul>
-      </MindoraCard>
-
-      {!isNative && (
-        <div className="grid gap-4 md:grid-cols-3">
-          {state.settings.subscriptionPlans.map((plan) => {
-            const features = isFr ? plan.featuresFr : plan.featuresEn;
+        <div className="mt-5 grid gap-4 sm:grid-cols-3">
+          {quotaBars.map((item) => {
+            const pct = item.limit > 0 ? Math.min(100, Math.round((item.used / item.limit) * 100)) : 100;
+            const exhausted = item.used >= item.limit;
             return (
-              <MindoraCard key={plan.id} className="flex flex-col justify-between gap-4">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                      {isFr ? plan.nameFr : plan.name}
-                    </h2>
-                    {plan.badge && (
-                      <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
-                        {plan.badge}
-                      </span>
-                    )}
-                  </div>
-                  <p className="mt-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                    {isFr ? "Inclus gratuitement dans la Bêta v1" : "Included free in Beta v1"}
+              <div
+                key={item.id}
+                className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-[#2D3748] dark:bg-[#0A0E1A]"
+              >
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold text-slate-700 dark:text-slate-200">{item.label}</span>
+                  <span
+                    className={`font-mono font-bold tabular-nums ${
+                      exhausted ? "text-rose-600 dark:text-rose-400" : "text-slate-900 dark:text-white"
+                    }`}
+                  >
+                    {item.used}/{item.limit}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <ProgressBar
+                    value={pct}
+                    colorClass={
+                      exhausted
+                        ? "bg-rose-600 dark:bg-rose-500"
+                        : item.color === "amber"
+                          ? "bg-amber-500 dark:bg-amber-400"
+                          : item.color === "emerald"
+                            ? "bg-emerald-600 dark:bg-emerald-400"
+                            : "bg-indigo-600 dark:bg-[#818CF8]"
+                    }
+                  />
+                </div>
+                {exhausted && (
+                  <p className="mt-1.5 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                    {state.user.credits > 0
+                      ? isFr
+                        ? "Quota atteint · utilise vos crédits"
+                        : "Quota reached · using credits"
+                      : isFr
+                        ? "Quota atteint · upgradez"
+                        : "Quota reached · upgrade needed"}
                   </p>
-                  <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
-                    {features.map((f) => (
-                      <li key={f} className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-                        <span>{f}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-100 py-2.5 text-xs font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
-                  <CreditCard className="h-3.5 w-3.5" />
-                  <span>{isFr ? "Inclus (Bêta v1)" : "Included (Beta v1)"}</span>
-                </div>
-              </MindoraCard>
+                )}
+              </div>
             );
           })}
         </div>
+      </MindoraCard>
+
+      {/* Pending Payment Confirmation Banner */}
+      {pendingTxs.length > 0 && (
+        <MindoraCard className="border-amber-300 bg-amber-50/80 p-5 dark:border-amber-800 dark:bg-amber-950/40">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+            <div className="flex-1 space-y-3">
+              <div>
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  {isFr ? "Paiement en attente de confirmation" : "Payment Awaiting Confirmation"}
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                  {isFr
+                    ? "Validez la demande sandbox Mobile Money ci-dessous ou annulez la transaction."
+                    : "Confirm the Mobile Money sandbox request below or cancel the transaction."}
+                </p>
+              </div>
+              {pendingTxs.map((tx) => (
+                <div
+                  key={tx.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3.5 dark:border-amber-900/60 dark:bg-[#131824]"
+                >
+                  <div className="text-xs">
+                    <p className="font-bold text-slate-900 dark:text-white">
+                      {tx.planName} · {tx.amountXaf.toLocaleString()} XAF
+                    </p>
+                    <p className="mt-0.5 font-mono text-[11px] text-slate-500">
+                      {tx.reference} · {tx.provider === "mtn_momo" ? "MTN MoMo" : "Orange Money"}
+                      {tx.phoneNumber ? ` (${tx.phoneNumber})` : ""}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={offlineBlocked || busyTxId === tx.id}
+                      onClick={() => handleTxAction(tx, "cancel")}
+                      className="btn-interactive min-h-[44px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:text-slate-300"
+                    >
+                      {isFr ? "Annuler" : "Cancel"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={offlineBlocked || busyTxId === tx.id}
+                      onClick={() => handleTxAction(tx, "confirm")}
+                      className="btn-interactive min-h-[44px] rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                    >
+                      {busyTxId === tx.id
+                        ? "..."
+                        : isFr
+                          ? "Simuler confirmation paiement"
+                          : "Confirm Sandbox Payment"}
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </MindoraCard>
       )}
+
+      {/* Plans Grid (Full Parity Mobile & Web) */}
+      <div className="grid gap-4 md:grid-cols-3">
+        {state.settings.subscriptionPlans.map((plan) => {
+          const features = isFr ? plan.featuresFr : plan.featuresEn;
+          const isCurrent =
+            state.user.subscriptionTier === plan.name && quota.subscriptionStatus !== "expired";
+          return (
+            <MindoraCard
+              key={plan.id}
+              className={`flex flex-col justify-between gap-4 ${
+                isCurrent ? "ring-2 ring-indigo-500 dark:ring-[#818CF8]" : ""
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                    {isFr ? plan.nameFr : plan.name}
+                  </h2>
+                  {isCurrent ? (
+                    <span className="rounded-lg bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-[#818CF8]">
+                      {isFr ? "Actuel" : "Current"}
+                    </span>
+                  ) : (
+                    plan.badge && (
+                      <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                        {plan.badge}
+                      </span>
+                    )
+                  )}
+                </div>
+                <div className="mt-2 flex items-baseline gap-1.5">
+                  <span className="font-mono text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white">
+                    {isIosNative || plan.priceMonthlyXaf === 0
+                      ? isFr
+                        ? "Gratuit"
+                        : "Free"
+                      : `${plan.priceMonthlyXaf.toLocaleString()} XAF`}
+                  </span>
+                  {!isIosNative && plan.priceMonthlyXaf > 0 && (
+                    <span className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                      / {isFr ? "mois" : "month"}
+                    </span>
+                  )}
+                </div>
+                {(isIosNative || (betaFree && plan.priceMonthlyXaf > 0)) && (
+                  <p className="mt-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    {isIosNative
+                      ? isFr
+                        ? "Inclus gratuitement pendant la Bêta v1 iOS"
+                        : "Included free during iOS Beta v1"
+                      : isFr
+                        ? "Mode test/sandbox disponible sans carte réelle"
+                        : "Sandbox / Demo test checkout enabled"}
+                  </p>
+                )}
+                <ul className="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-300">
+                  {features.map((f) => (
+                    <li key={f} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                      <span>{f}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <button
+                type="button"
+                disabled={offlineBlocked || (isCurrent && plan.priceMonthlyXaf === 0)}
+                onClick={() => handleOpenCheckout(plan)}
+                className={`btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs font-semibold transition disabled:opacity-50 ${
+                  isCurrent
+                    ? "border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                    : "bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                }`}
+              >
+                <CreditCard className="h-3.5 w-3.5" />
+                <span>
+                  {isCurrent
+                    ? quota.subscriptionStatus === "expired"
+                      ? isFr
+                        ? "Renouveler"
+                        : "Renew"
+                      : isFr
+                        ? "Recharger / Renouveler"
+                        : "Top up / Renew"
+                    : plan.priceMonthlyXaf === 0
+                      ? isFr
+                        ? "Activer Découverte"
+                        : "Switch to Starter"
+                      : isFr
+                        ? `Choisir ${plan.nameFr}`
+                        : `Upgrade to ${plan.name}`}
+                </span>
+              </button>
+            </MindoraCard>
+          );
+        })}
+      </div>
+
+      {/* Transaction History */}
+      <MindoraCard className="p-5 sm:p-6">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {isFr ? "Historique des paiements" : "Payment History"}
+          </h3>
+          <span className="font-mono text-xs text-slate-500">
+            {(state.paymentTransactions || []).length}
+          </span>
+        </div>
+        {(state.paymentTransactions || []).length === 0 ? (
+          <p className="mt-3 text-xs text-slate-500 dark:text-[#94A3B8]">
+            {isFr
+              ? "Aucune transaction enregistrée pour le moment."
+              : "No transactions recorded yet."}
+          </p>
+        ) : (
+          <div className="mt-3 divide-y divide-slate-100 dark:divide-[#2D3748]">
+            {state.paymentTransactions.slice(0, 10).map((tx) => (
+              <div
+                key={tx.id}
+                className="flex flex-wrap items-center justify-between gap-2 py-3 text-xs"
+              >
+                <div>
+                  <p className="font-semibold text-slate-900 dark:text-white">
+                    {tx.planName} · {tx.amountXaf > 0 ? `${tx.amountXaf.toLocaleString()} XAF` : isFr ? "Gratuit" : "Free"}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                    {tx.reference} · {tx.provider} · {tx.createdAt.slice(0, 10)}
+                  </p>
+                </div>
+                {txStatusBadge(tx.status)}
+              </div>
+            ))}
+          </div>
+        )}
+      </MindoraCard>
+
+      {/* Checkout Modal (0 <select>, BottomSheetPicker + Safe-Area + dvh) */}
+      <ResponsiveModal
+        open={Boolean(checkoutPlan)}
+        onClose={() => !submitting && setCheckoutPlan(null)}
+        title={
+          checkoutPlan
+            ? isIosNative
+              ? isFr
+                ? `Activer : ${checkoutPlan.nameFr}`
+                : `Activate: ${checkoutPlan.name}`
+              : isFr
+                ? `Souscrire : ${checkoutPlan.nameFr}`
+                : `Checkout: ${checkoutPlan.name}`
+            : ""
+        }
+        subtitle={
+          checkoutPlan
+            ? isIosNative
+              ? isFr
+                ? "Bêta v1 · Accès gratuit (0 XAF)"
+                : "Beta v1 · Free Access"
+              : `${checkoutPlan.priceMonthlyXaf.toLocaleString()} XAF / ${isFr ? "mois" : "month"}`
+            : undefined
+        }
+      >
+        {checkoutPlan && (
+          <form onSubmit={handleSubmitCheckout} className="space-y-4">
+            <div className="flex items-start gap-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>
+                {isIosNative
+                  ? isFr
+                    ? "Bêta v1.0 iOS : activation instantanée sans paiement ni moyen externe requis."
+                    : "iOS Beta v1.0: instant sandbox activation with no external payment required."
+                  : isFr
+                    ? "Mode Sandbox transparent : utilisez Démo instantanée ou testez le flux MTN MoMo / Orange Money en attente."
+                    : "Transparent Sandbox Checkout: choose instant Demo activation or test the pending MTN MoMo / Orange Money flow."}
+              </span>
+            </div>
+
+            {!isIosNative && (
+              <BottomSheetPicker
+                label={isFr ? "Moyen de paiement" : "Payment Method"}
+                sheetTitle={isFr ? "Choisir un moyen de paiement" : "Choose Payment Method"}
+                value={provider}
+                options={[
+                  {
+                    value: "demo_sandbox",
+                    label: isFr ? "Activation Démo Instantanée (Sandbox)" : "Instant Demo Activation (Sandbox)",
+                  },
+                  {
+                    value: "mtn_momo",
+                    label: "MTN Mobile Money (Sandbox)",
+                  },
+                  {
+                    value: "orange_money",
+                    label: "Orange Money (Sandbox)",
+                  },
+                ]}
+                onSelect={(val) => setProvider(val as PaymentProvider)}
+              />
+            )}
+
+            {!isIosNative && (provider === "mtn_momo" || provider === "orange_money") && checkoutPlan.priceMonthlyXaf > 0 && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  {isFr ? "Numéro Mobile Money (Cameroun)" : "Mobile Money Phone Number"}
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="677001122"
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                />
+              </div>
+            )}
+
+            {checkoutError && (
+              <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">
+                {checkoutError}
+              </p>
+            )}
+
+            <div className="flex flex-wrap justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setCheckoutPlan(null)}
+                className="btn-interactive min-h-[44px] rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 dark:border-[#2D3748] dark:text-slate-300"
+              >
+                {s.common.cancel}
+              </button>
+              <button
+                type="submit"
+                disabled={submitting || offlineBlocked}
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                {submitting
+                  ? "..."
+                  : provider === "demo_sandbox"
+                    ? isFr
+                      ? "Activer maintenant"
+                      : "Activate Now"
+                    : isFr
+                      ? "Initier le paiement"
+                      : "Initiate Payment"}
+              </button>
+            </div>
+          </form>
+        )}
+      </ResponsiveModal>
     </div>
   );
 };
@@ -250,13 +768,14 @@ export const NotificationsView: React.FC = () => {
   const handleEnablePush = async () => {
     try {
       if (isCapacitorNative()) {
+        const pushPlatform = getNativePlatform() === "ios" ? "ios" : "android";
         const ready = await isFirebasePushAvailable();
         if (!ready) {
-          await registerNotificationDevice(undefined, "android");
+          await registerNotificationDevice(undefined, pushPlatform);
           setPushStatus("unconfigured");
           return;
         }
-        const ok = await registerNotificationDevice(undefined, "android");
+        const ok = await registerNotificationDevice(undefined, pushPlatform);
         const perm = await PushNotifications.checkPermissions().catch(() => null);
         setPushStatus(perm?.receive === "granted" || ok ? "granted" : "default");
         return;
@@ -425,7 +944,7 @@ export const NotificationsView: React.FC = () => {
                               e.stopPropagation();
                               markNotificationRead(n.id);
                             }}
-                            className="min-h-[34px] rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200 dark:hover:bg-[#1E2433]"
+                            className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200 dark:hover:bg-[#1E2433]"
                           >
                             {isFr ? "Marquer lu" : "Mark read"}
                           </button>
@@ -450,8 +969,8 @@ export const NotificationsView: React.FC = () => {
             description={
               dailyReminderEnabled
                 ? isFr
-                  ? `Chaque jour à ${dailyReminderTime} (${localReminderMode === "native" ? "Android natif" : "Fallback interne"})`
-                  : `Daily at ${dailyReminderTime} (${localReminderMode === "native" ? "Native Android" : "In-app fallback"})`
+                  ? `Chaque jour à ${dailyReminderTime} (${localReminderMode === "native" ? (getNativePlatform() === "ios" ? "iOS natif" : "Android natif") : "Fallback interne"})`
+                  : `Daily at ${dailyReminderTime} (${localReminderMode === "native" ? (getNativePlatform() === "ios" ? "Native iOS" : "Native Android") : "In-app fallback"})`
                 : isFr
                   ? "Désactivé"
                   : "Disabled"
@@ -730,7 +1249,7 @@ export const SupportView: React.FC = () => {
                         href={waUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700"
+                        className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-700"
                       >
                         <MessageCircle className="h-3.5 w-3.5 shrink-0" />
                         <span>WhatsApp</span>
@@ -739,7 +1258,7 @@ export const SupportView: React.FC = () => {
                     {contact.email && (
                       <a
                         href={`mailto:${contact.email}`}
-                        className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                        className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                       >
                         <Mail className="h-3.5 w-3.5 shrink-0" />
                         <span>Email</span>
@@ -748,7 +1267,7 @@ export const SupportView: React.FC = () => {
                     {telHref && (
                       <a
                         href={`tel:${telHref}`}
-                        className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                        className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                       >
                         <Phone className="h-3.5 w-3.5 shrink-0" />
                         <span>{isFr ? "Appeler" : "Call"}</span>
@@ -784,7 +1303,7 @@ export const SupportView: React.FC = () => {
                 key={cat.id}
                 type="button"
                 onClick={() => setFaqCategory(cat.id)}
-                className={`min-h-[36px] rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   faqCategory === cat.id
                     ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300"
@@ -798,6 +1317,7 @@ export const SupportView: React.FC = () => {
 
         <input
           type="text"
+          enterKeyHint="search"
           value={faqQuery}
           onChange={(e) => setFaqQuery(e.target.value)}
           placeholder={
@@ -896,14 +1416,14 @@ export const SupportView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowNew(false)}
-                className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600"
+                className="min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300"
               >
                 {s.common.cancel}
               </button>
               <button
                 type="submit"
                 disabled={submitting}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                className="min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white disabled:opacity-50"
               >
                 {submitting ? s.common.loading : s.common.submit}
               </button>
@@ -1013,10 +1533,11 @@ export const TicketDetailView: React.FC<{ ticketId: string }> = ({ ticketId }) =
       <form onSubmit={handleReply} className="flex flex-wrap gap-2 sm:flex-nowrap">
         <input
           type="text"
+          enterKeyHint="send"
           value={reply}
           onChange={(e) => setReply(e.target.value)}
           placeholder={isFr ? "Ajouter une réponse..." : "Write a reply..."}
-          className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+          className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
         />
         <button
           type="submit"

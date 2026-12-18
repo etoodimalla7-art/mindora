@@ -11,6 +11,7 @@ import {
   AdminAnalyticsFunnel,
   AdminAnalyticsOverview,
   AdminAnalyticsRetention,
+  AdminBattleSummary,
   AdminContributionItem,
   AdminGroupSummary,
   AdminMessageRecord,
@@ -47,7 +48,12 @@ import {
   MistakeEntry,
   MockExam,
   NotificationPrefs,
+  OfficialFlashcardDeck,
+  OfficialMockExam,
   PastPaper,
+  PaymentProvider,
+  PaymentStatus,
+  PaymentTransaction,
   PeerProfileSummary,
   ProgressSummary,
   PublicProfilePayload,
@@ -55,6 +61,8 @@ import {
   PublicSettingsCatalog,
   QuizGenerateRequest,
   QuizGenerateResponse,
+  QuotaConfig,
+  QuotaSummary,
   ReportTargetType,
   SessionStatus,
   SharedChatSnapshot,
@@ -81,8 +89,10 @@ import {
   getRefreshToken,
   getWelcomeOnboardingDone,
   getWelcomeOnboardingDoneSync,
+  hasUserCompletedOnboardingSync,
   hydrateTokensFromNative,
   persistAuthTokens,
+  persistUserOnboardingDone,
   setAiConsent,
   setWelcomeOnboardingDone as persistWelcomeOnboardingDone,
 } from "../utils/authStorage";
@@ -105,7 +115,7 @@ import {
 } from "../utils/offlineStore";
 import { mergeMistakesFromExam, sortMistakesList } from "../utils/mistakes";
 import { dismissTopModal } from "../utils/backNavigation";
-import { isFirebasePushAvailable, isPluginAvailable } from "../utils/capacitorSafe";
+import { getNativePlatform, isFirebasePushAvailable, isPluginAvailable } from "../utils/capacitorSafe";
 import { recordDiagnosticBreadcrumb } from "../utils/sentry";
 import {
   buildStudyReminderCopy,
@@ -148,7 +158,10 @@ interface MindoraState {
   pastPapers: PastPaper[];
   documents: DocumentRecord[];
   decks: FlashcardDeck[];
+  officialDecks: OfficialFlashcardDeck[];
   mockExams: MockExam[];
+  officialMockExams: OfficialMockExam[];
+  paymentTransactions: PaymentTransaction[];
   mistakes: MistakeEntry[];
   conversations: AiConversation[];
   activeConversationId: string;
@@ -277,7 +290,10 @@ function buildEmptyState(): MindoraState {
     pastPapers: [],
     documents: [],
     decks: [],
+    officialDecks: [],
     mockExams: [],
+    officialMockExams: [],
+    paymentTransactions: [],
     mistakes: [],
     conversations: [],
     activeConversationId: "",
@@ -583,7 +599,10 @@ interface WorkspacePayload {
   settings: PublicSettingsCatalog;
   studyPlans: StudyPlan[];
   decks: FlashcardDeck[];
+  officialDecks?: OfficialFlashcardDeck[];
   mockExams: MockExam[];
+  officialMockExams?: OfficialMockExam[];
+  paymentTransactions?: PaymentTransaction[];
   mistakes?: MistakeEntry[];
   documents: DocumentRecord[];
   conversations: AiConversation[];
@@ -627,6 +646,12 @@ interface MindoraContextValue {
   toasts: ToastItem[];
   showToast: (message: string, variant?: ToastItem["variant"]) => void;
   dismissToast: (id: string) => void;
+  quotaAlert: {
+    code: "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED";
+    message: string;
+    quotaSummary?: QuotaSummary;
+  } | null;
+  dismissQuotaAlert: () => void;
   navigate: (path: string) => void;
   goBack: () => void;
   refreshWorkspace: () => Promise<void>;
@@ -730,6 +755,7 @@ interface MindoraContextValue {
     deckId?: string;
     count?: number;
   }) => Promise<{ deckId?: string; cardsCount: number } | null>;
+  cloneOfficialDeck: (officialDeckId: string) => Promise<string | null>;
 
   // Mock Exams & Quiz Generator (W6)
   createMockExam: (input: {
@@ -740,6 +766,7 @@ interface MindoraContextValue {
     count: number;
     useAi: boolean;
   }) => Promise<string | null>;
+  startOfficialMockExam: (officialExamId: string) => Promise<string | null>;
   generateQuiz: (input: QuizGenerateRequest) => Promise<QuizGenerateResponse | null>;
   saveExamAnswer: (examId: string, questionId: string, answer: string) => Promise<void>;
   submitMockExam: (examId: string, timeSpentSeconds: number) => Promise<void>;
@@ -843,6 +870,25 @@ interface MindoraContextValue {
 
   // Subscriptions, Notifications, Support
   activatePlanPlaceholder: (planId: string) => Promise<void>;
+  fetchMySubscriptionOverview: () => Promise<{
+    quotaSummary?: QuotaSummary;
+    transactions: PaymentTransaction[];
+    betaFreeMode: boolean;
+  } | null>;
+  startSubscriptionCheckout: (input: {
+    planId: string;
+    provider: PaymentProvider;
+    phoneNumber?: string;
+  }) => Promise<{
+    ok: boolean;
+    transaction?: PaymentTransaction;
+    pendingConfirmation?: boolean;
+    error?: string;
+  }>;
+  confirmSubscriptionTransaction: (
+    txId: string,
+    action?: "confirm" | "cancel"
+  ) => Promise<{ ok: boolean; transaction?: PaymentTransaction; error?: string }>;
   markNotificationRead: (id: string) => Promise<void>;
   markNotificationsReadBulk: (ids: string[], all?: boolean) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -972,6 +1018,50 @@ interface MindoraContextValue {
     id: string,
     input: { status?: BetaFeedbackStatus; adminReply?: string; markResolved?: boolean }
   ) => Promise<BetaFeedbackItem | null>;
+
+  // WS2-C Lot 2: Admin Parity (Official Content, Quotas/Subscriptions/Payments, Broadcast & Battles)
+  adminFetchOfficialPastPapers: () => Promise<PastPaper[]>;
+  adminCreateOfficialPastPaper: (input: Partial<Omit<PastPaper, "isDownloaded">>) => Promise<PastPaper | null>;
+  adminUpdateOfficialPastPaper: (id: string, input: Partial<Omit<PastPaper, "isDownloaded">>) => Promise<PastPaper | null>;
+  adminDeleteOfficialPastPaper: (id: string) => Promise<boolean>;
+  adminFetchOfficialDecks: () => Promise<OfficialFlashcardDeck[]>;
+  adminCreateOfficialDeck: (input: Partial<OfficialFlashcardDeck>) => Promise<OfficialFlashcardDeck | null>;
+  adminUpdateOfficialDeck: (id: string, input: Partial<OfficialFlashcardDeck>) => Promise<OfficialFlashcardDeck | null>;
+  adminDeleteOfficialDeck: (id: string) => Promise<boolean>;
+  adminFetchOfficialMockExams: () => Promise<OfficialMockExam[]>;
+  adminCreateOfficialMockExam: (input: Partial<OfficialMockExam>) => Promise<OfficialMockExam | null>;
+  adminUpdateOfficialMockExam: (id: string, input: Partial<OfficialMockExam>) => Promise<OfficialMockExam | null>;
+  adminDeleteOfficialMockExam: (id: string) => Promise<boolean>;
+  adminFetchSubscriptionsOverview: () => Promise<{
+    quotaConfig: QuotaConfig;
+    plans: SubscriptionPlan[];
+    transactions: PaymentTransaction[];
+    subscribers: AdminUserSummary[];
+  } | null>;
+  adminUpdateQuotas: (patch: Partial<QuotaConfig>) => Promise<QuotaConfig | null>;
+  adminUpdateUserSubscription: (
+    userId: string,
+    patch: {
+      subscriptionTier?: "Starter" | "Scholar Plus" | "Distinction Pro";
+      credits?: number;
+      addCredits?: number;
+      subscriptionExpiresAt?: string;
+    }
+  ) => Promise<UserProfile | null>;
+  adminUpdatePaymentStatus: (
+    txId: string,
+    status: PaymentStatus,
+    note?: string
+  ) => Promise<PaymentTransaction | null>;
+  adminBroadcastNotification: (input: {
+    title: string;
+    titleFr?: string;
+    body: string;
+    bodyFr?: string;
+    targetLevel?: string;
+  }) => Promise<number | null>;
+  adminFetchBattles: () => Promise<AdminBattleSummary[]>;
+  adminDeleteBattle: (battleId: string) => Promise<boolean>;
 }
 
 const MindoraContext = createContext<MindoraContextValue | null>(null);
@@ -1001,6 +1091,12 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [favorites]);
   const [offlinePapersIndex, setOfflinePapersIndex] = useState<Record<string, OfflinePaperEntry>>({});
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [quotaAlert, setQuotaAlert] = useState<{
+    code: "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED";
+    message: string;
+    quotaSummary?: QuotaSummary;
+  } | null>(null);
+  const dismissQuotaAlert = useCallback(() => setQuotaAlert(null), []);
   const [localAiConsentAccepted, setLocalAiConsentAccepted] = useState<boolean>(() =>
     Boolean(getAiConsentSync())
   );
@@ -1022,41 +1118,67 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (!payload || !payload.user || !payload.user.id) {
       return;
     }
-    const serverFavs = Array.isArray(payload.user.favoriteIds) ? payload.user.favoriteIds : [];
+    const resolvedOnboardingDone =
+      Boolean(payload.user.onboardingCompleted) || hasUserCompletedOnboardingSync(payload.user.id);
+    const normalizedUser =
+      resolvedOnboardingDone && !payload.user.onboardingCompleted
+        ? { ...payload.user, onboardingCompleted: true }
+        : payload.user;
+    if (resolvedOnboardingDone) {
+      persistUserOnboardingDone(payload.user.id).catch(() => {});
+    }
+
+    const normalizedPayload =
+      normalizedUser === payload.user ? payload : { ...payload, user: normalizedUser };
+
+    const serverFavs = Array.isArray(normalizedPayload.user.favoriteIds)
+      ? normalizedPayload.user.favoriteIds
+      : [];
     const mergedFavs = Array.from(new Set([...favoritesRef.current, ...serverFavs]));
     setFavorites(mergedFavs);
     saveFavoritesLocal(mergedFavs).catch(() => {});
 
     if (!fromCache) {
-      saveOfflineWorkspaceCache(payload);
+      saveOfflineWorkspaceCache(normalizedPayload);
     }
-    identifyUser(payload.user.id, {
-      role: payload.user.role,
-      level: payload.user.level,
-      educationSystem: payload.user.educationSystem,
-      country: payload.user.country,
-      subscriptionTier: payload.user.subscriptionTier,
+    identifyUser(normalizedPayload.user.id, {
+      role: normalizedPayload.user.role,
+      level: normalizedPayload.user.level,
+      educationSystem: normalizedPayload.user.educationSystem,
+      country: normalizedPayload.user.country,
+      subscriptionTier: normalizedPayload.user.subscriptionTier,
     });
     setState((prev) => {
-      const nextConvs = Array.isArray(payload.conversations) ? payload.conversations : [];
+      const nextConvs = Array.isArray(normalizedPayload.conversations)
+        ? normalizedPayload.conversations
+        : [];
       const activeId =
         nextConvs.find((c) => c.id === prev.activeConversationId)?.id || nextConvs[0]?.id || "";
       const safeSettings =
-        payload.settings && Array.isArray(payload.settings.subscriptionPlans)
-          ? payload.settings
+        normalizedPayload.settings && Array.isArray(normalizedPayload.settings.subscriptionPlans)
+          ? normalizedPayload.settings
           : prev.settings;
       return {
         ...prev,
         isAuthenticated: true,
         pendingVerificationEmail: null,
-        language: payload.user?.language || prev.language,
-        theme: payload.user?.theme || prev.theme,
-        user: payload.user,
-        progress: payload.progress || prev.progress,
+        language: normalizedPayload.user?.language || prev.language,
+        theme: normalizedPayload.user?.theme || prev.theme,
+        user: normalizedPayload.user,
+        progress: normalizedPayload.progress || prev.progress,
         settings: safeSettings,
         studyPlans: Array.isArray(payload.studyPlans) ? payload.studyPlans : prev.studyPlans,
         decks: Array.isArray(payload.decks) ? payload.decks : prev.decks,
+        officialDecks: Array.isArray(payload.officialDecks)
+          ? payload.officialDecks
+          : prev.officialDecks,
         mockExams: Array.isArray(payload.mockExams) ? payload.mockExams : prev.mockExams,
+        officialMockExams: Array.isArray(payload.officialMockExams)
+          ? payload.officialMockExams
+          : prev.officialMockExams,
+        paymentTransactions: Array.isArray(payload.paymentTransactions)
+          ? payload.paymentTransactions
+          : prev.paymentTransactions,
         mistakes: Array.isArray(payload.mistakes)
           ? sortMistakesList(payload.mistakes)
           : prev.mistakes,
@@ -1449,8 +1571,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           );
           setHistoryStack((prev) => {
             const last = prev[prev.length - 1];
+            const effectiveOnboardingDone =
+              Boolean(earlyCached.user.onboardingCompleted) ||
+              hasUserCompletedOnboardingSync(earlyCached.user.id);
             if (["/welcome", "/login", "/register", "/verify-otp", "/"].includes(last)) {
-              return [earlyCached.user.onboardingCompleted ? "/home" : "/onboarding"];
+              return [effectiveOnboardingDone ? "/home" : "/onboarding"];
             }
             return prev;
           });
@@ -2376,6 +2501,15 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }),
       });
       setState((prev) => ({ ...prev, user: res.user }));
+      await persistUserOnboardingDone(res.user.id).catch(() => {});
+      await persistWelcomeOnboardingDone(true).catch(() => {});
+      const cached = loadOfflineWorkspaceCache();
+      if (cached) {
+        saveOfflineWorkspaceCache({
+          ...cached,
+          user: { ...cached.user, ...res.user, onboardingCompleted: true },
+        });
+      }
       trackEvent("onboarding_completed", {
         country: res.user.country,
         educationSystem: res.user.educationSystem,
@@ -2395,6 +2529,16 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return true;
     } catch (err) {
       if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+        const updatedUser = { ...state.user, onboardingCompleted: true };
+        await persistUserOnboardingDone(updatedUser.id).catch(() => {});
+        await persistWelcomeOnboardingDone(true).catch(() => {});
+        const cached = loadOfflineWorkspaceCache();
+        if (cached) {
+          saveOfflineWorkspaceCache({
+            ...cached,
+            user: { ...cached.user, ...updatedUser, onboardingCompleted: true },
+          });
+        }
         setState((prev) => ({
           ...prev,
           user: { ...prev.user, onboardingCompleted: true },
@@ -3106,11 +3250,22 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         );
         return true;
       } catch (err) {
+        const typed = err as { status?: number; data?: Record<string, unknown> };
+        const errCode = typed?.data?.code as "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED" | undefined;
+        if (typed?.status === 402 || errCode === "QUOTA_EXCEEDED" || errCode === "SUBSCRIPTION_EXPIRED") {
+          const qs = typed?.data?.quotaSummary as QuotaSummary | undefined;
+          if (qs) setState((prev) => ({ ...prev, user: { ...prev.user, quotaSummary: qs } }));
+          setQuotaAlert({
+            code: errCode || "QUOTA_EXCEEDED",
+            message: err instanceof Error ? err.message : "Monthly quota reached.",
+            quotaSummary: qs,
+          });
+        }
         showToast(err instanceof Error ? err.message : "Failed to generate flashcards.", "error");
         return false;
       }
     },
-    [showToast, state.decks, state.language]
+    [ensureAiConsent, showToast, state.decks, state.language]
   );
 
   const generateFlashcardsFromDocument = useCallback(
@@ -3150,7 +3305,45 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         );
         return { deckId: res.deck.id, cardsCount: res.cards.length };
       } catch (err) {
+        const typed = err as { status?: number; data?: Record<string, unknown> };
+        const errCode = typed?.data?.code as "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED" | undefined;
+        if (typed?.status === 402 || errCode === "QUOTA_EXCEEDED" || errCode === "SUBSCRIPTION_EXPIRED") {
+          const qs = typed?.data?.quotaSummary as QuotaSummary | undefined;
+          if (qs) setState((prev) => ({ ...prev, user: { ...prev.user, quotaSummary: qs } }));
+          setQuotaAlert({
+            code: errCode || "QUOTA_EXCEEDED",
+            message: err instanceof Error ? err.message : "Monthly quota reached.",
+            quotaSummary: qs,
+          });
+        }
         showToast(err instanceof Error ? err.message : "Failed to analyze PDF.", "error");
+        return null;
+      }
+    },
+    [ensureAiConsent, showToast, state.language]
+  );
+
+  const cloneOfficialDeck = useCallback(
+    async (officialDeckId: string): Promise<string | null> => {
+      try {
+        const res = await apiFetch<{ deck: FlashcardDeck; progress?: ProgressSummary }>(
+          `/api/flashcards/official/${encodeURIComponent(officialDeckId)}/clone`,
+          { method: "POST" }
+        );
+        setState((prev) => ({
+          ...prev,
+          decks: [res.deck, ...prev.decks],
+          progress: res.progress || prev.progress,
+        }));
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Paquet officiel ajouté à vos flashcards !"
+            : "Official deck added to your flashcards!",
+          "success"
+        );
+        return res.deck.id;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to clone official deck.", "error");
         return null;
       }
     },
@@ -3185,11 +3378,42 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
         return res.exam.id;
       } catch (err) {
+        const typed = err as { status?: number; data?: Record<string, unknown> };
+        const errCode = typed?.data?.code as "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED" | undefined;
+        if (typed?.status === 402 || errCode === "QUOTA_EXCEEDED" || errCode === "SUBSCRIPTION_EXPIRED") {
+          const qs = typed?.data?.quotaSummary as QuotaSummary | undefined;
+          if (qs) setState((prev) => ({ ...prev, user: { ...prev.user, quotaSummary: qs } }));
+          setQuotaAlert({
+            code: errCode || "QUOTA_EXCEEDED",
+            message: err instanceof Error ? err.message : "Monthly quota reached.",
+            quotaSummary: qs,
+          });
+        }
         showToast(err instanceof Error ? err.message : "Failed to create mock exam.", "error");
         return null;
       }
     },
-    [showToast, state.language]
+    [ensureAiConsent, showToast, state.language]
+  );
+
+  const startOfficialMockExam = useCallback(
+    async (officialExamId: string): Promise<string | null> => {
+      try {
+        const res = await apiFetch<{ exam: MockExam }>(
+          `/api/mock-exams/official/${encodeURIComponent(officialExamId)}/start`,
+          { method: "POST" }
+        );
+        setState((prev) => ({
+          ...prev,
+          mockExams: [res.exam, ...prev.mockExams],
+        }));
+        return res.exam.id;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to start official exam.", "error");
+        return null;
+      }
+    },
+    [showToast]
   );
 
   const saveExamAnswer = useCallback(
@@ -3433,11 +3657,22 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         );
         return res;
       } catch (err) {
+        const typed = err as { status?: number; data?: Record<string, unknown> };
+        const errCode = typed?.data?.code as "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED" | undefined;
+        if (typed?.status === 402 || errCode === "QUOTA_EXCEEDED" || errCode === "SUBSCRIPTION_EXPIRED") {
+          const qs = typed?.data?.quotaSummary as QuotaSummary | undefined;
+          if (qs) setState((prev) => ({ ...prev, user: { ...prev.user, quotaSummary: qs } }));
+          setQuotaAlert({
+            code: errCode || "QUOTA_EXCEEDED",
+            message: err instanceof Error ? err.message : "Monthly quota reached.",
+            quotaSummary: qs,
+          });
+        }
         showToast(err instanceof Error ? err.message : "Failed to generate quiz.", "error");
         return null;
       }
     },
-    [showToast, state.language]
+    [ensureAiConsent, showToast, state.language]
   );
 
   // AI Tutor
@@ -3768,7 +4003,24 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
 
         if (!res.ok) {
-          const errBody = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+          const errBody = await res.json().catch(() => ({ error: `HTTP ${res.status}` })) as {
+            error?: string;
+            code?: "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED";
+            quotaSummary?: QuotaSummary;
+          };
+          if (res.status === 402 || errBody.code === "QUOTA_EXCEEDED" || errBody.code === "SUBSCRIPTION_EXPIRED") {
+            if (errBody.quotaSummary) {
+              setState((prev) => ({
+                ...prev,
+                user: { ...prev.user, quotaSummary: errBody.quotaSummary },
+              }));
+            }
+            setQuotaAlert({
+              code: errBody.code || "QUOTA_EXCEEDED",
+              message: errBody.error || `Server returned HTTP ${res.status}`,
+              quotaSummary: errBody.quotaSummary,
+            });
+          }
           throw new Error(errBody.error || `Server returned HTTP ${res.status}`);
         }
 
@@ -3780,6 +4032,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         let accumulated = "";
         let finalizedMessage: AiMessage | null = null;
         let updatedCredits: number | undefined;
+        let updatedQuotaSummary: QuotaSummary | undefined;
         let completedTokens: number | undefined;
 
         let finalizedTitle: string | undefined;
@@ -3804,6 +4057,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
               lastMessagePreview?: string;
               message?: AiMessage;
               credits?: number;
+              quotaSummary?: QuotaSummary;
               tokens?: number;
             };
             if (parsed.error) throw new Error(parsed.error);
@@ -3827,6 +4081,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             if (parsed.done) {
               if (parsed.message) finalizedMessage = parsed.message;
               if (typeof parsed.credits === "number") updatedCredits = parsed.credits;
+              if (parsed.quotaSummary) updatedQuotaSummary = parsed.quotaSummary;
               if (typeof parsed.tokens === "number") completedTokens = parsed.tokens;
               if (parsed.title) finalizedTitle = parsed.title;
               if (parsed.lastMessagePreview) finalizedPreview = parsed.lastMessagePreview;
@@ -3845,8 +4100,12 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setState((prev) => ({
           ...prev,
           user:
-            typeof updatedCredits === "number"
-              ? { ...prev.user, credits: updatedCredits }
+            typeof updatedCredits === "number" || updatedQuotaSummary
+              ? {
+                  ...prev.user,
+                  credits: typeof updatedCredits === "number" ? updatedCredits : prev.user.credits,
+                  quotaSummary: updatedQuotaSummary || prev.user.quotaSummary,
+                }
               : prev.user,
           conversations: prev.conversations.map((c) =>
             c.id === targetConvId
@@ -4741,13 +5000,31 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const activatePlanPlaceholder = useCallback(
     async (planId: string) => {
+      if (isOffline || backendOffline) {
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Paiement impossible hors-ligne. Reconnectez-vous à Internet."
+            : "Payments are unavailable offline. Please reconnect to the internet.",
+          "error"
+        );
+        return;
+      }
       const prevTier = state.user.subscriptionTier;
       try {
-        const res = await apiFetch<{ user: UserProfile }>("/api/subscriptions/activate-demo", {
-          method: "POST",
-          body: JSON.stringify({ planId }),
-        });
-        setState((prev) => ({ ...prev, user: res.user }));
+        const res = await apiFetch<{ user: UserProfile; transaction?: PaymentTransaction }>(
+          "/api/subscriptions/activate-demo",
+          {
+            method: "POST",
+            body: JSON.stringify({ planId }),
+          }
+        );
+        setState((prev) => ({
+          ...prev,
+          user: res.user,
+          paymentTransactions: res.transaction
+            ? [res.transaction, ...prev.paymentTransactions]
+            : prev.paymentTransactions,
+        }));
         if (res.user.subscriptionTier === "Starter" && prevTier !== "Starter") {
           trackEvent("subscription_cancelled", { previousPlan: prevTier });
         } else if (res.user.subscriptionTier !== "Starter") {
@@ -4758,13 +5035,138 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           state.language === AppLanguage.FR
             ? `Offre ${res.user.subscriptionTier} activée (paiement simulé).`
             : `${res.user.subscriptionTier} plan activated (demo checkout).`,
-          "info"
+          "success"
         );
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to update plan.", "error");
       }
     },
-    [showToast, state.language, state.user.subscriptionTier]
+    [backendOffline, isOffline, showToast, state.language, state.user.subscriptionTier]
+  );
+
+  const fetchMySubscriptionOverview = useCallback(async () => {
+    try {
+      const res = await apiFetch<{
+        user: UserProfile;
+        quotaSummary?: QuotaSummary;
+        transactions: PaymentTransaction[];
+        betaFreeMode: boolean;
+      }>("/api/subscriptions/me");
+      setState((prev) => ({
+        ...prev,
+        user: res.user || prev.user,
+        paymentTransactions: Array.isArray(res.transactions) ? res.transactions : prev.paymentTransactions,
+        settings: { ...prev.settings, betaFreeMode: res.betaFreeMode },
+      }));
+      return res;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const startSubscriptionCheckout = useCallback(
+    async (input: { planId: string; provider: PaymentProvider; phoneNumber?: string }) => {
+      if (isOffline || backendOffline) {
+        const msg =
+          state.language === AppLanguage.FR
+            ? "Paiement impossible hors-ligne. Vérifiez votre connexion Internet."
+            : "Payments cannot be processed offline. Please reconnect to the internet.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+      try {
+        const res = await apiFetch<{
+          transaction: PaymentTransaction;
+          user: UserProfile;
+          pendingConfirmation?: boolean;
+        }>("/api/subscriptions/checkout", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => ({
+          ...prev,
+          user: res.user || prev.user,
+          paymentTransactions: [res.transaction, ...prev.paymentTransactions],
+        }));
+        if (!res.pendingConfirmation) {
+          trackEvent("subscription_started", { plan: res.transaction.planName });
+          trackEvent("purchase_completed", { plan: res.transaction.planName });
+          showToast(
+            state.language === AppLanguage.FR
+              ? `Forfait ${res.transaction.planName} activé avec succès !`
+              : `${res.transaction.planName} plan activated!`,
+            "success"
+          );
+        } else {
+          showToast(
+            state.language === AppLanguage.FR
+              ? `Paiement en attente (${res.transaction.reference}). Confirmez pour finaliser.`
+              : `Payment pending (${res.transaction.reference}). Confirm to complete.`,
+            "info"
+          );
+        }
+        return {
+          ok: true,
+          transaction: res.transaction,
+          pendingConfirmation: res.pendingConfirmation,
+        };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Checkout failed.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [backendOffline, isOffline, showToast, state.language]
+  );
+
+  const confirmSubscriptionTransaction = useCallback(
+    async (txId: string, action: "confirm" | "cancel" = "confirm") => {
+      if (isOffline || backendOffline) {
+        const msg =
+          state.language === AppLanguage.FR
+            ? "Confirmation impossible hors-ligne."
+            : "Cannot confirm payment while offline.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+      try {
+        const res = await apiFetch<{
+          transaction: PaymentTransaction;
+          user: UserProfile;
+        }>(`/api/subscriptions/transactions/${encodeURIComponent(txId)}/confirm`, {
+          method: "POST",
+          body: JSON.stringify({ action }),
+        });
+        setState((prev) => ({
+          ...prev,
+          user: res.user || prev.user,
+          paymentTransactions: prev.paymentTransactions.map((t) =>
+            t.id === res.transaction.id ? res.transaction : t
+          ),
+        }));
+        if (res.transaction.status === "succeeded") {
+          trackEvent("subscription_started", { plan: res.transaction.planName });
+          trackEvent("purchase_completed", { plan: res.transaction.planName });
+          showToast(
+            state.language === AppLanguage.FR
+              ? `Paiement confirmé ! Abonnement ${res.transaction.planName} actif.`
+              : `Payment confirmed! ${res.transaction.planName} plan is now active.`,
+            "success"
+          );
+        } else {
+          showToast(
+            state.language === AppLanguage.FR ? "Paiement annulé." : "Payment cancelled.",
+            "info"
+          );
+        }
+        return { ok: true, transaction: res.transaction };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to update transaction.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [backendOffline, isOffline, showToast, state.language]
   );
 
   const markNotificationRead = useCallback(async (id: string) => {
@@ -4861,19 +5263,24 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const registerNotificationDevice = useCallback(
-    async (token?: string, platform: string = isCapacitorNative() ? "android" : "web") => {
+    async (token?: string, platform: string = getNativePlatform()) => {
       let resolvedToken = token;
       let resolvedPlatform = platform;
 
       if (!resolvedToken && isCapacitorNative()) {
-        resolvedPlatform = "android";
-        const firebaseReady = await isFirebasePushAvailable();
-        if (!firebaseReady) {
-          recordDiagnosticBreadcrumb("push_skipped_no_firebase");
+        const nativePlat = getNativePlatform();
+        resolvedPlatform = nativePlat === "ios" ? "ios" : "android";
+        const pushReady = await isFirebasePushAvailable();
+        if (!pushReady) {
+          recordDiagnosticBreadcrumb("push_skipped_unconfigured", resolvedPlatform);
           showToast(
             state.language === AppLanguage.FR
-              ? "Notifications push FCM non configurées sur cette build — notifications internes actives."
-              : "FCM push is not configured in this APK build — in-app notifications stay active.",
+              ? resolvedPlatform === "ios"
+                ? "Notifications push APNs indisponibles sur cet appareil — rappels internes actifs."
+                : "Notifications push FCM non configurées sur cette build — notifications internes actives."
+              : resolvedPlatform === "ios"
+                ? "APNs push is unavailable on this device — in-app notifications stay active."
+                : "FCM push is not configured in this APK build — in-app notifications stay active.",
             "info"
           );
           return false;
@@ -6003,6 +6410,362 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast, state.language]
   );
 
+  // WS2-C Lot 2: Admin Parity CRUD
+  const adminFetchOfficialPastPapers = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ pastPapers: PastPaper[] }>("/api/admin/past-papers");
+      return res.pastPapers || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminCreateOfficialPastPaper = useCallback(
+    async (input: Partial<Omit<PastPaper, "isDownloaded">>) => {
+      try {
+        const res = await apiFetch<{ pastPaper: PastPaper }>("/api/admin/past-papers", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => ({
+          ...prev,
+          pastPapers: [{ ...res.pastPaper, isDownloaded: false }, ...prev.pastPapers],
+        }));
+        showToast(state.language === AppLanguage.FR ? "Annale officielle créée" : "Official past paper created", "success");
+        return res.pastPaper;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to create past paper.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminUpdateOfficialPastPaper = useCallback(
+    async (id: string, input: Partial<Omit<PastPaper, "isDownloaded">>) => {
+      try {
+        const res = await apiFetch<{ pastPaper: PastPaper }>(`/api/admin/past-papers/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => ({
+          ...prev,
+          pastPapers: prev.pastPapers.map((p) => (p.id === id ? { ...p, ...res.pastPaper } : p)),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Annale mise à jour" : "Past paper updated", "success");
+        return res.pastPaper;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update past paper.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminDeleteOfficialPastPaper = useCallback(
+    async (id: string) => {
+      try {
+        await apiFetch(`/api/admin/past-papers/${encodeURIComponent(id)}`, { method: "DELETE" });
+        setState((prev) => ({
+          ...prev,
+          pastPapers: prev.pastPapers.filter((p) => p.id !== id),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Annale supprimée" : "Past paper deleted", "info");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete past paper.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchOfficialDecks = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ decks: OfficialFlashcardDeck[] }>("/api/admin/flashcards");
+      return res.decks || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminCreateOfficialDeck = useCallback(
+    async (input: Partial<OfficialFlashcardDeck>) => {
+      try {
+        const res = await apiFetch<{ deck: OfficialFlashcardDeck }>("/api/admin/flashcards", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => ({
+          ...prev,
+          officialDecks: res.deck.isPublished ? [res.deck, ...prev.officialDecks] : prev.officialDecks,
+        }));
+        showToast(state.language === AppLanguage.FR ? "Paquet officiel créé" : "Official deck created", "success");
+        return res.deck;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to create official deck.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminUpdateOfficialDeck = useCallback(
+    async (id: string, input: Partial<OfficialFlashcardDeck>) => {
+      try {
+        const res = await apiFetch<{ deck: OfficialFlashcardDeck }>(`/api/admin/flashcards/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => ({
+          ...prev,
+          officialDecks: res.deck.isPublished
+            ? prev.officialDecks.some((d) => d.id === id)
+              ? prev.officialDecks.map((d) => (d.id === id ? res.deck : d))
+              : [res.deck, ...prev.officialDecks]
+            : prev.officialDecks.filter((d) => d.id !== id),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Paquet officiel mis à jour" : "Official deck updated", "success");
+        return res.deck;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update official deck.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminDeleteOfficialDeck = useCallback(
+    async (id: string) => {
+      try {
+        await apiFetch(`/api/admin/flashcards/${encodeURIComponent(id)}`, { method: "DELETE" });
+        setState((prev) => ({
+          ...prev,
+          officialDecks: prev.officialDecks.filter((d) => d.id !== id),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Paquet officiel supprimé" : "Official deck deleted", "info");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete official deck.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchOfficialMockExams = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ exams: OfficialMockExam[] }>("/api/admin/mock-exams");
+      return res.exams || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminCreateOfficialMockExam = useCallback(
+    async (input: Partial<OfficialMockExam>) => {
+      try {
+        const res = await apiFetch<{ exam: OfficialMockExam }>("/api/admin/mock-exams", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => ({
+          ...prev,
+          officialMockExams: res.exam.isPublished ? [res.exam, ...prev.officialMockExams] : prev.officialMockExams,
+        }));
+        showToast(state.language === AppLanguage.FR ? "Examen blanc officiel créé" : "Official mock exam created", "success");
+        return res.exam;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to create official mock exam.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminUpdateOfficialMockExam = useCallback(
+    async (id: string, input: Partial<OfficialMockExam>) => {
+      try {
+        const res = await apiFetch<{ exam: OfficialMockExam }>(`/api/admin/mock-exams/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => ({
+          ...prev,
+          officialMockExams: res.exam.isPublished
+            ? prev.officialMockExams.some((e) => e.id === id)
+              ? prev.officialMockExams.map((e) => (e.id === id ? res.exam : e))
+              : [res.exam, ...prev.officialMockExams]
+            : prev.officialMockExams.filter((e) => e.id !== id),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Examen blanc officiel mis à jour" : "Official mock exam updated", "success");
+        return res.exam;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update official mock exam.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminDeleteOfficialMockExam = useCallback(
+    async (id: string) => {
+      try {
+        await apiFetch(`/api/admin/mock-exams/${encodeURIComponent(id)}`, { method: "DELETE" });
+        setState((prev) => ({
+          ...prev,
+          officialMockExams: prev.officialMockExams.filter((e) => e.id !== id),
+        }));
+        showToast(state.language === AppLanguage.FR ? "Examen blanc supprimé" : "Official mock exam deleted", "info");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete official mock exam.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchSubscriptionsOverview = useCallback(async () => {
+    try {
+      return await apiFetch<{
+        quotaConfig: QuotaConfig;
+        plans: SubscriptionPlan[];
+        transactions: PaymentTransaction[];
+        subscribers: AdminUserSummary[];
+      }>("/api/admin/subscriptions/overview");
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const adminUpdateQuotas = useCallback(
+    async (patch: Partial<QuotaConfig>) => {
+      try {
+        const res = await apiFetch<{ quotaConfig: QuotaConfig }>("/api/admin/subscriptions/quotas", {
+          method: "PATCH",
+          body: JSON.stringify(patch),
+        });
+        setState((prev) => ({
+          ...prev,
+          settings: {
+            ...prev.settings,
+            betaFreeMode: res.quotaConfig.betaFreeMode,
+            quotaConfig: res.quotaConfig,
+          },
+        }));
+        showToast(state.language === AppLanguage.FR ? "Quotas mis à jour" : "Quotas updated", "success");
+        return res.quotaConfig;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update quotas.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminUpdateUserSubscription = useCallback(
+    async (
+      userId: string,
+      patch: {
+        subscriptionTier?: "Starter" | "Scholar Plus" | "Distinction Pro";
+        credits?: number;
+        addCredits?: number;
+        subscriptionExpiresAt?: string;
+      }
+    ) => {
+      try {
+        const res = await apiFetch<{ user: UserProfile }>(
+          `/api/admin/users/${encodeURIComponent(userId)}/subscription`,
+          {
+            method: "PATCH",
+            body: JSON.stringify(patch),
+          }
+        );
+        if (res.user.id === state.user.id) {
+          setState((prev) => ({ ...prev, user: res.user }));
+        }
+        showToast(state.language === AppLanguage.FR ? "Abonnement utilisateur mis à jour" : "User subscription updated", "success");
+        return res.user;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update user subscription.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language, state.user.id]
+  );
+
+  const adminUpdatePaymentStatus = useCallback(
+    async (txId: string, status: PaymentStatus, note?: string) => {
+      try {
+        const res = await apiFetch<{ transaction: PaymentTransaction }>(
+          `/api/admin/payments/${encodeURIComponent(txId)}`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ status, note }),
+          }
+        );
+        showToast(state.language === AppLanguage.FR ? "Statut paiement mis à jour" : "Payment status updated", "success");
+        return res.transaction;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update payment.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminBroadcastNotification = useCallback(
+    async (input: {
+      title: string;
+      titleFr?: string;
+      body: string;
+      bodyFr?: string;
+      targetLevel?: string;
+    }) => {
+      try {
+        const res = await apiFetch<{ sentCount: number }>("/api/admin/notifications/broadcast", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? `Notification envoyée à ${res.sentCount} élève(s)`
+            : `Broadcast sent to ${res.sentCount} student(s)`,
+          "success"
+        );
+        return res.sentCount;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Broadcast failed.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchBattles = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ battles: AdminBattleSummary[] }>("/api/admin/battles");
+      return res.battles || [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const adminDeleteBattle = useCallback(
+    async (battleId: string) => {
+      try {
+        await apiFetch(`/api/admin/battles/${encodeURIComponent(battleId)}`, { method: "DELETE" });
+        showToast(state.language === AppLanguage.FR ? "Duel supprimé" : "Battle deleted", "info");
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete battle.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
   // Derived analytics (from real server-loaded state ONLY — zero fabricated floors!)
   const unreadNotificationCount = useMemo(
     () => state.notifications.filter((n) => !n.read).length,
@@ -6388,6 +7151,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     toasts,
     showToast,
     dismissToast,
+    quotaAlert,
+    dismissQuotaAlert,
     navigate,
     goBack,
     refreshWorkspace,
@@ -6436,8 +7201,10 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     reviewCard,
     generateAiFlashcards,
     generateFlashcardsFromDocument,
+    cloneOfficialDeck,
     generateQuiz,
     createMockExam,
+    startOfficialMockExam,
     saveExamAnswer,
     submitMockExam,
     fetchMistakes,
@@ -6487,6 +7254,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     submitBattleAnswer,
     fetchLeaderboard,
     activatePlanPlaceholder,
+    fetchMySubscriptionOverview,
+    startSubscriptionCheckout,
+    confirmSubscriptionTransaction,
     markNotificationRead,
     markNotificationsReadBulk,
     markAllNotificationsRead,
@@ -6553,6 +7323,25 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     submitFeedback,
     adminFetchFeedbacks,
     adminUpdateFeedback,
+    adminFetchOfficialPastPapers,
+    adminCreateOfficialPastPaper,
+    adminUpdateOfficialPastPaper,
+    adminDeleteOfficialPastPaper,
+    adminFetchOfficialDecks,
+    adminCreateOfficialDeck,
+    adminUpdateOfficialDeck,
+    adminDeleteOfficialDeck,
+    adminFetchOfficialMockExams,
+    adminCreateOfficialMockExam,
+    adminUpdateOfficialMockExam,
+    adminDeleteOfficialMockExam,
+    adminFetchSubscriptionsOverview,
+    adminUpdateQuotas,
+    adminUpdateUserSubscription,
+    adminUpdatePaymentStatus,
+    adminBroadcastNotification,
+    adminFetchBattles,
+    adminDeleteBattle,
   };
 
   return <MindoraContext.Provider value={value}>{children}</MindoraContext.Provider>;

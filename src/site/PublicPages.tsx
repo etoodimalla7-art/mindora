@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import {
+  ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
@@ -864,7 +865,7 @@ export const ContactPage: React.FC = () => {
 };
 
 export const LegalPage: React.FC<{ variant: "privacy" | "terms" | "cookies" }> = ({ variant }) => {
-  const { state } = useMindora();
+  const { state, goBack, navigate } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
   const aboutLegal = state.aboutMetadata?.legal;
@@ -919,7 +920,31 @@ export const LegalPage: React.FC<{ variant: "privacy" | "terms" | "cookies" }> =
 
   return (
     <PublicShell>
-      <article className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:py-20">
+      <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => (state.isAuthenticated ? goBack() : navigate("/"))}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>
+              {state.isAuthenticated
+                ? isFr
+                  ? "Retour à l'application"
+                  : "Back to App"
+                : isFr
+                  ? "Retour à l'accueil"
+                  : "Back to Home"}
+            </span>
+          </button>
+          <span className="text-xs text-slate-500 dark:text-slate-400">
+            {isFr
+              ? "Document légal MINDORA · Support : support@mindora.dev"
+              : "MINDORA Legal Notice · Support: support@mindora.dev"}
+          </span>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-6 dark:border-slate-800">
           <div>
             <h1 className="font-display text-3xl font-extrabold text-slate-900 dark:text-white sm:text-4xl">

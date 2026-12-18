@@ -7,6 +7,13 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: "https",
   },
+  ios: {
+    contentInset: "automatic",
+    scrollEnabled: true,
+    preferredContentMode: "mobile",
+    allowsLinkPreview: false,
+    backgroundColor: "#030927",
+  },
   plugins: {
     SplashScreen: {
       launchShowDuration: 1500,

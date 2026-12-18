@@ -5,9 +5,11 @@ import {
   ArrowDown,
   ArrowUp,
   BarChart3,
+  Bell,
   Bug,
   Check,
   CheckCircle2,
+  Coins,
   Copy,
   ExternalLink,
   FileText,
@@ -16,6 +18,7 @@ import {
   HelpCircle,
   Info,
   KeyRound,
+  Layers,
   LifeBuoy,
   MessageSquare,
   Plus,
@@ -48,6 +51,7 @@ import {
   isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { PdfCanvasViewer } from "../components/PdfCanvasViewer";
 import {
   EmptyState,
@@ -271,6 +275,30 @@ export const AdminDashboardView: React.FC = () => {
       desc: isFr
         ? "Consulter les bugs/suggestions des testeurs, marquer traité et répondre."
         : "Review tester bug reports & ideas, mark resolved, and notify users.",
+    },
+    {
+      path: "/admin/content",
+      icon: Layers,
+      title: isFr ? "Contenus Officiels" : "Official Content",
+      desc: isFr
+        ? "Gérer les flashcards officiels, examens blancs et annales MINDORA."
+        : "Create and publish official flashcard decks, mock exams, and past papers.",
+    },
+    {
+      path: "/admin/subscriptions",
+      icon: Coins,
+      title: isFr ? "Abonnements & Quotas" : "Billing & Quotas",
+      desc: isFr
+        ? "Configurer les quotas IA mensuels, le mode bêta et valider les paiements."
+        : "Manage monthly AI quotas, free beta mode, credits, and MoMo payments.",
+    },
+    {
+      path: "/admin/operations",
+      icon: Bell,
+      title: isFr ? "Notifications & Duels" : "Broadcast & Battles",
+      desc: isFr
+        ? "Diffuser des annonces ciblées et modérer les duels entre étudiants."
+        : "Broadcast announcements by level and moderate peer quiz battles.",
     },
   ];
 
@@ -1053,17 +1081,19 @@ export const AdminFaqView: React.FC = () => {
             className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
           />
         </div>
-        <select
+        <BottomSheetPicker
+          sheetTitle={isFr ? "Filtrer par catégorie FAQ" : "Filter FAQ Category"}
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-        >
-          <option value="All">{s.common.all}</option>
-          <option value="Account">{isFr ? "Compte" : "Account"}</option>
-          <option value="AI">AI</option>
-          <option value="Payments">{isFr ? "Paiements" : "Payments"}</option>
-          <option value="Technical">{isFr ? "Technique" : "Technical"}</option>
-        </select>
+          options={[
+            { value: "All", label: s.common.all },
+            { value: "Account", label: isFr ? "Compte" : "Account" },
+            { value: "AI", label: "AI" },
+            { value: "Payments", label: isFr ? "Paiements" : "Payments" },
+            { value: "Technical", label: isFr ? "Technique" : "Technical" },
+          ]}
+          onSelect={setCategoryFilter}
+          buttonClassName="!mt-0 min-h-[42px] sm:min-w-[180px]"
+        />
       </div>
 
       {selectedIds.length > 0 && (
@@ -1208,20 +1238,22 @@ export const AdminFaqView: React.FC = () => {
 
             <form onSubmit={handleSaveModal} className="mt-4 space-y-3">
               <div className="grid gap-3 sm:grid-cols-2">
-                <select
+                <BottomSheetPicker
+                  sheetTitle={isFr ? "Catégorie FAQ" : "FAQ Category"}
                   value={editing.category || "Account"}
-                  onChange={(e) =>
-                    setEditing({ ...editing, category: e.target.value as FaqCategory })
+                  options={[
+                    { value: "GCE", label: "GCE" },
+                    { value: "Bac", label: "Bac" },
+                    { value: "Account", label: isFr ? "Compte" : "Account" },
+                    { value: "AI", label: "AI" },
+                    { value: "Payments", label: isFr ? "Paiements" : "Payments" },
+                    { value: "Technical", label: isFr ? "Technique" : "Technical" },
+                  ]}
+                  onSelect={(val) =>
+                    setEditing({ ...editing, category: val as FaqCategory })
                   }
-                  className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-                >
-                  <option value="GCE">GCE</option>
-                  <option value="Bac">Bac</option>
-                  <option value="Account">{isFr ? "Compte" : "Account"}</option>
-                  <option value="AI">AI</option>
-                  <option value="Payments">{isFr ? "Paiements" : "Payments"}</option>
-                  <option value="Technical">{isFr ? "Technique" : "Technical"}</option>
-                </select>
+                  buttonClassName="!mt-0 min-h-[42px]"
+                />
                 <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
                   <input
                     type="checkbox"

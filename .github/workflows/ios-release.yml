@@ -1,0 +1,275 @@
+name: iOS Release (Capacitor)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "ios/**"
+      - "capacitor.config.ts"
+      - "package.json"
+      - ".github/workflows/ios-release.yml"
+  workflow_dispatch:
+    inputs:
+      app_env:
+        description: Target environment
+        required: false
+        default: production
+        type: choice
+        options:
+          - production
+          - staging
+      api_base_url:
+        description: Backend API base URL (VITE_API_BASE_URL)
+        required: false
+        default: "https://mindora-w3jv.onrender.com"
+        type: string
+      export_method:
+        description: iOS IPA export method (app-store-connect, release-testing, debugging)
+        required: false
+        default: app-store-connect
+        type: choice
+        options:
+          - app-store-connect
+          - release-testing
+          - debugging
+      upload_testflight:
+        description: Upload signed IPA to TestFlight via App Store Connect API
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build MINDORA iOS (Capacitor)
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode.app/Contents/Developer || true
+          xcodebuild -version
+
+      - name: Install JavaScript dependencies
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
+
+      - name: Build Web App
+        env:
+          VITE_API_BASE_URL: ${{ inputs.api_base_url || 'https://mindora-w3jv.onrender.com' }}
+          VITE_SENTRY_DSN: ${{ secrets.VITE_SENTRY_DSN }}
+        run: npm run build
+
+      - name: Ensure Capacitor iOS project & Sync
+        run: |
+          if [ ! -d "ios/App" ]; then
+            npx cap add ios
+          fi
+          npx cap sync ios
+
+      - name: Inject App Store Info.plist usage descriptions & export compliance
+        run: |
+          PLIST="ios/App/App/Info.plist"
+          if [ -f "$PLIST" ]; then
+            set_plist_key() {
+              KEY="$1"
+              TYPE="$2"
+              VAL="$3"
+              if /usr/libexec/PlistBuddy -c "Print :$KEY" "$PLIST" >/dev/null 2>&1; then
+                /usr/libexec/PlistBuddy -c "Set :$KEY $VAL" "$PLIST"
+              else
+                /usr/libexec/PlistBuddy -c "Add :$KEY $TYPE $VAL" "$PLIST"
+              fi
+            }
+            set_plist_key "ITSAppUsesNonExemptEncryption" "bool" "false"
+            set_plist_key "NSCameraUsageDescription" "string" "MINDORA uses the camera to capture textbook exercises and homework pages for the AI Tutor."
+            set_plist_key "NSPhotoLibraryUsageDescription" "string" "MINDORA accesses your photo library so you can attach exercise images and study notes."
+            set_plist_key "NSMicrophoneUsageDescription" "string" "MINDORA uses the microphone for voice dictation to the AI Tutor and study group voice notes."
+            set_plist_key "NSSpeechRecognitionUsageDescription" "string" "MINDORA uses speech recognition to transcribe your spoken study questions into text."
+            set_plist_key "CFBundleDisplayName" "string" "MINDORA"
+          fi
+
+      - name: Install CocoaPods
+        working-directory: ios/App
+        run: |
+          pod install --repo-update
+
+      - name: Configure iOS Signing (Keychain & Provisioning Profile)
+        id: sign
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$IOS_CERTIFICATE_BASE64" ] && [ -n "$IOS_PROVISIONING_PROFILE_BASE64" ] && [ -n "$APPLE_TEAM_ID" ]; then
+            KEYCHAIN_PATH="$RUNNER_TEMP/mindora-build.keychain-db"
+            KEYCHAIN_PASS=$(openssl rand -hex 16)
+            CERT_PATH="$RUNNER_TEMP/ios_dist.p12"
+            PROFILE_PATH="$RUNNER_TEMP/mindora.mobileprovision"
+
+            echo "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+            echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+
+            security create-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+            security unlock-keychain -p "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security import "$CERT_PATH" -P "$IOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+            security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASS" "$KEYCHAIN_PATH"
+            security list-keychains -d user -s "$KEYCHAIN_PATH" $(security list-keychains -d user | tr -d '"')
+
+            mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+            PROFILE_PLIST="$RUNNER_TEMP/profile.plist"
+            security cms -D -i "$PROFILE_PATH" > "$PROFILE_PLIST"
+            PROFILE_UUID=$(/usr/libexec/PlistBuddy -c "Print :UUID" "$PROFILE_PLIST")
+            PROFILE_NAME=$(/usr/libexec/PlistBuddy -c "Print :Name" "$PROFILE_PLIST")
+            cp "$PROFILE_PATH" "$HOME/Library/MobileDevice/Provisioning Profiles/${PROFILE_UUID}.mobileprovision"
+
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "profile_uuid=$PROFILE_UUID" >> "$GITHUB_OUTPUT"
+            echo "profile_name=$PROFILE_NAME" >> "$GITHUB_OUTPUT"
+            echo "team_id=$APPLE_TEAM_ID" >> "$GITHUB_OUTPUT"
+          else
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Apple signing secrets absent — running unsigned Xcode archive verification."
+          fi
+
+      - name: Xcode Archive
+        env:
+          SIGNED: ${{ steps.sign.outputs.signed }}
+          TEAM_ID: ${{ steps.sign.outputs.team_id }}
+          PROFILE_NAME: ${{ steps.sign.outputs.profile_name }}
+        run: |
+          if [ "$SIGNED" = "true" ]; then
+            xcodebuild \
+              -workspace ios/App/App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -destination "generic/platform=iOS" \
+              -archivePath "$RUNNER_TEMP/MINDORA.xcarchive" \
+              DEVELOPMENT_TEAM="$TEAM_ID" \
+              CODE_SIGN_STYLE=Manual \
+              PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
+              CODE_SIGN_IDENTITY="Apple Distribution" \
+              clean archive
+          else
+            xcodebuild \
+              -workspace ios/App/App.xcworkspace \
+              -scheme App \
+              -configuration Release \
+              -destination "generic/platform=iOS" \
+              -archivePath "$RUNNER_TEMP/MINDORA.xcarchive" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              clean archive
+          fi
+
+      - name: Export Signed IPA
+        if: steps.sign.outputs.signed == 'true'
+        env:
+          TEAM_ID: ${{ steps.sign.outputs.team_id }}
+          PROFILE_NAME: ${{ steps.sign.outputs.profile_name }}
+          EXPORT_METHOD: ${{ inputs.export_method || secrets.APPLE_EXPORT_METHOD || 'app-store-connect' }}
+        run: |
+          EXPORT_PLIST="$RUNNER_TEMP/ExportOptions.plist"
+          cat > "$EXPORT_PLIST" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key>
+            <string>${EXPORT_METHOD}</string>
+            <key>teamID</key>
+            <string>${TEAM_ID}</string>
+            <key>signingStyle</key>
+            <string>manual</string>
+            <key>stripSwiftSymbols</key>
+            <true/>
+            <key>uploadSymbols</key>
+            <true/>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.mindora.app</key>
+              <string>${PROFILE_NAME}</string>
+            </dict>
+          </dict>
+          </plist>
+          EOF
+
+          mkdir -p dist-ipa
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/MINDORA.xcarchive" \
+            -exportPath dist-ipa \
+            -exportOptionsPlist "$EXPORT_PLIST"
+          ls -lh dist-ipa
+
+      - name: Upload to TestFlight (Optional)
+        if: steps.sign.outputs.signed == 'true' && inputs.upload_testflight == true
+        env:
+          APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          if [ -n "$APP_STORE_CONNECT_API_KEY" ] && [ -n "$APP_STORE_CONNECT_KEY_ID" ] && [ -n "$APP_STORE_CONNECT_ISSUER_ID" ]; then
+            mkdir -p ~/.appstoreconnect/private_keys
+            echo "$APP_STORE_CONNECT_API_KEY" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${APP_STORE_CONNECT_KEY_ID}.p8
+            IPA_FILE=$(find dist-ipa -name "*.ipa" | head -n 1)
+            xcrun altool --upload-app \
+              --type ios \
+              --file "$IPA_FILE" \
+              --apiKey "$APP_STORE_CONNECT_KEY_ID" \
+              --apiIssuer "$APP_STORE_CONNECT_ISSUER_ID"
+          else
+            echo "::warning::APP_STORE_CONNECT_* secrets missing — skipping TestFlight upload."
+          fi
+
+      - name: Upload IPA Artifact (Signed)
+        if: steps.sign.outputs.signed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindora-ios-ipa
+          path: dist-ipa/*.ipa
+          retention-days: 30
+
+      - name: Upload Unsigned xcarchive Fallback
+        if: steps.sign.outputs.signed != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mindora-ios-xcarchive-unsigned
+          path: ${{ runner.temp }}/MINDORA.xcarchive
+          retention-days: 14
+
+      - name: Clean temporary Keychain & certificates
+        if: always()
+        run: |
+          rm -f "$RUNNER_TEMP/ios_dist.p12" "$RUNNER_TEMP/mindora.mobileprovision" "$RUNNER_TEMP/profile.plist" "$RUNNER_TEMP/ExportOptions.plist"
+          rm -rf ~/.appstoreconnect/private_keys
+          security delete-keychain "$RUNNER_TEMP/mindora-build.keychain-db" 2>/dev/null || true
+
+      - name: Publish Summary
+        if: always()
+        run: |
+          {
+            echo "## MINDORA Capacitor iOS Build"
+            echo "- Status: \`${{ job.status }}\`"
+            echo "- Bundle ID: \`com.mindora.app\`"
+            echo "- Signed IPA: \`${{ steps.sign.outputs.signed }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

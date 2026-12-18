@@ -135,6 +135,61 @@ export async function getWelcomeOnboardingDone(): Promise<boolean> {
   return localSync;
 }
 
+const USER_ONBOARDING_COMPLETED_KEY = "mindora_user_onboarding_completed_v1";
+
+export function hasUserCompletedOnboardingSync(userId?: string): boolean {
+  if (!userId) return false;
+  try {
+    const raw = localStorage.getItem(USER_ONBOARDING_COMPLETED_KEY);
+    if (!raw) return false;
+    const parsed = JSON.parse(raw) as Record<string, boolean>;
+    return Boolean(parsed && parsed[userId]);
+  } catch {
+    return false;
+  }
+}
+
+export async function hydrateUserOnboardingDone(): Promise<void> {
+  try {
+    const res = await Preferences.get({ key: USER_ONBOARDING_COMPLETED_KEY });
+    if (res?.value) {
+      try {
+        localStorage.setItem(USER_ONBOARDING_COMPLETED_KEY, res.value);
+      } catch {
+        // Ignore quota errors
+      }
+    }
+  } catch {
+    // Ignore native Preferences errors
+  }
+}
+
+export async function persistUserOnboardingDone(userId?: string): Promise<void> {
+  if (!userId) return;
+  let current: Record<string, boolean> = {};
+  try {
+    const raw = localStorage.getItem(USER_ONBOARDING_COMPLETED_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") current = parsed;
+    }
+  } catch {
+    // Ignore
+  }
+  current[userId] = true;
+  const serialized = JSON.stringify(current);
+  try {
+    localStorage.setItem(USER_ONBOARDING_COMPLETED_KEY, serialized);
+  } catch {
+    // Ignore
+  }
+  try {
+    await Preferences.set({ key: USER_ONBOARDING_COMPLETED_KEY, value: serialized });
+  } catch {
+    // Ignore
+  }
+}
+
 export async function setWelcomeOnboardingDone(done: boolean = true): Promise<void> {
   const val = done ? "true" : "false";
   try {
@@ -244,6 +299,7 @@ export async function bootstrapCapacitorBeforeMount(): Promise<void> {
     Promise.all([
       hydrateTokensFromNative().catch(() => null),
       getWelcomeOnboardingDone().catch(() => false),
+      hydrateUserOnboardingDone().catch(() => null),
       getAiConsent().catch(() => null),
     ]),
     new Promise<void>((resolve) => setTimeout(resolve, 1200)),

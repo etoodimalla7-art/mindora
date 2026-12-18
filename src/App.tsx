@@ -118,6 +118,11 @@ import {
   AdminAnalyticsEventsView,
   AdminAnalyticsView,
 } from "./screens/AdminAnalyticsViews";
+import {
+  AdminOfficialContentView,
+  AdminOperationsView,
+  AdminSubscriptionsView,
+} from "./screens/AdminContentAndBillingViews";
 import { AppLanguage } from "./types/mindora";
 
 const PublicPageFallback: React.FC = () => (
@@ -264,13 +269,13 @@ const MindoraRouter: React.FC = () => {
   }
 
   const renderPublicStandalone = () => {
+    if (routePath === "/privacy") return <LegalPage variant="privacy" />;
+    if (routePath === "/terms") return <LegalPage variant="terms" />;
+    if (routePath === "/cookies") return <LegalPage variant="cookies" />;
     if (isNativeMobile) return null;
     if (routePath === "/" || routePath === "/welcome") return <PublicHomeView />;
     if (routePath === "/features") return <FeaturesPage />;
     if (routePath === "/pricing") return <PricingPage />;
-    if (routePath === "/privacy") return <LegalPage variant="privacy" />;
-    if (routePath === "/terms") return <LegalPage variant="terms" />;
-    if (routePath === "/cookies") return <LegalPage variant="cookies" />;
     if (routePath === "/contact") return <ContactPage />;
     if (routePath === "/404") return <NotFoundPage />;
     return null;
@@ -345,13 +350,13 @@ const MindoraRouter: React.FC = () => {
     );
   }
 
+  const isLegalRoute = ["/privacy", "/terms", "/cookies"].includes(routePath);
   const standaloneForAuthed =
-    !isNativeMobile &&
-    routePath !== "/" &&
-    routePath !== "/welcome" &&
-    ["/features", "/pricing", "/privacy", "/terms", "/cookies", "/contact", "/404"].includes(
-      routePath
-    )
+    isLegalRoute ||
+    (!isNativeMobile &&
+      routePath !== "/" &&
+      routePath !== "/welcome" &&
+      ["/features", "/pricing", "/contact", "/404"].includes(routePath))
       ? renderPublicStandalone()
       : null;
 
@@ -437,6 +442,9 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/admin/faq") return <AdminFaqView />;
     if (routePath === "/admin/about") return <AdminAboutView />;
     if (routePath === "/admin/feedback") return <AdminFeedbackView />;
+    if (routePath === "/admin/content") return <AdminOfficialContentView />;
+    if (routePath === "/admin/subscriptions") return <AdminSubscriptionsView />;
+    if (routePath === "/admin/operations") return <AdminOperationsView />;
     if (routePath === "/admin/contributions") return <AdminContributionsView />;
     if (routePath.startsWith("/admin/contributions/")) {
       return (

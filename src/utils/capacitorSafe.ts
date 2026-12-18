@@ -15,6 +15,18 @@ const MindoraRuntime = registerPlugin<MindoraRuntimePlugin>("MindoraRuntime");
 let cachedFirebaseAvailablePromise: Promise<boolean> | null = null;
 let splashHiddenOnce = false;
 
+export function getNativePlatform(): "android" | "ios" | "web" {
+  if (!isCapacitorNative()) return "web";
+  try {
+    const plat = typeof Capacitor?.getPlatform === "function" ? Capacitor.getPlatform() : "android";
+    if (plat === "ios") return "ios";
+    if (plat === "android") return "android";
+    return "web";
+  } catch {
+    return "android";
+  }
+}
+
 export function isPluginAvailable(name: string): boolean {
   try {
     return typeof Capacitor?.isPluginAvailable === "function"
@@ -54,9 +66,9 @@ export async function clearAndroidNativeCrash(): Promise<void> {
 }
 
 /**
- * Checks safely whether Firebase (google-services.json) is bundled into the Android APK
- * BEFORE invoking @capacitor/push-notifications (which throws a fatal Java IllegalStateException
- * if google-services.json is absent).
+ * Checks safely whether native push is ready BEFORE invoking @capacitor/push-notifications.
+ * - Android: verifies google-services.json via MindoraRuntime (avoids fatal Java IllegalStateException).
+ * - iOS: uses APNs directly when the PushNotifications plugin is available.
  */
 export function isFirebasePushAvailable(): Promise<boolean> {
   if (!isCapacitorNative()) {
@@ -64,6 +76,9 @@ export function isFirebasePushAvailable(): Promise<boolean> {
   }
   if (!isPluginAvailable("PushNotifications")) {
     return Promise.resolve(false);
+  }
+  if (getNativePlatform() === "ios") {
+    return Promise.resolve(true);
   }
   if (!cachedFirebaseAvailablePromise) {
     cachedFirebaseAvailablePromise = getAndroidRuntimeCapabilities()

@@ -267,7 +267,8 @@ export const MessagesHubView: React.FC = () => {
           <div className="relative">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
             <input
-              type="text"
+              type="search"
+              enterKeyHint="search"
               value={peerQuery}
               onChange={(e) => setPeerQuery(e.target.value)}
               placeholder={s.social.searchPeersPlaceholder}
@@ -521,7 +522,7 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
   };
 
   return (
-    <div className="flex h-[calc(100vh-9rem)] flex-col md:h-[calc(100vh-4rem)]">
+    <div className="flex h-[calc(100dvh-9rem)] flex-col md:h-[calc(100dvh-4rem)]">
       <PageHeader
         title={conversation.peer.name}
         subtitle={`${conversation.peer.level} · ${conversation.peer.educationSystem} · ${conversation.peer.country}`}

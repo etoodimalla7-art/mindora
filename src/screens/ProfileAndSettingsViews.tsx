@@ -69,6 +69,7 @@ import {
   isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
+import { siteStrings } from "../i18n/site";
 import {
   EmptyState,
   MindoraCard,
@@ -97,6 +98,7 @@ import {
   normalizeReminderTime,
   REMINDER_TIME_OPTIONS,
 } from "../utils/localReminders";
+import { getNativePlatform } from "../utils/capacitorSafe";
 
 type AiStyleOption = { id: string; en: string; fr: string };
 
@@ -338,7 +340,7 @@ export const FollowersModal: React.FC<{
             type="button"
             onClick={onClose}
             aria-label={isFr ? "Fermer" : "Close"}
-            className="btn-interactive flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433] dark:hover:text-slate-200"
+            className="btn-interactive flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433] dark:hover:text-slate-200"
           >
             <X className="h-4 w-4" />
           </button>
@@ -401,7 +403,7 @@ export const FollowersModal: React.FC<{
                       <button
                         type="button"
                         onClick={() => handleToggleFollow(item)}
-                        className={`btn-interactive min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                        className={`btn-interactive min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
                           item.isFollowing
                             ? "border border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                             : "bg-indigo-600 text-white hover:bg-indigo-700"
@@ -429,7 +431,7 @@ export const FollowersModal: React.FC<{
               type="button"
               disabled={page <= 1}
               onClick={() => loadPage(page - 1)}
-              className="btn-interactive min-h-[36px] rounded-lg border border-slate-200 px-3 py-1 font-semibold disabled:opacity-40 dark:border-[#2D3748]"
+              className="btn-interactive min-h-[44px] rounded-lg border border-slate-200 px-3.5 py-1.5 font-semibold disabled:opacity-40 dark:border-[#2D3748]"
             >
               {isFr ? "Précédent" : "Prev"}
             </button>
@@ -440,7 +442,7 @@ export const FollowersModal: React.FC<{
               type="button"
               disabled={page >= totalPages}
               onClick={() => loadPage(page + 1)}
-              className="btn-interactive min-h-[36px] rounded-lg border border-slate-200 px-3 py-1 font-semibold disabled:opacity-40 dark:border-[#2D3748]"
+              className="btn-interactive min-h-[44px] rounded-lg border border-slate-200 px-3.5 py-1.5 font-semibold disabled:opacity-40 dark:border-[#2D3748]"
             >
               {isFr ? "Suivant" : "Next"}
             </button>
@@ -828,7 +830,7 @@ export const ProfileView: React.FC = () => {
           <button
             type="button"
             onClick={() => coverInputRef.current?.click()}
-            className="absolute bottom-3 right-3 inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-slate-950/70 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur-xs hover:bg-slate-950/90"
+            className="absolute bottom-3 right-3 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-slate-950/75 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs hover:bg-slate-950/90"
           >
             <Camera className="h-3.5 w-3.5" />
             <span>{isFr ? "Couverture" : "Cover"}</span>
@@ -861,9 +863,9 @@ export const ProfileView: React.FC = () => {
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
                 aria-label={s.profile.avatarPhoto}
-                className="absolute bottom-0 right-0 flex h-8 w-8 items-center justify-center rounded-full border-2 border-white bg-slate-900 text-white shadow-xs hover:bg-indigo-600 dark:border-slate-900"
+                className="absolute -bottom-1 -right-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-white bg-slate-900 text-white shadow-xs hover:bg-indigo-600 dark:border-slate-900"
               >
-                <Camera className="h-3.5 w-3.5" />
+                <Camera className="h-4 w-4" />
               </button>
             </div>
 
@@ -871,7 +873,7 @@ export const ProfileView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate(`/users/${state.user.id}`)}
-                className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <Eye className="h-3.5 w-3.5" />
                 <span>{s.profile.viewPublic}</span>
@@ -879,7 +881,7 @@ export const ProfileView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate("/profile/edit")}
-                className="btn-interactive min-h-[40px] rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
               >
                 {s.profile.editBtn}
               </button>
@@ -2248,7 +2250,15 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader title={s.profile.settings} onBack={goBack} />
+      <PageHeader
+        title={s.profile.settings}
+        subtitle={
+          isFr
+            ? "Où suis-je ? Paramètres généraux · Que faire ? Gérer thème, langue, notifications, confidentialité et compte."
+            : "Where am I? Settings · What can I do? Customize theme, language, reminders, privacy, and account data."
+        }
+        onBack={goBack}
+      />
 
       {/* 1. Apparence & IA */}
       <MindoraCard className="space-y-4">
@@ -2338,7 +2348,7 @@ export const SettingsView: React.FC = () => {
             <button
               type="button"
               onClick={() => revokeAiConsent()}
-              className="btn-interactive min-h-[38px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-rose-300 hover:text-rose-600 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+              className="btn-interactive min-h-[44px] rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-rose-300 hover:text-rose-600 dark:border-[#2D3748] dark:text-[#E2E8F0]"
             >
               {isFr ? "Révoquer" : "Revoke"}
             </button>
@@ -2346,7 +2356,7 @@ export const SettingsView: React.FC = () => {
             <button
               type="button"
               onClick={() => ensureAiConsent()}
-              className="btn-interactive min-h-[38px] rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               {isFr ? "Vérifier" : "Review"}
             </button>
@@ -2388,8 +2398,8 @@ export const SettingsView: React.FC = () => {
               description={
                 dailyReminderEnabled
                   ? isFr
-                    ? `Planifié à ${dailyReminderTime} · ${localReminderMode === "native" ? "Notification locale Android" : "Alerte interne MINDORA"}`
-                    : `Scheduled at ${dailyReminderTime} · ${localReminderMode === "native" ? "Native Android notification" : "In-app fallback alert"}`
+                    ? `Planifié à ${dailyReminderTime} · ${localReminderMode === "native" ? (getNativePlatform() === "ios" ? "Notification locale iOS" : "Notification locale Android") : "Alerte interne MINDORA"}`
+                    : `Scheduled at ${dailyReminderTime} · ${localReminderMode === "native" ? (getNativePlatform() === "ios" ? "Native iOS notification" : "Native Android notification") : "In-app fallback alert"}`
                   : isFr
                     ? "Désactivé — activez pour recevoir un rappel quotidien hors-ligne"
                     : "Disabled — enable for daily offline review reminders"
@@ -2666,46 +2676,65 @@ export const SettingsView: React.FC = () => {
           <ChevronRight className="h-4 w-4 text-slate-400" />
         </button>
 
-        {about && (
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                setLegalModal({
-                  title: s.settings.legalPrivacy,
-                  body: isFr ? about.legal.privacyPolicyFr : about.legal.privacyPolicyEn,
-                })
-              }
-              className="min-h-[40px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
-            >
-              {s.settings.legalPrivacy}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setLegalModal({
-                  title: s.settings.legalTerms,
-                  body: isFr ? about.legal.termsOfServiceFr : about.legal.termsOfServiceEn,
-                })
-              }
-              className="min-h-[40px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
-            >
-              {s.settings.legalTerms}
-            </button>
-            <button
-              type="button"
-              onClick={() =>
-                setLegalModal({
-                  title: s.settings.legalCookies,
-                  body: isFr ? about.legal.cookiesNoticeFr : about.legal.cookiesNoticeEn,
-                })
-              }
-              className="min-h-[40px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
-            >
-              {s.settings.legalCookies}
-            </button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => navigate("/privacy")}
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/80 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-[#818CF8]"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>{s.settings.legalPrivacy}</span>
+            <ExternalLink className="h-3 w-3" />
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setLegalModal({
+                title: s.settings.legalPrivacy,
+                body:
+                  (isFr ? about?.legal.privacyPolicyFr : about?.legal.privacyPolicyEn) ||
+                  siteStrings(state.language).legal.privacySections
+                    .map((sec) => `${sec.heading}: ${sec.body}`)
+                    .join("\n\n"),
+              })
+            }
+            className="min-h-[44px] rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+          >
+            {isFr ? "Résumé confidentialité" : "Privacy Summary"}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setLegalModal({
+                title: s.settings.legalTerms,
+                body:
+                  (isFr ? about?.legal.termsOfServiceFr : about?.legal.termsOfServiceEn) ||
+                  siteStrings(state.language).legal.termsSections
+                    .map((sec) => `${sec.heading}: ${sec.body}`)
+                    .join("\n\n"),
+              })
+            }
+            className="min-h-[44px] rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+          >
+            {s.settings.legalTerms}
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              setLegalModal({
+                title: s.settings.legalCookies,
+                body:
+                  (isFr ? about?.legal.cookiesNoticeFr : about?.legal.cookiesNoticeEn) ||
+                  siteStrings(state.language).legal.cookiesSections
+                    .map((sec) => `${sec.heading}: ${sec.body}`)
+                    .join("\n\n"),
+              })
+            }
+            className="min-h-[44px] rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+          >
+            {s.settings.legalCookies}
+          </button>
+        </div>
       </MindoraCard>
 
       {/* 6. Diagnostics & Journaux d'erreurs */}
@@ -2723,14 +2752,14 @@ export const SettingsView: React.FC = () => {
         </div>
         <p className="text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
           {isFr
-            ? "Les erreurs JS et crashs natifs Android sont enregistrés localement ici pour diagnostic hors-ligne."
-            : "Local JS errors and Android native crash traces are saved here for offline troubleshooting."}
+            ? "Les erreurs JS et crashs natifs Android/iOS sont enregistrés localement ici pour diagnostic hors-ligne."
+            : "Local JS errors and native Android/iOS crash traces are saved here for offline troubleshooting."}
         </p>
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
             onClick={() => setDiagnosticsOpen((v) => !v)}
-            className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
           >
             <Eye className="h-3.5 w-3.5" />
             <span>
@@ -2762,7 +2791,7 @@ export const SettingsView: React.FC = () => {
                   )
                 );
             }}
-            className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             <span>{isFr ? "Copier le rapport" : "Copy Report"}</span>
           </button>
@@ -2777,7 +2806,7 @@ export const SettingsView: React.FC = () => {
                   "info"
                 );
               }}
-              className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/30"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/30"
             >
               <Trash2 className="h-3.5 w-3.5" />
               <span>{isFr ? "Effacer" : "Clear"}</span>
@@ -2863,7 +2892,7 @@ export const SettingsView: React.FC = () => {
                       setBlockedUsers((prev) => prev.filter((item) => item.id !== u.id));
                     }
                   }}
-                  className="btn-interactive min-h-[38px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-[#2D3748] dark:text-[#818CF8]"
+                  className="btn-interactive min-h-[44px] rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-[#2D3748] dark:text-[#818CF8]"
                 >
                   {isFr ? "Débloquer" : "Unblock"}
                 </button>
@@ -3469,7 +3498,7 @@ export const FeedbackView: React.FC = () => {
             <button
               type="button"
               onClick={() => retryBackendConnection()}
-              className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
             >
               <RefreshCw className="h-3.5 w-3.5" />
               <span>{isFr ? "Réessayer" : "Retry"}</span>

@@ -99,6 +99,7 @@ export interface UserProfile {
   credits: number;
   subscriptionTier: string;
   subscriptionExpiresAt?: string;
+  quotaSummary?: QuotaSummary;
   streakDays: number;
   totalMinutesStudied: number;
   xp?: number;
@@ -244,6 +245,8 @@ export interface PublicSettingsCatalog {
   aiStyles: Array<{ id: string; en: string; fr: string }>;
   subscriptionPlans: SubscriptionPlan[];
   cameroonCities?: string[];
+  betaFreeMode?: boolean;
+  quotaConfig?: QuotaConfig;
 }
 
 export interface StudySession {
@@ -1217,4 +1220,92 @@ export interface MistakeEntry {
   lastReviewedAt?: string;
 }
 
+export interface QuotaUsagePeriod {
+  periodKey: string;
+  aiPromptsUsed: number;
+  flashcardGenUsed: number;
+  mockExamAiUsed: number;
+}
 
+export interface QuotaTierLimits {
+  aiPromptsMonthly: number;
+  flashcardGenMonthly: number;
+  mockExamAiMonthly: number;
+  creditsMonthly: number;
+}
+
+export interface QuotaConfig {
+  betaFreeMode: boolean;
+  tiers: Record<"Starter" | "Scholar Plus" | "Distinction Pro", QuotaTierLimits>;
+}
+
+export type SubscriptionStatusType = "beta_free" | "active" | "expired";
+
+export interface QuotaSummary {
+  periodKey: string;
+  subscriptionStatus: SubscriptionStatusType;
+  aiPromptsUsed: number;
+  aiPromptsLimit: number;
+  flashcardGenUsed: number;
+  flashcardGenLimit: number;
+  mockExamAiUsed: number;
+  mockExamAiLimit: number;
+  credits: number;
+  expiresAt?: string;
+}
+
+export type PaymentProvider = "demo_sandbox" | "mtn_momo" | "orange_money" | "admin_grant";
+export type PaymentStatus = "pending" | "succeeded" | "failed" | "expired" | "refunded";
+
+export interface PaymentTransaction {
+  id: string;
+  userId: string;
+  userName: string;
+  userEmail: string;
+  planId: string;
+  planName: string;
+  amountXaf: number;
+  currency: "XAF";
+  provider: PaymentProvider;
+  phoneNumber?: string;
+  status: PaymentStatus;
+  reference: string;
+  createdAt: string;
+  updatedAt: string;
+  expiresAt?: string;
+  note?: string;
+}
+
+export interface OfficialFlashcardDeck extends FlashcardDeck {
+  level: string;
+  isPublished: boolean;
+  updatedAt?: string;
+}
+
+export interface OfficialMockExam {
+  id: string;
+  title: string;
+  subject: string;
+  level: string;
+  difficulty: "Foundation" | "Standard" | "Challenge";
+  durationMinutes: number;
+  questions: ExamQuestion[];
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface AdminBattleSummary {
+  id: string;
+  challengerId: string;
+  challengerName: string;
+  opponentId: string;
+  opponentName: string;
+  subject: string;
+  level: string;
+  status: BattleStatus;
+  challengerScore: number;
+  opponentScore: number;
+  createdAt: string;
+  finishedAt?: string;
+}

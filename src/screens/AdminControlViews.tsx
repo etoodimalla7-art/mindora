@@ -31,6 +31,7 @@ import {
   isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import {
   EmptyState,
   MindoraCard,
@@ -228,17 +229,16 @@ export const AdminActivityView: React.FC = () => {
               className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
-          <select
+          <BottomSheetPicker
+            sheetTitle={isFr ? "Type d'activité" : "Activity Type"}
             value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value)}
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            {ACTIVITY_TYPE_OPTIONS.map((opt) => (
-              <option key={opt.id} value={opt.id}>
-                {isFr ? opt.fr : opt.en}
-              </option>
-            ))}
-          </select>
+            options={ACTIVITY_TYPE_OPTIONS.map((opt) => ({
+              value: opt.id,
+              label: isFr ? opt.fr : opt.en,
+            }))}
+            onSelect={setTypeFilter}
+            buttonClassName="!mt-0 min-h-[42px]"
+          />
         </div>
       </MindoraCard>
 
@@ -1057,25 +1057,29 @@ export const AdminUsersListView: React.FC = () => {
               className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-3 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
-          <select
+          <BottomSheetPicker
+            sheetTitle={isFr ? "Filtrer par rôle" : "Filter by Role"}
             value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            <option value="all">{isFr ? "Tous les rôles" : "All Roles"}</option>
-            <option value="student">{isFr ? "Étudiants" : "Students"}</option>
-            <option value="admin">Admin</option>
-            <option value="super_admin">Super Admin</option>
-          </select>
-          <select
+            options={[
+              { value: "all", label: isFr ? "Tous les rôles" : "All Roles" },
+              { value: "student", label: isFr ? "Étudiants" : "Students" },
+              { value: "admin", label: "Admin" },
+              { value: "super_admin", label: "Super Admin" },
+            ]}
+            onSelect={setRoleFilter}
+            buttonClassName="!mt-0 min-h-[42px]"
+          />
+          <BottomSheetPicker
+            sheetTitle={isFr ? "Filtrer par statut" : "Filter by Status"}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            <option value="all">{isFr ? "Tous les statuts" : "All Statuses"}</option>
-            <option value="active">{isFr ? "Actifs" : "Active"}</option>
-            <option value="suspended">{isFr ? "Suspendus" : "Suspended"}</option>
-          </select>
+            options={[
+              { value: "all", label: isFr ? "Tous les statuts" : "All Statuses" },
+              { value: "active", label: isFr ? "Actifs" : "Active" },
+              { value: "suspended", label: isFr ? "Suspendus" : "Suspended" },
+            ]}
+            onSelect={setStatusFilter}
+            buttonClassName="!mt-0 min-h-[42px]"
+          />
         </div>
       </MindoraCard>
 

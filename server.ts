@@ -32,6 +32,7 @@ import {
   buildAdminUserSummary,
   buildPublicUserProfile,
   buildUserStats,
+  checkQuotaEligibility,
   collectAdminMessages,
   computeAdminAnalyticsEngagement,
   computeAdminAnalyticsFunnel,
@@ -41,6 +42,7 @@ import {
   computeAdminOverview,
   computeLeaderboard,
   computeUserProgress,
+  consumeQuotaUsage,
   countUserFollowers,
   createNewUserRecord,
   createSessionForUser,
@@ -50,6 +52,7 @@ import {
   getDb,
   getInitials,
   getUserNotificationPrefs,
+  getUserQuotaSummary,
   hashOtp,
   hashPassword,
   hydrateDbFromPostgres,
@@ -118,6 +121,8 @@ import {
   type BetaFeedbackItem,
   type BetaFeedbackStatus,
   type BetaFeedbackType,
+  type AdminBattleSummary,
+  type AppNotification,
   type ChatMessageType,
   type ContentReport,
   type DocumentRecord,
@@ -128,7 +133,14 @@ import {
   type FlashcardDeck,
   type MistakeEntry,
   type MockExam,
+  type OfficialFlashcardDeck,
+  type OfficialMockExam,
+  type PastPaper,
+  type PaymentProvider,
+  type PaymentStatus,
+  type PaymentTransaction,
   type QuizDifficulty,
+  type QuotaConfig,
   type ReplyQuote,
   type ReportTargetType,
   type StudyPlan,
@@ -695,6 +707,8 @@ function buildPublicSettings(userId?: string) {
     aiStyles: AI_STYLES,
     subscriptionPlans: SUBSCRIPTION_PLANS_CATALOG,
     cameroonCities: CAMEROON_CITIES,
+    betaFreeMode: Boolean(db.quotaConfig?.betaFreeMode ?? true),
+    quotaConfig: db.quotaConfig,
   };
 }
 
@@ -702,10 +716,19 @@ function buildWorkspacePayload(user: ServerUser) {
   evaluateScheduledNotificationsForUser(user.id);
   const db = getDb();
   const downloadedIds = new Set(db.downloadedPaperIds[user.id] || []);
-  const pastPapers = OFFICIAL_PAST_PAPERS_CATALOG.map((p) => ({
+  const pastPapersSource =
+    Array.isArray(db.officialPastPapers) && db.officialPastPapers.length > 0
+      ? db.officialPastPapers
+      : OFFICIAL_PAST_PAPERS_CATALOG;
+  const pastPapers = pastPapersSource.map((p) => ({
     ...p,
     isDownloaded: downloadedIds.has(p.id),
   }));
+  const officialDecks = (db.officialDecks || []).filter((d) => d.isPublished);
+  const officialMockExams = (db.officialMockExams || []).filter((e) => e.isPublished);
+  const paymentTransactions = (db.paymentTransactions || [])
+    .filter((t) => t.userId === user.id)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const prefs = getUserNotificationPrefs(user.id);
   const visibleGroups = db.studyGroups
     .filter(
@@ -732,7 +755,10 @@ function buildWorkspacePayload(user: ServerUser) {
     settings: buildPublicSettings(user.id),
     studyPlans: db.studyPlans.filter((p) => p.userId === user.id).map(({ userId: _u, ...p }) => p),
     decks: db.decks.filter((d) => d.userId === user.id).map(({ userId: _u, ...d }) => d),
+    officialDecks,
     mockExams: db.mockExams.filter((e) => e.userId === user.id).map(({ userId: _u, ...e }) => e),
+    officialMockExams,
+    paymentTransactions,
     mistakes: sortMistakesList(
       (db.mistakes || [])
         .filter((m) => m.userId === user.id)
@@ -2148,7 +2174,11 @@ async function startServer() {
   app.post("/api/past-papers/:id/toggle-download", requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     const db = getDb();
-    const paper = OFFICIAL_PAST_PAPERS_CATALOG.find((p) => p.id === req.params.id);
+    const papersSource =
+      Array.isArray(db.officialPastPapers) && db.officialPastPapers.length > 0
+        ? db.officialPastPapers
+        : OFFICIAL_PAST_PAPERS_CATALOG;
+    const paper = papersSource.find((p) => p.id === req.params.id);
     if (!paper) {
       res.status(404).json({ error: "Past paper not found." });
       return;
@@ -2687,6 +2717,17 @@ async function startServer() {
     const langLabel = (language || user.language) === "FR" ? "French" : "English";
     const safeCount = Math.max(2, Math.min(12, Number(count || 5)));
 
+    const quotaCheck = checkQuotaEligibility(user, "flashcards", 2);
+    if (!quotaCheck.allowed) {
+      res.status(402).json({
+        error: (language || user.language) === "FR" ? quotaCheck.errorFr : quotaCheck.error,
+        code: quotaCheck.code,
+        quotaType: "flashcards",
+        quotaSummary: quotaCheck.quotaSummary,
+      });
+      return;
+    }
+
     try {
       const ai = getAiClient();
       const response = await ai.models.generateContent({
@@ -2731,18 +2772,20 @@ async function startServer() {
             nextReviewAt: Date.now() - 1000,
           }));
           deck.cards.push(...createdCards);
-          if (user.credits > 0) user.credits = Math.max(0, user.credits - 2);
+          const updatedQuota = consumeQuotaUsage(user, "flashcards", 2);
           saveDb();
           res.json({
             cards: createdCards,
             user: sanitizeUser(user),
+            quotaSummary: updatedQuota,
             progress: computeUserProgress(user.id),
           });
           return;
         }
       }
 
-      res.json({ cards: cardsPayload });
+      const updatedQuota = consumeQuotaUsage(user, "flashcards", 2);
+      res.json({ cards: cardsPayload, user: sanitizeUser(user), quotaSummary: updatedQuota });
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : "Failed to generate flashcards.";
       res.status(500).json({ error: errorMessage });
@@ -2775,6 +2818,17 @@ async function startServer() {
       const deckId = (fields.deckId || "").trim();
       const count = Math.max(3, Math.min(15, Number(fields.count || 6)));
       const langLabel = (fields.language || user.language) === "FR" ? "French" : "English";
+
+      const quotaCheck = checkQuotaEligibility(user, "flashcards", 2);
+      if (!quotaCheck.allowed) {
+        res.status(402).json({
+          error: (fields.language || user.language) === "FR" ? quotaCheck.errorFr : quotaCheck.error,
+          code: quotaCheck.code,
+          quotaType: "flashcards",
+          quotaSummary: quotaCheck.quotaSummary,
+        });
+        return;
+      }
 
       const ai = getAiClient();
       const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [];
@@ -2872,7 +2926,7 @@ async function startServer() {
         nextReviewAt: Date.now() - 1000,
       }));
       targetDeck.cards.push(...createdCards);
-      if (user.credits > 0) user.credits = Math.max(0, user.credits - 2);
+      const updatedQuota = consumeQuotaUsage(user, "flashcards", 2);
       saveDb();
       const { userId: _u, ...deckDto } = targetDeck;
       res.status(201).json({
@@ -2880,6 +2934,7 @@ async function startServer() {
         cards: createdCards,
         quizQuestions: Array.isArray(parsed.quizQuestions) ? parsed.quizQuestions : [],
         user: sanitizeUser(user),
+        quotaSummary: updatedQuota,
         progress: computeUserProgress(user.id),
       });
     } catch (err: unknown) {
@@ -2956,6 +3011,16 @@ async function startServer() {
     };
 
     if (useAi) {
+      const quotaCheck = checkQuotaEligibility(user, "mock_exam_ai", 3);
+      if (!quotaCheck.allowed) {
+        res.status(402).json({
+          error: lang === "FR" ? quotaCheck.errorFr : quotaCheck.error,
+          code: quotaCheck.code,
+          quotaType: "mock_exam_ai",
+          quotaSummary: quotaCheck.quotaSummary,
+        });
+        return;
+      }
       try {
         const ai = getAiClient();
         const response = await ai.models.generateContent({
@@ -3027,8 +3092,11 @@ async function startServer() {
     };
 
     db.mockExams.unshift(exam);
-    if (usedAi && user.credits > 0) user.credits = Math.max(0, user.credits - 3);
-    saveDb();
+    if (usedAi) {
+      consumeQuotaUsage(user, "mock_exam_ai", 3);
+    } else {
+      saveDb();
+    }
 
     const { userId: _u, ...dto } = exam;
     res.status(201).json({ exam: dto, user: sanitizeUser(user) });
@@ -3090,6 +3158,17 @@ async function startServer() {
             user.language === AppLanguage.FR
               ? "GEMINI_API_KEY est requise côté serveur pour générer un quiz à partir d'un document importé."
               : "GEMINI_API_KEY is required on the server to generate questions from an uploaded document.",
+        });
+        return;
+      }
+
+      const quotaCheck = checkQuotaEligibility(user, "mock_exam_ai", 1);
+      if (!quotaCheck.allowed) {
+        res.status(402).json({
+          error: user.language === AppLanguage.FR ? quotaCheck.errorFr : quotaCheck.error,
+          code: quotaCheck.code,
+          quotaType: "mock_exam_ai",
+          quotaSummary: quotaCheck.quotaSummary,
         });
         return;
       }
@@ -3234,8 +3313,8 @@ async function startServer() {
       questions,
     };
     db.mockExams.unshift(exam);
-    if (process.env.GEMINI_API_KEY && user.credits > 0) {
-      user.credits = Math.max(0, user.credits - 1);
+    if (process.env.GEMINI_API_KEY) {
+      consumeQuotaUsage(user, "mock_exam_ai", 1);
     }
     recordUserActivity(user, todayIsoDate());
     pushAdminActivityEvent({
@@ -5271,19 +5350,751 @@ async function startServer() {
     res.status(201).json({ ticket: dto });
   });
 
+  app.get("/api/subscriptions/me", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const transactions = (db.paymentTransactions || [])
+      .filter((t) => t.userId === user.id)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    res.json({
+      user: sanitizeUser(user),
+      quotaSummary: getUserQuotaSummary(user),
+      plans: SUBSCRIPTION_PLANS_CATALOG,
+      betaFreeMode: Boolean(db.quotaConfig?.betaFreeMode ?? true),
+      transactions,
+    });
+  });
+
+  app.post("/api/subscriptions/checkout", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const body = (req.body || {}) as {
+      planId?: string;
+      provider?: PaymentProvider;
+      phoneNumber?: string;
+    };
+    const planId = String(body.planId || "").trim();
+    const provider: PaymentProvider =
+      body.provider === "mtn_momo" || body.provider === "orange_money"
+        ? body.provider
+        : "demo_sandbox";
+    const phoneNumber = stripHtmlBrackets(String(body.phoneNumber || "").trim());
+
+    const plan = SUBSCRIPTION_PLANS_CATALOG.find((p) => p.id === planId);
+    if (!plan) {
+      res.status(404).json({ error: "Subscription plan not found." });
+      return;
+    }
+
+    if ((provider === "mtn_momo" || provider === "orange_money") && plan.priceMonthlyXaf > 0) {
+      const digits = phoneNumber.replace(/\D/g, "");
+      if (digits.length < 8 || digits.length > 15) {
+        res.status(400).json({
+          error:
+            user.language === AppLanguage.FR
+              ? "Veuillez entrer un numéro Mobile Money valide (ex. 677001122)."
+              : "Please enter a valid Mobile Money phone number (e.g. 677001122).",
+        });
+        return;
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const isInstant = provider === "demo_sandbox" || plan.priceMonthlyXaf === 0;
+    const expiresAt = plan.priceMonthlyXaf > 0 ? isoDateAdd(30) : undefined;
+    const tx: PaymentTransaction = {
+      id: `tx-${crypto.randomUUID().slice(0, 10)}`,
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      planId: plan.id,
+      planName: plan.name,
+      amountXaf: plan.priceMonthlyXaf,
+      currency: "XAF",
+      provider,
+      phoneNumber: phoneNumber || undefined,
+      status: isInstant ? "succeeded" : "pending",
+      reference: `MND-${crypto.randomBytes(4).toString("hex").toUpperCase()}`,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      expiresAt,
+      note: isInstant
+        ? "Sandbox / Demo instant confirmation"
+        : `Awaiting ${provider === "mtn_momo" ? "MTN MoMo" : "Orange Money"} sandbox confirmation`,
+    };
+    db.paymentTransactions.unshift(tx);
+
+    if (isInstant) {
+      user.subscriptionTier = plan.name;
+      if (plan.creditsMonthly > 0) {
+        user.credits = (user.credits || 0) + plan.creditsMonthly;
+      }
+      user.subscriptionExpiresAt = expiresAt;
+      createUserNotificationAndPush({
+        userId: user.id,
+        type: "SYSTEM",
+        category: "SYSTEM",
+        title: `Plan activated: ${plan.name}`,
+        titleFr: `Forfait activé : ${plan.nameFr}`,
+        body: `Your ${plan.name} subscription is active${plan.creditsMonthly > 0 ? ` (+${plan.creditsMonthly} credits)` : ""}.`,
+        bodyFr: `Votre abonnement ${plan.nameFr} est actif${plan.creditsMonthly > 0 ? ` (+${plan.creditsMonthly} crédits)` : ""}.`,
+        targetRoute: "/subscriptions",
+      });
+    }
+
+    saveDb();
+    res.status(isInstant ? 200 : 201).json({
+      transaction: tx,
+      user: sanitizeUser(user),
+      quotaSummary: getUserQuotaSummary(user),
+      pendingConfirmation: !isInstant,
+    });
+  });
+
+  app.post("/api/subscriptions/transactions/:id/confirm", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const tx = (db.paymentTransactions || []).find(
+      (t) => t.id === req.params.id && (t.userId === user.id || isAdminRole(user.role))
+    );
+    if (!tx) {
+      res.status(404).json({ error: "Payment transaction not found." });
+      return;
+    }
+    if (tx.status !== "pending") {
+      res.status(400).json({ error: `Transaction is already ${tx.status}.` });
+      return;
+    }
+    const action = String((req.body as { action?: string })?.action || "confirm");
+    tx.updatedAt = new Date().toISOString();
+    if (action === "cancel" || action === "fail") {
+      tx.status = "failed";
+      tx.note = "Cancelled by user in sandbox checkout";
+      saveDb();
+      res.json({ transaction: tx, user: sanitizeUser(user) });
+      return;
+    }
+
+    const plan = SUBSCRIPTION_PLANS_CATALOG.find((p) => p.id === tx.planId);
+    const targetUser = db.users[tx.userId] || user;
+    tx.status = "succeeded";
+    tx.note = "Confirmed in sandbox checkout";
+    tx.expiresAt = isoDateAdd(30);
+    if (plan) {
+      targetUser.subscriptionTier = plan.name;
+      if (plan.creditsMonthly > 0) {
+        targetUser.credits = (targetUser.credits || 0) + plan.creditsMonthly;
+      }
+      targetUser.subscriptionExpiresAt = tx.expiresAt;
+    }
+    createUserNotificationAndPush({
+      userId: targetUser.id,
+      type: "SYSTEM",
+      category: "SYSTEM",
+      title: `Payment confirmed: ${tx.planName}`,
+      titleFr: `Paiement confirmé : ${tx.planName}`,
+      body: `Reference ${tx.reference} succeeded. Your plan is now active.`,
+      bodyFr: `Référence ${tx.reference} confirmée. Votre abonnement est actif.`,
+      targetRoute: "/subscriptions",
+    });
+    saveDb();
+    res.json({
+      transaction: tx,
+      user: sanitizeUser(targetUser),
+      quotaSummary: getUserQuotaSummary(targetUser),
+    });
+  });
+
   app.post("/api/subscriptions/activate-demo", requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;
+    const db = getDb();
     const planId = String((req.body as { planId?: string })?.planId || "");
     const plan = SUBSCRIPTION_PLANS_CATALOG.find((p) => p.id === planId);
     if (!plan) {
       res.status(404).json({ error: "Subscription plan not found." });
       return;
     }
+    const nowIso = new Date().toISOString();
+    const expiresAt = plan.priceMonthlyXaf > 0 ? isoDateAdd(30) : undefined;
     user.subscriptionTier = plan.name;
-    user.credits = Math.max(user.credits, plan.creditsMonthly);
-    user.subscriptionExpiresAt = isoDateAdd(30);
+    user.credits = Math.max(user.credits || 0, plan.creditsMonthly);
+    user.subscriptionExpiresAt = expiresAt;
+    const tx: PaymentTransaction = {
+      id: `tx-${crypto.randomUUID().slice(0, 10)}`,
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email,
+      planId: plan.id,
+      planName: plan.name,
+      amountXaf: plan.priceMonthlyXaf,
+      currency: "XAF",
+      provider: "demo_sandbox",
+      status: "succeeded",
+      reference: `DEMO-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      expiresAt,
+      note: "Beta demo activation",
+    };
+    db.paymentTransactions.unshift(tx);
     saveDb();
-    res.json({ user: sanitizeUser(user) });
+    res.json({ user: sanitizeUser(user), transaction: tx });
+  });
+
+  // --- Official Flashcards & Official Mock Exams (Student access + Clone/Start) ---
+  app.get("/api/flashcards/official", requireAuth, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({ decks: (db.officialDecks || []).filter((d) => d.isPublished) });
+  });
+
+  app.post("/api/flashcards/official/:id/clone", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const official = (db.officialDecks || []).find((d) => d.id === req.params.id && d.isPublished);
+    if (!official) {
+      res.status(404).json({ error: "Official flashcard deck not found." });
+      return;
+    }
+    const newDeckId = `deck-${crypto.randomUUID().slice(0, 8)}`;
+    const nowMs = Date.now();
+    const clonedDeck: FlashcardDeck & { userId: string } = {
+      id: newDeckId,
+      userId: user.id,
+      title: official.title,
+      subject: official.subject,
+      description: official.description,
+      createdAt: todayIsoDate(),
+      cards: (official.cards || []).map((c) => ({
+        id: `fc-${crypto.randomUUID().slice(0, 8)}`,
+        deckId: newDeckId,
+        front: c.front,
+        back: c.back,
+        hint: c.hint,
+        repetitions: 0,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        nextReviewAt: nowMs - 1000,
+      })),
+    };
+    db.decks.unshift(clonedDeck);
+    saveDb();
+    const { userId: _u, ...dto } = clonedDeck;
+    res.status(201).json({ deck: dto, progress: computeUserProgress(user.id) });
+  });
+
+  app.get("/api/mock-exams/official", requireAuth, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({ exams: (db.officialMockExams || []).filter((e) => e.isPublished) });
+  });
+
+  app.post("/api/mock-exams/official/:id/start", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const official = (db.officialMockExams || []).find((e) => e.id === req.params.id && e.isPublished);
+    if (!official) {
+      res.status(404).json({ error: "Official mock exam not found." });
+      return;
+    }
+    const questions = (official.questions || []).map((q) => ({
+      ...q,
+      id: `q-off-${crypto.randomUUID().slice(0, 8)}`,
+    }));
+    const totalMarks = questions.reduce((sum, q) => sum + (q.marks || 2), 0);
+    const exam: MockExam & { userId: string } = {
+      id: `exam-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      title: official.title,
+      subject: official.subject,
+      difficulty: official.difficulty,
+      durationMinutes: official.durationMinutes,
+      status: ExamStatus.IN_PROGRESS,
+      totalMarks,
+      startedAt: todayIsoDate(),
+      questions,
+    };
+    db.mockExams.unshift(exam);
+    saveDb();
+    const { userId: _u, ...dto } = exam;
+    res.status(201).json({ exam: dto });
+  });
+
+  // --- Admin Parity CRUD: Official Content, Quotas/Subscriptions/Payments, Broadcast & Battles ---
+  app.get("/api/admin/past-papers", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({ pastPapers: db.officialPastPapers || [] });
+  });
+
+  app.post("/api/admin/past-papers", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<Omit<PastPaper, "isDownloaded">>;
+    const title = stripHtmlBrackets(String(body.title || "").trim());
+    const subject = stripHtmlBrackets(String(body.subject || "").trim());
+    if (!title || !subject) {
+      res.status(400).json({ error: "Title and subject are required." });
+      return;
+    }
+    const paper: Omit<PastPaper, "isDownloaded"> = {
+      id: `pp-${crypto.randomUUID().slice(0, 8)}`,
+      title,
+      subject,
+      level: stripHtmlBrackets(String(body.level || "Upper Sixth")),
+      examBoard: (body.examBoard as PastPaper["examBoard"]) || "GCE",
+      country: stripHtmlBrackets(String(body.country || "Cameroon")),
+      year: Math.max(1990, Math.min(2035, Number(body.year || 2025))),
+      session: stripHtmlBrackets(String(body.session || "June")),
+      durationMinutes: Math.max(15, Math.min(360, Number(body.durationMinutes || 120))),
+      hasMarkScheme: body.hasMarkScheme !== false,
+      summary: stripHtmlBrackets(String(body.summary || "")),
+      sampleQuestions: Array.isArray(body.sampleQuestions)
+        ? body.sampleQuestions.map((s) => stripHtmlBrackets(String(s))).filter(Boolean)
+        : [],
+      markSchemeHighlights: Array.isArray(body.markSchemeHighlights)
+        ? body.markSchemeHighlights.map((s) => stripHtmlBrackets(String(s))).filter(Boolean)
+        : [],
+    };
+    db.officialPastPapers.unshift(paper);
+    saveDb();
+    res.status(201).json({ pastPaper: paper });
+  });
+
+  app.patch("/api/admin/past-papers/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const paper = db.officialPastPapers.find((p) => p.id === req.params.id);
+    if (!paper) {
+      res.status(404).json({ error: "Official past paper not found." });
+      return;
+    }
+    const body = (req.body || {}) as Partial<Omit<PastPaper, "isDownloaded">>;
+    if (typeof body.title === "string" && body.title.trim()) paper.title = stripHtmlBrackets(body.title.trim());
+    if (typeof body.subject === "string" && body.subject.trim()) paper.subject = stripHtmlBrackets(body.subject.trim());
+    if (typeof body.level === "string" && body.level.trim()) paper.level = stripHtmlBrackets(body.level.trim());
+    if (typeof body.examBoard === "string") paper.examBoard = body.examBoard as PastPaper["examBoard"];
+    if (typeof body.country === "string" && body.country.trim()) paper.country = stripHtmlBrackets(body.country.trim());
+    if (typeof body.year === "number") paper.year = body.year;
+    if (typeof body.session === "string") paper.session = stripHtmlBrackets(body.session.trim());
+    if (typeof body.durationMinutes === "number") paper.durationMinutes = body.durationMinutes;
+    if (typeof body.hasMarkScheme === "boolean") paper.hasMarkScheme = body.hasMarkScheme;
+    if (typeof body.summary === "string") paper.summary = stripHtmlBrackets(body.summary);
+    if (Array.isArray(body.sampleQuestions)) {
+      paper.sampleQuestions = body.sampleQuestions.map((s) => stripHtmlBrackets(String(s))).filter(Boolean);
+    }
+    if (Array.isArray(body.markSchemeHighlights)) {
+      paper.markSchemeHighlights = body.markSchemeHighlights.map((s) => stripHtmlBrackets(String(s))).filter(Boolean);
+    }
+    saveDb();
+    res.json({ pastPaper: paper });
+  });
+
+  app.delete("/api/admin/past-papers/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.officialPastPapers.findIndex((p) => p.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Official past paper not found." });
+      return;
+    }
+    db.officialPastPapers.splice(idx, 1);
+    saveDb();
+    res.json({ deleted: true });
+  });
+
+  app.get("/api/admin/flashcards", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({ decks: db.officialDecks || [] });
+  });
+
+  app.post("/api/admin/flashcards", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<OfficialFlashcardDeck>;
+    const title = stripHtmlBrackets(String(body.title || "").trim());
+    const subject = stripHtmlBrackets(String(body.subject || "").trim());
+    if (!title || !subject) {
+      res.status(400).json({ error: "Deck title and subject are required." });
+      return;
+    }
+    const deckId = `odeck-${crypto.randomUUID().slice(0, 8)}`;
+    const cards: Flashcard[] = (Array.isArray(body.cards) ? body.cards : [])
+      .filter((c) => c && String(c.front || "").trim() && String(c.back || "").trim())
+      .map((c) => ({
+        id: `oc-${crypto.randomUUID().slice(0, 8)}`,
+        deckId,
+        front: stripHtmlBrackets(String(c.front).trim()),
+        back: stripHtmlBrackets(String(c.back).trim()),
+        hint: c.hint ? stripHtmlBrackets(String(c.hint).trim()) : undefined,
+        repetitions: 0,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        nextReviewAt: 0,
+      }));
+    const deck: OfficialFlashcardDeck = {
+      id: deckId,
+      title,
+      subject,
+      level: stripHtmlBrackets(String(body.level || "Upper Sixth")),
+      description: stripHtmlBrackets(String(body.description || "")),
+      isPublished: body.isPublished !== false,
+      createdAt: todayIsoDate(),
+      updatedAt: todayIsoDate(),
+      cards,
+    };
+    db.officialDecks.unshift(deck);
+    saveDb();
+    res.status(201).json({ deck });
+  });
+
+  app.patch("/api/admin/flashcards/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const deck = db.officialDecks.find((d) => d.id === req.params.id);
+    if (!deck) {
+      res.status(404).json({ error: "Official flashcard deck not found." });
+      return;
+    }
+    const body = (req.body || {}) as Partial<OfficialFlashcardDeck>;
+    if (typeof body.title === "string" && body.title.trim()) deck.title = stripHtmlBrackets(body.title.trim());
+    if (typeof body.subject === "string" && body.subject.trim()) deck.subject = stripHtmlBrackets(body.subject.trim());
+    if (typeof body.level === "string" && body.level.trim()) deck.level = stripHtmlBrackets(body.level.trim());
+    if (typeof body.description === "string") deck.description = stripHtmlBrackets(body.description);
+    if (typeof body.isPublished === "boolean") deck.isPublished = body.isPublished;
+    if (Array.isArray(body.cards)) {
+      deck.cards = body.cards
+        .filter((c) => c && String(c.front || "").trim() && String(c.back || "").trim())
+        .map((c) => ({
+          id: c.id || `oc-${crypto.randomUUID().slice(0, 8)}`,
+          deckId: deck.id,
+          front: stripHtmlBrackets(String(c.front).trim()),
+          back: stripHtmlBrackets(String(c.back).trim()),
+          hint: c.hint ? stripHtmlBrackets(String(c.hint).trim()) : undefined,
+          repetitions: 0,
+          intervalDays: 1,
+          easeFactor: 2.5,
+          nextReviewAt: 0,
+        }));
+    }
+    deck.updatedAt = todayIsoDate();
+    saveDb();
+    res.json({ deck });
+  });
+
+  app.delete("/api/admin/flashcards/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.officialDecks.findIndex((d) => d.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Official flashcard deck not found." });
+      return;
+    }
+    db.officialDecks.splice(idx, 1);
+    saveDb();
+    res.json({ deleted: true });
+  });
+
+  app.get("/api/admin/mock-exams", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    res.json({ exams: db.officialMockExams || [] });
+  });
+
+  app.post("/api/admin/mock-exams", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<OfficialMockExam>;
+    const title = stripHtmlBrackets(String(body.title || "").trim());
+    const subject = stripHtmlBrackets(String(body.subject || "").trim());
+    if (!title || !subject) {
+      res.status(400).json({ error: "Exam title and subject are required." });
+      return;
+    }
+    const questions: ExamQuestion[] = (Array.isArray(body.questions) ? body.questions : [])
+      .filter((q) => q && String(q.prompt || "").trim())
+      .map((q) => ({
+        id: `oq-${crypto.randomUUID().slice(0, 8)}`,
+        prompt: stripHtmlBrackets(String(q.prompt).trim()),
+        type: QuestionType.MCQ,
+        options: Array.isArray(q.options) ? q.options.map((o) => stripHtmlBrackets(String(o))) : ["A", "B", "C", "D"],
+        correctAnswer: stripHtmlBrackets(String(q.correctAnswer || "")),
+        explanation: stripHtmlBrackets(String(q.explanation || "")),
+        topic: stripHtmlBrackets(String(q.topic || subject)),
+        marks: Math.max(1, Math.min(10, Number(q.marks || 2))),
+      }));
+    const exam: OfficialMockExam = {
+      id: `oexam-${crypto.randomUUID().slice(0, 8)}`,
+      title,
+      subject,
+      level: stripHtmlBrackets(String(body.level || "Upper Sixth")),
+      difficulty:
+        body.difficulty === "Foundation" || body.difficulty === "Challenge" ? body.difficulty : "Standard",
+      durationMinutes: Math.max(5, Math.min(240, Number(body.durationMinutes || 20))),
+      questions,
+      isPublished: body.isPublished !== false,
+      createdAt: todayIsoDate(),
+      updatedAt: todayIsoDate(),
+    };
+    db.officialMockExams.unshift(exam);
+    saveDb();
+    res.status(201).json({ exam });
+  });
+
+  app.patch("/api/admin/mock-exams/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const exam = db.officialMockExams.find((e) => e.id === req.params.id);
+    if (!exam) {
+      res.status(404).json({ error: "Official mock exam not found." });
+      return;
+    }
+    const body = (req.body || {}) as Partial<OfficialMockExam>;
+    if (typeof body.title === "string" && body.title.trim()) exam.title = stripHtmlBrackets(body.title.trim());
+    if (typeof body.subject === "string" && body.subject.trim()) exam.subject = stripHtmlBrackets(body.subject.trim());
+    if (typeof body.level === "string" && body.level.trim()) exam.level = stripHtmlBrackets(body.level.trim());
+    if (body.difficulty === "Foundation" || body.difficulty === "Standard" || body.difficulty === "Challenge") {
+      exam.difficulty = body.difficulty;
+    }
+    if (typeof body.durationMinutes === "number") exam.durationMinutes = Math.max(5, Math.min(240, body.durationMinutes));
+    if (typeof body.isPublished === "boolean") exam.isPublished = body.isPublished;
+    if (Array.isArray(body.questions)) {
+      exam.questions = body.questions
+        .filter((q) => q && String(q.prompt || "").trim())
+        .map((q) => ({
+          id: q.id || `oq-${crypto.randomUUID().slice(0, 8)}`,
+          prompt: stripHtmlBrackets(String(q.prompt).trim()),
+          type: QuestionType.MCQ,
+          options: Array.isArray(q.options) ? q.options.map((o) => stripHtmlBrackets(String(o))) : ["A", "B", "C", "D"],
+          correctAnswer: stripHtmlBrackets(String(q.correctAnswer || "")),
+          explanation: stripHtmlBrackets(String(q.explanation || "")),
+          topic: stripHtmlBrackets(String(q.topic || exam.subject)),
+          marks: Math.max(1, Math.min(10, Number(q.marks || 2))),
+        }));
+    }
+    exam.updatedAt = todayIsoDate();
+    saveDb();
+    res.json({ exam });
+  });
+
+  app.delete("/api/admin/mock-exams/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.officialMockExams.findIndex((e) => e.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Official mock exam not found." });
+      return;
+    }
+    db.officialMockExams.splice(idx, 1);
+    saveDb();
+    res.json({ deleted: true });
+  });
+
+  app.get("/api/admin/subscriptions/overview", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const transactions = [...(db.paymentTransactions || [])].sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt)
+    );
+    const subscribers = Object.values(db.users)
+      .map((u) => buildAdminUserSummary(u))
+      .sort((a, b) => (b.lastActivityAt || "").localeCompare(a.lastActivityAt || ""));
+    res.json({
+      quotaConfig: db.quotaConfig,
+      plans: SUBSCRIPTION_PLANS_CATALOG,
+      transactions,
+      subscribers,
+    });
+  });
+
+  app.patch("/api/admin/subscriptions/quotas", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<QuotaConfig>;
+    if (typeof body.betaFreeMode === "boolean") {
+      db.quotaConfig.betaFreeMode = body.betaFreeMode;
+    }
+    if (body.tiers) {
+      for (const tierKey of ["Starter", "Scholar Plus", "Distinction Pro"] as const) {
+        const patch = body.tiers[tierKey];
+        if (patch) {
+          db.quotaConfig.tiers[tierKey] = {
+            aiPromptsMonthly: Math.max(0, Number(patch.aiPromptsMonthly ?? db.quotaConfig.tiers[tierKey].aiPromptsMonthly)),
+            flashcardGenMonthly: Math.max(0, Number(patch.flashcardGenMonthly ?? db.quotaConfig.tiers[tierKey].flashcardGenMonthly)),
+            mockExamAiMonthly: Math.max(0, Number(patch.mockExamAiMonthly ?? db.quotaConfig.tiers[tierKey].mockExamAiMonthly)),
+            creditsMonthly: Math.max(0, Number(patch.creditsMonthly ?? db.quotaConfig.tiers[tierKey].creditsMonthly)),
+          };
+        }
+      }
+    }
+    saveDb();
+    res.json({ quotaConfig: db.quotaConfig });
+  });
+
+  app.patch("/api/admin/users/:id/subscription", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const target = db.users[req.params.id];
+    if (!target) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    const body = (req.body || {}) as {
+      subscriptionTier?: "Starter" | "Scholar Plus" | "Distinction Pro";
+      credits?: number;
+      addCredits?: number;
+      subscriptionExpiresAt?: string;
+    };
+    if (
+      body.subscriptionTier === "Starter" ||
+      body.subscriptionTier === "Scholar Plus" ||
+      body.subscriptionTier === "Distinction Pro"
+    ) {
+      target.subscriptionTier = body.subscriptionTier;
+    }
+    if (typeof body.credits === "number" && Number.isFinite(body.credits)) {
+      target.credits = Math.max(0, Math.round(body.credits));
+    }
+    if (typeof body.addCredits === "number" && Number.isFinite(body.addCredits)) {
+      target.credits = Math.max(0, (target.credits || 0) + Math.round(body.addCredits));
+    }
+    if (typeof body.subscriptionExpiresAt === "string") {
+      target.subscriptionExpiresAt = body.subscriptionExpiresAt.trim() || undefined;
+    }
+    const nowIso = new Date().toISOString();
+    const plan = SUBSCRIPTION_PLANS_CATALOG.find((p) => p.name === target.subscriptionTier);
+    db.paymentTransactions.unshift({
+      id: `tx-${crypto.randomUUID().slice(0, 10)}`,
+      userId: target.id,
+      userName: target.name,
+      userEmail: target.email,
+      planId: plan?.id || "free",
+      planName: target.subscriptionTier || "Starter",
+      amountXaf: 0,
+      currency: "XAF",
+      provider: "admin_grant",
+      status: "succeeded",
+      reference: `ADM-${crypto.randomBytes(3).toString("hex").toUpperCase()}`,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      expiresAt: target.subscriptionExpiresAt,
+      note: `Updated by admin (${req.user!.name})`,
+    });
+    createUserNotificationAndPush({
+      userId: target.id,
+      type: "SYSTEM",
+      category: "SYSTEM",
+      title: `Account updated: ${target.subscriptionTier}`,
+      titleFr: `Compte mis à jour : ${target.subscriptionTier}`,
+      body: `An administrator updated your plan (${target.subscriptionTier}, ${target.credits} credits).`,
+      bodyFr: `Un administrateur a mis à jour votre forfait (${target.subscriptionTier}, ${target.credits} crédits).`,
+      targetRoute: "/subscriptions",
+    });
+    saveDb();
+    res.json({ user: sanitizeUser(target) });
+  });
+
+  app.patch("/api/admin/payments/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const tx = (db.paymentTransactions || []).find((t) => t.id === req.params.id);
+    if (!tx) {
+      res.status(404).json({ error: "Transaction not found." });
+      return;
+    }
+    const body = (req.body || {}) as { status?: PaymentStatus; note?: string };
+    const nextStatus = body.status;
+    if (
+      nextStatus &&
+      ["pending", "succeeded", "failed", "expired", "refunded"].includes(nextStatus)
+    ) {
+      const prevStatus = tx.status;
+      tx.status = nextStatus;
+      tx.updatedAt = new Date().toISOString();
+      if (typeof body.note === "string") tx.note = stripHtmlBrackets(body.note.trim());
+
+      const targetUser = db.users[tx.userId];
+      if (targetUser && prevStatus !== "succeeded" && nextStatus === "succeeded") {
+        const plan = SUBSCRIPTION_PLANS_CATALOG.find((p) => p.id === tx.planId);
+        if (plan) {
+          targetUser.subscriptionTier = plan.name;
+          if (plan.creditsMonthly > 0) {
+            targetUser.credits = (targetUser.credits || 0) + plan.creditsMonthly;
+          }
+          targetUser.subscriptionExpiresAt = isoDateAdd(30);
+          tx.expiresAt = targetUser.subscriptionExpiresAt;
+          createUserNotificationAndPush({
+            userId: targetUser.id,
+            type: "SYSTEM",
+            category: "SYSTEM",
+            title: `Payment approved: ${plan.name}`,
+            titleFr: `Paiement validé : ${plan.nameFr}`,
+            body: `Your payment (${tx.reference}) has been approved.`,
+            bodyFr: `Votre paiement (${tx.reference}) a été validé.`,
+            targetRoute: "/subscriptions",
+          });
+        }
+      }
+      saveDb();
+    }
+    res.json({ transaction: tx });
+  });
+
+  app.post("/api/admin/notifications/broadcast", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as {
+      title?: string;
+      titleFr?: string;
+      body?: string;
+      bodyFr?: string;
+      targetLevel?: string;
+      category?: AppNotification["category"];
+    };
+    const title = stripHtmlBrackets(String(body.title || "").trim());
+    const messageBody = stripHtmlBrackets(String(body.body || "").trim());
+    if (!title || !messageBody) {
+      res.status(400).json({ error: "Notification title and message are required." });
+      return;
+    }
+    const titleFr = stripHtmlBrackets(String(body.titleFr || title).trim());
+    const bodyFr = stripHtmlBrackets(String(body.bodyFr || messageBody).trim());
+    const targetLevel = String(body.targetLevel || "").trim();
+    const category: AppNotification["category"] = body.category || "SYSTEM";
+
+    let sentCount = 0;
+    for (const u of Object.values(db.users)) {
+      if (u.suspended) continue;
+      if (targetLevel && targetLevel !== "ALL" && u.level !== targetLevel) continue;
+      createUserNotificationAndPush({
+        userId: u.id,
+        type: "SYSTEM",
+        category,
+        title,
+        titleFr,
+        body: messageBody,
+        bodyFr,
+        targetRoute: "/notifications",
+      });
+      sentCount += 1;
+    }
+    saveDb();
+    res.status(201).json({ sentCount });
+  });
+
+  app.get("/api/admin/battles", requireAuth, requireAdmin, (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const battles: AdminBattleSummary[] = [...(db.battles || [])]
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((b) => ({
+        id: b.id,
+        challengerId: b.challengerId,
+        challengerName: b.challengerName,
+        opponentId: b.opponentId,
+        opponentName: b.opponentName,
+        subject: b.subject,
+        level: b.level,
+        status: b.status,
+        challengerScore: b.challengerScore,
+        opponentScore: b.opponentScore,
+        createdAt: b.createdAt,
+        finishedAt: b.finishedAt,
+      }));
+    res.json({ battles });
+  });
+
+  app.delete("/api/admin/battles/:id", requireAuth, requireAdmin, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = (db.battles || []).findIndex((b) => b.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Battle not found." });
+      return;
+    }
+    db.battles.splice(idx, 1);
+    saveDb();
+    res.json({ deleted: true });
   });
 
   // --- R2: Help & Support Contacts, FAQ & App About (Public + Admin CRUD) ---
@@ -6317,11 +7128,13 @@ async function startServer() {
   app.post("/api/admin/feedback/:id/reply", requireAuth, requireAdmin, handleAdminFeedbackUpdate);
 
   app.get("/api/subscriptions/plans/public", (_req: Request, res: Response) => {
+    const db = getDb();
     const verifiedApk = resolveVerifiedNativeApk();
     res.json({
       plans: SUBSCRIPTION_PLANS_CATALOG,
       currency: "XAF",
-      betaFreeNotice: true,
+      betaFreeNotice: Boolean(db.quotaConfig?.betaFreeMode ?? true),
+      quotaConfig: db.quotaConfig,
       apkDownloadUrl: "/app-release.apk",
       hasNativeBinary: Boolean(verifiedApk),
       apkSizeBytes: verifiedApk?.sizeBytes || 0,
@@ -6622,6 +7435,17 @@ async function startServer() {
       return;
     }
 
+    const quotaCheck = checkQuotaEligibility(user, "ai_chat", 1);
+    if (!quotaCheck.allowed) {
+      res.status(402).json({
+        error: language === "FR" ? quotaCheck.errorFr : quotaCheck.error,
+        code: quotaCheck.code,
+        quotaType: "ai_chat",
+        quotaSummary: quotaCheck.quotaSummary,
+      });
+      return;
+    }
+
     // Resolve strict single-document or contextual RAG
     const userDocs = db.documents.filter((d) => d.userId === user.id);
     const searchableDocs = userDocs.filter(
@@ -6800,7 +7624,7 @@ async function startServer() {
         }
         conv.lastMessagePreview = assistantMsg.content.replace(/\s+/g, " ").trim().slice(0, 80);
         conv.updatedAt = todayIsoDate();
-        if (user.credits > 0) user.credits = Math.max(0, user.credits - 1);
+        const updatedQuota = consumeQuotaUsage(user, "ai_chat", 1);
         user.aiMessageCount = (user.aiMessageCount || 0) + 1;
         user.xp = (user.xp || 0) + 2;
         recordUserActivity(user, todayIsoDate());
@@ -6828,6 +7652,7 @@ async function startServer() {
             lastMessagePreview: conv.lastMessagePreview,
             message: assistantMsg,
             credits: user.credits,
+            quotaSummary: updatedQuota,
             tokens: estimatedTokens,
           })}\n\n`
         );
@@ -6858,7 +7683,7 @@ async function startServer() {
       }
       conv.lastMessagePreview = assistantMsg.content.replace(/\s+/g, " ").trim().slice(0, 80);
       conv.updatedAt = todayIsoDate();
-      if (user.credits > 0) user.credits = Math.max(0, user.credits - 1);
+      const updatedQuota = consumeQuotaUsage(user, "ai_chat", 1);
       user.aiMessageCount = (user.aiMessageCount || 0) + 1;
       user.xp = (user.xp || 0) + 2;
       recordUserActivity(user, todayIsoDate());
@@ -6887,6 +7712,7 @@ async function startServer() {
         citationDocs,
         message: assistantMsg,
         credits: user.credits,
+        quotaSummary: updatedQuota,
         tokens: totalTokens,
       });
     } catch (err: unknown) {

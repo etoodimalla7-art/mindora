@@ -522,20 +522,36 @@ export const SITE_EN: SiteDictionary = {
     privacyTitle: "Privacy Policy",
     privacySections: [
       {
-        heading: "1. Data We Collect",
-        body: "MINDORA collects only the data required to personalize your study workflow: full name, OTP-verified email address, account security phone number, education system, level, subjects, uploaded notes, and real study progress.",
+        heading: "1. Account & Profile Information",
+        body: "MINDORA collects the information needed to create and secure your student account: full name, OTP-verified email address, phone number (optional or used for account recovery/Mobile Money), country, city, school, education system, academic level, specialty, and selected subjects.",
       },
       {
-        heading: "2. Peer Privacy Guarantees",
-        body: "Your email address, phone number, and date of birth are never exposed in study groups, direct messages, leaderboards, or public profiles. You can toggle your profile between public and private anytime.",
+        heading: "2. Learning History, Favorites & Mistake Notebook",
+        body: "We store your study plans, focus sessions, SM-2 flashcard decks, mock exam and quiz attempts, saved favorites (past papers, flashcards, chats, groups), your Mistake Notebook, and local client crash logs used strictly to diagnose stability issues.",
       },
       {
-        heading: "3. Contributions & AI Tutoring",
-        body: "Documents submitted through Contribute undergo moderator verification before powering Document RAG citations. Your AI Tutor chats remain private unless you explicitly generate a share link.",
+        heading: "3. AI Tutor Conversations & Uploaded Documents",
+        body: "Prompts sent to the AI Tutor and PDF/image notes uploaded through Documents or Contribute are processed to produce tailored explanations, flashcards, and quizzes. Your AI Tutor conversations remain private unless you explicitly generate a share link.",
       },
       {
-        heading: "4. Your Rights (GDPR)",
-        body: "You may inspect, edit, or request deletion of your account data at any time through Edit Profile or by contacting our support team.",
+        heading: "4. Payments & Subscriptions",
+        body: "When subscribing or confirming a checkout (Starter, Scholar Plus, Distinction Pro via MTN Mobile Money, Orange Money, or sandbox), MINDORA retains only transaction metadata: plan, XAF amount, reference ID, status, and checkout phone number. Mobile Money PINs are never collected or stored.",
+      },
+      {
+        heading: "5. Third-Party Sharing & AI Processing (Google Gemini)",
+        body: "Only after your explicit in-app AI consent, prompt text and selected document excerpts are transmitted over encrypted HTTPS/TLS to the Google Gemini API to generate study responses. If you enable push notifications, device push tokens are routed via Firebase Cloud Messaging (FCM). MINDORA never sells user data and uses zero third-party ad trackers.",
+      },
+      {
+        heading: "6. Peer Privacy Guarantees",
+        body: "Your email address, phone number, date of birth, and payment history are never displayed in study groups, direct messages, leaderboards, or public profiles. You may switch your profile to private or block any peer anytime.",
+      },
+      {
+        heading: "7. Retention, Encryption & Account Deletion",
+        body: "All traffic is encrypted in transit (HTTPS/TLS) and passwords are salted and hashed using scrypt. Data is retained while your account remains active. You can export all your personal data in JSON format or permanently delete your account and associated records in one tap via Settings → Delete Account.",
+      },
+      {
+        heading: "8. Your Rights & Contact",
+        body: "You may access, correct, export, or delete your personal data and revoke AI consent at any time inside the app (Profile, Settings), or contact our privacy team at support@mindora.dev or via /contact.",
       },
     ],
     termsTitle: "Terms of Use",

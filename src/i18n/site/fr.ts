@@ -523,20 +523,36 @@ export const SITE_FR: SiteDictionary = {
     privacyTitle: "Politique de confidentialité",
     privacySections: [
       {
-        heading: "1. Données collectées",
-        body: "MINDORA collecte uniquement les informations nécessaires à ton parcours d'étude : nom, adresse e-mail vérifiée par OTP, numéro de téléphone pour la sécurité du compte, système éducatif, niveau, matières, notes de révision et statistiques de progression.",
+        heading: "1. Données de compte et profil",
+        body: "MINDORA collecte les informations nécessaires à la création et la sécurisation de ton compte : nom complet, adresse e-mail vérifiée par OTP, numéro de téléphone (optionnel ou utilisé pour la sécurité/Mobile Money), pays, ville, établissement, système éducatif, niveau scolaire, spécialité et matières étudiées.",
       },
       {
-        heading: "2. Confidentialité entre utilisateurs",
-        body: "Ton adresse e-mail, ton numéro de téléphone et ta date de naissance ne sont jamais affichés dans les groupes d'étude, les messages directs, le classement ni sur ton profil public. Tu peux également passer ton profil en mode privé à tout moment.",
+        heading: "2. Historique d'apprentissage, favoris et carnet d'erreurs",
+        body: "Nous enregistrons ton planning de révision, tes sessions d'étude, tes paquets de flashcards SM-2, tes résultats aux examens blancs et quiz, tes éléments mis en favoris (annales, flashcards, discussions, groupes) ainsi que ton carnet d'erreurs (Mistake Notebook) et les journaux techniques locaux en cas de crash applicatif.",
       },
       {
-        heading: "3. Documents contribués et Tuteur IA",
-        body: "Les documents PDF, images ou notes texte envoyés via Contribute sont examinés par notre modération pédagogique afin d'alimenter le moteur RAG. Les échanges avec le Tuteur IA sont privés tant que tu ne génères pas explicitement un lien de partage.",
+        heading: "3. Conversations IA et documents importés",
+        body: "Tes questions posées au Tuteur IA, tes réponses et les documents PDF/images que tu importes (Espace Documents ou Contribute) sont traités pour générer des explications, fiches et quiz adaptés. Tes échanges avec le Tuteur IA restent strictement privés sauf si tu crées volontairement un lien de partage.",
       },
       {
-        heading: "4. Tes droits (RGPD)",
-        body: "Tu disposes d'un droit d'accès, de rectification et de suppression de ton compte et de tes données personnelles. Écris à notre équipe via la page Contact pour toute demande.",
+        heading: "4. Paiements et abonnements",
+        body: "Lors d'une souscription (Starter, Scholar Plus, Distinction Pro via MTN Mobile Money, Orange Money ou bac à sable), MINDORA conserve uniquement les métadonnées de transaction : identifiant, forfait, montant XAF, référence, statut et numéro saisi pour le déclenchement. Aucun code PIN Mobile Money n'est jamais collecté ni stocké.",
+      },
+      {
+        heading: "5. Partage avec des tiers et traitement IA (Google Gemini)",
+        body: "Avec ton consentement explicite recueilli dans l'application avant la première requête IA, le texte de tes prompts et extraits de documents sélectionnés sont transmis de façon sécurisée (TLS/HTTPS) à l'API Google Gemini pour générer les réponses pédagogiques. Si tu actives les notifications push, ton jeton appareil est acheminé via Firebase Cloud Messaging (FCM). MINDORA ne vend jamais tes données et n'intègre aucun traceur publicitaire tiers.",
+      },
+      {
+        heading: "6. Confidentialité entre utilisateurs",
+        body: "Ton adresse e-mail, ton numéro de téléphone, ta date de naissance et tes paiements ne sont jamais visibles dans les groupes d'étude, les messages directs, le classement ou sur ton profil public. Tu peux passer ton profil en mode privé ou bloquer tout utilisateur à tout moment.",
+      },
+      {
+        heading: "7. Conservation, chiffrement et suppression de compte",
+        body: "Toutes les communications sont chiffrées en transit (HTTPS/TLS) et les mots de passe sont hachés via scrypt. Tes données sont conservées tant que ton compte est actif. Tu peux exporter l'intégralité de tes données au format JSON ou supprimer définitivement ton compte et tes données personnelles en un clic depuis Paramètres → Supprimer mon compte.",
+      },
+      {
+        heading: "8. Droits utilisateur et contact",
+        body: "Conformément aux principes de protection des données (accès, rectification, portabilité, effacement et retrait du consentement IA), tu peux exercer tes droits directement depuis l'application (Profil, Paramètres) ou contacter notre délégué à la confidentialité à support@mindora.dev ou via la page /contact.",
       },
     ],
     termsTitle: "Conditions Générales d'Utilisation",

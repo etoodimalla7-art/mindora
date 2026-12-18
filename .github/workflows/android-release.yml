@@ -53,7 +53,7 @@ jobs:
 
       - name: Install Android SDK 35 & 36 Build Tools
         run: |
-          sdkmanager "platforms;android-36" "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0"
 
       - name: Decode optional Firebase google-services.json
         env:
@@ -152,7 +152,7 @@ jobs:
           {
             echo "## MINDORA Capacitor Android Build"
             echo "- Status: \`${{ job.status }}\`"
-            echo "- Target SDK: \`35\` (Compile SDK \`36\`, ProGuard \`minifyEnabled=true\`)"
+            echo "- Target SDK: \`36\` (Compile SDK \`36\`, Build Tools \`36.0.0\`, ProGuard \`minifyEnabled=true\`)"
             echo "- Release signed: \`${{ steps.sign.outputs.signed }}\`"
             echo "- Artifacts: \`mindora-apk\` & \`mindora-aab\`"
           } >> "$GITHUB_STEP_SUMMARY"

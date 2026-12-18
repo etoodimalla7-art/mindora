@@ -1,10 +1,14 @@
-import type {
-  AboutMetadata,
-  AchievementCatalogItem,
-  FaqEntry,
-  PastPaper,
-  SubscriptionPlan,
-  SupportContact,
+import {
+  QuestionType,
+  type AboutMetadata,
+  type AchievementCatalogItem,
+  type FaqEntry,
+  type OfficialFlashcardDeck,
+  type OfficialMockExam,
+  type PastPaper,
+  type QuotaConfig,
+  type SubscriptionPlan,
+  type SupportContact,
 } from "../src/types/mindora";
 
 export interface CountryCatalogItem {
@@ -1265,9 +1269,9 @@ export const DEFAULT_ABOUT_METADATA: AboutMetadata = {
   },
   legal: {
     privacyPolicyEn:
-      "MINDORA collects only the academic and profile data required to personalize your study plans, AI tutoring, and peer learning. Phone numbers and email addresses are never shown on public profiles or peer search results. Uploaded study documents are reviewed solely for academic quality and RAG grounding.",
+      "MINDORA collects only account, learning history (plans, flashcards, mock exams, favorites, mistake notebook), AI chat prompts/uploaded study files, and payment metadata required to deliver personalized study tools. AI requests are shared with Google Gemini only with your explicit in-app consent. Email, phone, and birth date are never shown to peers. Export your data or delete your account anytime in Settings, or write to support@mindora.dev.",
     privacyPolicyFr:
-      "MINDORA collecte uniquement les données nécessaires à la personnalisation de vos révisions, du Tuteur IA et des échanges pédagogiques. Votre numéro de téléphone et votre e-mail ne sont jamais exposés sur votre profil public ni dans la recherche de pairs. Les documents soumis sont vérifiés pour leur qualité académique.",
+      "MINDORA collecte uniquement les données de compte, l'historique d'apprentissage (planning, flashcards, examens blancs, favoris, carnet d'erreurs), les échanges/documents du Tuteur IA et les métadonnées de paiement nécessaires à vos révisions. Les requêtes IA sont transmises à Google Gemini uniquement avec votre consentement explicite. E-mail, téléphone et date de naissance restent privés. Export JSON ou suppression définitive possible à tout moment dans Paramètres, ou via support@mindora.dev.",
     termsOfServiceEn:
       "By using MINDORA, students agree to share respectful, authentic academic materials and avoid spam in study groups or document contributions. Credits earned through verified contributions are non-transferable and used for AI features inside the platform.",
     termsOfServiceFr:
@@ -1279,3 +1283,183 @@ export const DEFAULT_ABOUT_METADATA: AboutMetadata = {
   },
 };
 
+export const DEFAULT_QUOTA_CONFIG: QuotaConfig = {
+  betaFreeMode: true,
+  tiers: {
+    Starter: {
+      aiPromptsMonthly: 15,
+      flashcardGenMonthly: 5,
+      mockExamAiMonthly: 3,
+      creditsMonthly: 0,
+    },
+    "Scholar Plus": {
+      aiPromptsMonthly: 250,
+      flashcardGenMonthly: 50,
+      mockExamAiMonthly: 30,
+      creditsMonthly: 250,
+    },
+    "Distinction Pro": {
+      aiPromptsMonthly: 750,
+      flashcardGenMonthly: 150,
+      mockExamAiMonthly: 100,
+      creditsMonthly: 750,
+    },
+  },
+};
+
+export const DEFAULT_OFFICIAL_DECKS: OfficialFlashcardDeck[] = [
+  {
+    id: "odeck-bac-math-core",
+    title: "Bac C & D — Formules Clés (Suites, Complexes, Intégrales)",
+    subject: "Mathématiques",
+    level: "Baccalauréat",
+    description: "Fiches officielles SM-2 des théorèmes et formules indispensables au Baccalauréat.",
+    isPublished: true,
+    createdAt: "2026-12-01",
+    cards: [
+      {
+        id: "oc-1",
+        deckId: "odeck-bac-math-core",
+        front: "Formule de Moivre pour (cos θ + i sin θ)ⁿ ?",
+        back: "(cos θ + i sin θ)ⁿ = cos(nθ) + i sin(nθ), pour tout entier relatif n.",
+        hint: "Pensez à l'écriture exponentielle e^(iθ).",
+        repetitions: 0,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        nextReviewAt: 0,
+      },
+      {
+        id: "oc-2",
+        deckId: "odeck-bac-math-core",
+        front: "Formule d'intégration par parties sur [a, b] ?",
+        back: "∫ₐᵇ u(x)v'(x) dx = [u(x)v(x)]ₐᵇ − ∫ₐᵇ u'(x)v(x) dx.",
+        hint: "Dériver u, primitiver v'.",
+        repetitions: 0,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        nextReviewAt: 0,
+      },
+      {
+        id: "oc-3",
+        deckId: "odeck-bac-math-core",
+        front: "Solution générale de y' + ay = 0 ?",
+        back: "y(x) = C · e^(−ax), avec C ∈ ℝ.",
+        hint: "Équation différentielle linéaire homogène du 1er ordre.",
+        repetitions: 0,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        nextReviewAt: 0,
+      },
+    ],
+  },
+  {
+    id: "odeck-gce-phys-core",
+    title: "GCE A-Level Physics — Mechanics, Fields & Quantum Essentials",
+    subject: "Physics",
+    level: "GCE A-Level",
+    description: "Official high-yield definitions, laws, and equations aligned with GCE marking schemes.",
+    isPublished: true,
+    createdAt: "2026-12-01",
+    cards: [
+      {
+        id: "oc-4",
+        deckId: "odeck-gce-phys-core",
+        front: "State Faraday's law and Lenz's law of electromagnetic induction.",
+        back: "Induced EMF is directly proportional to the rate of change of magnetic flux linkage (E = -dΦ/dt), and its direction opposes the change producing it.",
+        hint: "Remember the negative sign represents energy conservation.",
+        repetitions: 0,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        nextReviewAt: 0,
+      },
+      {
+        id: "oc-5",
+        deckId: "odeck-gce-phys-core",
+        front: "Write Einstein's photoelectric equation and define work function Φ.",
+        back: "hf = Φ + ½mv²_max, where Φ is the minimum energy required to liberate an electron from the metal surface.",
+        hint: "Threshold frequency f₀ = Φ / h.",
+        repetitions: 0,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        nextReviewAt: 0,
+      },
+    ],
+  },
+];
+
+export const DEFAULT_OFFICIAL_MOCK_EXAMS: OfficialMockExam[] = [
+  {
+    id: "oexam-gce-math-1",
+    title: "GCE A-Level Mathematics — Official Readiness Checkpoint",
+    subject: "Mathematics",
+    level: "GCE A-Level",
+    difficulty: "Standard",
+    durationMinutes: 15,
+    isPublished: true,
+    createdAt: "2026-12-01",
+    questions: [
+      {
+        id: "oq-1",
+        prompt: "Evaluate ∫₀¹ (3x² + 2x) dx.",
+        type: QuestionType.MCQ,
+        options: ["2", "3", "1", "5"],
+        correctAnswer: "2",
+        explanation: "Antiderivative is x³ + x². At x=1: 1 + 1 = 2; at x=0: 0.",
+        topic: "Integration",
+        marks: 2,
+      },
+      {
+        id: "oq-2",
+        prompt: "Find the modulus of the complex number z = 5 - 12i.",
+        type: QuestionType.MCQ,
+        options: ["13", "7", "17", "12"],
+        correctAnswer: "13",
+        explanation: "|z| = √(5² + (-12)²) = √(25 + 144) = √169 = 13.",
+        topic: "Complex Numbers",
+        marks: 2,
+      },
+      {
+        id: "oq-3",
+        prompt: "If dy/dx = 2y and y(0) = 3, what is y(x)?",
+        type: QuestionType.MCQ,
+        options: ["3e^(2x)", "2e^(3x)", "3e^x", "6x + 3"],
+        correctAnswer: "3e^(2x)",
+        explanation: "Separating variables gives ln|y| = 2x + C; y(0)=3 gives y = 3e^(2x).",
+        topic: "Differential Equations",
+        marks: 2,
+      },
+    ],
+  },
+  {
+    id: "oexam-bac-pc-1",
+    title: "Baccalauréat C & D — Sujet Blanc Officiel Physique-Chimie",
+    subject: "Physique-Chimie",
+    level: "Baccalauréat",
+    difficulty: "Standard",
+    durationMinutes: 15,
+    isPublished: true,
+    createdAt: "2026-12-01",
+    questions: [
+      {
+        id: "oq-4",
+        prompt: "Dans un circuit RLC série à la résonance d'intensité, l'impédance Z est égale à :",
+        type: QuestionType.MCQ,
+        options: ["R", "Lω", "1/(Cω)", "R + Lω"],
+        correctAnswer: "R",
+        explanation: "À la résonance Lω = 1/(Cω), donc Z = √(R² + (Lω - 1/(Cω))²) = R.",
+        topic: "Électricité",
+        marks: 2,
+      },
+      {
+        id: "oq-5",
+        prompt: "Le pH d'une solution aqueuse d'acide fort monoprotique de concentration C = 10⁻² mol/L vaut :",
+        type: QuestionType.MCQ,
+        options: ["2", "4", "12", "1"],
+        correctAnswer: "2",
+        explanation: "Pour un acide fort totalement dissocié, pH = -log(C) = -log(10⁻²) = 2.",
+        topic: "Acides & Bases",
+        marks: 2,
+      },
+    ],
+  },
+];

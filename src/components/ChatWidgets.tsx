@@ -142,6 +142,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                     <div className="space-y-2">
                       <input
                         type="text"
+                        enterKeyHint="done"
                         value={editDraft}
                         onChange={(e) => setEditDraft(e.target.value)}
                         onKeyDown={(e) => {
@@ -486,7 +487,10 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         </div>
       )}
 
-      <form onSubmit={handleSendText} className="flex items-center gap-2 p-3">
+      <form
+        onSubmit={handleSendText}
+        className="flex items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+      >
         <input
           ref={imgInputRef}
           type="file"
@@ -507,6 +511,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           disabled={uploading}
           onClick={() => imgInputRef.current?.click()}
           title={isFr ? "Envoyer une image" : "Send Image"}
+          aria-label={isFr ? "Envoyer une image" : "Send Image"}
           className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <ImagePlus className="h-4 w-4" />
@@ -517,6 +522,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           disabled={uploading}
           onClick={() => docInputRef.current?.click()}
           title={isFr ? "Joindre un document PDF/TXT" : "Attach PDF/Text Document"}
+          aria-label={isFr ? "Joindre un document PDF/TXT" : "Attach PDF/Text Document"}
           className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <Paperclip className="h-4 w-4" />
@@ -527,6 +533,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           disabled={uploading}
           onClick={toggleVoiceRecording}
           title={isFr ? "Note vocale" : "Voice Note"}
+          aria-label={isFr ? "Note vocale" : "Voice Note"}
           className={`inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
             recording
               ? "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300"
@@ -545,6 +552,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 
         <input
           type="text"
+          enterKeyHint="send"
           value={text}
           onChange={(e) => handleTextChange(e.target.value)}
           placeholder={recording ? (isFr ? "Enregistrement vocal..." : "Recording voice note...") : placeholder}
@@ -554,6 +562,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         <button
           type="submit"
           disabled={sending || uploading || !text.trim()}
+          aria-label={isFr ? "Envoyer" : "Send"}
           className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
         >
           {sending || uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}

@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import {
+  AlertTriangle,
   BarChart3,
   BookOpen,
   CalendarClock,
@@ -88,6 +89,9 @@ export const FlashcardsListView: React.FC = () => {
     deleteCard,
     generateAiFlashcards,
     generateFlashcardsFromDocument,
+    cloneOfficialDeck,
+    quotaAlert,
+    dismissQuotaAlert,
     favorites,
     toggleFavorite,
     showToast,
@@ -146,6 +150,7 @@ export const FlashcardsListView: React.FC = () => {
   const [statsDeckId, setStatsDeckId] = useState<string | null>(null);
   const [exportSheetDeckId, setExportSheetDeckId] = useState<string | null>(null);
   const [exportingFormat, setExportingFormat] = useState<StudyExportFormat | null>(null);
+  const [cloningOfficialId, setCloningOfficialId] = useState<string | null>(null);
 
   const handleExportDeck = async (deck: FlashcardDeck, format: StudyExportFormat) => {
     if (deck.cards.length === 0 || exportingFormat) return;
@@ -390,6 +395,97 @@ export const FlashcardsListView: React.FC = () => {
                 {globalSm2.dueCount}
               </p>
             </div>
+          </div>
+        </MindoraCard>
+      )}
+
+      {quotaAlert && (
+        <MindoraCard className="border-rose-200 bg-rose-50/80 p-4 dark:border-rose-900/60 dark:bg-rose-950/30">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5 text-xs text-rose-800 dark:text-rose-200">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              <span>{quotaAlert.message}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  dismissQuotaAlert();
+                  navigate("/subscriptions");
+                }}
+                className="btn-interactive rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                {isFr ? "Passer au forfait supérieur" : "Upgrade Plan"}
+              </button>
+              <button
+                type="button"
+                onClick={dismissQuotaAlert}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-100"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        </MindoraCard>
+      )}
+
+      {state.officialDecks.length > 0 && (
+        <MindoraCard className="space-y-3 border-indigo-200 bg-indigo-50/40 p-4 sm:p-5 dark:border-indigo-900/60 dark:bg-indigo-950/20">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]">
+                {isFr ? "Bibliothèque Officielle MINDORA" : "MINDORA Official Decks"}
+              </p>
+              <p className="text-xs text-slate-600 dark:text-slate-300">
+                {isFr
+                  ? "Ajoutez ces paquets vérifiés à vos révisions SM-2 en un clic."
+                  : "Clone curriculum-verified decks into your personal SM-2 library in one tap."}
+              </p>
+            </div>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            {state.officialDecks.map((odeck) => (
+              <div
+                key={odeck.id}
+                className="flex flex-col justify-between gap-3 rounded-xl border border-indigo-200 bg-white p-3.5 dark:border-indigo-900/60 dark:bg-[#131824]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-[11px] font-semibold">
+                    <span className="text-indigo-600 dark:text-[#818CF8]">
+                      {odeck.subject} · {odeck.level}
+                    </span>
+                    <span className="font-mono text-slate-500 tabular-nums">
+                      {odeck.cards.length} {isFr ? "fiches" : "cards"}
+                    </span>
+                  </div>
+                  <h3 className="mt-1 font-display text-sm font-bold text-slate-900 dark:text-white">
+                    {odeck.title}
+                  </h3>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-slate-500 dark:text-[#94A3B8]">
+                    {odeck.description}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={cloningOfficialId === odeck.id}
+                  onClick={async () => {
+                    setCloningOfficialId(odeck.id);
+                    await cloneOfficialDeck(odeck.id);
+                    setCloningOfficialId(null);
+                  }}
+                  className="btn-interactive inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>
+                    {cloningOfficialId === odeck.id
+                      ? "..."
+                      : isFr
+                        ? "Ajouter à mes fiches"
+                        : "Add to My Decks"}
+                  </span>
+                </button>
+              </div>
+            ))}
           </div>
         </MindoraCard>
       )}

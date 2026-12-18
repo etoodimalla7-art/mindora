@@ -24,6 +24,7 @@ import {
   AppLanguage,
   isAdminRole,
 } from "../types/mindora";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { EmptyState, MindoraCard, PageHeader } from "../components/MindoraComponents";
 import { CardListSkeleton } from "../components/Skeletons";
 
@@ -732,33 +733,33 @@ export const AdminAnalyticsEventsView: React.FC = () => {
             />
           </div>
 
-          <div className="relative">
-            <Filter className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <select
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value)}
-              aria-label={isFr ? "Type d'événement" : "Event type"}
-              className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-3 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-            >
-              <option value="all">{isFr ? "Tous les événements" : "All Events"}</option>
-              {ANALYTICS_EVENT_NAMES.map((evName) => (
-                <option key={evName} value={evName}>
-                  {evName}
-                </option>
-              ))}
-            </select>
-          </div>
+          <BottomSheetPicker
+            sheetTitle={isFr ? "Type d'événement" : "Event Type"}
+            icon={<Filter className="h-4 w-4" />}
+            searchable
+            value={typeFilter}
+            options={[
+              { value: "all", label: isFr ? "Tous les événements" : "All Events" },
+              ...ANALYTICS_EVENT_NAMES.map((evName) => ({
+                value: evName,
+                label: evName,
+              })),
+            ]}
+            onSelect={setTypeFilter}
+            buttonClassName="!mt-0 min-h-[42px]"
+          />
 
-          <select
+          <BottomSheetPicker
+            sheetTitle={isFr ? "Période" : "Period"}
             value={period}
-            onChange={(e) => setPeriod(e.target.value as AnalyticsPeriod)}
-            aria-label={isFr ? "Période" : "Period"}
-            className="min-h-[42px] w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            <option value="7d">{isFr ? "7 derniers jours" : "Last 7 days"}</option>
-            <option value="30d">{isFr ? "30 derniers jours" : "Last 30 days"}</option>
-            <option value="90d">{isFr ? "90 derniers jours" : "Last 90 days"}</option>
-          </select>
+            options={[
+              { value: "7d", label: isFr ? "7 derniers jours" : "Last 7 days" },
+              { value: "30d", label: isFr ? "30 derniers jours" : "Last 30 days" },
+              { value: "90d", label: isFr ? "90 derniers jours" : "Last 90 days" },
+            ]}
+            onSelect={(val) => setPeriod(val as AnalyticsPeriod)}
+            buttonClassName="!mt-0 min-h-[42px]"
+          />
         </div>
       </MindoraCard>
 

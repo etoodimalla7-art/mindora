@@ -51,17 +51,25 @@ import {
   type NewsletterSubscriber,
   type NotificationPrefs,
   type NotificationType,
+  type OfficialFlashcardDeck,
+  type OfficialMockExam,
+  type PastPaper,
+  type PaymentTransaction,
   type PeerProfileSummary,
   type ProgressSummary,
   type PublicProfilePayload,
   type PublicReviewRecord,
   type PublicUserProfile,
   type PublicUserStats,
+  type QuotaConfig,
+  type QuotaSummary,
+  type QuotaUsagePeriod,
   type ReplyQuote,
   type SharedChatSnapshot,
   type StudyGroup,
   type StudyPlan,
   type SubjectReadiness,
+  type SubscriptionStatusType,
   type SupportContact,
   type SupportTicket,
   type UserAchievement,
@@ -72,7 +80,11 @@ import {
   ACHIEVEMENTS_CATALOG,
   DEFAULT_ABOUT_METADATA,
   DEFAULT_FAQ_ENTRIES,
+  DEFAULT_OFFICIAL_DECKS,
+  DEFAULT_OFFICIAL_MOCK_EXAMS,
+  DEFAULT_QUOTA_CONFIG,
   DEFAULT_SUPPORT_CONTACTS,
+  OFFICIAL_PAST_PAPERS_CATALOG,
 } from "./catalog";
 import {
   DEFAULT_NOTIFICATION_PREFS,
@@ -110,6 +122,7 @@ export interface ServerUser extends UserProfile {
   aiMessageCount?: number;
   flashcardsReviewedCount?: number;
   dmsSentCount?: number;
+  monthlyUsage?: QuotaUsagePeriod;
 }
 
 export interface SessionRecord {
@@ -311,6 +324,11 @@ export interface MindoraDatabase {
   analyticsEvents: AnalyticsEventRecord[];
   feedbacks: BetaFeedbackItem[];
   mistakes: Array<MistakeEntry & { userId: string }>;
+  officialPastPapers: Array<Omit<PastPaper, "isDownloaded">>;
+  officialDecks: OfficialFlashcardDeck[];
+  officialMockExams: OfficialMockExam[];
+  paymentTransactions: PaymentTransaction[];
+  quotaConfig: QuotaConfig;
 }
 
 const DEFAULT_DB: MindoraDatabase = {
@@ -347,6 +365,11 @@ const DEFAULT_DB: MindoraDatabase = {
   analyticsEvents: [],
   feedbacks: [],
   mistakes: [],
+  officialPastPapers: structuredClone(OFFICIAL_PAST_PAPERS_CATALOG),
+  officialDecks: structuredClone(DEFAULT_OFFICIAL_DECKS),
+  officialMockExams: structuredClone(DEFAULT_OFFICIAL_MOCK_EXAMS),
+  paymentTransactions: [],
+  quotaConfig: structuredClone(DEFAULT_QUOTA_CONFIG),
 };
 
 function readDb(): MindoraDatabase {
@@ -391,6 +414,43 @@ function readDb(): MindoraDatabase {
     if (!Array.isArray(merged.adminActivityFeed)) merged.adminActivityFeed = [];
     if (!Array.isArray(merged.analyticsEvents)) merged.analyticsEvents = [];
     if (!Array.isArray(merged.feedbacks)) merged.feedbacks = [];
+    if (!Array.isArray(merged.mistakes)) merged.mistakes = [];
+    if (!Array.isArray(merged.officialPastPapers) || merged.officialPastPapers.length === 0) {
+      merged.officialPastPapers = structuredClone(OFFICIAL_PAST_PAPERS_CATALOG);
+    }
+    if (!Array.isArray(merged.officialDecks) || merged.officialDecks.length === 0) {
+      merged.officialDecks = structuredClone(DEFAULT_OFFICIAL_DECKS);
+    }
+    if (!Array.isArray(merged.officialMockExams) || merged.officialMockExams.length === 0) {
+      merged.officialMockExams = structuredClone(DEFAULT_OFFICIAL_MOCK_EXAMS);
+    }
+    if (!Array.isArray(merged.paymentTransactions)) {
+      merged.paymentTransactions = [];
+    }
+    if (!merged.quotaConfig || !merged.quotaConfig.tiers) {
+      merged.quotaConfig = structuredClone(DEFAULT_QUOTA_CONFIG);
+    } else {
+      merged.quotaConfig = {
+        betaFreeMode:
+          typeof merged.quotaConfig.betaFreeMode === "boolean"
+            ? merged.quotaConfig.betaFreeMode
+            : true,
+        tiers: {
+          Starter: {
+            ...DEFAULT_QUOTA_CONFIG.tiers.Starter,
+            ...(merged.quotaConfig.tiers.Starter || {}),
+          },
+          "Scholar Plus": {
+            ...DEFAULT_QUOTA_CONFIG.tiers["Scholar Plus"],
+            ...(merged.quotaConfig.tiers["Scholar Plus"] || {}),
+          },
+          "Distinction Pro": {
+            ...DEFAULT_QUOTA_CONFIG.tiers["Distinction Pro"],
+            ...(merged.quotaConfig.tiers["Distinction Pro"] || {}),
+          },
+        },
+      };
+    }
     for (const user of Object.values(merged.users)) {
       if (!user.role) user.role = "student";
       if (!Array.isArray(user.friendIds)) user.friendIds = [];
@@ -914,6 +974,171 @@ export function countUserFollowers(userId: string): {
   return { followersCount, followingCount };
 }
 
+export function currentQuotaPeriodKey(nowMs: number = Date.now()): string {
+  return new Date(nowMs).toISOString().slice(0, 7);
+}
+
+export function ensureUserMonthlyUsage(user: ServerUser, nowMs: number = Date.now()): QuotaUsagePeriod {
+  const periodKey = currentQuotaPeriodKey(nowMs);
+  if (!user.monthlyUsage || user.monthlyUsage.periodKey !== periodKey) {
+    user.monthlyUsage = {
+      periodKey,
+      aiPromptsUsed: 0,
+      flashcardGenUsed: 0,
+      mockExamAiUsed: 0,
+    };
+  }
+  return user.monthlyUsage;
+}
+
+export function getEffectiveSubscriptionInfo(
+  user: ServerUser,
+  nowMs: number = Date.now()
+): {
+  tierKey: "Starter" | "Scholar Plus" | "Distinction Pro";
+  status: SubscriptionStatusType;
+  isExpired: boolean;
+} {
+  const db = getDb();
+  const rawTier = user.subscriptionTier || "Starter";
+  const isPaid = rawTier === "Scholar Plus" || rawTier === "Distinction Pro";
+  const expiresMs = user.subscriptionExpiresAt ? Date.parse(user.subscriptionExpiresAt) : NaN;
+  const isExpired = Boolean(isPaid && Number.isFinite(expiresMs) && expiresMs < nowMs);
+  if (isExpired) {
+    return { tierKey: "Starter", status: "expired", isExpired: true };
+  }
+  if (isPaid) {
+    return {
+      tierKey: rawTier as "Scholar Plus" | "Distinction Pro",
+      status: "active",
+      isExpired: false,
+    };
+  }
+  return {
+    tierKey: "Starter",
+    status: db.quotaConfig?.betaFreeMode ? "beta_free" : "active",
+    isExpired: false,
+  };
+}
+
+export function getUserQuotaSummary(user: ServerUser, nowMs: number = Date.now()): QuotaSummary {
+  const db = getDb();
+  const usage = ensureUserMonthlyUsage(user, nowMs);
+  const { tierKey, status } = getEffectiveSubscriptionInfo(user, nowMs);
+  const limits = db.quotaConfig?.tiers?.[tierKey] || DEFAULT_QUOTA_CONFIG.tiers.Starter;
+  return {
+    periodKey: usage.periodKey,
+    subscriptionStatus: status,
+    aiPromptsUsed: usage.aiPromptsUsed,
+    aiPromptsLimit: limits.aiPromptsMonthly,
+    flashcardGenUsed: usage.flashcardGenUsed,
+    flashcardGenLimit: limits.flashcardGenMonthly,
+    mockExamAiUsed: usage.mockExamAiUsed,
+    mockExamAiLimit: limits.mockExamAiMonthly,
+    credits: user.credits || 0,
+    expiresAt: user.subscriptionExpiresAt,
+  };
+}
+
+export type QuotaFeatureKind = "ai_chat" | "flashcards" | "mock_exam_ai";
+
+export interface QuotaCheckResult {
+  allowed: boolean;
+  willUseCredit: boolean;
+  code?: "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED";
+  error?: string;
+  errorFr?: string;
+  quotaSummary: QuotaSummary;
+}
+
+export function checkQuotaEligibility(
+  user: ServerUser,
+  kind: QuotaFeatureKind,
+  creditCost: number = 1
+): QuotaCheckResult {
+  const summary = getUserQuotaSummary(user);
+  const used =
+    kind === "ai_chat"
+      ? summary.aiPromptsUsed
+      : kind === "flashcards"
+        ? summary.flashcardGenUsed
+        : summary.mockExamAiUsed;
+  const limit =
+    kind === "ai_chat"
+      ? summary.aiPromptsLimit
+      : kind === "flashcards"
+        ? summary.flashcardGenLimit
+        : summary.mockExamAiLimit;
+
+  if (used < limit) {
+    return { allowed: true, willUseCredit: false, quotaSummary: summary };
+  }
+  if ((user.credits || 0) >= creditCost) {
+    return { allowed: true, willUseCredit: true, quotaSummary: summary };
+  }
+  if (summary.subscriptionStatus === "expired") {
+    return {
+      allowed: false,
+      willUseCredit: false,
+      code: "SUBSCRIPTION_EXPIRED",
+      error: "Your subscription has expired and your Starter monthly quota is used up. Renew your plan or earn credits by contributing notes.",
+      errorFr: "Votre abonnement a expiré et votre quota mensuel Découverte est atteint. Renouvelez votre forfait ou gagnez des crédits via Contribute.",
+      quotaSummary: summary,
+    };
+  }
+  const labelEn =
+    kind === "ai_chat"
+      ? "AI Tutor prompts"
+      : kind === "flashcards"
+        ? "AI Flashcard generations"
+        : "AI Mock Exam generations";
+  const labelFr =
+    kind === "ai_chat"
+      ? "messages Tuteur IA"
+      : kind === "flashcards"
+        ? "générations de fiches IA"
+        : "générations d'examens blancs IA";
+  return {
+    allowed: false,
+    willUseCredit: false,
+    code: "QUOTA_EXCEEDED",
+    error: `Monthly quota reached for ${labelEn} (${used}/${limit}). Upgrade your plan or contribute a course to earn credits.`,
+    errorFr: `Quota mensuel atteint pour les ${labelFr} (${used}/${limit}). Passez à un forfait supérieur ou partagez un cours pour gagner des crédits.`,
+    quotaSummary: summary,
+  };
+}
+
+export function consumeQuotaUsage(
+  user: ServerUser,
+  kind: QuotaFeatureKind,
+  creditCost: number = 1
+): QuotaSummary {
+  const usage = ensureUserMonthlyUsage(user);
+  const summary = getUserQuotaSummary(user);
+  const used =
+    kind === "ai_chat"
+      ? summary.aiPromptsUsed
+      : kind === "flashcards"
+        ? summary.flashcardGenUsed
+        : summary.mockExamAiUsed;
+  const limit =
+    kind === "ai_chat"
+      ? summary.aiPromptsLimit
+      : kind === "flashcards"
+        ? summary.flashcardGenLimit
+        : summary.mockExamAiLimit;
+
+  if (used < limit) {
+    if (kind === "ai_chat") usage.aiPromptsUsed += 1;
+    else if (kind === "flashcards") usage.flashcardGenUsed += 1;
+    else usage.mockExamAiUsed += 1;
+  } else if ((user.credits || 0) >= creditCost) {
+    user.credits = Math.max(0, (user.credits || 0) - creditCost);
+  }
+  saveDb();
+  return getUserQuotaSummary(user);
+}
+
 export function sanitizeUser(user: ServerUser): UserProfile {
   const {
     passwordHash: _pw,
@@ -923,9 +1148,11 @@ export function sanitizeUser(user: ServerUser): UserProfile {
     aiMessageCount: _am,
     flashcardsReviewedCount: _fr,
     dmsSentCount: _dm,
+    monthlyUsage: _mu,
     ...clean
   } = user;
   const { followersCount, followingCount } = countUserFollowers(user.id);
+  const quotaSummary = getUserQuotaSummary(user);
   return {
     ...clean,
     name: stripHtmlBrackets(clean.name || ""),
@@ -949,6 +1176,7 @@ export function sanitizeUser(user: ServerUser): UserProfile {
     xp: user.xp || 0,
     battlesWon: user.battlesWon || 0,
     streakDays: computeStreakDays(user.activityDates),
+    quotaSummary,
   };
 }
 
@@ -2112,9 +2340,15 @@ export function computeAdminAnalyticsOverview(period: AnalyticsPeriod = "7d"): A
 
   const funnel = computeAdminAnalyticsFunnel(period);
   const paidUsers = users.filter((u) => u.subscriptionTier && u.subscriptionTier !== "Starter");
-  const totalXaf = paidUsers.reduce((acc, u) => acc + (PLAN_PRICES_XAF[u.subscriptionTier] || 0), 0);
+  const txRevenue = (db.paymentTransactions || [])
+    .filter((t) => t.status === "succeeded")
+    .reduce((acc, t) => acc + (t.amountXaf || 0), 0);
+  const totalXaf =
+    txRevenue > 0
+      ? txRevenue
+      : paidUsers.reduce((acc, u) => acc + (PLAN_PRICES_XAF[u.subscriptionTier] || 0), 0);
   const paymentsConfigured = Boolean(
-    process.env.FLUTTERWAVE_SECRET_KEY || paidUsers.length > 0
+    process.env.FLUTTERWAVE_SECRET_KEY || paidUsers.length > 0 || (db.paymentTransactions || []).length > 0
   );
 
   const days = periodToDays(period);

@@ -6,6 +6,7 @@ import { isCapacitorNative } from "./apiBase";
 import {
   clearAndroidNativeCrash,
   getAndroidRuntimeCapabilities,
+  getNativePlatform,
   isPluginAvailable,
 } from "./capacitorSafe";
 
@@ -179,9 +180,16 @@ export async function syncNativeCrashLog(): Promise<LocalCrashEntry | null> {
 
 export function formatCrashLogsReport(entries: LocalCrashEntry[]): string {
   const crumbs = loadBreadcrumbsSync();
+  const nativePlat = getNativePlatform();
+  const platformLabel =
+    nativePlat === "ios"
+      ? "iOS Capacitor"
+      : nativePlat === "android"
+        ? "Android Capacitor"
+        : "Web";
   const header = [
     `MINDORA Diagnostic Report (${new Date().toISOString()})`,
-    `Platform: ${isCapacitorNative() ? "Android Capacitor" : "Web"}`,
+    `Platform: ${platformLabel}`,
     `Route: ${typeof window !== "undefined" ? window.location.hash || window.location.pathname : ""}`,
     `UserAgent: ${typeof navigator !== "undefined" ? navigator.userAgent : ""}`,
     "",

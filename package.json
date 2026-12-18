@@ -10,6 +10,8 @@
     "lint": "tsc --noEmit",
     "capacitor:sync": "npx cap sync android",
     "capacitor:open": "npx cap open android",
+    "ios:sync": "npx cap sync ios",
+    "ios:open": "npx cap open ios",
     "android:build": "npm run build && npx cap sync android && cd android && ./gradlew assembleRelease"
   },
   "dependencies": {
@@ -23,6 +25,7 @@
     "@capacitor/cli": "^6.2.0",
     "@capacitor/core": "^6.2.0",
     "@capacitor/filesystem": "^6.0.4",
+    "@capacitor/ios": "^6.2.0",
     "@capacitor/local-notifications": "^6.1.2",
     "@capacitor/network": "^6.0.4",
     "@capacitor/preferences": "^6.0.4",

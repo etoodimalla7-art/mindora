@@ -15,10 +15,12 @@
 | **Secondary Language** | English (`en-US`) |
 | **App Category** | Education |
 | **Tags Play Store** | Education, Study Aids, Exam Prep, AI Tutor, Flashcards |
-| **Content Rating** | Tout public / Everyone (`PEGI 3`) |
-| **Free / Paid** | 100% Gratuit (Édition Lancement Bêta v1 — aucun achat intégré) |
+| **Content Rating** | Tout public / Everyone (`PEGI 3` / `ESRB E`) |
+| **Free / Paid** | Gratuit au téléchargement (Mode Bêta gratuit activable ; forfaits `Starter`, `Scholar Plus`, `Distinction Pro` gérés en console) |
+| **Package ID / Target SDK** | `com.mindora.app` · `targetSdk 36` (`compileSdk 36`, `minSdk 24`) |
 | **Website** | `https://mindora.dev` |
 | **Privacy Policy URL** | `https://mindora.dev/privacy` |
+| **Data Safety Reference** | `docs/PLAY_DATA_SAFETY.md` |
 | **Support Email** | `support@mindora.dev` |
 
 ---
@@ -163,3 +165,23 @@ Support: support@mindora.dev | Website: https://mindora.dev
 | Capture 06 — Groupes | `store_assets/screenshots/screenshot-06-study-groups.png` | `1080 × 1920` PNG | Prêt |
 | Capture 07 — Progression | `store_assets/screenshots/screenshot-07-progress.png` | `1080 × 1920` PNG | Prêt |
 | Capture 08 — Onboarding | `store_assets/screenshots/screenshot-08-onboarding.png` | `1080 × 1920` PNG | Prêt |
+
+---
+
+## 6. Questionnaire Content Rating (IARC) — Réponses recommandées
+
+| Section IARC | Réponse | Justification |
+|---|---|---|
+| **Category** | Reference, News, or Educational | Application de révision académique (GCE, BEPC, BAC, Université). |
+| **Violence / Sexual Content / Profanity** | **No** | Contenu strictement éducatif ; modération active des groupes et signalements. |
+| **User Interaction (Users interact digitally)** | **Yes** | Groupes d'étude, messages directs et duels entre étudiants (signalement + blocage intégrés). |
+| **Shares user location** | **No** | Aucun GPS ni localisation précise collectée. |
+| **Digital Purchases** | **No** *(tant que les achats ne passent pas par Google Play Billing en prod)* | Activer `Yes` uniquement si des achats in-app Google Play Billing sont activés dans le bundle publié. |
+| **Target Audience (Age)** | **13–15, 16–17, 18+** | Lycéens et étudiants (non destiné aux enfants de moins de 13 ans — éviter l'inclusion `< 13` sauf parcours parental dédié). |
+
+---
+
+## 7. Captures à vérifier / rafraîchir avant soumission Store
+- Vérifier que les captures `screenshot-01` à `screenshot-08` reflètent bien la barre d'onglets actuelle, les bandeaux de repère (Principe Directeur N°1), l'écran `/subscriptions` (quotas mensuels) et l'écran `/privacy`.
+- Vérifier l'ajout d'une capture tablette 7" ou 10" si le listing tablette est activé dans Play Console.
+
