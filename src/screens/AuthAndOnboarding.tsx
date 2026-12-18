@@ -385,7 +385,7 @@ export const LoginScreen: React.FC = () => {
 
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-[#2D3748] dark:bg-[#131824]">
         <div className="mb-6 flex items-center justify-between">
-          <button type="button" onClick={() => navigate("/welcome")}>
+          <button type="button" onClick={() => navigate(isCapacitorNative() ? "/login" : "/welcome")}>
             <MindoraLogo size="sm" />
           </button>
           <button
@@ -699,7 +699,7 @@ export const RegisterScreen: React.FC = () => {
       )}
 
       <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-7 dark:border-[#2D3748] dark:bg-[#131824]">
-        <button type="button" onClick={() => navigate("/welcome")} className="mb-6">
+        <button type="button" onClick={() => navigate(isCapacitorNative() ? "/login" : "/welcome")} className="mb-6">
           <MindoraLogo size="sm" />
         </button>
 

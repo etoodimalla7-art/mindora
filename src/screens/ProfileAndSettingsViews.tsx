@@ -76,6 +76,12 @@ import { ResponsiveModal } from "../components/ResponsiveModal";
 import { CardListSkeleton, ProfileSkeleton } from "../components/Skeletons";
 import { AchievementBadgeSvg } from "../components/AchievementBadges";
 import { getSoundEnabled, playSuccessSound, setSoundEnabled } from "../utils/feedback";
+import {
+  clearLocalCrashLogs,
+  formatCrashLogsReport,
+  getLocalCrashLogs,
+  LocalCrashEntry,
+} from "../utils/sentry";
 
 type AiStyleOption = { id: string; en: string; fr: string };
 
@@ -2024,6 +2030,7 @@ export const SettingsView: React.FC = () => {
     logout,
     refreshSupportPublic,
     registerNotificationDevice,
+    showToast,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
@@ -2031,6 +2038,12 @@ export const SettingsView: React.FC = () => {
   const [exporting, setExporting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [legalModal, setLegalModal] = useState<{ title: string; body: string } | null>(null);
+  const [crashLogs, setCrashLogs] = useState<LocalCrashEntry[]>([]);
+  const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+
+  useEffect(() => {
+    getLocalCrashLogs().then(setCrashLogs).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!state.aboutMetadata) {
@@ -2312,6 +2325,118 @@ export const SettingsView: React.FC = () => {
             >
               {s.settings.legalCookies}
             </button>
+          </div>
+        )}
+      </MindoraCard>
+
+      {/* 6. Diagnostics & Journaux d'erreurs */}
+      <MindoraCard className="space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Bug className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+            <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+              {isFr ? "Diagnostics & Journaux d'erreurs" : "Diagnostics & Error Logs"}
+            </h2>
+          </div>
+          <span className="font-mono text-xs font-semibold text-slate-500 tabular-nums dark:text-[#94A3B8]">
+            {crashLogs.length}
+          </span>
+        </div>
+        <p className="text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
+          {isFr
+            ? "Les erreurs JS et crashs natifs Android sont enregistrés localement ici pour diagnostic hors-ligne."
+            : "Local JS errors and Android native crash traces are saved here for offline troubleshooting."}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => setDiagnosticsOpen((v) => !v)}
+            className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+          >
+            <Eye className="h-3.5 w-3.5" />
+            <span>
+              {diagnosticsOpen
+                ? isFr
+                  ? "Masquer les journaux"
+                  : "Hide Logs"
+                : isFr
+                  ? "Voir la dernière erreur"
+                  : "View Latest Logs"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const report = formatCrashLogsReport(crashLogs);
+              navigator.clipboard
+                ?.writeText(report)
+                .then(() =>
+                  showToast(
+                    isFr ? "Rapport de diagnostic copié !" : "Diagnostic report copied!",
+                    "success"
+                  )
+                )
+                .catch(() =>
+                  showToast(
+                    isFr ? "Copie impossible dans ce WebView." : "Clipboard unavailable.",
+                    "info"
+                  )
+                );
+            }}
+            className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+          >
+            <span>{isFr ? "Copier le rapport" : "Copy Report"}</span>
+          </button>
+          {crashLogs.length > 0 && (
+            <button
+              type="button"
+              onClick={async () => {
+                await clearLocalCrashLogs();
+                setCrashLogs([]);
+                showToast(
+                  isFr ? "Journaux effacés." : "Diagnostic logs cleared.",
+                  "info"
+                );
+              }}
+              className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/30"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>{isFr ? "Effacer" : "Clear"}</span>
+            </button>
+          )}
+        </div>
+
+        {diagnosticsOpen && (
+          <div className="max-h-72 space-y-2.5 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+            {crashLogs.length === 0 ? (
+              <p className="py-2 text-xs text-slate-500 dark:text-[#94A3B8]">
+                {isFr
+                  ? "Aucune erreur capturée sur cet appareil."
+                  : "No crashes or errors captured on this device."}
+              </p>
+            ) : (
+              crashLogs.map((entry) => (
+                <div
+                  key={entry.id}
+                  className="space-y-1 rounded-lg border border-slate-200 bg-white p-2.5 text-[11px] dark:border-[#2D3748] dark:bg-[#131824]"
+                >
+                  <div className="flex items-center justify-between gap-2 font-mono text-[10px] text-slate-400">
+                    <span className="font-bold text-rose-600 dark:text-rose-400">
+                      {entry.source}
+                    </span>
+                    <span className="tabular-nums">{entry.timestamp}</span>
+                  </div>
+                  <p className="font-semibold text-slate-800 dark:text-slate-100">
+                    {entry.message}
+                  </p>
+                  {entry.stack && (
+                    <pre className="max-h-28 overflow-x-auto whitespace-pre-wrap break-all rounded bg-slate-100 p-2 font-mono text-[10px] text-slate-600 dark:bg-[#0A0E1A] dark:text-[#CBD5E1]">
+                      {entry.stack}
+                    </pre>
+                  )}
+                </div>
+              ))
+            )}
           </div>
         )}
       </MindoraCard>

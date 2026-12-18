@@ -105,27 +105,34 @@ export function getWelcomeOnboardingDoneSync(): boolean {
 }
 
 export async function getWelcomeOnboardingDone(): Promise<boolean> {
+  const localSync = getWelcomeOnboardingDoneSync();
   try {
     const [seenRes, legacyRes] = await Promise.all([
       Preferences.get({ key: HAS_SEEN_ONBOARDING_KEY }).catch(() => ({ value: null })),
       Preferences.get({ key: LEGACY_ONBOARDING_KEY }).catch(() => ({ value: null })),
     ]);
-    if (seenRes?.value === "true" || legacyRes?.value === "true") {
-      try {
-        localStorage.setItem(HAS_SEEN_ONBOARDING_KEY, "true");
-        localStorage.setItem(LEGACY_ONBOARDING_KEY, "true");
-      } catch {
-        // Ignore
+    const nativeSeen = seenRes?.value === "true" || legacyRes?.value === "true";
+    if (localSync || nativeSeen) {
+      if (!localSync) {
+        try {
+          localStorage.setItem(HAS_SEEN_ONBOARDING_KEY, "true");
+          localStorage.setItem(LEGACY_ONBOARDING_KEY, "true");
+        } catch {
+          // Ignore quota issues
+        }
       }
       if (seenRes?.value !== "true") {
         Preferences.set({ key: HAS_SEEN_ONBOARDING_KEY, value: "true" }).catch(() => {});
+      }
+      if (legacyRes?.value !== "true") {
+        Preferences.set({ key: LEGACY_ONBOARDING_KEY, value: "true" }).catch(() => {});
       }
       return true;
     }
   } catch {
     // Fallback to localStorage
   }
-  return getWelcomeOnboardingDoneSync();
+  return localSync;
 }
 
 export async function setWelcomeOnboardingDone(done: boolean = true): Promise<void> {
@@ -148,7 +155,7 @@ export async function setWelcomeOnboardingDone(done: boolean = true): Promise<vo
 
 /**
  * Pre-initializes Capacitor Preferences (auth tokens + has_seen_onboarding) BEFORE React mounts
- * with a strict 700ms ceiling so native storage is ready without ever delaying launch.
+ * with a strict 1200ms ceiling so native storage is ready without ever delaying launch.
  */
 export async function bootstrapCapacitorBeforeMount(): Promise<void> {
   await Promise.race([
@@ -156,6 +163,6 @@ export async function bootstrapCapacitorBeforeMount(): Promise<void> {
       hydrateTokensFromNative().catch(() => null),
       getWelcomeOnboardingDone().catch(() => false),
     ]),
-    new Promise<void>((resolve) => setTimeout(resolve, 700)),
+    new Promise<void>((resolve) => setTimeout(resolve, 1200)),
   ]).catch(() => {});
 }

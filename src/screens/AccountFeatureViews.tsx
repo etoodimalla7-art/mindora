@@ -34,6 +34,7 @@ import {
 } from "../components/MindoraComponents";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { isCapacitorNative } from "../utils/apiBase";
+import { isFirebasePushAvailable } from "../utils/capacitorSafe";
 
 export const SubscriptionsView: React.FC = () => {
   const { state, goBack } = useMindora();
@@ -224,11 +225,17 @@ export const NotificationsView: React.FC = () => {
   useEffect(() => {
     runNotificationDispatchCheck(false);
     if (isCapacitorNative()) {
-      PushNotifications.checkPermissions()
-        .then((perm) => {
-          if (perm.receive === "granted") setPushStatus("granted");
-          else if (perm.receive === "denied") setPushStatus("denied");
-          else setPushStatus("default");
+      isFirebasePushAvailable()
+        .then((ready) => {
+          if (!ready) {
+            setPushStatus("unconfigured");
+            return;
+          }
+          return PushNotifications.checkPermissions().then((perm) => {
+            if (perm.receive === "granted") setPushStatus("granted");
+            else if (perm.receive === "denied") setPushStatus("denied");
+            else setPushStatus("default");
+          });
         })
         .catch(() => {});
     }
@@ -237,6 +244,12 @@ export const NotificationsView: React.FC = () => {
   const handleEnablePush = async () => {
     try {
       if (isCapacitorNative()) {
+        const ready = await isFirebasePushAvailable();
+        if (!ready) {
+          await registerNotificationDevice(undefined, "android");
+          setPushStatus("unconfigured");
+          return;
+        }
         const ok = await registerNotificationDevice(undefined, "android");
         const perm = await PushNotifications.checkPermissions().catch(() => null);
         setPushStatus(perm?.receive === "granted" || ok ? "granted" : "default");

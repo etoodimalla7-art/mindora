@@ -97,6 +97,8 @@ import {
   saveOfflineDecksSnapshot,
 } from "../utils/offlineStore";
 import { dismissTopModal } from "../utils/backNavigation";
+import { isFirebasePushAvailable, isPluginAvailable } from "../utils/capacitorSafe";
+import { recordDiagnosticBreadcrumb } from "../utils/sentry";
 
 const UI_PREF_KEY = "mindora_ui_prefs_v2";
 const OFFLINE_WORKSPACE_CACHE_KEY = "mindora_offline_workspace_v1";
@@ -298,10 +300,17 @@ function buildEmptyState(): MindoraState {
 
 function getHashRoute(): string {
   const hash = window.location.hash.replace(/^#/, "");
-  if (hash) return hash;
+  const native = isCapacitorNative();
+  const seen = getWelcomeOnboardingDoneSync();
+  if (hash) {
+    if (native && seen && (hash === "/" || hash === "/welcome")) {
+      return "/login";
+    }
+    return hash;
+  }
   const pathname = window.location.pathname || "/";
-  if (isCapacitorNative() && (pathname === "/" || pathname === "/index.html")) {
-    return getWelcomeOnboardingDoneSync() ? "/login" : "/welcome";
+  if (native && (pathname === "/" || pathname === "/index.html")) {
+    return seen ? "/login" : "/welcome";
   }
   if (pathname !== "/" && pathname !== "/index.html") {
     return `${pathname}${window.location.search || ""}`;
@@ -1141,9 +1150,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         new Promise<void>((resolve) => setTimeout(resolve, 900)),
       ]);
 
-      const [slidesDone, offlinePapers, cachedDecks, localFavs] = await Promise.race([
+      const [rawSlidesDone, offlinePapers, cachedDecks, localFavs] = await Promise.race([
         Promise.all([
-          getWelcomeOnboardingDone().catch(() => false),
+          getWelcomeOnboardingDone().catch(() => getWelcomeOnboardingDoneSync()),
           getOfflinePapersIndex().catch(() => ({})),
           loadOfflineDecksSnapshot<FlashcardDeck>().catch(() => null),
           loadFavoritesLocal().catch(() => [] as string[]),
@@ -1152,10 +1161,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           (resolve) =>
             setTimeout(() => {
               resolve([getWelcomeOnboardingDoneSync(), {}, null, []]);
-            }, 900)
+            }, 1100)
         ),
       ]);
 
+      const slidesDone = rawSlidesDone || getWelcomeOnboardingDoneSync();
       setWelcomeOnboardingDoneState(slidesDone);
       setOfflinePapersIndex(offlinePapers);
       if (localFavs.length > 0) {
@@ -1350,6 +1360,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     } catch (err) {
       if (nativeMobile) {
         setBackendOffline(true);
+        const seen = getWelcomeOnboardingDoneSync();
+        setWelcomeOnboardingDoneState(seen);
         setState((prev) => ({
           ...buildEmptyState(),
           language: prev.language,
@@ -1357,6 +1369,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           settings: DEFAULT_PUBLIC_SETTINGS,
           publicPlans: DEFAULT_PUBLIC_SETTINGS.subscriptionPlans,
         }));
+        setHistoryStack((prev) => {
+          const last = prev[prev.length - 1];
+          if (!seen) return ["/welcome"];
+          return ["/", "/welcome"].includes(last) ? ["/login"] : prev;
+        });
         if (isInitialBoot) {
           runBackgroundServerWakeup(epochAtStart);
         }
@@ -1512,7 +1529,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     window.addEventListener("offline", onOffline);
 
     let netHandle: { remove: () => Promise<void> } | null = null;
-    if (isCapacitorNative()) {
+    if (isCapacitorNative() && isPluginAvailable("Network")) {
       Network.getStatus()
         .then((status) => setIsOffline(!status.connected))
         .catch(() => {});
@@ -1610,11 +1627,18 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const completeWelcomeOnboarding = useCallback(
     async (nextRoute: string = "/login") => {
-      await persistWelcomeOnboardingDone(true);
+      try {
+        localStorage.setItem("has_seen_onboarding", "true");
+        localStorage.setItem("onboarding_done", "true");
+      } catch {
+        // Ignore storage errors
+      }
       setWelcomeOnboardingDoneState(true);
-      navigate(nextRoute);
+      await persistWelcomeOnboardingDone(true).catch(() => {});
+      recordDiagnosticBreadcrumb("welcome_completed", nextRoute);
+      replaceRootRoute(nextRoute);
     },
-    [navigate]
+    [replaceRootRoute]
   );
 
   const goBack = useCallback(() => {
@@ -1636,7 +1660,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Android Hardware Back Button support (Modal -> History -> Minimize at /home or root)
   useEffect(() => {
-    if (!isCapacitorNative()) return;
+    if (!isCapacitorNative() || !isPluginAvailable("App")) return;
     let handle: { remove: () => Promise<void> } | null = null;
     CapApp.addListener("backButton", () => {
       if (dismissTopModal()) {
@@ -1724,6 +1748,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const enterOfflineMode = useCallback(() => {
     authEpochRef.current += 1;
+    setWelcomeOnboardingDoneState(true);
+    persistWelcomeOnboardingDone(true).catch(() => {});
+    recordDiagnosticBreadcrumb("enter_offline_mode");
     const cached = loadOfflineWorkspaceCache();
     setBackendOffline(true);
     setIsWakingBackend(false);
@@ -1778,6 +1805,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setBackendOffline(false);
         setIsWakingBackend(false);
         await persistAuthTokens(res.accessToken || res.token, res.refreshToken);
+        setWelcomeOnboardingDoneState(true);
+        await persistWelcomeOnboardingDone(true).catch(() => {});
         applyWorkspace(res.workspace);
         trackEvent("login_success", {
           role: res.workspace.user.role,
@@ -1957,6 +1986,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
         authEpochRef.current += 1;
         await persistAuthTokens(res.accessToken || res.token, res.refreshToken);
+        setWelcomeOnboardingDoneState(true);
+        await persistWelcomeOnboardingDone(true).catch(() => {});
         applyWorkspace(res.workspace);
         replaceRootRoute(res.workspace.user.onboardingCompleted ? "/home" : "/onboarding");
         showToast(
@@ -4441,6 +4472,17 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
       if (!resolvedToken && isCapacitorNative()) {
         resolvedPlatform = "android";
+        const firebaseReady = await isFirebasePushAvailable();
+        if (!firebaseReady) {
+          recordDiagnosticBreadcrumb("push_skipped_no_firebase");
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Notifications push FCM non configurées sur cette build — notifications internes actives."
+              : "FCM push is not configured in this APK build — in-app notifications stay active.",
+            "info"
+          );
+          return false;
+        }
         try {
           let perm = await PushNotifications.checkPermissions();
           if (perm.receive !== "granted") {
@@ -4518,11 +4560,17 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   useEffect(() => {
     if (!state.isAuthenticated || typeof window === "undefined") return;
     if (isCapacitorNative()) {
-      PushNotifications.checkPermissions()
-        .then((perm) => {
-          if (perm.receive === "granted") {
-            PushNotifications.register().catch(() => {});
+      isFirebasePushAvailable()
+        .then((firebaseReady) => {
+          if (!firebaseReady) {
+            recordDiagnosticBreadcrumb("auto_push_skipped_no_firebase");
+            return;
           }
+          return PushNotifications.checkPermissions().then((perm) => {
+            if (perm.receive === "granted") {
+              return PushNotifications.register().catch(() => {});
+            }
+          });
         })
         .catch(() => {});
       return;

@@ -1,6 +1,5 @@
-import React, { Suspense, lazy, useEffect, useRef } from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
-import { SplashScreen } from "@capacitor/splash-screen";
 import { MindoraProvider, useMindora } from "./store/MindoraContext";
 import {
   ErrorRetryCard,
@@ -17,6 +16,8 @@ import {
   WelcomeScreen,
 } from "./screens/AuthAndOnboarding";
 import { isCapacitorNative } from "./utils/apiBase";
+import { safeHideSplashScreen } from "./utils/capacitorSafe";
+import { recordDiagnosticBreadcrumb } from "./utils/sentry";
 
 const PublicHomeView = lazy(() =>
   import("./site/PublicHomeView").then((m) => ({ default: m.PublicHomeView }))
@@ -181,45 +182,22 @@ const MindoraRouter: React.FC = () => {
   const searchParams = new URLSearchParams(queryString || "");
 
   const isNativeMobile = isCapacitorNative();
-  const isLoadingRef = useRef<boolean>(isLoadingWorkspace);
-  isLoadingRef.current = isLoadingWorkspace;
-
-  useEffect(() => {
-    if (!isNativeMobile || isLoadingWorkspace) return;
-    SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
-  }, [isNativeMobile, isLoadingWorkspace]);
 
   useEffect(() => {
     if (!isNativeMobile) return;
-    let cancelled = false;
-    const initSplashGuard = async () => {
-      try {
-        await Promise.race([
-          new Promise<void>((resolve) => {
-            const check = () => {
-              if (!isLoadingRef.current || cancelled) {
-                resolve();
-              } else {
-                setTimeout(check, 80);
-              }
-            };
-            check();
-          }),
-          new Promise<void>((resolve) => setTimeout(resolve, 2500)),
-        ]);
-      } catch (err) {
-        console.error("[MINDORA Boot Error]", err);
-      } finally {
-        if (!cancelled) {
-          await SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
-        }
-      }
-    };
-    initSplashGuard();
+    if (!isLoadingWorkspace) {
+      recordDiagnosticBreadcrumb("splash_hide_workspace_ready");
+      safeHideSplashScreen().catch(() => {});
+      return;
+    }
+    const maxTimer = window.setTimeout(() => {
+      recordDiagnosticBreadcrumb("splash_hide_timeout_fallback");
+      safeHideSplashScreen().catch(() => {});
+    }, 2200);
     return () => {
-      cancelled = true;
+      window.clearTimeout(maxTimer);
     };
-  }, [isNativeMobile]);
+  }, [isNativeMobile, isLoadingWorkspace]);
 
   if (routePath.startsWith("/shared/")) {
     return <SharedChatView shareId={routePath.replace("/shared/", "")} />;
@@ -300,7 +278,7 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/register") authScreen = <RegisterScreen />;
     else if (routePath === "/verify-otp") authScreen = <VerifyOtpScreen />;
     else if (isNativeMobile) {
-      if (routePath === "/welcome" || (!welcomeOnboardingDone && routePath !== "/login")) {
+      if (!welcomeOnboardingDone && !["/login", "/register", "/verify-otp"].includes(routePath)) {
         authScreen = <WelcomeScreen />;
       } else {
         authScreen = <LoginScreen />;

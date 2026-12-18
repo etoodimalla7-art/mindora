@@ -910,17 +910,13 @@ export const FlashcardReviewView: React.FC<{ deckId: string }> = ({ deckId }) =>
     };
   }, []);
 
-  if (!deck) {
-    return <PageHeader title="Deck not found" onBack={goBack} />;
-  }
-
   const currentCardId = queueIds[0];
-  const currentCard = deck.cards.find((c) => c.id === currentCardId);
+  const currentCard = deck?.cards.find((c) => c.id === currentCardId);
   const totalSession = reviewedCount + queueIds.length;
   const progressPct = totalSession > 0 ? Math.round((reviewedCount / totalSession) * 100) : 100;
 
   const qcmChoices = useMemo(() => {
-    if (!currentCard) return [];
+    if (!currentCard || !deck) return [];
     const others = deck.cards
       .filter((c) => c.id !== currentCard.id && c.back.trim() !== currentCard.back.trim())
       .map((c) => c.back.trim());
@@ -939,7 +935,11 @@ export const FlashcardReviewView: React.FC<{ deckId: string }> = ({ deckId }) =>
     const items = [currentCard.back.trim(), ...pool];
     // Deterministic sort per card + queue position
     return items.sort((a, b) => (a + currentCard.id).localeCompare(b + currentCard.id));
-  }, [currentCard, deck.cards, isFr]);
+  }, [currentCard, deck, isFr]);
+
+  if (!deck) {
+    return <PageHeader title="Deck not found" onBack={goBack} />;
+  }
 
   const stopSpeech = () => {
     setSpeaking(false);
