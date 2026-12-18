@@ -5,6 +5,7 @@ import {
   Eye,
   Flag,
   Layers,
+  LogOut,
   Radio,
   RefreshCw,
   Search,
@@ -17,6 +18,8 @@ import {
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import {
+  ADMIN_ROLE_METADATA,
+  ALL_USER_ROLES,
   AdminActivityEvent,
   AdminGroupSummary,
   AdminMessageRecord,
@@ -28,11 +31,14 @@ import {
   GroupMessage,
   ReportStatus,
   StudyGroup,
+  UserRole,
+  hasAdminPermission,
   isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import {
+  ConfirmActionModal,
   EmptyState,
   MindoraCard,
   PageHeader,
@@ -110,7 +116,8 @@ export const AdminActivityView: React.FC = () => {
   const { state, goBack, navigate, adminFetchActivityFeed } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "audit.read");
 
   const [events, setEvents] = useState<AdminActivityEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -314,7 +321,8 @@ export const AdminGroupsControlView: React.FC = () => {
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "groups.moderate");
 
   const [groups, setGroups] = useState<AdminGroupSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -636,7 +644,8 @@ export const AdminMessagesModerationView: React.FC = () => {
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "messages.moderate");
 
   const [messages, setMessages] = useState<AdminMessageRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -824,7 +833,8 @@ export const AdminReportsView: React.FC = () => {
   const { state, goBack, navigate, adminFetchReports, adminResolveReport } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "reports.manage");
 
   const [reports, setReports] = useState<ContentReport[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1005,7 +1015,9 @@ export const AdminUsersListView: React.FC = () => {
   const { state, goBack, navigate, adminFetchUsers, adminToggleSuspendUser } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "users.read");
+  const canModerateUsers = hasAdminPermission(state.user.role, "users.moderate");
 
   const [users, setUsers] = useState<AdminUserSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1062,9 +1074,10 @@ export const AdminUsersListView: React.FC = () => {
             value={roleFilter}
             options={[
               { value: "all", label: isFr ? "Tous les rôles" : "All Roles" },
-              { value: "student", label: isFr ? "Étudiants" : "Students" },
-              { value: "admin", label: "Admin" },
-              { value: "super_admin", label: "Super Admin" },
+              ...ALL_USER_ROLES.map((r) => ({
+                value: r,
+                label: isFr ? ADMIN_ROLE_METADATA[r].labelFr : ADMIN_ROLE_METADATA[r].labelEn,
+              })),
             ]}
             onSelect={setRoleFilter}
             buttonClassName="!mt-0 min-h-[42px]"
@@ -1137,7 +1150,7 @@ export const AdminUsersListView: React.FC = () => {
                     <Eye className="h-3.5 w-3.5" />
                     <span>{isFr ? "Inspecter" : "Inspect"}</span>
                   </button>
-                  {u.id !== state.user.id && (
+                  {canModerateUsers && u.id !== state.user.id && (
                     <button
                       type="button"
                       onClick={async () => {
@@ -1173,16 +1186,24 @@ export const AdminUserDetailView: React.FC<{ userId: string }> = ({ userId }) =>
     navigate,
     adminFetchUserActivity,
     adminToggleSuspendUser,
+    adminUpdateUserRole,
+    adminRevokeUserSessions,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "users.read");
+  const canModerateUsers = hasAdminPermission(state.user.role, "users.moderate");
+  const canManageRoles = hasAdminPermission(state.user.role, "roles.manage");
 
   const [payload, setPayload] = useState<AdminUserActivityPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<"profile" | "activity" | "groups" | "messages" | "documents">(
     "profile"
   );
+  const [pendingRole, setPendingRole] = useState<UserRole | null>(null);
+  const [revokeSessionsOpen, setRevokeSessionsOpen] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
 
   const loadDetail = useCallback(async () => {
     setLoading(true);
@@ -1216,30 +1237,44 @@ export const AdminUserDetailView: React.FC<{ userId: string }> = ({ userId }) =>
         onBack={goBack}
         actions={
           payload && payload.user.id !== state.user.id ? (
-            <button
-              type="button"
-              onClick={async () => {
-                const updated = await adminToggleSuspendUser(
-                  payload.user.id,
-                  !payload.user.suspended
-                );
-                if (updated) {
-                  setPayload((prev) => (prev ? { ...prev, user: updated } : prev));
-                }
-              }}
-              className={`btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold ${
-                payload.user.suspended
-                  ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                  : "bg-rose-600 text-white hover:bg-rose-700"
-              }`}
-            >
-              {payload.user.suspended ? (
-                <UserCheck className="h-4 w-4" />
-              ) : (
-                <UserX className="h-4 w-4" />
+            <div className="flex flex-wrap items-center gap-2">
+              {canManageRoles && (
+                <button
+                  type="button"
+                  onClick={() => setRevokeSessionsOpen(true)}
+                  className="btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>{isFr ? "Révoquer sessions" : "Force Sign-Out"}</span>
+                </button>
               )}
-              <span>{payload.user.suspended ? s.admin.unsuspend : s.admin.suspend}</span>
-            </button>
+              {canModerateUsers && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const updated = await adminToggleSuspendUser(
+                      payload.user.id,
+                      !payload.user.suspended
+                    );
+                    if (updated) {
+                      setPayload((prev) => (prev ? { ...prev, user: updated } : prev));
+                    }
+                  }}
+                  className={`btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold ${
+                    payload.user.suspended
+                      ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                      : "bg-rose-600 text-white hover:bg-rose-700"
+                  }`}
+                >
+                  {payload.user.suspended ? (
+                    <UserCheck className="h-4 w-4" />
+                  ) : (
+                    <UserX className="h-4 w-4" />
+                  )}
+                  <span>{payload.user.suspended ? s.admin.unsuspend : s.admin.suspend}</span>
+                </button>
+              )}
+            </div>
           ) : undefined
         }
       />
@@ -1310,12 +1345,36 @@ export const AdminUserDetailView: React.FC<{ userId: string }> = ({ userId }) =>
           {tab === "profile" && (
             <MindoraCard className="grid gap-4 p-5 sm:grid-cols-2">
               <div className="space-y-2 text-xs">
-                <p>
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-slate-500 dark:text-[#94A3B8]">
                     {isFr ? "Rôle :" : "Role:"}
-                  </span>{" "}
-                  <span className="font-bold text-slate-900 dark:text-white">{payload.user.role}</span>
-                </p>
+                  </span>
+                  <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/50 dark:text-[#818CF8]">
+                    {payload.user.role}
+                  </span>
+                </div>
+                {canManageRoles && payload.user.id !== state.user.id && (
+                  <div className="pt-1">
+                    <BottomSheetPicker
+                      label={isFr ? "Modifier le rôle RBAC" : "Change RBAC Role"}
+                      sheetTitle={isFr ? "Choisir le rôle RBAC" : "Select RBAC Role"}
+                      value={payload.user.role}
+                      options={ALL_USER_ROLES.map((r) => ({
+                        value: r,
+                        label: isFr
+                          ? `${ADMIN_ROLE_METADATA[r].labelFr} (${r})`
+                          : `${ADMIN_ROLE_METADATA[r].labelEn} (${r})`,
+                        subtitle: isFr ? ADMIN_ROLE_METADATA[r].descFr : ADMIN_ROLE_METADATA[r].descEn,
+                      }))}
+                      onSelect={(nextRole) => {
+                        if (nextRole !== payload.user.role) {
+                          setPendingRole(nextRole as UserRole);
+                        }
+                      }}
+                      buttonClassName="min-h-[42px]"
+                    />
+                  </div>
+                )}
                 <p>
                   <span className="font-semibold text-slate-500 dark:text-[#94A3B8]">
                     {isFr ? "Système & Niveau :" : "Level:"}
@@ -1475,6 +1534,54 @@ export const AdminUserDetailView: React.FC<{ userId: string }> = ({ userId }) =>
           )}
         </>
       )}
+      <ConfirmActionModal
+        open={Boolean(pendingRole)}
+        onClose={() => setPendingRole(null)}
+        onConfirm={async () => {
+          if (!payload || !pendingRole || actionBusy) return;
+          setActionBusy(true);
+          const updated = await adminUpdateUserRole(payload.user.id, pendingRole);
+          setActionBusy(false);
+          setPendingRole(null);
+          if (updated) {
+            setPayload((prev) => (prev ? { ...prev, user: updated } : prev));
+          }
+        }}
+        busy={actionBusy}
+        destructive={false}
+        title={isFr ? "Confirmer le changement de rôle" : "Confirm Role Update"}
+        description={
+          payload && pendingRole
+            ? isFr
+              ? `Changer le rôle de ${payload.user.name} vers « ${pendingRole} » ? Cette modification prend effet immédiatement.`
+              : `Change ${payload.user.name}'s role to "${pendingRole}"? This takes effect immediately.`
+            : ""
+        }
+        confirmLabel={isFr ? "Appliquer" : "Apply"}
+      />
+
+      <ConfirmActionModal
+        open={revokeSessionsOpen}
+        onClose={() => setRevokeSessionsOpen(false)}
+        onConfirm={async () => {
+          if (!payload || actionBusy) return;
+          setActionBusy(true);
+          await adminRevokeUserSessions(payload.user.id);
+          setActionBusy(false);
+          setRevokeSessionsOpen(false);
+        }}
+        busy={actionBusy}
+        destructive
+        title={isFr ? "Révoquer toutes les sessions" : "Revoke All User Sessions"}
+        description={
+          payload
+            ? isFr
+              ? `Tous les appareils de ${payload.user.name} seront déconnectés immédiatement.`
+              : `All active sessions for ${payload.user.name} will be signed out immediately.`
+            : ""
+        }
+        confirmLabel={isFr ? "Tout révoquer" : "Revoke All"}
+      />
     </div>
   );
 };
@@ -1483,7 +1590,8 @@ export const AdminMetricsView: React.FC = () => {
   const { state, goBack, navigate, adminFetchMetrics } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "analytics.read");
 
   const [metrics, setMetrics] = useState<AdminMetricsPayload | null>(null);
   const [loading, setLoading] = useState(true);

@@ -22,6 +22,8 @@ import {
   EmptyState,
   MindoraCard,
   PageHeader,
+  PaginationBar,
+  PullToRefresh,
 } from "../components/MindoraComponents";
 import { ChatSkeleton, DmSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
@@ -71,6 +73,8 @@ export const MessagesHubView: React.FC = () => {
   const [peerQuery, setPeerQuery] = useState("");
   const [peers, setPeers] = useState<PeerProfileSummary[]>([]);
   const [loadingPeers, setLoadingPeers] = useState(false);
+  const [chatsPage, setChatsPage] = useState(1);
+  const CHATS_PAGE_SIZE = 15;
 
   useEffect(() => {
     refreshDirectConversations();
@@ -108,6 +112,10 @@ export const MessagesHubView: React.FC = () => {
   const visibleConversations = state.directConversations.filter(
     (c) => !blockedSet.has(c.peer.id)
   );
+  const paginatedConversations = visibleConversations.slice(
+    (chatsPage - 1) * CHATS_PAGE_SIZE,
+    chatsPage * CHATS_PAGE_SIZE
+  );
   const visiblePeers = peers.filter((p) => !blockedSet.has(p.id));
 
   const handleChallengePeer = async (peerId: string) => {
@@ -117,7 +125,7 @@ export const MessagesHubView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <PullToRefresh onRefresh={refreshDirectConversations} className="space-y-6">
       <PageHeader
         title={s.social.messagesTitle}
         subtitle={s.social.messagesSub}
@@ -189,7 +197,7 @@ export const MessagesHubView: React.FC = () => {
           />
         ) : (
           <div className="space-y-3">
-            {visibleConversations.map((conv) => (
+            {paginatedConversations.map((conv) => (
               <MindoraCard
                 key={conv.id}
                 onClick={() => navigate(`/messages/${conv.id}`)}
@@ -260,6 +268,12 @@ export const MessagesHubView: React.FC = () => {
                 </div>
               </MindoraCard>
             ))}
+            <PaginationBar
+              page={chatsPage}
+              pageSize={CHATS_PAGE_SIZE}
+              totalItems={visibleConversations.length}
+              onPageChange={setChatsPage}
+            />
           </div>
         )
       ) : (
@@ -372,7 +386,7 @@ export const MessagesHubView: React.FC = () => {
           )}
         </div>
       )}
-    </div>
+    </PullToRefresh>
   );
 };
 

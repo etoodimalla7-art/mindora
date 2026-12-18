@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Globe,
   Loader2,
+  Lock,
   MailCheck,
   Plus,
   RefreshCw,
@@ -22,6 +23,8 @@ import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, OnboardingStep } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { MindoraLogo } from "../components/MindoraComponents";
+import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
+import { getPasswordPolicyError } from "../utils/passwordPolicy";
 import { triggerHaptic } from "../utils/feedback";
 import { trackEvent } from "../utils/analytics";
 import { isCapacitorNative } from "../utils/apiBase";
@@ -281,22 +284,48 @@ export const LoginScreen: React.FC = () => {
   const [needsTotp, setNeedsTotp] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+  const [attemptsRemaining, setAttemptsRemaining] = useState<number | null>(null);
 
   const [resetMode, setResetMode] = useState<"closed" | "request" | "confirm">("closed");
   const [resetEmail, setResetEmail] = useState("");
   const [resetCode, setResetCode] = useState("");
   const [resetNewPass, setResetNewPass] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setLockoutSeconds((s) => (s <= 1 ? 0 : s - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockoutSeconds]);
+
+  const formatCountdown = (sec: number) => {
+    const mins = Math.floor(sec / 60);
+    const rem = sec % 60;
+    return `${String(mins).padStart(2, "0")}:${String(rem).padStart(2, "0")}`;
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (submitting) return;
+    if (submitting || lockoutSeconds > 0) return;
     setErrorMsg(null);
     setSubmitting(true);
     const res = await login(email, password, needsTotp ? totpCode : undefined);
     setSubmitting(false);
     if (res.needsTotp) {
       setNeedsTotp(true);
+    }
+    if (typeof res.retryAfterSeconds === "number" && res.retryAfterSeconds > 0) {
+      setLockoutSeconds(res.retryAfterSeconds);
+      setAttemptsRemaining(0);
+    } else if (typeof res.attemptsRemaining === "number") {
+      setAttemptsRemaining(res.attemptsRemaining);
+    } else if (res.ok) {
+      setLockoutSeconds(0);
+      setAttemptsRemaining(null);
     }
     if (!res.ok && res.error) {
       setErrorMsg(res.error);
@@ -306,17 +335,26 @@ export const LoginScreen: React.FC = () => {
   const handleRequestReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (resetBusy || !resetEmail.trim()) return;
+    setResetError(null);
     setResetBusy(true);
     const res = await requestPasswordReset(resetEmail);
     setResetBusy(false);
     if (res.ok) {
       setResetMode("confirm");
+    } else if (res.error) {
+      setResetError(res.error);
     }
   };
 
   const handleConfirmReset = async (e: React.FormEvent) => {
     e.preventDefault();
     if (resetBusy) return;
+    const policyErr = getPasswordPolicyError(resetNewPass, state.language);
+    if (policyErr) {
+      setResetError(policyErr);
+      return;
+    }
+    setResetError(null);
     setResetBusy(true);
     const res = await confirmPasswordReset(resetEmail, resetCode, resetNewPass);
     setResetBusy(false);
@@ -326,6 +364,10 @@ export const LoginScreen: React.FC = () => {
       setResetMode("closed");
       setResetCode("");
       setResetNewPass("");
+      setLockoutSeconds(0);
+      setAttemptsRemaining(null);
+    } else if (res.error) {
+      setResetError(res.error);
     }
   };
 
@@ -415,13 +457,41 @@ export const LoginScreen: React.FC = () => {
             : s.auth.loginSub}
         </p>
 
-        {errorMsg && (
+        {lockoutSeconds > 0 && (
           <div
             role="alert"
-            className="animate-shake mt-4 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"
+            className="mt-4 flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-amber-950/50 dark:text-amber-200"
           >
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            <span>{errorMsg}</span>
+            <span className="flex items-center gap-2">
+              <Lock className="h-4 w-4 shrink-0" />
+              <span>
+                {isFr
+                  ? "Compte temporairement verrouillé après trop de tentatives."
+                  : "Account temporarily locked after failed attempts."}
+              </span>
+            </span>
+            <span className="shrink-0 font-mono text-sm font-bold tabular-nums">
+              {formatCountdown(lockoutSeconds)}
+            </span>
+          </div>
+        )}
+
+        {errorMsg && lockoutSeconds === 0 && (
+          <div
+            role="alert"
+            className="animate-shake mt-4 space-y-1 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-300"
+          >
+            <div className="flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+            {attemptsRemaining !== null && attemptsRemaining > 0 && (
+              <p className="pl-6 text-[11px] font-semibold opacity-90">
+                {isFr
+                  ? `${attemptsRemaining} tentative(s) restante(s) avant verrouillage temporaire (15 min).`
+                  : `${attemptsRemaining} attempt(s) remaining before temporary 15-minute lockout.`}
+              </p>
+            )}
           </div>
         )}
 
@@ -490,16 +560,20 @@ export const LoginScreen: React.FC = () => {
 
           <button
             type="submit"
-            disabled={submitting || serverUnreachable}
+            disabled={submitting || serverUnreachable || lockoutSeconds > 0}
             className="btn-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             {(submitting || isWakingBackend) && <Loader2 className="h-4 w-4 animate-spin" />}
             <span>
-              {isWakingBackend
+              {lockoutSeconds > 0
                 ? isFr
-                  ? "Connexion au serveur..."
-                  : "Connecting to server..."
-                : s.auth.signIn}
+                  ? `Réessayer dans ${formatCountdown(lockoutSeconds)}`
+                  : `Retry in ${formatCountdown(lockoutSeconds)}`
+                : isWakingBackend
+                  ? isFr
+                    ? "Connexion au serveur..."
+                    : "Connecting to server..."
+                  : s.auth.signIn}
             </span>
           </button>
 
@@ -535,6 +609,11 @@ export const LoginScreen: React.FC = () => {
                 {s.common.close}
               </button>
             </div>
+            {resetError && (
+              <p role="alert" className="mt-2 text-xs font-semibold text-rose-600 dark:text-rose-400">
+                {resetError}
+              </p>
+            )}
             {resetMode === "request" ? (
               <form onSubmit={handleRequestReset} className="mt-3 space-y-2.5">
                 <input
@@ -566,15 +645,18 @@ export const LoginScreen: React.FC = () => {
                   placeholder={isFr ? "Code OTP à 6 chiffres" : "6-digit OTP code"}
                   className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm font-bold tracking-widest text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
                 />
-                <input
-                  type="password"
-                  required
-                  minLength={6}
-                  value={resetNewPass}
-                  onChange={(e) => setResetNewPass(e.target.value)}
-                  placeholder={isFr ? "Nouveau mot de passe (min 6 car.)" : "New password (min 6 chars)"}
-                  className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-                />
+                <div>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    value={resetNewPass}
+                    onChange={(e) => setResetNewPass(e.target.value)}
+                    placeholder={isFr ? "Nouveau mot de passe (min 8 car.)" : "New password (min 8 chars)"}
+                    className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                  />
+                  <PasswordStrengthMeter password={resetNewPass} isFr={isFr} />
+                </div>
                 <button
                   type="submit"
                   disabled={resetBusy || resetCode.length !== 6}
@@ -634,12 +716,9 @@ export const RegisterScreen: React.FC = () => {
     e.preventDefault();
     if (submitting) return;
     setErrorMsg(null);
-    if (password.length < 6) {
-      setErrorMsg(
-        state.language === AppLanguage.FR
-          ? "Le mot de passe doit contenir au moins 6 caractères."
-          : "Password must be at least 6 characters."
-      );
+    const policyErr = getPasswordPolicyError(password, state.language);
+    if (policyErr) {
+      setErrorMsg(policyErr);
       return;
     }
     setSubmitting(true);
@@ -772,11 +851,13 @@ export const RegisterScreen: React.FC = () => {
             <input
               type="password"
               required
-              minLength={6}
+              minLength={8}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
+            <PasswordStrengthMeter password={password} isFr={isFr} />
           </div>
 
           <button

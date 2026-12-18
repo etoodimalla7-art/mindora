@@ -21,8 +21,10 @@ import {
   Flame,
   Globe,
   GraduationCap,
+  HardDrive,
   HelpCircle,
   Info,
+  KeyRound,
   Languages,
   LifeBuoy,
   Lightbulb,
@@ -66,11 +68,13 @@ import {
   PeerProfileSummary,
   PublicProfilePayload,
   SessionStatus,
+  UserSessionSummary,
   isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { siteStrings } from "../i18n/site";
 import {
+  ConfirmActionModal,
   EmptyState,
   MindoraCard,
   MindoraLogo,
@@ -85,6 +89,8 @@ import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { BlockUserConfirmSheet, ReportContentSheet } from "../components/ReportAndBlockModals";
 import { CardListSkeleton, ProfileSkeleton } from "../components/Skeletons";
 import { AchievementBadgeSvg } from "../components/AchievementBadges";
+import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
+import { getPasswordPolicyError } from "../utils/passwordPolicy";
 import { getSoundEnabled, playSuccessSound, setSoundEnabled } from "../utils/feedback";
 import { FeedbackSubmitMutation, getOfflineOutbox } from "../utils/offlineStore";
 import {
@@ -93,6 +99,12 @@ import {
   getLocalCrashLogs,
   LocalCrashEntry,
 } from "../utils/sentry";
+import {
+  computeLocalStorageStats,
+  formatStorageBytes,
+  LocalStorageBreakdown,
+  purgeNonEssentialCache,
+} from "../utils/storageManager";
 import {
   buildStudyReminderCopy,
   normalizeReminderTime,
@@ -223,7 +235,14 @@ const DeleteAccountModal: React.FC<{
       <form onSubmit={handleConfirm} className="space-y-4">
         <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs leading-relaxed text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-          <p>{s.profile.deleteConfirmPrompt}</p>
+          <div className="space-y-1">
+            <p>{s.profile.deleteConfirmPrompt}</p>
+            <p className="opacity-90">
+              {state.language === AppLanguage.FR
+                ? "Conformément au RGPD, vos sessions, plannings, flashcards, examens, discussions IA, messages privés et relations sociales seront définitivement supprimés. Seules les pièces comptables légales sont conservées de façon anonymisée."
+                : "Under GDPR, your sessions, study plans, flashcards, mock exams, AI chats, direct messages, and social links are permanently erased. Legal payment records are retained only in anonymized form."}
+            </p>
+          </div>
         </div>
 
         <div>
@@ -1587,6 +1606,10 @@ export const EditProfileView: React.FC = () => {
   );
   const [emailOtpCode, setEmailOtpCode] = useState("");
   const [verifyingEmail, setVerifyingEmail] = useState(false);
+  const [confirmDeleteCustom, setConfirmDeleteCustom] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   const levelOptions = catalog.educationLevels
     .filter((l) => l.systemId === educationSystem)
@@ -2135,12 +2158,11 @@ export const EditProfileView: React.FC = () => {
                       {customObj && (
                         <button
                           type="button"
-                          onClick={() => {
-                            deleteCustomSubject(customObj.id);
-                            setSubjects((prev) => prev.filter((x) => x !== customObj.name));
-                          }}
+                          onClick={() =>
+                            setConfirmDeleteCustom({ id: customObj.id, name: customObj.name })
+                          }
                           aria-label={isFr ? `Supprimer ${customObj.name}` : `Delete ${customObj.name}`}
-                          className="rounded-lg p-1 text-slate-400 hover:text-rose-500"
+                          className="inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1 text-slate-400 hover:text-rose-500"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -2171,6 +2193,28 @@ export const EditProfileView: React.FC = () => {
           </div>
         </form>
       </MindoraCard>
+
+      <ConfirmActionModal
+        open={Boolean(confirmDeleteCustom)}
+        onClose={() => setConfirmDeleteCustom(null)}
+        onConfirm={() => {
+          if (confirmDeleteCustom) {
+            deleteCustomSubject(confirmDeleteCustom.id);
+            setSubjects((prev) => prev.filter((x) => x !== confirmDeleteCustom.name));
+          }
+          setConfirmDeleteCustom(null);
+        }}
+        title={isFr ? "Supprimer cette matière personnalisée ?" : "Delete custom subject?"}
+        description={
+          confirmDeleteCustom
+            ? isFr
+              ? `La matière « ${confirmDeleteCustom.name} » sera retirée de votre profil et de vos matières personnalisées.`
+              : `Subject "${confirmDeleteCustom.name}" will be removed from your profile and custom subjects.`
+            : ""
+        }
+        confirmLabel={s.common.delete}
+        cancelLabel={s.common.cancel}
+      />
     </div>
   );
 };
@@ -2197,6 +2241,15 @@ export const SettingsView: React.FC = () => {
     revokeAiConsent,
     fetchBlockedUsers,
     unblockUser,
+    fetchActiveSessions,
+    revokeSession,
+    revokeAllOtherSessions,
+    changePassword,
+    checkForUpdates,
+    refreshOfflinePapersIndex,
+    currentPath,
+    storageQuotaWarning,
+    dismissStorageQuotaWarning,
     showToast,
   } = useMindora();
   const s = tStrings(state.language);
@@ -2219,10 +2272,58 @@ export const SettingsView: React.FC = () => {
   const [blockedSheetOpen, setBlockedSheetOpen] = useState(false);
   const [blockedUsers, setBlockedUsers] = useState<PeerProfileSummary[]>([]);
   const [loadingBlocked, setLoadingBlocked] = useState(false);
+  const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [sessionsList, setSessionsList] = useState<UserSessionSummary[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(false);
+  const [confirmRevokeTarget, setConfirmRevokeTarget] = useState<
+    { kind: "single"; session: UserSessionSummary } | { kind: "all_others" } | null
+  >(null);
+  const [revokingBusy, setRevokingBusy] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [currentPasswordInput, setCurrentPasswordInput] = useState("");
+  const [newPasswordInput, setNewPasswordInput] = useState("");
+  const [confirmPasswordInput, setConfirmPasswordInput] = useState("");
+  const [revokeOthersOnPassChange, setRevokeOthersOnPassChange] = useState(true);
+  const [passwordBusy, setPasswordBusy] = useState(false);
+  const [passwordErr, setPasswordErr] = useState<string | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updateResult, setUpdateResult] = useState<{
+    latestVersion: string;
+    updateAvailable: boolean;
+    releaseNotes: string[];
+    downloadUrl: string;
+    checkedAt: string;
+  } | null>(null);
+  const [storageStats, setStorageStats] = useState<LocalStorageBreakdown | null>(null);
+  const [loadingStorage, setLoadingStorage] = useState<boolean>(true);
+  const [confirmPurgeOpen, setConfirmPurgeOpen] = useState<boolean>(false);
+  const [purgingCache, setPurgingCache] = useState<boolean>(false);
+  const storageSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const reloadStorageStats = useCallback(async () => {
+    setLoadingStorage(true);
+    try {
+      const stats = await computeLocalStorageStats();
+      setStorageStats(stats);
+    } catch {
+      // Ignore measurement errors
+    } finally {
+      setLoadingStorage(false);
+    }
+  }, []);
 
   useEffect(() => {
     getLocalCrashLogs().then(setCrashLogs).catch(() => {});
-  }, []);
+    reloadStorageStats();
+  }, [reloadStorageStats]);
+
+  useEffect(() => {
+    if (currentPath.includes("section=storage")) {
+      setTimeout(() => {
+        storageSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 160);
+    }
+  }, [currentPath]);
 
   useEffect(() => {
     if (!state.aboutMetadata) {
@@ -2236,6 +2337,67 @@ export const SettingsView: React.FC = () => {
     const list = await fetchBlockedUsers();
     setBlockedUsers(list);
     setLoadingBlocked(false);
+  };
+
+  const handleOpenSessionsSheet = async () => {
+    setSessionsOpen(true);
+    setLoadingSessions(true);
+    const list = await fetchActiveSessions();
+    setSessionsList(list);
+    setLoadingSessions(false);
+  };
+
+  const handleConfirmRevokeSession = async () => {
+    if (!confirmRevokeTarget || revokingBusy) return;
+    setRevokingBusy(true);
+    if (confirmRevokeTarget.kind === "single") {
+      const res = await revokeSession(confirmRevokeTarget.session.id);
+      if (res.ok && !res.revokedCurrent) {
+        const refreshed = await fetchActiveSessions();
+        setSessionsList(refreshed);
+      }
+    } else {
+      const res = await revokeAllOtherSessions(false);
+      if (res.ok) {
+        const refreshed = await fetchActiveSessions();
+        setSessionsList(refreshed);
+      }
+    }
+    setRevokingBusy(false);
+    setConfirmRevokeTarget(null);
+  };
+
+  const handleSubmitPasswordChange = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (passwordBusy) return;
+    setPasswordErr(null);
+    const policyErr = getPasswordPolicyError(newPasswordInput, state.language);
+    if (policyErr) {
+      setPasswordErr(policyErr);
+      return;
+    }
+    if (newPasswordInput !== confirmPasswordInput) {
+      setPasswordErr(
+        isFr ? "Les nouveaux mots de passe ne correspondent pas." : "New passwords do not match."
+      );
+      return;
+    }
+    setPasswordBusy(true);
+    const res = await changePassword(
+      currentPasswordInput,
+      newPasswordInput,
+      revokeOthersOnPassChange
+    );
+    setPasswordBusy(false);
+    if (res.ok) {
+      setPasswordOpen(false);
+      setCurrentPasswordInput("");
+      setNewPasswordInput("");
+      setConfirmPasswordInput("");
+      setPasswordErr(null);
+    } else if (res.error) {
+      setPasswordErr(res.error);
+    }
   };
 
   const handleExport = async () => {
@@ -2513,6 +2675,55 @@ export const SettingsView: React.FC = () => {
 
           <button
             type="button"
+            onClick={handleOpenSessionsSheet}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]">
+                <Smartphone className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  {isFr ? "Sessions actives" : "Active Sessions"}
+                </span>
+                <span className="block truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                  {isFr
+                    ? "Consulter vos appareils connectés et révoquer l'accès à distance."
+                    : "Inspect signed-in devices and revoke remote sessions."}
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPasswordErr(null);
+              setPasswordOpen(true);
+            }}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                <KeyRound className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  {isFr ? "Changer le mot de passe" : "Change Password"}
+                </span>
+                <span className="block truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                  {isFr
+                    ? "Mettre à jour votre mot de passe avec contrôle de robustesse."
+                    : "Update your password with real-time strength validation."}
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
+
+          <button
+            type="button"
             onClick={handleOpenBlockedSheet}
             className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
           >
@@ -2655,11 +2866,11 @@ export const SettingsView: React.FC = () => {
 
       {/* 5. À propos & Légal */}
       <MindoraCard className="space-y-3.5">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             {s.settings.groupAbout}
           </h2>
-          <span className="font-mono text-xs text-slate-500 dark:text-[#94A3B8]">
+          <span className="font-mono text-xs text-slate-500 tabular-nums dark:text-[#94A3B8]">
             v{about?.version || "1.0.0"}
           </span>
         </div>
@@ -2675,6 +2886,69 @@ export const SettingsView: React.FC = () => {
           </span>
           <ChevronRight className="h-4 w-4 text-slate-400" />
         </button>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
+              {isFr ? "Version installée & mises à jour" : "App Version & Updates"}
+            </p>
+            <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+              {updateResult
+                ? updateResult.updateAvailable
+                  ? isFr
+                    ? `Nouvelle version v${updateResult.latestVersion} disponible`
+                    : `New version v${updateResult.latestVersion} available`
+                  : isFr
+                    ? `À jour (v${updateResult.latestVersion})`
+                    : `Up to date (v${updateResult.latestVersion})`
+                : isFr
+                  ? "Vérifier si une mise à jour MINDORA est disponible"
+                  : "Check whether a newer MINDORA release is available"}
+            </p>
+          </div>
+          <button
+            type="button"
+            disabled={checkingUpdates}
+            onClick={async () => {
+              setCheckingUpdates(true);
+              const res = await checkForUpdates(about?.version || "1.0.0");
+              setCheckingUpdates(false);
+              if (res) {
+                setUpdateResult({
+                  latestVersion: res.latestVersion,
+                  updateAvailable: res.updateAvailable,
+                  releaseNotes: isFr ? res.releaseNotesFr : res.releaseNotesEn,
+                  downloadUrl: res.downloadUrl,
+                  checkedAt: res.checkedAt,
+                });
+              }
+            }}
+            className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50 dark:border-indigo-900/60 dark:bg-[#131824] dark:text-[#818CF8]"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${checkingUpdates ? "animate-spin" : ""}`} />
+            <span>{isFr ? "Vérifier les mises à jour" : "Check for Updates"}</span>
+          </button>
+        </div>
+
+        {updateResult && updateResult.releaseNotes.length > 0 && (
+          <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-3 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/20">
+            <ul className="list-disc space-y-1 pl-4 text-slate-700 dark:text-slate-300">
+              {updateResult.releaseNotes.slice(0, 3).map((note, idx) => (
+                <li key={idx}>{note}</li>
+              ))}
+            </ul>
+            {updateResult.updateAvailable && updateResult.downloadUrl && (
+              <a
+                href={updateResult.downloadUrl}
+                download
+                className="mt-2 inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>{isFr ? "Télécharger la mise à jour" : "Download Update"}</span>
+              </a>
+            )}
+          </div>
+        )}
 
         <div className="flex flex-wrap gap-2">
           <button
@@ -2736,6 +3010,148 @@ export const SettingsView: React.FC = () => {
           </button>
         </div>
       </MindoraCard>
+
+      {/* 5b. Stockage local & Cache hors-ligne (Lot 3) */}
+      <div id="settings-storage" ref={storageSectionRef}>
+        <MindoraCard className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <HardDrive className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                {isFr ? "Stockage local & Cache hors-ligne" : "Local Storage & Offline Cache"}
+              </h2>
+            </div>
+            <button
+              type="button"
+              disabled={loadingStorage}
+              onClick={reloadStorageStats}
+              aria-label={isFr ? "Actualiser le stockage" : "Refresh storage"}
+              className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loadingStorage ? "animate-spin" : ""}`} />
+              <span>{isFr ? "Actualiser" : "Refresh"}</span>
+            </button>
+          </div>
+
+          <p className="text-xs leading-relaxed text-slate-500 dark:text-[#94A3B8]">
+            {isFr
+              ? "Consultez l'espace utilisé sur cet appareil par vos PDF hors-ligne, flashcards, journaux et préférences. Vider le cache libère de la place sans vous déconnecter ni effacer vos créations."
+              : "Inspect space used on this device by offline PDFs, flashcards, logs, and preferences. Clearing the cache frees space without signing you out or removing your content."}
+          </p>
+
+          {storageQuotaWarning && (
+            <div className="flex items-center gap-2 rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-200">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+              <span>
+                {isFr
+                  ? "Alerte quota détectée : libérez de l'espace cache pour éviter tout blocage d'enregistrement."
+                  : "Storage quota warning active: clear cache space to avoid save failures."}
+              </span>
+            </div>
+          )}
+
+          {storageStats ? (
+            <>
+              <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                    {isFr ? "Espace utilisé" : "Used Space"}:{" "}
+                    <span className="font-mono font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                      {formatStorageBytes(storageStats.totalUsedBytes, isFr)}
+                    </span>
+                  </span>
+                  <span className="font-mono text-xs text-slate-500 tabular-nums dark:text-[#94A3B8]">
+                    {storageStats.availableBytes !== null
+                      ? `${isFr ? "Disponible" : "Available"}: ${formatStorageBytes(storageStats.availableBytes, isFr)}`
+                      : ""}
+                    {storageStats.quotaBytes
+                      ? ` / ${formatStorageBytes(storageStats.quotaBytes, isFr)}`
+                      : ""}
+                  </span>
+                </div>
+                <ProgressBar
+                  value={
+                    storageStats.quotaBytes && storageStats.quotaBytes > 0
+                      ? Math.min(
+                          100,
+                          Math.max(
+                            storageStats.totalUsedBytes > 0 ? 2 : 0,
+                            Math.round((storageStats.totalUsedBytes / storageStats.quotaBytes) * 100)
+                          )
+                        )
+                      : 0
+                  }
+                />
+                <div className="grid gap-2 pt-2 text-xs sm:grid-cols-2">
+                  <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 dark:bg-[#131824]">
+                    <span className="text-slate-600 dark:text-[#CBD5E1]">
+                      {isFr
+                        ? `Cache PDF (${storageStats.pdfFileCount} fichier${storageStats.pdfFileCount > 1 ? "s" : ""})`
+                        : `PDF Cache (${storageStats.pdfFileCount} file${storageStats.pdfFileCount === 1 ? "" : "s"})`}
+                    </span>
+                    <span className="font-mono font-semibold text-slate-900 tabular-nums dark:text-white">
+                      {formatStorageBytes(storageStats.pdfCacheBytes, isFr)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 dark:bg-[#131824]">
+                    <span className="text-slate-600 dark:text-[#CBD5E1]">
+                      {isFr ? "Flashcards & Hors-ligne" : "Flashcards & Offline"}
+                    </span>
+                    <span className="font-mono font-semibold text-slate-900 tabular-nums dark:text-white">
+                      {formatStorageBytes(storageStats.flashcardsAndOfflineBytes, isFr)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 dark:bg-[#131824]">
+                    <span className="text-slate-600 dark:text-[#CBD5E1]">
+                      {isFr ? "Journaux d'erreurs" : "Crash Logs"}
+                    </span>
+                    <span className="font-mono font-semibold text-slate-900 tabular-nums dark:text-white">
+                      {formatStorageBytes(storageStats.crashLogsBytes, isFr)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 dark:bg-[#131824]">
+                    <span className="text-slate-600 dark:text-[#CBD5E1]">
+                      {isFr ? "Favoris & Préférences" : "Favorites & Preferences"}
+                    </span>
+                    <span className="font-mono font-semibold text-slate-900 tabular-nums dark:text-white">
+                      {formatStorageBytes(
+                        storageStats.favoritesBytes + storageStats.preferencesBytes,
+                        isFr
+                      )}
+                    </span>
+                  </div>
+                </div>
+                <p className="pt-1 text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                  {isFr
+                    ? `Données protégées (compte, session, progression) : ${formatStorageBytes(storageStats.protectedAccountBytes, true)} · Cache purgeable : ${formatStorageBytes(storageStats.purgeableBytes, true)}`
+                    : `Protected account/session data: ${formatStorageBytes(storageStats.protectedAccountBytes, false)} · Purgeable cache: ${formatStorageBytes(storageStats.purgeableBytes, false)}`}
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-slate-400">
+                  {isFr
+                    ? "Vos favoris, flashcards créées et session restent intactes."
+                    : "Your favorites, created flashcards, and session remain untouched."}
+                </span>
+                <button
+                  type="button"
+                  disabled={purgingCache}
+                  onClick={() => setConfirmPurgeOpen(true)}
+                  className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>{isFr ? "Vider le cache" : "Clear Cache"}</span>
+                </button>
+              </div>
+            </>
+          ) : (
+            <div className="py-3 text-xs text-slate-500 dark:text-[#94A3B8]">
+              {isFr ? "Calcul de l'espace local..." : "Measuring local storage..."}
+            </div>
+          )}
+        </MindoraCard>
+      </div>
 
       {/* 6. Diagnostics & Journaux d'erreurs */}
       <MindoraCard className="space-y-3.5">
@@ -2916,6 +3332,268 @@ export const SettingsView: React.FC = () => {
         )}
       </ResponsiveModal>
 
+      <ResponsiveModal
+        open={sessionsOpen}
+        onClose={() => setSessionsOpen(false)}
+        title={isFr ? "Sessions actives" : "Active Sessions"}
+        subtitle={
+          isFr
+            ? "Chaque connexion active sur téléphone, navigateur ou tablette est listée ici."
+            : "Inspect all active sessions across phones, browsers, and tablets."
+        }
+        closeLabel={s.common.close}
+        maxWidthClass="max-w-lg"
+      >
+        <div className="space-y-4">
+          {loadingSessions ? (
+            <CardListSkeleton cards={3} />
+          ) : sessionsList.length === 0 ? (
+            <p className="py-6 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
+              {isFr ? "Aucune session active trouvée." : "No active sessions found."}
+            </p>
+          ) : (
+            <>
+              <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 dark:divide-[#2D3748] dark:border-[#2D3748]">
+                {sessionsList.map((sess) => {
+                  const isPhone = /android|iphone|ipad|ios/i.test(sess.deviceLabel);
+                  return (
+                    <div
+                      key={sess.id}
+                      className="flex flex-wrap items-center justify-between gap-3 bg-white px-4 py-3 dark:bg-[#131824]"
+                    >
+                      <div className="flex min-w-0 flex-1 items-start gap-3">
+                        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]">
+                          {isPhone ? (
+                            <Smartphone className="h-4 w-4" />
+                          ) : (
+                            <Monitor className="h-4 w-4" />
+                          )}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                              {sess.deviceLabel}
+                            </p>
+                            {sess.isCurrent && (
+                              <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                {isFr ? "Cet appareil" : "This device"}
+                              </span>
+                            )}
+                          </div>
+                          <p className="truncate font-mono text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                            IP : {sess.ip || "—"}
+                          </p>
+                          <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                            {isFr ? "Dernière activité :" : "Last active:"}{" "}
+                            {new Date(sess.lastActiveAt).toLocaleString()}
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => setConfirmRevokeTarget({ kind: "single", session: sess })}
+                        className="btn-interactive min-h-[44px] shrink-0 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/30"
+                      >
+                        {sess.isCurrent
+                          ? isFr
+                            ? "Déconnecter"
+                            : "Sign out"
+                          : isFr
+                            ? "Révoquer"
+                            : "Revoke"}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {sessionsList.some((sess) => !sess.isCurrent) && (
+                <button
+                  type="button"
+                  onClick={() => setConfirmRevokeTarget({ kind: "all_others" })}
+                  className="btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50/70 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span>
+                    {isFr
+                      ? "Déconnecter tous les autres appareils"
+                      : "Revoke all other sessions"}
+                  </span>
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </ResponsiveModal>
+
+      <ResponsiveModal
+        open={passwordOpen}
+        onClose={() => setPasswordOpen(false)}
+        title={isFr ? "Changer le mot de passe" : "Change Password"}
+        subtitle={
+          isFr
+            ? "Utilisez au moins 8 caractères avec majuscule, minuscule et chiffre."
+            : "Use at least 8 characters with uppercase, lowercase, and a digit."
+        }
+        closeLabel={s.common.close}
+        maxWidthClass="max-w-md"
+      >
+        <form onSubmit={handleSubmitPasswordChange} className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+              {isFr ? "Mot de passe actuel" : "Current password"}
+            </label>
+            <input
+              type="password"
+              required
+              autoComplete="current-password"
+              value={currentPasswordInput}
+              onChange={(e) => setCurrentPasswordInput(e.target.value)}
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+              {isFr ? "Nouveau mot de passe" : "New password"}
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={newPasswordInput}
+              onChange={(e) => setNewPasswordInput(e.target.value)}
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            />
+            <PasswordStrengthMeter password={newPasswordInput} isFr={isFr} />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+              {isFr ? "Confirmer le nouveau mot de passe" : "Confirm new password"}
+            </label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={confirmPasswordInput}
+              onChange={(e) => setConfirmPasswordInput(e.target.value)}
+              className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            />
+          </div>
+
+          <MindoraSwitch
+            checked={revokeOthersOnPassChange}
+            onChange={setRevokeOthersOnPassChange}
+            label={isFr ? "Déconnecter les autres appareils" : "Sign out other devices"}
+            description={
+              isFr
+                ? "Révoque automatiquement toutes vos autres sessions actives."
+                : "Automatically revokes all your other active sessions."
+            }
+          />
+
+          {passwordErr && (
+            <p role="alert" className="text-xs font-semibold text-rose-600 dark:text-rose-400">
+              {passwordErr}
+            </p>
+          )}
+
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setPasswordOpen(false)}
+              className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            >
+              {s.common.cancel}
+            </button>
+            <button
+              type="submit"
+              disabled={passwordBusy}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              {passwordBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              <span>{isFr ? "Mettre à jour" : "Update Password"}</span>
+            </button>
+          </div>
+        </form>
+      </ResponsiveModal>
+
+      <ConfirmActionModal
+        open={Boolean(confirmRevokeTarget)}
+        onClose={() => setConfirmRevokeTarget(null)}
+        onConfirm={handleConfirmRevokeSession}
+        busy={revokingBusy}
+        destructive
+        title={
+          confirmRevokeTarget?.kind === "all_others"
+            ? isFr
+              ? "Déconnecter tous les autres appareils"
+              : "Revoke All Other Sessions"
+            : isFr
+              ? "Révoquer cette session"
+              : "Revoke Session"
+        }
+        description={
+          confirmRevokeTarget?.kind === "all_others"
+            ? isFr
+              ? "Tous vos autres navigateurs et appareils devront se reconnecter."
+              : "All other signed-in browsers and devices will need to log in again."
+            : confirmRevokeTarget?.kind === "single"
+              ? confirmRevokeTarget.session.isCurrent
+                ? isFr
+                  ? "Vous serez immédiatement déconnecté de cet appareil."
+                  : "You will be signed out of this current device immediately."
+                : isFr
+                  ? `Révoquer l'accès de « ${confirmRevokeTarget.session.deviceLabel} » (${confirmRevokeTarget.session.ip}) ?`
+                  : `Revoke access for "${confirmRevokeTarget.session.deviceLabel}" (${confirmRevokeTarget.session.ip})?`
+              : ""
+        }
+        confirmLabel={isFr ? "Révoquer" : "Revoke"}
+      />
+
+      <ConfirmActionModal
+        open={confirmPurgeOpen}
+        onClose={() => setConfirmPurgeOpen(false)}
+        onConfirm={async () => {
+          setPurgingCache(true);
+          try {
+            const result = await purgeNonEssentialCache();
+            await refreshOfflinePapersIndex();
+            await reloadStorageStats();
+            const logsAfter = await getLocalCrashLogs();
+            setCrashLogs(logsAfter);
+            dismissStorageQuotaWarning();
+            setConfirmPurgeOpen(false);
+            showToast(
+              isFr
+                ? `Cache vidé : ${formatStorageBytes(result.freedBytes, true)} libérés (${result.clearedPdfs} fichier(s) PDF supprimé(s)). Votre compte reste connecté.`
+                : `Cache cleared: ${formatStorageBytes(result.freedBytes, false)} freed (${result.clearedPdfs} PDF file(s) removed). Your account stays signed in.`,
+              "success"
+            );
+          } catch (err) {
+            showToast(
+              err instanceof Error ? err.message : isFr ? "Échec de la purge." : "Cache clear failed.",
+              "error"
+            );
+          } finally {
+            setPurgingCache(false);
+          }
+        }}
+        busy={purgingCache}
+        destructive
+        title={isFr ? "Vider le cache local ?" : "Clear Local Cache?"}
+        description={
+          isFr
+            ? "Cette action supprime les PDF enregistrés hors-ligne, le cache temporaire des paquets et les journaux d'erreurs. Votre compte, progression, favoris et flashcards créées seront conservés."
+            : "This deletes offline saved PDFs, temporary deck cache, and error logs. Your account, progress, favorites, and created flashcards will be preserved."
+        }
+        confirmLabel={isFr ? "Vider le cache" : "Clear Cache"}
+      />
+
       <DeleteAccountModal open={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </div>
   );
@@ -3030,11 +3708,17 @@ export const ProgressAnalyticsView: React.FC = () => {
 };
 
 export const AboutView: React.FC = () => {
-  const { state, goBack, navigate, refreshSupportPublic } = useMindora();
+  const { state, goBack, navigate, refreshSupportPublic, checkForUpdates } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const about = state.aboutMetadata;
   const [legalModal, setLegalModal] = useState<{ title: string; body: string } | null>(null);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [updateCheckInfo, setUpdateCheckInfo] = useState<{
+    latestVersion: string;
+    updateAvailable: boolean;
+    downloadUrl: string;
+  } | null>(null);
 
   useEffect(() => {
     if (!about) {
@@ -3061,10 +3745,54 @@ export const AboutView: React.FC = () => {
           <div className="animate-[fadeIn_0.5s_ease-out]">
             <MindoraLogo size="md" />
           </div>
-          <span className="rounded-full bg-indigo-50 px-3 py-1 font-mono text-xs font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-            v{about?.version || "1.0.0"}
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-indigo-50 px-3 py-1 font-mono text-xs font-bold text-indigo-700 tabular-nums dark:bg-indigo-950/60 dark:text-indigo-300">
+              v{about?.version || "1.0.0"}
+            </span>
+            <button
+              type="button"
+              disabled={checkingUpdates}
+              onClick={async () => {
+                setCheckingUpdates(true);
+                const res = await checkForUpdates(about?.version || "1.0.0");
+                setCheckingUpdates(false);
+                if (res) {
+                  setUpdateCheckInfo({
+                    latestVersion: res.latestVersion,
+                    updateAvailable: res.updateAvailable,
+                    downloadUrl: res.downloadUrl,
+                  });
+                }
+              }}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${checkingUpdates ? "animate-spin" : ""}`} />
+              <span>{isFr ? "Vérifier mises à jour" : "Check Updates"}</span>
+            </button>
+          </div>
         </div>
+        {updateCheckInfo && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-indigo-900 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-200">
+            <span>
+              {updateCheckInfo.updateAvailable
+                ? isFr
+                  ? `Mise à jour v${updateCheckInfo.latestVersion} disponible.`
+                  : `Update v${updateCheckInfo.latestVersion} is available.`
+                : isFr
+                  ? `Vous utilisez la dernière version (v${updateCheckInfo.latestVersion}).`
+                  : `You are on the latest version (v${updateCheckInfo.latestVersion}).`}
+            </span>
+            {updateCheckInfo.updateAvailable && updateCheckInfo.downloadUrl && (
+              <a
+                href={updateCheckInfo.downloadUrl}
+                download
+                className="font-semibold text-indigo-700 underline dark:text-indigo-300"
+              >
+                {isFr ? "Télécharger" : "Download"}
+              </a>
+            )}
+          </div>
+        )}
 
         <p className="text-sm font-medium text-slate-900 dark:text-white">
           {about ? (isFr ? about.taglineFr : about.taglineEn) : s.tagline}

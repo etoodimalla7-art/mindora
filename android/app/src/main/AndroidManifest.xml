@@ -19,6 +19,24 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="mindora" />
+            </intent-filter>
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="mindora.dev" android:pathPrefix="/flashcards" />
+                <data android:scheme="https" android:host="mindora.dev" android:pathPrefix="/battles" />
+                <data android:scheme="https" android:host="mindora.dev" android:pathPrefix="/groups" />
+                <data android:scheme="https" android:host="mindora.dev" android:pathPrefix="/past-papers" />
+                <data android:scheme="https" android:host="mindora.dev" android:pathPrefix="/shared" />
+                <data android:scheme="https" android:host="mindora.dev" android:pathPrefix="/planner" />
+                <data android:scheme="https" android:host="mindora.dev" android:pathPrefix="/search" />
+            </intent-filter>
         </activity>
 
         <provider

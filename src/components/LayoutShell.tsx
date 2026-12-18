@@ -1,19 +1,29 @@
 import React from "react";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import {
+  AlertTriangle,
   Bell,
   BookOpen,
   Calendar,
   Flame,
+  HardDrive,
   Home,
   MessageCircle,
+  Search,
   Shield,
   Sparkles,
   User,
   WifiOff,
+  X,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage, isAdminRole } from "../types/mindora";
+import {
+  ADMIN_ROLE_METADATA,
+  AdminPermission,
+  AppLanguage,
+  hasAdminPermission,
+  isAdminRole,
+} from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { triggerHaptic } from "../utils/feedback";
 import { MindoraLogo } from "./MindoraComponents";
@@ -28,6 +38,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
     currentPath,
     isOffline,
     backendOffline,
+    storageQuotaWarning,
+    dismissStorageQuotaWarning,
     unreadNotificationCount,
     unreadDmCount,
     navigate,
@@ -178,8 +190,23 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
             </div>
             <button
               type="button"
+              onClick={() => handleNavClick("/search")}
+              className={`btn-interactive mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                routePath === "/search"
+                  ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-[#1E2433] dark:text-[#818CF8]"
+                  : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433]/60 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Search className="h-3.5 w-3.5" />
+                <span>{s.common.search}</span>
+              </span>
+              <span className="font-mono text-[10px] opacity-60">/</span>
+            </button>
+            <button
+              type="button"
               onClick={() => handleNavClick("/notifications")}
-              className="btn-interactive mt-3 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433]/60 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+              className="btn-interactive mt-2 flex min-h-[44px] w-full items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433]/60 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
             >
               <span className="inline-flex items-center gap-2">
                 <Bell className="h-3.5 w-3.5" />
@@ -194,73 +221,100 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
             {isAdminRole(state.user.role) && (
               <div className="mt-2.5 space-y-1.5 border-t border-slate-200 pt-2.5 dark:border-[#2D3748]">
                 <p className="px-1 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]">
-                  {state.user.role === "super_admin" ? "Super Admin" : "Admin"}
+                  {isFr
+                    ? ((state.user.role && ADMIN_ROLE_METADATA[state.user.role]?.labelFr) || "Admin")
+                    : ((state.user.role && ADMIN_ROLE_METADATA[state.user.role]?.labelEn) || "Admin")}
                 </p>
                 <div className="grid grid-cols-2 gap-1.5">
-                  {[
-                    {
-                      path: "/admin",
-                      label: isFr ? "Console" : "Overview",
-                    },
-                    {
-                      path: "/admin/activity",
-                      label: isFr ? "Activité" : "Activity",
-                    },
-                    {
-                      path: "/admin/groups",
-                      label: isFr ? "Groupes" : "Groups",
-                    },
-                    {
-                      path: "/admin/messages",
-                      label: "Messages",
-                    },
-                    {
-                      path: "/admin/reports",
-                      label: isFr ? "Signal." : "Reports",
-                    },
-                    {
-                      path: "/admin/users",
-                      label: isFr ? "Users" : "Users",
-                    },
-                    {
-                      path: "/admin/analytics",
-                      label: "Analytics",
-                    },
-                    {
-                      path: "/admin/metrics",
-                      label: isFr ? "Métriques" : "Metrics",
-                    },
-                    {
-                      path: "/admin/contributions",
-                      label: "Docs",
-                    },
-                    {
-                      path: "/admin/support-contacts",
-                      label: "Support",
-                    },
-                    {
-                      path: "/admin/faq",
-                      label: "FAQ",
-                    },
-                    {
-                      path: "/admin/about",
-                      label: isFr ? "À propos" : "About",
-                    },
-                  ].map((adm) => (
-                    <button
-                      key={adm.path}
-                      type="button"
-                      onClick={() => handleNavClick(adm.path)}
-                      className={`flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
-                        (adm.path === "/admin" ? routePath === "/admin" : routePath.startsWith(adm.path))
-                          ? "border-indigo-500 bg-indigo-600 text-white"
-                          : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"
-                      }`}
-                    >
-                      <Shield className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{adm.label}</span>
-                    </button>
-                  ))}
+                  {(
+                    [
+                      {
+                        path: "/admin",
+                        label: isFr ? "Console" : "Overview",
+                      },
+                      {
+                        path: "/admin/audit-logs",
+                        label: isFr ? "Audit" : "Audit",
+                        perm: "audit.read" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/roles",
+                        label: "RBAC",
+                        perm: "audit.read" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/activity",
+                        label: isFr ? "Activité" : "Activity",
+                        perm: "audit.read" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/groups",
+                        label: isFr ? "Groupes" : "Groups",
+                        perm: "groups.moderate" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/messages",
+                        label: "Messages",
+                        perm: "messages.moderate" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/reports",
+                        label: isFr ? "Signal." : "Reports",
+                        perm: "reports.manage" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/users",
+                        label: isFr ? "Users" : "Users",
+                        perm: "users.read" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/analytics",
+                        label: "Analytics",
+                        perm: "analytics.read" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/metrics",
+                        label: isFr ? "Métriques" : "Metrics",
+                        perm: "analytics.read" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/contributions",
+                        label: "Docs",
+                        perm: "contributions.manage" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/support-contacts",
+                        label: "Support",
+                        perm: "support.manage" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/faq",
+                        label: "FAQ",
+                        perm: "faq.manage" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/about",
+                        label: isFr ? "À propos" : "About",
+                        perm: "faq.manage" as AdminPermission,
+                      },
+                    ] as Array<{ path: string; label: string; perm?: AdminPermission }>
+                  )
+                    .filter((adm) => !adm.perm || hasAdminPermission(state.user.role, adm.perm))
+                    .map((adm) => (
+                      <button
+                        key={adm.path}
+                        type="button"
+                        onClick={() => handleNavClick(adm.path)}
+                        className={`flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
+                          (adm.path === "/admin" ? routePath === "/admin" : routePath.startsWith(adm.path))
+                            ? "border-indigo-500 bg-indigo-600 text-white"
+                            : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"
+                        }`}
+                      >
+                        <Shield className="h-3 w-3 shrink-0" />
+                        <span className="truncate">{adm.label}</span>
+                      </button>
+                    ))}
                 </div>
               </div>
             )}
@@ -285,9 +339,21 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
               </span>
               <button
                 type="button"
+                onClick={() => handleNavClick("/search")}
+                aria-label={s.common.search}
+                className={`relative inline-flex h-11 w-11 items-center justify-center rounded-xl transition ${
+                  routePath === "/search"
+                    ? "bg-indigo-50 text-indigo-600 dark:bg-[#1E2433] dark:text-[#818CF8]"
+                    : "text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                }`}
+              >
+                <Search className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
                 onClick={() => handleNavClick("/messages")}
                 aria-label={s.nav.messages}
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <MessageCircle className="h-4 w-4" />
                 {unreadDmCount > 0 && (
@@ -330,6 +396,43 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
             >
               <WifiOff className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{s.common.offlineBanner}</span>
+            </div>
+          )}
+
+          {storageQuotaWarning && (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 border-b border-rose-300/70 bg-rose-50 px-4 py-2 text-xs text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200"
+            >
+              <div className="flex min-w-0 items-center gap-2 font-semibold">
+                <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                <span className="truncate">
+                  {isFr
+                    ? "Stockage local plein — videz le cache ou supprimez des fichiers hors-ligne."
+                    : "Local storage full — clear cache or remove offline files."}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissStorageQuotaWarning();
+                    navigate("/settings?section=storage");
+                  }}
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                >
+                  <HardDrive className="h-3.5 w-3.5" />
+                  <span>{isFr ? "Vider le cache" : "Manage Storage"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={dismissStorageQuotaWarning}
+                  aria-label={isFr ? "Fermer" : "Dismiss"}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-700 hover:bg-rose-100 dark:text-rose-300"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           )}
 

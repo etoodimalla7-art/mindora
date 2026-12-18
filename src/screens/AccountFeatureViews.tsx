@@ -41,11 +41,14 @@ import {
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
+  ConfirmActionModal,
   EmptyState,
   MindoraCard,
   MindoraSwitch,
   PageHeader,
+  PaginationBar,
   ProgressBar,
+  PullToRefresh,
 } from "../components/MindoraComponents";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { ResponsiveModal } from "../components/ResponsiveModal";
@@ -795,6 +798,16 @@ export const NotificationsView: React.FC = () => {
     }
   };
 
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [notifPage, setNotifPage] = useState(1);
+  const NOTIFS_PAGE_SIZE = 15;
+  const notifTotalPages = Math.max(1, Math.ceil(state.notifications.length / NOTIFS_PAGE_SIZE));
+  const safeNotifPage = Math.min(notifPage, notifTotalPages);
+  const pagedNotifications = state.notifications.slice(
+    (safeNotifPage - 1) * NOTIFS_PAGE_SIZE,
+    safeNotifPage * NOTIFS_PAGE_SIZE
+  );
+
   const handleDispatchRefresh = async () => {
     setChecking(true);
     await runNotificationDispatchCheck(false);
@@ -802,7 +815,7 @@ export const NotificationsView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
+    <PullToRefresh onRefresh={handleDispatchRefresh} className="space-y-6">
       <PageHeader
         title={s.profile.notifications}
         subtitle={
@@ -833,7 +846,7 @@ export const NotificationsView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={clearAllNotifications}
+              onClick={() => setConfirmClearAll(true)}
               disabled={state.notifications.length === 0}
               className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300"
             >
@@ -886,7 +899,7 @@ export const NotificationsView: React.FC = () => {
         />
       ) : (
         <div className="space-y-3">
-          {state.notifications.map((n) => {
+          {pagedNotifications.map((n) => {
             const meta = getNotificationMeta(n);
             const Icon = meta.icon;
             return (
@@ -956,6 +969,12 @@ export const NotificationsView: React.FC = () => {
               </MindoraCard>
             );
           })}
+          <PaginationBar
+            page={safeNotifPage}
+            totalItems={state.notifications.length}
+            pageSize={NOTIFS_PAGE_SIZE}
+            onPageChange={setNotifPage}
+          />
         </div>
       )}
 
@@ -1101,7 +1120,24 @@ export const NotificationsView: React.FC = () => {
           </div>
         </div>
       </MindoraCard>
-    </div>
+
+      <ConfirmActionModal
+        open={confirmClearAll}
+        onClose={() => setConfirmClearAll(false)}
+        onConfirm={() => {
+          clearAllNotifications();
+          setConfirmClearAll(false);
+        }}
+        title={isFr ? "Effacer toutes les notifications ?" : "Clear all notifications?"}
+        description={
+          isFr
+            ? "Toutes les alertes actuelles de votre centre de notifications seront supprimées."
+            : "All current alerts in your notification center will be permanently cleared."
+        }
+        confirmLabel={isFr ? "Effacer tout" : "Clear all"}
+        cancelLabel={s.common.cancel}
+      />
+    </PullToRefresh>
   );
 };
 

@@ -12,6 +12,7 @@ import {
   Coins,
   Copy,
   ExternalLink,
+  FileSearch,
   FileText,
   Flag,
   GripVertical,
@@ -36,11 +37,13 @@ import {
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import {
+  ADMIN_ROLE_METADATA,
   AboutChangelogEntry,
   AboutMetadata,
   AboutTeamMember,
   AdminContributionItem,
   AdminOverviewPayload,
+  AdminPermission,
   AppLanguage,
   BetaFeedbackItem,
   BetaFeedbackStatus,
@@ -48,6 +51,7 @@ import {
   FaqCategory,
   FaqEntry,
   SupportContact,
+  hasAdminPermission,
   isAdminRole,
 } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
@@ -161,10 +165,36 @@ export const AdminDashboardView: React.FC = () => {
     }
   };
 
-  const modules = [
+  const modules: Array<{
+    path: string;
+    icon: React.ComponentType<{ className?: string }>;
+    title: string;
+    desc: string;
+    badge?: string;
+    perm: AdminPermission;
+  }> = [
+    {
+      path: "/admin/audit-logs",
+      icon: FileSearch,
+      perm: "audit.read",
+      title: isFr ? "Journal d'audit sécurité" : "Security Audit Log",
+      desc: isFr
+        ? "Historique immuable des actions admin, modérations, connexions, IP et RGPD."
+        : "Filterable audit trail of admin actions, moderation, logins, IP addresses, and GDPR.",
+    },
+    {
+      path: "/admin/roles",
+      icon: KeyRound,
+      perm: "audit.read",
+      title: isFr ? "Rôles & Permissions (RBAC)" : "Roles & Permissions (RBAC)",
+      desc: isFr
+        ? "Matrice des permissions serveur (Support, Modérateur, Admin, Super Admin)."
+        : "Granular server-enforced permission matrix and staff role assignment.",
+    },
     {
       path: "/admin/activity",
       icon: Activity,
+      perm: "audit.read",
       title: s.admin.liveFeed,
       desc: isFr
         ? "Flux temps réel des connexions, prompts IA, examens et modérations."
@@ -173,6 +203,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/groups",
       icon: Users,
+      perm: "groups.moderate",
       title: s.admin.groups,
       desc: isFr
         ? "Inspecter tous les groupes, lire leurs messages et suspendre en un clic."
@@ -182,6 +213,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/messages",
       icon: MessageSquare,
+      perm: "messages.moderate",
       title: s.admin.messages,
       desc: isFr
         ? "Modérer et filtrer les messages groupes et discussions privées."
@@ -190,6 +222,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/reports",
       icon: Flag,
+      perm: "reports.manage",
       title: s.admin.reports,
       desc: isFr
         ? "File des signalements utilisateurs avec actions de sanction directe."
@@ -202,6 +235,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/users",
       icon: Shield,
+      perm: "users.read",
       title: s.admin.users,
       desc: isFr
         ? "Inspecteur utilisateurs complet : profil, activité, groupes, messages, docs."
@@ -211,6 +245,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/analytics",
       icon: BarChart3,
+      perm: "analytics.read",
       title: isFr ? "Analytics & Rétention" : "Analytics & Retention",
       desc: isFr
         ? "KPIs DAU/WAU/MAU, cohortes heatmap, entonnoir, top features et exports CSV."
@@ -219,6 +254,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/metrics",
       icon: BarChart3,
+      perm: "analytics.read",
       title: s.admin.metrics,
       desc: isFr
         ? "DAU, WAU, MAU, rétention J1/J7/J30, entonnoir et conversion payante."
@@ -227,6 +263,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/contributions",
       icon: FileText,
+      perm: "contributions.manage",
       title: isFr ? "Modération Documents" : "Document Moderation",
       desc: isFr
         ? "Valider ou refuser les cours partagés et créditer les étudiants."
@@ -239,6 +276,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/study-groups",
       icon: Users,
+      perm: "groups.moderate",
       title: isFr ? "Groupes officiels" : "Official Study Groups",
       desc: isFr
         ? "Créer et animer les salons officiels par matière."
@@ -247,6 +285,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/support-contacts",
       icon: LifeBuoy,
+      perm: "support.manage",
       title: isFr ? "Contacts Support" : "Support Contacts",
       desc: isFr
         ? "Gérer les numéros WhatsApp, téléphone et e-mails d'assistance."
@@ -255,6 +294,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/faq",
       icon: HelpCircle,
+      perm: "faq.manage",
       title: isFr ? "Gestion FAQ" : "FAQ Manager",
       desc: isFr
         ? "Éditer et publier les questions fréquentes bilingues FR / EN."
@@ -263,6 +303,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/about",
       icon: Info,
+      perm: "faq.manage",
       title: isFr ? "Page À propos & Légal" : "About & Legal",
       desc: isFr
         ? "Mettre à jour la version, l'équipe, le changelog et les mentions légales."
@@ -271,6 +312,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/feedback",
       icon: Bug,
+      perm: "support.manage",
       title: isFr ? "Feedbacks Beta" : "Beta Feedback",
       desc: isFr
         ? "Consulter les bugs/suggestions des testeurs, marquer traité et répondre."
@@ -279,6 +321,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/content",
       icon: Layers,
+      perm: "content.manage",
       title: isFr ? "Contenus Officiels" : "Official Content",
       desc: isFr
         ? "Gérer les flashcards officiels, examens blancs et annales MINDORA."
@@ -287,6 +330,7 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/subscriptions",
       icon: Coins,
+      perm: "billing.manage",
       title: isFr ? "Abonnements & Quotas" : "Billing & Quotas",
       desc: isFr
         ? "Configurer les quotas IA mensuels, le mode bêta et valider les paiements."
@@ -295,12 +339,17 @@ export const AdminDashboardView: React.FC = () => {
     {
       path: "/admin/operations",
       icon: Bell,
+      perm: "notifications.broadcast",
       title: isFr ? "Notifications & Duels" : "Broadcast & Battles",
       desc: isFr
         ? "Diffuser des annonces ciblées et modérer les duels entre étudiants."
         : "Broadcast announcements by level and moderate peer quiz battles.",
     },
   ];
+
+  const permittedModules = modules.filter((mod) => hasAdminPermission(state.user.role, mod.perm));
+  const roleMeta =
+    (state.user.role && ADMIN_ROLE_METADATA[state.user.role]) || ADMIN_ROLE_METADATA.admin;
 
   const maxChartCount = Math.max(
     1,
@@ -312,7 +361,7 @@ export const AdminDashboardView: React.FC = () => {
       <PageHeader
         title={isFr ? "Console Administration MINDORA" : "MINDORA Admin Console"}
         subtitle={`${state.user.name} (${state.user.email}) · ${
-          state.user.role === "super_admin" ? "Super Admin" : "Admin"
+          isFr ? roleMeta.labelFr : roleMeta.labelEn
         }`}
         onBack={goBack}
       />
@@ -439,7 +488,7 @@ export const AdminDashboardView: React.FC = () => {
       )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {modules.map((mod) => {
+        {permittedModules.map((mod) => {
           const Icon = mod.icon;
           return (
             <MindoraCard key={mod.path} className="flex flex-col justify-between gap-4">
@@ -653,10 +702,12 @@ export const AdminSupportContactsView: React.FC = () => {
   }, [adminFetchSupportContacts]);
 
   useEffect(() => {
-    if (isAdminRole(state.user.role)) load();
+    if (isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "support.manage")) {
+      load();
+    }
   }, [load, state.user.role]);
 
-  if (!isAdminRole(state.user.role)) {
+  if (!isAdminRole(state.user.role) || !hasAdminPermission(state.user.role, "support.manage")) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -993,7 +1044,9 @@ export const AdminFaqView: React.FC = () => {
   }, [adminFetchFaqs]);
 
   useEffect(() => {
-    if (isAdminRole(state.user.role)) load();
+    if (isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "faq.manage")) {
+      load();
+    }
   }, [load, state.user.role]);
 
   const filtered = useMemo(
@@ -1010,7 +1063,7 @@ export const AdminFaqView: React.FC = () => {
     [categoryFilter, faqs, query]
   );
 
-  if (!isAdminRole(state.user.role)) {
+  if (!isAdminRole(state.user.role) || !hasAdminPermission(state.user.role, "faq.manage")) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -1338,7 +1391,7 @@ export const AdminAboutView: React.FC = () => {
     }
   }, [refreshSupportPublic, state.aboutMetadata]);
 
-  if (!isAdminRole(state.user.role)) {
+  if (!isAdminRole(state.user.role) || !hasAdminPermission(state.user.role, "faq.manage")) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -1751,10 +1804,12 @@ export const AdminContributionsView: React.FC = () => {
   }, [adminFetchContributions, filter]);
 
   useEffect(() => {
-    if (isAdminRole(state.user.role)) load();
+    if (isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "contributions.manage")) {
+      load();
+    }
   }, [load, state.user.role]);
 
-  if (!isAdminRole(state.user.role)) {
+  if (!isAdminRole(state.user.role) || !hasAdminPermission(state.user.role, "contributions.manage")) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -2116,7 +2171,7 @@ export const AdminContributionDetailView: React.FC<{ docId: string }> = ({ docId
     };
   }, [docId, fetchContributionDetail]);
 
-  if (!isAdminRole(state.user.role)) {
+  if (!isAdminRole(state.user.role) || !hasAdminPermission(state.user.role, "contributions.manage")) {
     return (
       <AdminAccessDenied onBack={goBack} onHome={() => navigate("/home")} isFr={isFr} />
     );
@@ -2298,7 +2353,8 @@ export const AdminContributionDetailView: React.FC<{ docId: string }> = ({ docId
 export const AdminFeedbackView: React.FC = () => {
   const { state, goBack, navigate, adminFetchFeedbacks, adminUpdateFeedback } = useMindora();
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "support.manage");
 
   const [items, setItems] = useState<BetaFeedbackItem[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});

@@ -47,10 +47,127 @@ export enum OnboardingStep {
 }
 
 export type AiTutorMode = "standard" | "rag_document" | "socratic";
-export type UserRole = "student" | "admin" | "super_admin";
+export type UserRole = "student" | "support" | "moderator" | "admin" | "super_admin";
+export const ADMIN_ROLES: UserRole[] = ["support", "moderator", "admin", "super_admin"];
+export const ALL_USER_ROLES: UserRole[] = ["student", "support", "moderator", "admin", "super_admin"];
+
 export function isAdminRole(role?: string | null): boolean {
-  return role === "admin" || role === "super_admin";
+  return (
+    role === "support" ||
+    role === "moderator" ||
+    role === "admin" ||
+    role === "super_admin"
+  );
 }
+
+export type AdminPermission =
+  | "audit.read"
+  | "users.read"
+  | "users.moderate"
+  | "groups.moderate"
+  | "messages.moderate"
+  | "reports.manage"
+  | "contributions.manage"
+  | "content.manage"
+  | "analytics.read"
+  | "billing.manage"
+  | "support.manage"
+  | "faq.manage"
+  | "notifications.broadcast"
+  | "operations.manage"
+  | "roles.manage";
+
+export const ALL_ADMIN_PERMISSIONS: AdminPermission[] = [
+  "audit.read",
+  "users.read",
+  "users.moderate",
+  "groups.moderate",
+  "messages.moderate",
+  "reports.manage",
+  "contributions.manage",
+  "content.manage",
+  "analytics.read",
+  "billing.manage",
+  "support.manage",
+  "faq.manage",
+  "notifications.broadcast",
+  "operations.manage",
+  "roles.manage",
+];
+
+export const ADMIN_ROLE_PERMISSIONS: Record<UserRole, AdminPermission[]> = {
+  student: [],
+  support: ["audit.read", "users.read", "support.manage", "faq.manage"],
+  moderator: [
+    "audit.read",
+    "users.read",
+    "users.moderate",
+    "groups.moderate",
+    "messages.moderate",
+    "reports.manage",
+    "contributions.manage",
+  ],
+  admin: [
+    "audit.read",
+    "users.read",
+    "users.moderate",
+    "groups.moderate",
+    "messages.moderate",
+    "reports.manage",
+    "contributions.manage",
+    "content.manage",
+    "analytics.read",
+    "billing.manage",
+    "support.manage",
+    "faq.manage",
+    "notifications.broadcast",
+    "operations.manage",
+  ],
+  super_admin: [...ALL_ADMIN_PERMISSIONS],
+};
+
+export function hasAdminPermission(role: string | null | undefined, permission: AdminPermission): boolean {
+  if (!role || !(role in ADMIN_ROLE_PERMISSIONS)) return false;
+  if (role === "super_admin") return true;
+  return ADMIN_ROLE_PERMISSIONS[role as UserRole].includes(permission);
+}
+
+export const ADMIN_ROLE_METADATA: Record<
+  UserRole,
+  { labelEn: string; labelFr: string; descEn: string; descFr: string }
+> = {
+  student: {
+    labelEn: "Student",
+    labelFr: "Étudiant",
+    descEn: "Standard learner account with no administration privileges.",
+    descFr: "Compte apprenant standard sans accès d'administration.",
+  },
+  support: {
+    labelEn: "Support Agent",
+    labelFr: "Agent Support",
+    descEn: "Inspects users (read-only), handles support contacts, FAQ articles, and beta feedback.",
+    descFr: "Consulte les utilisateurs, gère les contacts support, la FAQ et les retours bêta.",
+  },
+  moderator: {
+    labelEn: "Moderator",
+    labelFr: "Modérateur",
+    descEn: "Reviews reports, moderates groups/messages, approves documents, and suspends abusive accounts.",
+    descFr: "Traite les signalements, modère groupes/messages, valide les documents et suspend les comptes.",
+  },
+  admin: {
+    labelEn: "Administrator",
+    labelFr: "Administrateur",
+    descEn: "Full operational control: moderation, official content, analytics, billing, broadcasts, and battles.",
+    descFr: "Contrôle opérationnel complet : modération, contenus officiels, analytics, paiements et annonces.",
+  },
+  super_admin: {
+    labelEn: "Super Admin",
+    labelFr: "Super Admin",
+    descEn: "Unrestricted access including RBAC role assignment and emergency session revocation.",
+    descFr: "Accès illimité incluant l'attribution des rôles RBAC et la révocation de sessions.",
+  },
+};
+
 export type GroupRole = "owner" | "admin" | "member";
 export type ChatMessageType = "text" | "image" | "audio" | "document";
 
@@ -1308,4 +1425,44 @@ export interface AdminBattleSummary {
   opponentScore: number;
   createdAt: string;
   finishedAt?: string;
+}
+
+export type AuditLogCategory = "auth" | "session" | "admin" | "moderation" | "billing" | "rgpd";
+
+export interface AuditLogEntry {
+  id: string;
+  timestamp: string;
+  event: string;
+  category?: AuditLogCategory;
+  actorId?: string;
+  actorEmail?: string;
+  actorName?: string;
+  actorRole?: UserRole;
+  targetType?: string;
+  targetId?: string;
+  targetLabel?: string;
+  ip?: string;
+  userAgent?: string;
+  details?: string;
+}
+
+export interface UserSessionSummary {
+  id: string;
+  deviceLabel: string;
+  userAgent: string;
+  ip: string;
+  createdAt: string;
+  lastActiveAt: string;
+  expiresAt: number;
+  isCurrent: boolean;
+}
+
+export interface RbacRoleMatrixRow {
+  role: UserRole;
+  labelEn: string;
+  labelFr: string;
+  descEn: string;
+  descFr: string;
+  permissions: AdminPermission[];
+  userCount: number;
 }

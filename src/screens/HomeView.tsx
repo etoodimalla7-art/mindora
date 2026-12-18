@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
+  Award,
   Bell,
   Calendar,
   CheckCircle2,
@@ -10,6 +11,7 @@ import {
   GraduationCap,
   Heart,
   Layers,
+  MessageSquare,
   Play,
   RefreshCw,
   Sparkles,
@@ -21,7 +23,14 @@ import {
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, ExamStatus, FriendScoreSummary, SessionStatus } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
-import { EmptyState, MindoraCard, ProgressBar, ReadinessRing } from "../components/MindoraComponents";
+import {
+  EmptyState,
+  ErrorRetryCard,
+  MindoraCard,
+  ProgressBar,
+  PullToRefresh,
+  ReadinessRing,
+} from "../components/MindoraComponents";
 import { ResponsiveModal } from "../components/ResponsiveModal";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { trackEvent } from "../utils/analytics";
@@ -40,6 +49,8 @@ export const HomeView: React.FC = () => {
     createBattle,
     isOffline,
     backendOffline,
+    workspaceError,
+    refreshWorkspace,
     retryBackendConnection,
     showToast,
   } = useMindora();
@@ -85,8 +96,68 @@ export const HomeView: React.FC = () => {
 
   const firstName = state.user.name.split(" ")[0] || state.user.name;
 
+  type RecentActivityItem = {
+    id: string;
+    date: string;
+    title: string;
+    subtitle: string;
+    route: string;
+    kind: "session" | "exam" | "achievement" | "ai";
+  };
+
+  const recentActivity: RecentActivityItem[] = [
+    ...state.studyPlans.flatMap((plan) =>
+      plan.sessions
+        .filter((sess) => sess.status === SessionStatus.COMPLETED)
+        .map((sess) => ({
+          id: `sess-${sess.id}`,
+          date: sess.completedAt || sess.scheduledDate || "",
+          title: sess.topic,
+          subtitle: `${sess.subject} · ${isFr ? "Séance terminée" : "Session completed"} (${sess.durationMinutes} min)`,
+          route: `/planner/${plan.id}`,
+          kind: "session" as const,
+        }))
+    ),
+    ...state.mockExams
+      .filter((exam) => exam.status === ExamStatus.SUBMITTED)
+      .map((exam) => ({
+        id: `exam-${exam.id}`,
+        date: exam.submittedAt || exam.startedAt || "",
+        title: exam.title,
+        subtitle: `${exam.subject} · ${isFr ? "Examen blanc" : "Mock Exam"} ${
+          exam.scorePercent !== undefined ? `(${exam.scorePercent}%)` : ""
+        }`,
+        route: `/mock-exams/results/${exam.id}`,
+        kind: "exam" as const,
+      })),
+    ...state.userAchievements.map((ua) => {
+      const cat = state.achievementsCatalog.find((c) => c.id === ua.achievementId);
+      return {
+        id: `ach-${ua.achievementId}`,
+        date: ua.unlockedAt || "",
+        title: cat ? (isFr ? cat.nameFr : cat.nameEn) : ua.achievementId,
+        subtitle: isFr ? "Succès débloqué" : "Achievement unlocked",
+        route: "/achievements",
+        kind: "achievement" as const,
+      };
+    }),
+    ...state.conversations.slice(0, 4).map((conv) => ({
+      id: `ai-${conv.id}`,
+      date: conv.updatedAt || "",
+      title: conv.title,
+      subtitle: `${conv.subject} · ${isFr ? "Tuteur IA" : "AI Tutor"}`,
+      route: "/ai",
+      kind: "ai" as const,
+    })),
+  ]
+    .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+    .slice(0, 5);
+
   return (
-    <div className="space-y-8">
+    <PullToRefresh onRefresh={refreshWorkspace} className="space-y-8">
+      {workspaceError && (
+        <ErrorRetryCard message={workspaceError} onRetry={refreshWorkspace} />
+      )}
       {/* 1. Compact Hero Card (max-h-[240px] on mobile, 2 CTAs) */}
       <section className="max-h-[240px] overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-indigo-800 p-5 text-white shadow-md sm:max-h-none sm:p-7">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -665,6 +736,79 @@ export const HomeView: React.FC = () => {
           )}
         </section>
       </div>
-    </div>
+
+      {/* 7. Activité récente */}
+      <section className="space-y-3 border-t border-slate-200/70 pt-6 dark:border-[#2D3748]/80">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-[length:var(--text-h2)] font-bold text-slate-900 dark:text-white">
+            {isFr ? "Activité récente" : "Recent Activity"}
+          </h2>
+          <button
+            type="button"
+            onClick={() => navigate("/progress")}
+            className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
+          >
+            {isFr ? "Voir l'historique" : "View History"} →
+          </button>
+        </div>
+
+        {recentActivity.length === 0 ? (
+          <MindoraCard className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-[#94A3B8]">
+              <Clock className="h-4 w-4 shrink-0 text-indigo-500" />
+              <span>
+                {isFr
+                  ? "Votre historique apparaîtra ici dès votre première séance, examen blanc ou échange IA."
+                  : "Your recent activity will appear here after your first study session, mock exam, or AI chat."}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/learn")}
+              className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]"
+            >
+              {isFr ? "Explorer les révisions" : "Start Revising"}
+            </button>
+          </MindoraCard>
+        ) : (
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            {recentActivity.map((act) => {
+              const ActIcon =
+                act.kind === "exam"
+                  ? GraduationCap
+                  : act.kind === "achievement"
+                    ? Award
+                    : act.kind === "ai"
+                      ? MessageSquare
+                      : CheckCircle2;
+              return (
+                <MindoraCard
+                  key={act.id}
+                  onClick={() => navigate(act.route)}
+                  className="flex items-center gap-3 p-3.5"
+                >
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-[#818CF8]">
+                    <ActIcon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
+                      {act.title}
+                    </p>
+                    <p className="truncate text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                      {act.subtitle}
+                    </p>
+                    {act.date && (
+                      <p className="mt-0.5 font-mono text-[10px] text-slate-400 tabular-nums">
+                        {act.date.slice(0, 10)}
+                      </p>
+                    )}
+                  </div>
+                </MindoraCard>
+              );
+            })}
+          </div>
+        )}
+      </section>
+    </PullToRefresh>
   );
 };

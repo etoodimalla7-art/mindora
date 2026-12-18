@@ -615,7 +615,76 @@ export const PublicFooter: React.FC = () => {
       </div>
 
       <ApkUnavailableModal open={apkModalOpen} onClose={() => setApkModalOpen(false)} />
+      <CookieConsentBanner />
     </footer>
+  );
+};
+
+const COOKIE_CONSENT_KEY = "mindora_cookie_consent_v1";
+
+const CookieConsentBanner: React.FC = () => {
+  const { state, navigate } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const [choice, setChoice] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(COOKIE_CONSENT_KEY);
+    } catch {
+      return "essential_only";
+    }
+  });
+
+  if (choice) return null;
+
+  const saveChoice = (value: "accepted" | "essential_only") => {
+    try {
+      localStorage.setItem(COOKIE_CONSENT_KEY, value);
+    } catch {
+      // Ignore storage error
+    }
+    setChoice(value);
+  };
+
+  return (
+    <aside
+      aria-label={isFr ? "Consentement aux cookies" : "Cookie consent"}
+      className="fixed inset-x-3 bottom-3 z-40 mx-auto max-w-4xl rounded-2xl border border-slate-700 bg-slate-900/95 p-4 text-slate-100 shadow-2xl backdrop-blur-md sm:inset-x-6 sm:bottom-5"
+    >
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 space-y-1 text-xs leading-relaxed text-slate-300">
+          <p className="font-display text-sm font-bold text-white">
+            {isFr ? "Respect de votre vie privée" : "Your privacy matters"}
+          </p>
+          <p>
+            {isFr
+              ? "MINDORA utilise uniquement des cookies essentiels pour l'authentification et vos préférences (langue, thème), ainsi que des mesures d'audience anonymisées avec votre accord."
+              : "MINDORA uses essential cookies for session security and preferences (language, theme), plus privacy-friendly analytics if you consent."}{" "}
+            <button
+              type="button"
+              onClick={() => navigate("/cookies")}
+              className="font-semibold text-indigo-400 underline hover:text-indigo-300"
+            >
+              {isFr ? "En savoir plus" : "Learn more"}
+            </button>
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => saveChoice("essential_only")}
+            className="min-h-[44px] rounded-xl border border-slate-600 bg-slate-800 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-700"
+          >
+            {isFr ? "Essentiels uniquement" : "Essential only"}
+          </button>
+          <button
+            type="button"
+            onClick={() => saveChoice("accepted")}
+            className="min-h-[44px] rounded-xl bg-[#4F46E5] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#4338CA]"
+          >
+            {isFr ? "Tout accepter" : "Accept all"}
+          </button>
+        </div>
+      </div>
+    </aside>
   );
 };
 

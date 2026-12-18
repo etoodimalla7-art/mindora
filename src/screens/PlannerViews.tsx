@@ -15,7 +15,14 @@ import {
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, SessionStatus } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
-import { EmptyState, MindoraCard, PageHeader, ProgressBar } from "../components/MindoraComponents";
+import {
+  ConfirmActionModal,
+  EmptyState,
+  MindoraCard,
+  PageHeader,
+  ProgressBar,
+  PullToRefresh,
+} from "../components/MindoraComponents";
 
 type PlannerTemplateId = "exam30" | "daily" | "mastery";
 
@@ -25,7 +32,7 @@ function futureIsoDate(daysAhead: number): string {
 }
 
 export const PlannerListView: React.FC = () => {
-  const { state, navigate } = useMindora();
+  const { state, navigate, refreshWorkspace } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
@@ -65,7 +72,7 @@ export const PlannerListView: React.FC = () => {
     totalSessionsAll > 0 ? Math.round((completedSessionsAll / totalSessionsAll) * 100) : 0;
 
   return (
-    <div className="space-y-6">
+    <PullToRefresh onRefresh={refreshWorkspace} className="space-y-6">
       <PageHeader
         title={s.planner.title}
         subtitle={s.planner.subtitle}
@@ -206,7 +213,7 @@ export const PlannerListView: React.FC = () => {
           </div>
         </div>
       )}
-    </div>
+    </PullToRefresh>
   );
 };
 
@@ -416,6 +423,9 @@ export const PlannerDetailView: React.FC<{ planId: string }> = ({ planId }) => {
     deleteStudyPlan,
   } = useMindora();
   const s = tStrings(state.language);
+  const isFr = state.language === AppLanguage.FR;
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingPlan, setDeletingPlan] = useState(false);
   const plan = state.studyPlans.find((p) => p.id === planId);
 
   if (!plan) {
@@ -434,16 +444,33 @@ export const PlannerDetailView: React.FC<{ planId: string }> = ({ planId }) => {
         actions={
           <button
             type="button"
-            onClick={() => {
-              deleteStudyPlan(plan.id);
-              navigate("/planner");
-            }}
+            onClick={() => setConfirmDeleteOpen(true)}
             className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/50"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span>{s.common.delete}</span>
           </button>
         }
+      />
+
+      <ConfirmActionModal
+        open={confirmDeleteOpen}
+        onClose={() => setConfirmDeleteOpen(false)}
+        busy={deletingPlan}
+        title={isFr ? "Supprimer ce planning ?" : "Delete this study plan?"}
+        description={
+          isFr
+            ? `Le programme « ${plan.title} » et toutes ses séances associées seront définitivement supprimés.`
+            : `"${plan.title}" and all its scheduled sessions will be permanently deleted.`
+        }
+        confirmLabel={s.common.delete}
+        onConfirm={async () => {
+          setDeletingPlan(true);
+          await deleteStudyPlan(plan.id);
+          setDeletingPlan(false);
+          setConfirmDeleteOpen(false);
+          navigate("/planner");
+        }}
       />
 
       <MindoraCard className="space-y-2">

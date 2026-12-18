@@ -32,6 +32,7 @@ import {
   QuestionType,
   QuotaConfig,
   SubscriptionPlan,
+  hasAdminPermission,
   isAdminRole,
 } from "../types/mindora";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
@@ -143,7 +144,8 @@ export const AdminOfficialContentView: React.FC = () => {
   } = useMindora();
 
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "content.manage");
 
   const [tab, setTab] = useState<"flashcards" | "mock_exams" | "past_papers">("flashcards");
   const [loading, setLoading] = useState(true);
@@ -1428,7 +1430,8 @@ export const AdminSubscriptionsView: React.FC = () => {
   } = useMindora();
 
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "billing.manage");
 
   const [tab, setTab] = useState<"quotas" | "payments" | "subscribers">("quotas");
   const [loading, setLoading] = useState(true);
@@ -2088,7 +2091,10 @@ export const AdminOperationsView: React.FC = () => {
   } = useMindora();
 
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) &&
+    (hasAdminPermission(state.user.role, "notifications.broadcast") ||
+      hasAdminPermission(state.user.role, "operations.manage"));
 
   const [tab, setTab] = useState<"broadcast" | "battles">("broadcast");
   const [titleEn, setTitleEn] = useState("");

@@ -51,8 +51,14 @@ export function recordDiagnosticBreadcrumb(step: string, detail?: string): void 
   memoryBreadcrumbs = list;
   try {
     localStorage.setItem(BREADCRUMBS_KEY, JSON.stringify(list));
-  } catch {
-    // Ignore quota errors
+  } catch (err) {
+    if (
+      typeof DOMException !== "undefined" &&
+      err instanceof DOMException &&
+      (err.name === "QuotaExceededError" || err.code === 22)
+    ) {
+      // Do not loop recursively; leave memoryBreadcrumbs intact
+    }
   }
 }
 
@@ -96,7 +102,12 @@ async function persistLocalCrashLogs(entries: LocalCrashEntry[]): Promise<void> 
   try {
     localStorage.setItem(CRASH_LOGS_KEY, serialized);
   } catch {
-    // Ignore storage quota errors
+    // Fallback to trimmed list if quota is tight
+    try {
+      localStorage.setItem(CRASH_LOGS_KEY, JSON.stringify(trimmed.slice(0, 3)));
+    } catch {
+      // Ignore storage quota errors
+    }
   }
   if (isCapacitorNative() && isPluginAvailable("Preferences")) {
     try {

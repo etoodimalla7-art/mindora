@@ -27,6 +27,7 @@ import {
   AppLanguage,
   AppNotification,
   AppTheme,
+  AuditLogEntry,
   BattleRecord,
   BetaFeedbackDeviceInfo,
   BetaFeedbackItem,
@@ -63,6 +64,7 @@ import {
   QuizGenerateResponse,
   QuotaConfig,
   QuotaSummary,
+  RbacRoleMatrixRow,
   ReportTargetType,
   SessionStatus,
   SharedChatSnapshot,
@@ -76,6 +78,8 @@ import {
   SupportTicket,
   UserAchievement,
   UserProfile,
+  UserRole,
+  UserSessionSummary,
   isAdminRole,
 } from "../types/mindora";
 import { DEFAULT_CLIENT_FAQ_ENTRIES, DEFAULT_PUBLIC_SETTINGS } from "../data/seedCatalog";
@@ -99,7 +103,6 @@ import {
 import { identifyUser, resetAnalytics, trackEvent } from "../utils/analytics";
 import { API_FETCH_TIMEOUT_MS, isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
 import {
-  downloadPdfForOffline,
   enqueueOfflineMutation,
   getOfflineOutbox,
   getOfflinePapersIndex,
@@ -113,6 +116,21 @@ import {
   saveOfflineDecksSnapshot,
   saveOfflineMistakes,
 } from "../utils/offlineStore";
+import {
+  safeLocalStorageSet,
+  StorageQuotaAlert,
+  subscribeStorageQuotaExceeded,
+} from "../utils/storageManager";
+import {
+  cancelManagedDownload,
+  DownloadTaskState,
+  pauseManagedDownload,
+  removeManagedDownload,
+  resumeManagedDownload,
+  startManagedDownload,
+  StartDownloadOptions,
+  subscribeDownloadTasks,
+} from "../utils/downloadManager";
 import { mergeMistakesFromExam, sortMistakesList } from "../utils/mistakes";
 import { dismissTopModal } from "../utils/backNavigation";
 import { getNativePlatform, isFirebasePushAvailable, isPluginAvailable } from "../utils/capacitorSafe";
@@ -357,9 +375,9 @@ function getHashRoute(): string {
 
 function saveOfflineWorkspaceCache(payload: WorkspacePayload): void {
   try {
-    localStorage.setItem(OFFLINE_WORKSPACE_CACHE_KEY, JSON.stringify(payload));
+    safeLocalStorageSet(OFFLINE_WORKSPACE_CACHE_KEY, JSON.stringify(payload), "workspace_cache");
   } catch {
-    // Ignore storage quota errors
+    // Ignore serialization errors
   }
 }
 
@@ -593,6 +611,64 @@ async function apiFormFetch<T = unknown>(url: string, formData: FormData): Promi
   return data as T;
 }
 
+async function xhrUploadWithProgress<T = unknown>(
+  url: string,
+  body: FormData | string,
+  options?: { contentType?: string; onProgress?: (percent: number) => void }
+): Promise<T> {
+  const sendOnce = (token: string | null) =>
+    new Promise<{ status: number; data: Record<string, unknown> }>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", resolveApiUrl(url), true);
+      xhr.withCredentials = true;
+      xhr.setRequestHeader("X-Requested-With", "mindora-web");
+      if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+      if (options?.contentType) xhr.setRequestHeader("Content-Type", options.contentType);
+
+      if (xhr.upload && options?.onProgress) {
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && ev.total > 0) {
+            options.onProgress?.(Math.min(99, Math.round((ev.loaded / ev.total) * 100)));
+          }
+        };
+      }
+
+      xhr.onload = () => {
+        let parsed: Record<string, unknown> = {};
+        try {
+          parsed = xhr.responseText ? (JSON.parse(xhr.responseText) as Record<string, unknown>) : {};
+        } catch {
+          parsed = {};
+        }
+        resolve({ status: xhr.status, data: parsed });
+      };
+      xhr.onerror = () => reject(new Error("Network error while uploading file."));
+      xhr.onabort = () => reject(new Error("Upload cancelled."));
+      xhr.send(body);
+    });
+
+  let result = await sendOnce(getAccessToken());
+  if (result.status === 401) {
+    const refreshed = await refreshAccessTokenSingleFlight();
+    if (refreshed) {
+      result = await sendOnce(refreshed);
+    } else {
+      await clearAuthTokens();
+      onAuthExpiredHandler?.();
+    }
+  }
+  if (result.status < 200 || result.status >= 300) {
+    const msg =
+      typeof result.data.error === "string" ? result.data.error : `HTTP ${result.status}`;
+    const err = new Error(msg) as Error & { status?: number; data?: Record<string, unknown> };
+    err.status = result.status;
+    err.data = result.data;
+    throw err;
+  }
+  options?.onProgress?.(100);
+  return result.data as T;
+}
+
 interface WorkspacePayload {
   user: UserProfile;
   progress: ProgressSummary;
@@ -643,6 +719,9 @@ interface MindoraContextValue {
   toggleFavorite: (itemId: string) => Promise<boolean>;
   offlinePapersIndex: Record<string, OfflinePaperEntry>;
   refreshOfflinePapersIndex: () => Promise<void>;
+  downloadTasks: Record<string, DownloadTaskState>;
+  storageQuotaWarning: StorageQuotaAlert | null;
+  dismissStorageQuotaWarning: () => void;
   toasts: ToastItem[];
   showToast: (message: string, variant?: ToastItem["variant"]) => void;
   dismissToast: (id: string) => void;
@@ -657,6 +736,16 @@ interface MindoraContextValue {
   refreshWorkspace: () => Promise<void>;
   retryBackendConnection: () => Promise<void>;
   enterOfflineMode: () => void;
+  checkForUpdates: (installedVersion?: string) => Promise<{
+    clientVersion: string;
+    latestVersion: string;
+    minSupportedVersion: string;
+    updateAvailable: boolean;
+    releaseNotesEn: string[];
+    releaseNotesFr: string[];
+    downloadUrl: string;
+    checkedAt: string;
+  } | null>;
 
   // Derived metrics
   unreadNotificationCount: number;
@@ -674,7 +763,14 @@ interface MindoraContextValue {
     email: string,
     password: string,
     totpCode?: string
-  ) => Promise<{ ok: boolean; needsVerification?: boolean; needsTotp?: boolean; error?: string }>;
+  ) => Promise<{
+    ok: boolean;
+    needsVerification?: boolean;
+    needsTotp?: boolean;
+    retryAfterSeconds?: number;
+    attemptsRemaining?: number;
+    error?: string;
+  }>;
   setupTwoFactor: (
     code?: string,
     rotate?: boolean
@@ -692,6 +788,18 @@ interface MindoraContextValue {
     code: string,
     newPassword: string
   ) => Promise<{ ok: boolean; error?: string }>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+    revokeOtherSessions?: boolean
+  ) => Promise<{ ok: boolean; revokedOtherCount?: number; error?: string }>;
+  fetchActiveSessions: () => Promise<UserSessionSummary[]>;
+  revokeSession: (
+    sessionId: string
+  ) => Promise<{ ok: boolean; revokedCurrent?: boolean; error?: string }>;
+  revokeAllOtherSessions: (
+    includeCurrent?: boolean
+  ) => Promise<{ ok: boolean; revokedCount?: number; error?: string }>;
   logout: () => Promise<void>;
   exportAccountData: () => Promise<boolean>;
   deleteAccount: (password: string) => Promise<{ ok: boolean; error?: string }>;
@@ -722,6 +830,11 @@ interface MindoraContextValue {
 
   // Past Papers & Documents
   toggleDownloadPaper: (paperId: string) => Promise<void>;
+  startOfflineDownload: (options: StartDownloadOptions) => Promise<boolean>;
+  pauseOfflineDownload: (id: string) => void;
+  cancelOfflineDownload: (id: string) => void;
+  resumeOfflineDownload: (options: StartDownloadOptions) => Promise<boolean>;
+  removeOfflineDownload: (id: string) => Promise<void>;
   contributeDocument: (input: {
     title: string;
     subject: string;
@@ -797,12 +910,22 @@ interface MindoraContextValue {
   }) => Promise<void>;
   reportAiMessage: (messageContent: string, reason: string) => Promise<void>;
 
-  // Media Upload (Q3/Q4)
-  uploadMediaFile: (input: {
-    filename: string;
-    mimeType: string;
-    dataBase64: string;
-  }) => Promise<{ url: string; mediaName: string; mediaMime: string } | null>;
+  // Media Upload & Resource Share (Q3/Q4 + Lot 3)
+  uploadMediaFile: (
+    input: {
+      filename: string;
+      mimeType: string;
+      dataBase64: string;
+    },
+    onProgress?: (percent: number) => void
+  ) => Promise<{ url: string; mediaName: string; mediaMime: string } | null>;
+  shareResourceToPeers: (input: {
+    resourceType: "document" | "past_paper" | "flashcard_deck";
+    resourceId: string;
+    friendIds: string[];
+    groupIds: string[];
+    note?: string;
+  }) => Promise<boolean>;
 
   // Groups (Q1, Q2, Q3)
   fetchStudyGroups: (filters?: {
@@ -935,7 +1058,10 @@ interface MindoraContextValue {
   adminUpdateAbout: (patch: Partial<AboutMetadata>) => Promise<AboutMetadata | null>;
 
   // R3 — Moderated Document Contributions (+ Admin Moderation)
-  uploadContribution: (formData: FormData) => Promise<DocumentRecord | null>;
+  uploadContribution: (
+    formData: FormData,
+    onProgress?: (percent: number) => void
+  ) => Promise<DocumentRecord | null>;
   fetchMyContributions: () => Promise<DocumentRecord[]>;
   fetchContributionDetail: (id: string) => Promise<DocumentRecord | null>;
   adminFetchContributions: (status?: string) => Promise<AdminContributionItem[]>;
@@ -988,6 +1114,28 @@ interface MindoraContextValue {
     suspended?: boolean,
     reason?: string
   ) => Promise<AdminUserSummary | null>;
+  adminUpdateUserRole: (userId: string, role: UserRole) => Promise<AdminUserSummary | null>;
+  adminRevokeUserSessions: (userId: string) => Promise<number | null>;
+  adminFetchAuditLogs: (params?: {
+    q?: string;
+    category?: string;
+    event?: string;
+    actor?: string;
+    target?: string;
+    from?: string;
+    to?: string;
+    page?: number;
+    pageSize?: number;
+  }) => Promise<{
+    logs: AuditLogEntry[];
+    total: number;
+    page: number;
+    pageSize: number;
+    totalPages: number;
+    availableEvents: string[];
+    availableActors: string[];
+  } | null>;
+  adminFetchRoles: () => Promise<RbacRoleMatrixRow[]>;
   adminFetchMetrics: () => Promise<AdminMetricsPayload | null>;
   adminFetchAnalyticsOverview: (period?: AnalyticsPeriod) => Promise<AdminAnalyticsOverview | null>;
   adminFetchAnalyticsRetention: (period?: AnalyticsPeriod) => Promise<AdminAnalyticsRetention | null>;
@@ -1090,6 +1238,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     favoritesRef.current = favorites;
   }, [favorites]);
   const [offlinePapersIndex, setOfflinePapersIndex] = useState<Record<string, OfflinePaperEntry>>({});
+  const [downloadTasks, setDownloadTasks] = useState<Record<string, DownloadTaskState>>({});
+  const [storageQuotaWarning, setStorageQuotaWarning] = useState<StorageQuotaAlert | null>(null);
+  const dismissStorageQuotaWarning = useCallback(() => setStorageQuotaWarning(null), []);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [quotaAlert, setQuotaAlert] = useState<{
     code: "QUOTA_EXCEEDED" | "SUBSCRIPTION_EXPIRED";
@@ -2002,6 +2153,89 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     };
   }, [state.isAuthenticated]);
 
+  // Deep Links & Universal Links handler (mindora://... and https://mindora.dev/...)
+  useEffect(() => {
+    const parseDeepLinkRoute = (rawUrl?: string | null): string | null => {
+      if (!rawUrl || typeof rawUrl !== "string") return null;
+      const trimmed = rawUrl.trim();
+      if (!trimmed) return null;
+      try {
+        if (trimmed.startsWith("mindora://")) {
+          const withoutScheme = trimmed.slice("mindora://".length).replace(/^app\/?/, "");
+          const normalized = withoutScheme.startsWith("/") ? withoutScheme : `/${withoutScheme}`;
+          return normalized === "/" ? "/home" : normalized;
+        }
+        const parsed = new URL(trimmed);
+        if (parsed.hash && parsed.hash.startsWith("#/")) {
+          return parsed.hash.slice(1);
+        }
+        const pathWithQuery = `${parsed.pathname || "/"}${parsed.search || ""}`;
+        const allowedPrefixes = [
+          "/flashcards",
+          "/battles",
+          "/groups",
+          "/past-papers",
+          "/shared",
+          "/planner",
+          "/search",
+          "/messages",
+          "/notifications",
+          "/mock-exams",
+        ];
+        if (allowedPrefixes.some((p) => parsed.pathname === p || parsed.pathname.startsWith(`${p}/`))) {
+          return pathWithQuery;
+        }
+      } catch {
+        // Ignore invalid URL payloads
+      }
+      return null;
+    };
+
+    const applyIncomingUrl = (url?: string | null) => {
+      const target = parseDeepLinkRoute(url);
+      if (!target) return;
+      recordDiagnosticBreadcrumb("deep_link_open", target);
+      navigate(target);
+    };
+
+    if (!isCapacitorNative() || !isPluginAvailable("App")) return;
+    let urlHandle: { remove: () => Promise<void> } | null = null;
+    CapApp.getLaunchUrl()
+      .then((res) => {
+        if (res?.url) applyIncomingUrl(res.url);
+      })
+      .catch(() => {});
+    CapApp.addListener("appUrlOpen", (event) => {
+      applyIncomingUrl(event?.url);
+    })
+      .then((h) => {
+        urlHandle = h;
+      })
+      .catch(() => {});
+
+    return () => {
+      urlHandle?.remove().catch(() => {});
+    };
+  }, [navigate]);
+
+  const checkForUpdates = useCallback(async (installedVersion?: string) => {
+    try {
+      const q = installedVersion ? `?current=${encodeURIComponent(installedVersion)}` : "";
+      return await apiFetch<{
+        clientVersion: string;
+        latestVersion: string;
+        minSupportedVersion: string;
+        updateAvailable: boolean;
+        releaseNotesEn: string[];
+        releaseNotesFr: string[];
+        downloadUrl: string;
+        checkedAt: string;
+      }>(`/api/app/version${q}`, { maxAttempts: 1, timeoutMs: 8000 });
+    } catch {
+      return null;
+    }
+  }, []);
+
   const toggleFavorite = useCallback(
     async (itemId: string): Promise<boolean> => {
       const cleanId = itemId.trim();
@@ -2122,7 +2356,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return { ok: true };
       } catch (err) {
         const typed = err as Error & {
-          data?: { needsVerification?: boolean; needsTotp?: boolean; email?: string };
+          status?: number;
+          data?: {
+            needsVerification?: boolean;
+            needsTotp?: boolean;
+            email?: string;
+            retryAfterSeconds?: number;
+            attemptsRemaining?: number;
+          };
         };
         if (typed.data?.needsVerification) {
           setState((prev) => ({
@@ -2146,7 +2387,12 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
         trackEvent("login_failed", { reason: typed.message.slice(0, 80) });
         showToast(typed.message, "error");
-        return { ok: false, error: typed.message };
+        return {
+          ok: false,
+          error: typed.message,
+          retryAfterSeconds: typed.data?.retryAfterSeconds,
+          attemptsRemaining: typed.data?.attemptsRemaining,
+        };
       }
     },
     [applyWorkspace, currentPath, navigate, replaceRootRoute, showToast, state.language]
@@ -2410,6 +2656,128 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }));
     navigate(isCapacitorNative() ? "/login" : "/welcome");
   }, [navigate]);
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string, revokeOtherSessions = true) => {
+      try {
+        const res = await apiFetch<{ ok: boolean; revokedOtherCount?: number }>(
+          "/api/users/me/change-password",
+          {
+            method: "POST",
+            body: JSON.stringify({
+              currentPassword,
+              newPassword,
+              revokeOtherSessions,
+            }),
+          }
+        );
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Mot de passe mis à jour."
+            : "Password updated successfully.",
+          "success"
+        );
+        return { ok: true, revokedOtherCount: res.revokedOtherCount || 0 };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to update password.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const fetchActiveSessions = useCallback(async (): Promise<UserSessionSummary[]> => {
+    try {
+      const res = await apiFetch<{ sessions: UserSessionSummary[] }>("/api/users/me/sessions");
+      return Array.isArray(res.sessions) ? res.sessions : [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const revokeSession = useCallback(
+    async (sessionId: string) => {
+      try {
+        const res = await apiFetch<{ ok: boolean; revokedCurrent?: boolean }>(
+          `/api/users/me/sessions/${encodeURIComponent(sessionId)}`,
+          { method: "DELETE" }
+        );
+        if (res.revokedCurrent) {
+          authEpochRef.current += 1;
+          await clearAuthTokens();
+          clearOfflineWorkspaceCache();
+          resetAnalytics();
+          setState((prev) => ({
+            ...buildEmptyState(),
+            language: prev.language,
+            theme: prev.theme,
+            settings: prev.settings,
+            supportContacts: prev.supportContacts,
+            faqEntries: prev.faqEntries,
+            aboutMetadata: prev.aboutMetadata,
+            publicReviews: prev.publicReviews,
+            publicPlans: prev.publicPlans,
+          }));
+          navigate(isCapacitorNative() ? "/login" : "/welcome");
+        } else {
+          showToast(
+            state.language === AppLanguage.FR ? "Session révoquée." : "Session revoked.",
+            "success"
+          );
+        }
+        return { ok: true, revokedCurrent: Boolean(res.revokedCurrent) };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to revoke session.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [navigate, showToast, state.language]
+  );
+
+  const revokeAllOtherSessions = useCallback(
+    async (includeCurrent = false) => {
+      try {
+        const suffix = includeCurrent ? "?includeCurrent=true" : "";
+        const res = await apiFetch<{ ok: boolean; revokedCount: number; includeCurrent?: boolean }>(
+          `/api/users/me/sessions${suffix}`,
+          { method: "DELETE" }
+        );
+        if (includeCurrent) {
+          authEpochRef.current += 1;
+          await clearAuthTokens();
+          clearOfflineWorkspaceCache();
+          resetAnalytics();
+          setState((prev) => ({
+            ...buildEmptyState(),
+            language: prev.language,
+            theme: prev.theme,
+            settings: prev.settings,
+            supportContacts: prev.supportContacts,
+            faqEntries: prev.faqEntries,
+            aboutMetadata: prev.aboutMetadata,
+            publicReviews: prev.publicReviews,
+            publicPlans: prev.publicPlans,
+          }));
+          navigate(isCapacitorNative() ? "/login" : "/welcome");
+        } else {
+          showToast(
+            state.language === AppLanguage.FR
+              ? `${res.revokedCount} autre(s) session(s) déconnectée(s).`
+              : `${res.revokedCount} other session(s) signed out.`,
+            "success"
+          );
+        }
+        return { ok: true, revokedCount: res.revokedCount || 0 };
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to revoke sessions.";
+        showToast(msg, "error");
+        return { ok: false, error: msg };
+      }
+    },
+    [navigate, showToast, state.language]
+  );
 
   const exportAccountData = useCallback(async () => {
     try {
@@ -2903,7 +3271,123 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast, state.language]
   );
 
-  // Past Papers & Documents (Real local download via @capacitor/filesystem + Cache API)
+  // Lot 3 — Managed Downloads & Storage Quota Subscription
+  useEffect(() => {
+    const unsubDl = subscribeDownloadTasks(setDownloadTasks);
+    const unsubQuota = subscribeStorageQuotaExceeded((alert) => {
+      setStorageQuotaWarning(alert);
+      showToast(
+        state.language === AppLanguage.FR
+          ? "Stockage local plein — videz le cache dans Paramètres → Stockage."
+          : "Local storage full — clear cache in Settings → Storage.",
+        "error"
+      );
+    });
+    return () => {
+      unsubDl();
+      unsubQuota();
+    };
+  }, [showToast, state.language]);
+
+  const startOfflineDownload = useCallback(
+    async (options: StartDownloadOptions): Promise<boolean> => {
+      try {
+        const saved = await startManagedDownload(options);
+        const nextIdx = await getOfflinePapersIndex();
+        setOfflinePapersIndex(nextIdx);
+        if (saved) {
+          if (options.kind === "past_paper") {
+            setState((prev) => ({
+              ...prev,
+              pastPapers: prev.pastPapers.map((p) =>
+                p.id === options.id ? { ...p, isDownloaded: true } : p
+              ),
+            }));
+            apiFetch<{ isDownloaded: boolean }>(`/api/past-papers/${options.id}/toggle-download`, {
+              method: "POST",
+            }).catch(() => {});
+            trackEvent("past_paper_downloaded", { paperId: options.id });
+          }
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Fichier enregistré hors-ligne !"
+              : "File saved for offline study!",
+            "success"
+          );
+          return true;
+        }
+        return false;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Download failed.";
+        showToast(msg, "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const pauseOfflineDownload = useCallback((id: string) => {
+    pauseManagedDownload(id);
+  }, []);
+
+  const cancelOfflineDownload = useCallback((id: string) => {
+    cancelManagedDownload(id);
+  }, []);
+
+  const resumeOfflineDownload = useCallback(
+    async (options: StartDownloadOptions): Promise<boolean> => {
+      try {
+        const saved = await resumeManagedDownload(options);
+        const nextIdx = await getOfflinePapersIndex();
+        setOfflinePapersIndex(nextIdx);
+        if (saved) {
+          if (options.kind === "past_paper") {
+            setState((prev) => ({
+              ...prev,
+              pastPapers: prev.pastPapers.map((p) =>
+                p.id === options.id ? { ...p, isDownloaded: true } : p
+              ),
+            }));
+          }
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Téléchargement repris et terminé !"
+              : "Download resumed and completed!",
+            "success"
+          );
+          return true;
+        }
+        return false;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Resume failed.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const removeOfflineDownload = useCallback(
+    async (id: string) => {
+      await removeManagedDownload(id);
+      const nextIdx = await getOfflinePapersIndex();
+      setOfflinePapersIndex(nextIdx);
+      setState((prev) => ({
+        ...prev,
+        pastPapers: prev.pastPapers.map((p) =>
+          p.id === id ? { ...p, isDownloaded: false } : p
+        ),
+      }));
+      showToast(
+        state.language === AppLanguage.FR
+          ? "Copie hors-ligne supprimée."
+          : "Offline copy removed.",
+        "info"
+      );
+    },
+    [showToast, state.language]
+  );
+
+  // Past Papers & Documents (Real local download via downloadManager + @capacitor/filesystem + Cache API)
   const toggleDownloadPaper = useCallback(
     async (paperId: string) => {
       const targetPaper = state.pastPapers.find((p) => p.id === paperId);
@@ -2913,10 +3397,32 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       try {
         if (currentlyDownloaded) {
           await removeOfflinePdf(paperId);
+          cancelManagedDownload(paperId);
+          const nextIdx = await getOfflinePapersIndex();
+          setOfflinePapersIndex(nextIdx);
+          setState((prev) => ({
+            ...prev,
+            pastPapers: prev.pastPapers.map((p) =>
+              p.id === paperId ? { ...p, isDownloaded: false } : p
+            ),
+          }));
+          apiFetch<{ isDownloaded: boolean }>(`/api/past-papers/${paperId}/toggle-download`, {
+            method: "POST",
+          }).catch(() => {});
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Fichier hors-ligne supprimé."
+              : "Removed offline PDF copy.",
+            "info"
+          );
         } else if (targetPaper) {
-          await downloadPdfForOffline({
-            paperId: targetPaper.id,
+          await startOfflineDownload({
+            id: targetPaper.id,
+            kind: "past_paper",
+            title: targetPaper.title,
             fileName: `${targetPaper.subject}_${targetPaper.year}_${targetPaper.id}`,
+            url: `/api/past-papers/${targetPaper.id}/pdf`,
+            expectedMimeType: "application/pdf",
             fallbackText: {
               title: targetPaper.title,
               subject: targetPaper.subject,
@@ -2934,43 +3440,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             },
           });
         }
-
-        const nextIdx = await getOfflinePapersIndex();
-        setOfflinePapersIndex(nextIdx);
-        const nextDownloaded = !currentlyDownloaded;
-
-        setState((prev) => ({
-          ...prev,
-          pastPapers: prev.pastPapers.map((p) =>
-            p.id === paperId ? { ...p, isDownloaded: nextDownloaded } : p
-          ),
-        }));
-
-        apiFetch<{ isDownloaded: boolean }>(`/api/past-papers/${paperId}/toggle-download`, {
-          method: "POST",
-        }).catch(() => {});
-
-        if (nextDownloaded) {
-          trackEvent("past_paper_downloaded", { paperId });
-          showToast(
-            state.language === AppLanguage.FR
-              ? "Sujet enregistré dans le stockage local hors-ligne !"
-              : "Past paper downloaded to offline storage!",
-            "success"
-          );
-        } else {
-          showToast(
-            state.language === AppLanguage.FR
-              ? "Fichier hors-ligne supprimé."
-              : "Removed offline PDF copy.",
-            "info"
-          );
-        }
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to save paper offline.", "error");
       }
     },
-    [offlinePapersIndex, showToast, state.language, state.pastPapers]
+    [offlinePapersIndex, showToast, startOfflineDownload, state.language, state.pastPapers]
   );
 
   const contributeDocument = useCallback(
@@ -4199,24 +4673,88 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast, state.language]
   );
 
-  // Media Upload (Q3/Q4)
+  // Media Upload (Q3/Q4 + Lot 3 real progress & sharing)
   const uploadMediaFile = useCallback(
-    async (input: { filename: string; mimeType: string; dataBase64: string }) => {
+    async (
+      input: { filename: string; mimeType: string; dataBase64: string },
+      onProgress?: (percent: number) => void
+    ) => {
       try {
-        const res = await apiFetch<{ url: string; mediaName: string; mediaMime: string }>(
-          "/api/media/upload",
-          {
-            method: "POST",
-            body: JSON.stringify(input),
-          }
-        );
+        const approxBytes = Math.ceil((input.dataBase64.length * 3) / 4);
+        if (approxBytes > 12 * 1024 * 1024) {
+          throw new Error(
+            state.language === AppLanguage.FR
+              ? "Fichier trop volumineux (maximum 8 Mo)."
+              : "File too large (8 MB maximum)."
+          );
+        }
+        const res = await xhrUploadWithProgress<{
+          url: string;
+          mediaName: string;
+          mediaMime: string;
+        }>("/api/media/upload", JSON.stringify(input), {
+          contentType: "application/json",
+          onProgress,
+        });
         return res;
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to upload media.", "error");
         return null;
       }
     },
-    [showToast]
+    [showToast, state.language]
+  );
+
+  const shareResourceToPeers = useCallback(
+    async (input: {
+      resourceType: "document" | "past_paper" | "flashcard_deck";
+      resourceId: string;
+      friendIds: string[];
+      groupIds: string[];
+      note?: string;
+    }) => {
+      try {
+        const res = await apiFetch<{
+          sentFriends: number;
+          sentGroups: number;
+          skippedBlocked: number;
+          directConversations: DirectConversation[];
+          studyGroups: StudyGroup[];
+        }>("/api/share/resource", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => {
+          const nextConvs = [...prev.directConversations];
+          for (const conv of res.directConversations || []) {
+            const idx = nextConvs.findIndex((c) => c.id === conv.id);
+            if (idx >= 0) nextConvs[idx] = conv;
+            else nextConvs.unshift(conv);
+          }
+          const nextGroups = prev.studyGroups.map((g) => {
+            const updated = (res.studyGroups || []).find((u) => u.id === g.id);
+            return updated || g;
+          });
+          return {
+            ...prev,
+            directConversations: nextConvs,
+            studyGroups: nextGroups,
+          };
+        });
+        const total = (res.sentFriends || 0) + (res.sentGroups || 0);
+        showToast(
+          state.language === AppLanguage.FR
+            ? `Ressource partagée (${total} conversation${total > 1 ? "s" : ""})${res.skippedBlocked > 0 ? ` · ${res.skippedBlocked} bloqué(s) ignoré(s)` : ""}.`
+            : `Resource shared (${total} target${total > 1 ? "s" : ""})${res.skippedBlocked > 0 ? ` · ${res.skippedBlocked} blocked skipped` : ""}.`,
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to share resource.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
   );
 
   // Study Groups (Q1, Q2, Q3)
@@ -5781,16 +6319,16 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast, state.language]
   );
 
-  // R3 — Moderated Document Contributions (+ Admin Moderation)
+  // R3 — Moderated Document Contributions (+ Admin Moderation + XHR Upload Progress)
   const uploadContribution = useCallback(
-    async (formData: FormData) => {
+    async (formData: FormData, onProgress?: (percent: number) => void) => {
       try {
-        const res = await apiFormFetch<{
+        const res = await xhrUploadWithProgress<{
           id: string;
           status: string;
           credits_potential: number;
           document: DocumentRecord;
-        }>("/api/contribute/upload", formData);
+        }>("/api/contribute/upload", formData, { onProgress });
         setState((prev) => ({
           ...prev,
           documents: [res.document, ...prev.documents],
@@ -6178,6 +6716,102 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     },
     [showToast, state.language]
   );
+
+  const adminUpdateUserRole = useCallback(
+    async (userId: string, role: UserRole) => {
+      try {
+        const res = await apiFetch<{ user: AdminUserSummary }>(
+          `/api/admin/users/${encodeURIComponent(userId)}/role`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ role }),
+          }
+        );
+        showToast(
+          state.language === AppLanguage.FR
+            ? `Rôle mis à jour : ${res.user.role}`
+            : `Role updated: ${res.user.role}`,
+          "success"
+        );
+        return res.user;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update user role.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminRevokeUserSessions = useCallback(
+    async (userId: string) => {
+      try {
+        const res = await apiFetch<{ ok: boolean; revokedCount: number }>(
+          `/api/admin/users/${encodeURIComponent(userId)}/revoke-sessions`,
+          { method: "POST" }
+        );
+        showToast(
+          state.language === AppLanguage.FR
+            ? `${res.revokedCount} session(s) révoquée(s).`
+            : `${res.revokedCount} session(s) revoked.`,
+          "success"
+        );
+        return res.revokedCount;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to revoke sessions.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const adminFetchAuditLogs = useCallback(
+    async (params?: {
+      q?: string;
+      category?: string;
+      event?: string;
+      actor?: string;
+      target?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      pageSize?: number;
+    }) => {
+      try {
+        const qs = new URLSearchParams();
+        if (params?.q) qs.set("q", params.q);
+        if (params?.category && params.category !== "all") qs.set("category", params.category);
+        if (params?.event && params.event !== "all") qs.set("event", params.event);
+        if (params?.actor && params.actor !== "all") qs.set("actor", params.actor);
+        if (params?.target) qs.set("target", params.target);
+        if (params?.from) qs.set("from", params.from);
+        if (params?.to) qs.set("to", params.to);
+        if (params?.page) qs.set("page", String(params.page));
+        if (params?.pageSize) qs.set("pageSize", String(params.pageSize));
+        const suffix = qs.toString() ? `?${qs.toString()}` : "";
+        return await apiFetch<{
+          logs: AuditLogEntry[];
+          total: number;
+          page: number;
+          pageSize: number;
+          totalPages: number;
+          availableEvents: string[];
+          availableActors: string[];
+        }>(`/api/admin/audit-logs${suffix}`);
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
+  const adminFetchRoles = useCallback(async (): Promise<RbacRoleMatrixRow[]> => {
+    try {
+      const res = await apiFetch<{ roles: RbacRoleMatrixRow[] }>("/api/admin/roles");
+      return Array.isArray(res.roles) ? res.roles : [];
+    } catch {
+      return [];
+    }
+  }, []);
 
   const adminFetchMetrics = useCallback(async () => {
     try {
@@ -7148,6 +7782,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     toggleFavorite,
     offlinePapersIndex,
     refreshOfflinePapersIndex,
+    downloadTasks,
+    storageQuotaWarning,
+    dismissStorageQuotaWarning,
     toasts,
     showToast,
     dismissToast,
@@ -7158,6 +7795,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     refreshWorkspace,
     retryBackendConnection,
     enterOfflineMode,
+    checkForUpdates,
     unreadNotificationCount,
     unreadDmCount,
     totalDueFlashcards,
@@ -7175,6 +7813,10 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     resendOtp,
     requestPasswordReset,
     confirmPasswordReset,
+    changePassword,
+    fetchActiveSessions,
+    revokeSession,
+    revokeAllOtherSessions,
     logout,
     exportAccountData,
     deleteAccount,
@@ -7191,6 +7833,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     markSessionStatus,
     deleteStudyPlan,
     toggleDownloadPaper,
+    startOfflineDownload,
+    pauseOfflineDownload,
+    cancelOfflineDownload,
+    resumeOfflineDownload,
+    removeOfflineDownload,
     contributeDocument,
     createDeck,
     updateDeck,
@@ -7218,6 +7865,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     sendAiMessage,
     reportAiMessage,
     uploadMediaFile,
+    shareResourceToPeers,
     fetchStudyGroups,
     fetchRecommendedGroups,
     fetchStudyGroupDetail,
@@ -7312,6 +7960,10 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     adminFetchUsers,
     adminFetchUserActivity,
     adminToggleSuspendUser,
+    adminUpdateUserRole,
+    adminRevokeUserSessions,
+    adminFetchAuditLogs,
+    adminFetchRoles,
     adminFetchMetrics,
     adminFetchAnalyticsOverview,
     adminFetchAnalyticsRetention,

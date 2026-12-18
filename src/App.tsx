@@ -45,6 +45,7 @@ const NotFoundPage = lazy(() =>
   import("./site/PublicPages").then((m) => ({ default: m.NotFoundPage }))
 );
 import { HomeView } from "./screens/HomeView";
+import { GlobalSearchView } from "./screens/GlobalSearchView";
 import { StudySessionFocusView } from "./screens/StudySessionFocusView";
 import { AiTutorView, SharedChatView } from "./screens/AiTutorView";
 import {
@@ -123,6 +124,7 @@ import {
   AdminOperationsView,
   AdminSubscriptionsView,
 } from "./screens/AdminContentAndBillingViews";
+import { AdminAuditLogsView, AdminRolesView } from "./screens/AdminAuditViews";
 import { AppLanguage } from "./types/mindora";
 
 const PublicPageFallback: React.FC = () => (
@@ -143,6 +145,7 @@ const RedirectToLogin: React.FC = () => {
 
 const PROTECTED_ROUTE_PREFIXES = [
   "/home",
+  "/search",
   "/ai",
   "/planner",
   "/session/",
@@ -366,6 +369,7 @@ const MindoraRouter: React.FC = () => {
 
   const renderMainScreen = () => {
     if (routePath === "/home" || routePath === "/") return <HomeView />;
+    if (routePath === "/search") return <GlobalSearchView />;
     if (routePath === "/progress") return <ProgressAnalyticsView />;
     if (routePath === "/ai") return <AiTutorView />;
 
@@ -426,6 +430,8 @@ const MindoraRouter: React.FC = () => {
     }
 
     if (routePath === "/admin") return <AdminDashboardView />;
+    if (routePath === "/admin/audit-logs") return <AdminAuditLogsView />;
+    if (routePath === "/admin/roles") return <AdminRolesView />;
     if (routePath === "/admin/activity") return <AdminActivityView />;
     if (routePath === "/admin/groups") return <AdminGroupsControlView />;
     if (routePath === "/admin/study-groups") return <AdminStudyGroupsView />;

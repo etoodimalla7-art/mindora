@@ -27,6 +27,8 @@ import {
   type AnalyticsPeriod,
   type AiMessage,
   type AppNotification,
+  type AuditLogCategory,
+  type AuditLogEntry,
   type BattleQuestion,
   type BattleStatus,
   type BattleRecord,
@@ -75,7 +77,10 @@ import {
   type UserAchievement,
   type UserActivityItem,
   type UserProfile,
+  type UserSessionSummary,
 } from "../src/types/mindora";
+
+export type { AuditLogEntry };
 import {
   ACHIEVEMENTS_CATALOG,
   DEFAULT_ABOUT_METADATA,
@@ -116,6 +121,8 @@ export interface ServerUser extends UserProfile {
   passwordHash: string;
   totpSecret?: string;
   totpEnabled?: boolean;
+  failedLoginAttempts?: number;
+  lockedUntil?: number;
   activityDates: string[];
   lastActivityAt?: string;
   createdAt: string;
@@ -126,8 +133,14 @@ export interface ServerUser extends UserProfile {
 }
 
 export interface SessionRecord {
+  id?: string;
   token: string;
   userId: string;
+  ip?: string;
+  userAgent?: string;
+  deviceLabel?: string;
+  createdAt?: string;
+  lastActiveAt?: string;
   expiresAt: number;
   refreshToken?: string;
   refreshExpiresAt?: number;
@@ -280,14 +293,51 @@ export interface DeviceTokenRecord {
   updatedAt: string;
 }
 
-export interface AuditLogEntry {
-  id: string;
-  timestamp: string;
-  event: string;
-  actorId?: string;
-  actorEmail?: string;
-  ip?: string;
-  details?: string;
+export function deriveDeviceLabel(userAgent?: string): string {
+  const ua = String(userAgent || "").trim();
+  if (!ua) return "Unknown Device";
+  const lower = ua.toLowerCase();
+  const isCapacitor = lower.includes("capacitor") || lower.includes("mindora");
+  let os = "Web Browser";
+  if (lower.includes("android")) os = isCapacitor ? "Android App" : "Android";
+  else if (lower.includes("iphone") || lower.includes("ipad") || lower.includes("ios")) os = isCapacitor ? "iOS App" : "iOS";
+  else if (lower.includes("windows")) os = "Windows";
+  else if (lower.includes("mac os") || lower.includes("macintosh")) os = "macOS";
+  else if (lower.includes("linux")) os = "Linux";
+
+  let browser = "";
+  if (lower.includes("edg/")) browser = "Edge";
+  else if (lower.includes("chrome/") && !lower.includes("chromium")) browser = "Chrome";
+  else if (lower.includes("firefox/")) browser = "Firefox";
+  else if (lower.includes("safari/") && !lower.includes("chrome/")) browser = "Safari";
+  else if (lower.includes("curl/")) browser = "CLI";
+
+  if (browser && !os.endsWith("App")) {
+    return `${browser} · ${os}`;
+  }
+  return os;
+}
+
+export function getSessionPublicId(sess: SessionRecord): string {
+  if (sess.id) return sess.id;
+  const hash = crypto.createHash("sha256").update(sess.token).digest("hex").slice(0, 12);
+  return `sess-${hash}`;
+}
+
+export function toSessionSummary(sess: SessionRecord, currentToken: string): UserSessionSummary {
+  const fallbackIso = new Date(
+    Math.max(0, (sess.expiresAt || Date.now()) - 7 * 24 * 60 * 60 * 1000)
+  ).toISOString();
+  return {
+    id: getSessionPublicId(sess),
+    deviceLabel: sess.deviceLabel || deriveDeviceLabel(sess.userAgent),
+    userAgent: (sess.userAgent || "Unknown").slice(0, 180),
+    ip: sess.ip || "—",
+    createdAt: sess.createdAt || fallbackIso,
+    lastActiveAt: sess.lastActiveAt || sess.createdAt || fallbackIso,
+    expiresAt: sess.expiresAt,
+    isCurrent: sess.token === currentToken,
+  };
 }
 
 export interface MindoraDatabase {
@@ -657,20 +707,47 @@ export function getUserNotificationPrefs(userId: string): NotificationPrefs {
   };
 }
 
+function inferAuditCategory(event: string): AuditLogCategory {
+  const e = event.toUpperCase();
+  if (e.includes("SESSION")) return "session";
+  if (e.includes("GDPR") || e.includes("ACCOUNT_DELETED")) return "rgpd";
+  if (e.includes("PAYMENT") || e.includes("SUBSCRIPTION") || e.includes("QUOTA")) return "billing";
+  if (
+    e.includes("SUSPEND") ||
+    e.includes("GROUP") ||
+    e.includes("MESSAGE") ||
+    e.includes("REPORT") ||
+    e.includes("CONTRIBUTION") ||
+    e.includes("BATTLE") ||
+    e.includes("REVIEW")
+  ) {
+    return "moderation";
+  }
+  if (e.startsWith("ADMIN_")) return "admin";
+  return "auth";
+}
+
 export function appendSecurityAuditLog(entry: Omit<AuditLogEntry, "id" | "timestamp">): void {
   const db = getDb();
   const full: AuditLogEntry = {
     id: `aud-${crypto.randomUUID().slice(0, 8)}`,
     timestamp: new Date().toISOString(),
     event: entry.event,
+    category: entry.category || inferAuditCategory(entry.event),
     actorId: entry.actorId,
     actorEmail: entry.actorEmail,
+    actorName: entry.actorName,
+    actorRole: entry.actorRole,
+    targetType: entry.targetType,
+    targetId: entry.targetId,
+    targetLabel: entry.targetLabel,
     ip: entry.ip,
+    userAgent: entry.userAgent ? entry.userAgent.slice(0, 220) : undefined,
     details: entry.details,
   };
   db.auditLogs.unshift(full);
-  if (db.auditLogs.length > 1000) {
-    db.auditLogs = db.auditLogs.slice(0, 1000);
+  if (db.auditLogs.length > 2000) {
+    db.auditLogs = db.auditLogs.slice(0, 2000);
   }
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -1857,14 +1934,25 @@ export function createNewUserRecord(input: {
   };
 }
 
-export function createSessionForUser(userId: string): SessionRecord {
+export function createSessionForUser(
+  userId: string,
+  meta?: { ip?: string; userAgent?: string }
+): SessionRecord {
   const db = getDb();
   const token = crypto.randomBytes(32).toString("hex");
   const refreshToken = crypto.randomBytes(32).toString("hex");
   const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const cleanUa = meta?.userAgent ? String(meta.userAgent).slice(0, 220) : undefined;
   const session: SessionRecord = {
+    id: `sess-${crypto.randomUUID().slice(0, 12)}`,
     token,
     userId,
+    ip: meta?.ip,
+    userAgent: cleanUa,
+    deviceLabel: deriveDeviceLabel(cleanUa),
+    createdAt: nowIso,
+    lastActiveAt: nowIso,
     expiresAt: now + 7 * 24 * 60 * 60 * 1000,
     refreshToken,
     refreshExpiresAt: now + 30 * 24 * 60 * 60 * 1000,

@@ -28,10 +28,13 @@ import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, GroupMessage, StudyGroup, isAdminRole } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
+  ConfirmActionModal,
   EmptyState,
   MindoraCard,
   ModalContainer,
   PageHeader,
+  PaginationBar,
+  PullToRefresh,
 } from "../components/MindoraComponents";
 import { CardListSkeleton, ChatSkeleton, GroupsSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
@@ -89,6 +92,8 @@ export const StudyGroupsView: React.FC = () => {
   const [languageFilter, setLanguageFilter] = useState("ALL");
   const [recommendedGroups, setRecommendedGroups] = useState<StudyGroup[]>([]);
   const [loadingList, setLoadingList] = useState(false);
+  const [groupPage, setGroupPage] = useState(1);
+  const GROUPS_PAGE_SIZE = 12;
 
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showCodeModal, setShowCodeModal] = useState(false);
@@ -214,8 +219,19 @@ export const StudyGroupsView: React.FC = () => {
     }
   };
 
+  const groupTotalPages = Math.max(1, Math.ceil(displayedGroups.length / GROUPS_PAGE_SIZE));
+  const safeGroupPage = Math.min(groupPage, groupTotalPages);
+  const pagedGroups = displayedGroups.slice(
+    (safeGroupPage - 1) * GROUPS_PAGE_SIZE,
+    safeGroupPage * GROUPS_PAGE_SIZE
+  );
+
+  useEffect(() => {
+    setGroupPage(1);
+  }, [tab, query, subjectFilter, levelFilter, languageFilter]);
+
   return (
-    <div className="space-y-6">
+    <PullToRefresh onRefresh={refreshData} className="space-y-6">
       <PageHeader
         title={s.learn.studyGroups}
         subtitle={s.learn.studyGroupsDesc}
@@ -371,88 +387,96 @@ export const StudyGroupsView: React.FC = () => {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {displayedGroups.map((group) => (
-            <MindoraCard key={group.id} className="flex flex-col justify-between gap-4">
-              <div>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <div className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-500 dark:text-slate-400">
-                    {group.isOfficial && (
-                      <>
-                        <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
-                          <Shield className="h-3.5 w-3.5" />
-                          {s.social.official}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    {group.visibility === "private" && (
-                      <>
-                        <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                          <Lock className="h-3 w-3" />
-                          {isFr ? "Privé" : "Private"}
-                        </span>
-                        <span aria-hidden="true">·</span>
-                      </>
-                    )}
-                    <span className="truncate text-indigo-600 dark:text-indigo-400">
-                      {group.subject}
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            {pagedGroups.map((group) => (
+              <MindoraCard key={group.id} className="flex flex-col justify-between gap-4">
+                <div>
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <div className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-500 dark:text-slate-400">
+                      {group.isOfficial && (
+                        <>
+                          <span className="inline-flex items-center gap-1 text-indigo-600 dark:text-indigo-400">
+                            <Shield className="h-3.5 w-3.5" />
+                            {s.social.official}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                        </>
+                      )}
+                      {group.visibility === "private" && (
+                        <>
+                          <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                            <Lock className="h-3 w-3" />
+                            {isFr ? "Privé" : "Private"}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                        </>
+                      )}
+                      <span className="truncate text-indigo-600 dark:text-indigo-400">
+                        {group.subject}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="truncate">{group.level}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{group.language}</span>
+                    </div>
+
+                    <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
+                      <Users className="h-3.5 w-3.5" />
+                      {group.memberCount}
                     </span>
-                    <span aria-hidden="true">·</span>
-                    <span className="truncate">{group.level}</span>
-                    <span aria-hidden="true">·</span>
-                    <span>{group.language}</span>
                   </div>
 
-                  <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
-                    <Users className="h-3.5 w-3.5" />
-                    {group.memberCount}
-                  </span>
+                  <h2 className="mt-2 font-display text-lg font-bold text-slate-900 dark:text-white">
+                    {group.name}
+                  </h2>
+                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {group.description}
+                  </p>
                 </div>
 
-                <h2 className="mt-2 font-display text-lg font-bold text-slate-900 dark:text-white">
-                  {group.name}
-                </h2>
-                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {group.description}
-                </p>
-              </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleJoinGroup(group.id)}
+                      className={`rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition ${
+                        group.joined
+                          ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                          : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                      }`}
+                    >
+                      {group.joined ? (isFr ? "Membre" : "Joined") : isFr ? "Rejoindre" : "Join"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/groups/${group.id}/info`)}
+                      title={s.social.groupInfo}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    >
+                      <Info className="h-3.5 w-3.5" />
+                      <span>{isFr ? "Infos" : "Info"}</span>
+                    </button>
+                  </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
-                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => toggleJoinGroup(group.id)}
-                    className={`rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition ${
-                      group.joined
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-                        : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                    }`}
+                    onClick={() => navigate(`/groups/${group.id}`)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
                   >
-                    {group.joined ? (isFr ? "Membre" : "Joined") : isFr ? "Rejoindre" : "Join"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/groups/${group.id}/info`)}
-                    title={s.social.groupInfo}
-                    className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-                  >
-                    <Info className="h-3.5 w-3.5" />
-                    <span>{isFr ? "Infos" : "Info"}</span>
+                    <MessageSquare className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Ouvrir le salon" : "Open Chat"}</span>
                   </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate(`/groups/${group.id}`)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
-                >
-                  <MessageSquare className="h-3.5 w-3.5" />
-                  <span>{isFr ? "Ouvrir le salon" : "Open Chat"}</span>
-                </button>
-              </div>
-            </MindoraCard>
-          ))}
+              </MindoraCard>
+            ))}
+          </div>
+          <PaginationBar
+            page={safeGroupPage}
+            totalItems={displayedGroups.length}
+            pageSize={GROUPS_PAGE_SIZE}
+            onPageChange={setGroupPage}
+          />
         </div>
       )}
 
@@ -666,7 +690,7 @@ export const StudyGroupsView: React.FC = () => {
           </div>
         </form>
       </ModalContainer>
-    </div>
+    </PullToRefresh>
   );
 };
 
@@ -922,6 +946,8 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copiedCode, setCopiedCode] = useState(false);
   const [reportGroupOpen, setReportGroupOpen] = useState(false);
+  const [confirmDeleteGroup, setConfirmDeleteGroup] = useState(false);
+  const [deletingGroup, setDeletingGroup] = useState(false);
   const [blockMemberTarget, setBlockMemberTarget] = useState<{
     userId: string;
     userName: string;
@@ -990,7 +1016,10 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
     : "";
 
   const handleDelete = async () => {
+    setDeletingGroup(true);
     const ok = await deleteStudyGroup(group.id);
+    setDeletingGroup(false);
+    setConfirmDeleteGroup(false);
     if (ok) navigate("/groups");
   };
 
@@ -1087,8 +1116,8 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
             {canDelete && (
               <button
                 type="button"
-                onClick={handleDelete}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                onClick={() => setConfirmDeleteGroup(true)}
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>{s.common.delete}</span>
@@ -1351,6 +1380,23 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
         userId={blockMemberTarget?.userId || ""}
         userName={blockMemberTarget?.userName || ""}
       />
+
+      <ConfirmActionModal
+        open={confirmDeleteGroup}
+        onClose={() => {
+          if (!deletingGroup) setConfirmDeleteGroup(false);
+        }}
+        onConfirm={handleDelete}
+        busy={deletingGroup}
+        title={isFr ? "Supprimer ce groupe d'étude ?" : "Delete this study group?"}
+        description={
+          isFr
+            ? `Le groupe « ${group.name} », son historique de messages et les accès associés seront supprimés.`
+            : `Study group "${group.name}", its message history, and member access will be permanently deleted.`
+        }
+        confirmLabel={s.common.delete}
+        cancelLabel={s.common.cancel}
+      />
     </div>
   );
 };
@@ -1382,6 +1428,11 @@ export const AdminStudyGroupsView: React.FC = () => {
   const [saving, setSaving] = useState(false);
 
   const [editingGroup, setEditingGroup] = useState<StudyGroup | null>(null);
+  const [confirmDeleteAdminGroup, setConfirmDeleteAdminGroup] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+  const [deletingAdminGroup, setDeletingAdminGroup] = useState(false);
 
   useEffect(() => {
     fetchStudyGroups();
@@ -1618,8 +1669,8 @@ export const AdminStudyGroupsView: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => deleteStudyGroup(g.id)}
-                  className="rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                  onClick={() => setConfirmDeleteAdminGroup({ id: g.id, name: g.name })}
+                  className="min-h-[44px] rounded-xl border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
                 >
                   {s.common.delete}
                 </button>
@@ -1696,6 +1747,31 @@ export const AdminStudyGroupsView: React.FC = () => {
           </>
         )}
       </ModalContainer>
+
+      <ConfirmActionModal
+        open={Boolean(confirmDeleteAdminGroup)}
+        onClose={() => {
+          if (!deletingAdminGroup) setConfirmDeleteAdminGroup(null);
+        }}
+        onConfirm={async () => {
+          if (!confirmDeleteAdminGroup) return;
+          setDeletingAdminGroup(true);
+          await deleteStudyGroup(confirmDeleteAdminGroup.id);
+          setDeletingAdminGroup(false);
+          setConfirmDeleteAdminGroup(null);
+        }}
+        busy={deletingAdminGroup}
+        title={isFr ? "Supprimer ce groupe ?" : "Delete this group?"}
+        description={
+          confirmDeleteAdminGroup
+            ? isFr
+              ? `Le groupe « ${confirmDeleteAdminGroup.name} » sera supprimé définitivement.`
+              : `Group "${confirmDeleteAdminGroup.name}" will be permanently deleted.`
+            : ""
+        }
+        confirmLabel={s.common.delete}
+        cancelLabel={s.common.cancel}
+      />
     </div>
   );
 };

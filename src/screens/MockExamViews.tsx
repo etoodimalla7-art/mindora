@@ -7,27 +7,75 @@ import {
   GraduationCap,
   Play,
   Plus,
+  RefreshCw,
   Sparkles,
   Target,
+  WifiOff,
   X,
   XCircle,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, ExamStatus } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
-import { EmptyState, MindoraCard, PageHeader, ReadinessRing } from "../components/MindoraComponents";
+import {
+  EmptyState,
+  ErrorRetryCard,
+  MindoraCard,
+  PageHeader,
+  PaginationBar,
+  PullToRefresh,
+  ReadinessRing,
+} from "../components/MindoraComponents";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 
 export const MockExamsListView: React.FC = () => {
-  const { state, goBack, navigate, startOfficialMockExam, quotaAlert, dismissQuotaAlert } =
-    useMindora();
+  const {
+    state,
+    goBack,
+    navigate,
+    startOfficialMockExam,
+    quotaAlert,
+    dismissQuotaAlert,
+    refreshWorkspace,
+    isOffline,
+    backendOffline,
+    workspaceError,
+    retryBackendConnection,
+  } = useMindora();
+  const networkUnavailable = isOffline || backendOffline;
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const pendingMistakesCount = state.mistakes.filter((m) => m.status === "pending").length;
   const [startingOfficialId, setStartingOfficialId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const EXAMS_PAGE_SIZE = 10;
+  const paginatedExams = state.mockExams.slice((page - 1) * EXAMS_PAGE_SIZE, page * EXAMS_PAGE_SIZE);
 
   return (
-    <div className="space-y-6">
+    <PullToRefresh onRefresh={refreshWorkspace} className="space-y-6">
+      {workspaceError && (
+        <ErrorRetryCard message={workspaceError} onRetry={refreshWorkspace} />
+      )}
+      {networkUnavailable && (
+        <MindoraCard className="flex flex-wrap items-center justify-between gap-3 border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-800/70 dark:bg-amber-950/25">
+          <div className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-[#E2E8F0]">
+            <WifiOff className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>
+              {isFr
+                ? "Mode hors-ligne : vos examens déjà chargés et corrigés restent accessibles. Une connexion est requise pour générer de nouvelles épreuves IA."
+                : "Offline mode: cached exams and results remain available. Connect to generate new AI mock exams."}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => retryBackendConnection()}
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            <span>{isFr ? "Réessayer" : "Retry"}</span>
+          </button>
+        </MindoraCard>
+      )}
       <PageHeader
         title={s.learn.mockExams}
         subtitle={s.learn.mockExamsDesc}
@@ -161,8 +209,9 @@ export const MockExamsListView: React.FC = () => {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {state.mockExams.map((exam) => {
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+          {paginatedExams.map((exam) => {
             const isSubmitted = exam.status === ExamStatus.SUBMITTED;
             return (
               <MindoraCard key={exam.id} className="flex flex-col justify-between gap-4">
@@ -219,9 +268,16 @@ export const MockExamsListView: React.FC = () => {
               </MindoraCard>
             );
           })}
+          </div>
+          <PaginationBar
+            page={page}
+            pageSize={EXAMS_PAGE_SIZE}
+            totalItems={state.mockExams.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
-    </div>
+    </PullToRefresh>
   );
 };
 

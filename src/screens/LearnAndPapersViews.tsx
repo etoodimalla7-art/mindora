@@ -15,11 +15,15 @@ import {
   Heart,
   Layers,
   Loader2,
+  Pause,
+  Play,
   RotateCcw,
   Search,
+  Share2,
   Sparkles,
   Swords,
   Target,
+  Trash2,
   Trophy,
   Users,
   X,
@@ -32,16 +36,20 @@ import {
   MindoraCard,
   ModalContainer,
   PageHeader,
+  PaginationBar,
+  PullToRefresh,
 } from "../components/MindoraComponents";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { PdfCanvasViewer } from "../components/PdfCanvasViewer";
+import { ShareResourceModal } from "../components/ShareResourceModal";
 import { CardListSkeleton } from "../components/Skeletons";
 import { buildSampleExamPdfBytes, readOfflinePdfBytes } from "../utils/offlineStore";
+import { formatStorageBytes } from "../utils/storageManager";
 import { triggerConfetti } from "../utils/feedback";
 import { trackEvent } from "../utils/analytics";
 
 export const LearnHubView: React.FC = () => {
-  const { state, navigate, totalDueFlashcards } = useMindora();
+  const { state, navigate, totalDueFlashcards, refreshWorkspace } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const [query, setQuery] = useState("");
@@ -156,7 +164,7 @@ export const LearnHubView: React.FC = () => {
   });
 
   return (
-    <div className="space-y-6">
+    <PullToRefresh onRefresh={refreshWorkspace} className="space-y-6">
       <PageHeader title={s.learn.title} subtitle={s.learn.subtitle} />
 
       {/* Search + Interactive Filter Chips */}
@@ -263,7 +271,7 @@ export const LearnHubView: React.FC = () => {
           })}
         </div>
       )}
-    </div>
+    </PullToRefresh>
   );
 };
 
@@ -317,10 +325,16 @@ export const PastPapersView: React.FC = () => {
   const {
     state,
     goBack,
-    toggleDownloadPaper,
+    downloadTasks,
+    startOfflineDownload,
+    pauseOfflineDownload,
+    cancelOfflineDownload,
+    resumeOfflineDownload,
+    removeOfflineDownload,
     offlinePapersIndex,
     favorites,
     toggleFavorite,
+    refreshWorkspace,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
@@ -331,10 +345,42 @@ export const PastPapersView: React.FC = () => {
   const [sortBy, setSortBy] = useState<PastPaperSortBy>("relevance");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
   const [previewPaper, setPreviewPaper] = useState<PastPaper | null>(null);
+  const [sharePaper, setSharePaper] = useState<PastPaper | null>(null);
   const [showMarkScheme, setShowMarkScheme] = useState(false);
   const [previewMode, setPreviewMode] = useState<"questions" | "pdf">("questions");
   const [offlinePdfBytes, setOfflinePdfBytes] = useState<Uint8Array | null>(null);
+
+  const buildPaperDownloadOptions = (paper: PastPaper) => ({
+    id: paper.id,
+    kind: "past_paper" as const,
+    title: paper.title,
+    fileName: `${paper.subject}_${paper.year}_${paper.id}`,
+    url: `/api/past-papers/${paper.id}/pdf`,
+    expectedMimeType: "application/pdf",
+    fallbackText: {
+      title: paper.title,
+      subject: paper.subject,
+      year: paper.year,
+      lines: [
+        `${paper.country} · ${paper.session} · ${paper.level}`,
+        paper.summary,
+        "",
+        "Questions:",
+        ...(paper.sampleQuestions || []),
+        ...(paper.hasMarkScheme && paper.markSchemeHighlights?.length
+          ? ["", "Mark Scheme / Corrigé:", ...paper.markSchemeHighlights]
+          : []),
+      ],
+    },
+  });
+
+  const PAPERS_PAGE_SIZE = 12;
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [examFilter, subjectFilter, yearFilter, sortBy, onlyFavorites, query]);
 
   React.useEffect(() => {
     let active = true;
@@ -450,6 +496,11 @@ export const PastPapersView: React.FC = () => {
     { id: "OTHER", label: isFr ? "BEPC / BTS / HND" : "BEPC / BTS / HND" },
   ];
 
+  const paginatedPapers = filtered.slice(
+    (page - 1) * PAPERS_PAGE_SIZE,
+    page * PAPERS_PAGE_SIZE
+  );
+
   const sortOptions: Array<{ value: PastPaperSortBy; label: string }> = [
     { value: "relevance", label: isFr ? "Pertinence" : "Relevance" },
     { value: "year_desc", label: isFr ? "Année (plus récente)" : "Year (newest)" },
@@ -458,7 +509,10 @@ export const PastPapersView: React.FC = () => {
   ];
 
   return (
-    <div className="space-y-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
+    <PullToRefresh
+      onRefresh={refreshWorkspace}
+      className="space-y-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]"
+    >
       <PageHeader
         title={s.learn.pastPapers}
         subtitle={
@@ -635,10 +689,16 @@ export const PastPapersView: React.FC = () => {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {filtered.map((paper) => {
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+          {paginatedPapers.map((paper) => {
             const isFav = favorites.includes(paper.id);
             const board = resolvePaperExamBoard(paper);
+            const offlineEntry = offlinePapersIndex[paper.id];
+            const isSaved = Boolean(offlineEntry) || Boolean(paper.isDownloaded);
+            const task = downloadTasks[paper.id];
+            const isDownloading = task?.status === "downloading";
+            const isPausedOrError = task?.status === "paused" || task?.status === "error";
             return (
             <MindoraCard key={paper.id} className="flex flex-col justify-between gap-4 p-4 sm:p-5">
               <div>
@@ -666,38 +726,127 @@ export const PastPapersView: React.FC = () => {
                 <p className="mt-1.5 text-xs text-slate-600 dark:text-slate-400">{paper.summary}</p>
               </div>
 
+              {(isDownloading || isPausedOrError) && task && (
+                <div className="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-3 text-xs dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                      {isDownloading
+                        ? isFr
+                          ? "Téléchargement..."
+                          : "Downloading..."
+                        : task.status === "paused"
+                          ? isFr
+                            ? "En pause"
+                            : "Paused"
+                          : isFr
+                            ? "Erreur"
+                            : "Error"}
+                    </span>
+                    <span className="font-mono font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                      {task.progressPercent}% · {formatStorageBytes(task.receivedBytes, isFr)}
+                      {task.totalBytes ? ` / ${formatStorageBytes(task.totalBytes, isFr)}` : ""}
+                    </span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                    <div
+                      className={`h-full rounded-full transition-all duration-150 ${
+                        task.status === "error"
+                          ? "bg-rose-500"
+                          : task.status === "paused"
+                            ? "bg-amber-500"
+                            : "bg-indigo-600 dark:bg-[#818CF8]"
+                      }`}
+                      style={{ width: `${Math.max(4, task.progressPercent)}%` }}
+                    />
+                  </div>
+                  {task.error && (
+                    <p className="text-[11px] font-medium text-rose-600 dark:text-rose-400">
+                      {task.error}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   {paper.durationMinutes} min ·{" "}
                   {paper.hasMarkScheme ? (isFr ? "Corrigé inclus" : "Mark scheme") : ""}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => toggleDownloadPaper(paper.id)}
-                    className={`btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold ${
-                      paper.isDownloaded || offlinePapersIndex[paper.id]
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
-                        : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
-                    }`}
+                    onClick={() => setSharePaper(paper)}
+                    aria-label={isFr ? "Partager" : "Share"}
+                    title={isFr ? "Partager à un ami ou groupe" : "Share with friend or group"}
+                    className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#1E2433]"
                   >
-                    {paper.isDownloaded || offlinePapersIndex[paper.id] ? (
-                      <>
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        <span>
-                          {isFr ? "Hors ligne" : "Saved"}
-                          {offlinePapersIndex[paper.id]
-                            ? ` (${Math.max(1, Math.round(offlinePapersIndex[paper.id].sizeBytes / 1024))} KB)`
-                            : ""}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <Download className="h-3.5 w-3.5" />
-                        <span>{isFr ? "Enregistrer" : "Offline"}</span>
-                      </>
-                    )}
+                    <Share2 className="h-4 w-4" />
                   </button>
+
+                  {isDownloading ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => pauseOfflineDownload(paper.id)}
+                        className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                      >
+                        <Pause className="h-3.5 w-3.5" />
+                        <span>{isFr ? "Pause" : "Pause"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => cancelOfflineDownload(paper.id)}
+                        aria-label={isFr ? "Annuler" : "Cancel"}
+                        className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>{isFr ? "Annuler" : "Cancel"}</span>
+                      </button>
+                    </>
+                  ) : isPausedOrError ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => resumeOfflineDownload(buildPaperDownloadOptions(paper))}
+                        className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]"
+                      >
+                        <Play className="h-3.5 w-3.5" />
+                        <span>{isFr ? "Reprendre" : "Resume"}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => cancelOfflineDownload(paper.id)}
+                        aria-label={isFr ? "Annuler" : "Cancel"}
+                        className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-slate-700"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </>
+                  ) : isSaved ? (
+                    <button
+                      type="button"
+                      onClick={() => removeOfflineDownload(paper.id)}
+                      title={isFr ? "Supprimer la copie hors-ligne" : "Remove offline copy"}
+                      className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>
+                        {isFr ? "Hors ligne" : "Saved"}
+                        {offlineEntry ? ` (${formatStorageBytes(offlineEntry.sizeBytes, isFr)})` : ""}
+                      </span>
+                      <Trash2 className="ml-0.5 h-3 w-3 opacity-70" />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => startOfflineDownload(buildPaperDownloadOptions(paper))}
+                      className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      <span>{isFr ? "Télécharger" : "Offline"}</span>
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => {
@@ -720,6 +869,13 @@ export const PastPapersView: React.FC = () => {
             </MindoraCard>
             );
           })}
+          </div>
+          <PaginationBar
+            page={page}
+            pageSize={PAPERS_PAGE_SIZE}
+            totalItems={filtered.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
 
@@ -777,16 +933,26 @@ export const PastPapersView: React.FC = () => {
                   {isFr ? "Lecteur PDF hors-ligne" : "Offline PDF Viewer"}
                 </button>
               </div>
-              {!(previewPaper.isDownloaded || offlinePapersIndex[previewPaper.id]) && (
+              <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => toggleDownloadPaper(previewPaper.id)}
-                  className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-[#818CF8]"
+                  onClick={() => setSharePaper(previewPaper)}
+                  className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
                 >
-                  <Download className="h-3.5 w-3.5" />
-                  <span>{isFr ? "Télécharger PDF" : "Download PDF"}</span>
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>{isFr ? "Partager" : "Share"}</span>
                 </button>
-              )}
+                {!(previewPaper.isDownloaded || offlinePapersIndex[previewPaper.id]) && (
+                  <button
+                    type="button"
+                    onClick={() => startOfflineDownload(buildPaperDownloadOptions(previewPaper))}
+                    className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-[#818CF8]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Télécharger PDF" : "Download PDF"}</span>
+                  </button>
+                )}
+              </div>
             </div>
 
             <div className="flex-1 space-y-5 overflow-y-auto pt-4 text-sm">
@@ -848,24 +1014,81 @@ export const PastPapersView: React.FC = () => {
           </div>
         )}
       </ModalContainer>
-    </div>
+
+      {sharePaper && (
+        <ShareResourceModal
+          open={Boolean(sharePaper)}
+          onClose={() => setSharePaper(null)}
+          resourceType="past_paper"
+          resourceId={sharePaper.id}
+          resourceTitle={sharePaper.title}
+          resourceSubtitle={`${sharePaper.subject} · ${sharePaper.year} · ${sharePaper.country}`}
+        />
+      )}
+    </PullToRefresh>
   );
 };
 
 export const DocumentsView: React.FC = () => {
-  const { state, goBack, navigate, favorites, toggleFavorite } = useMindora();
+  const {
+    state,
+    goBack,
+    navigate,
+    favorites,
+    toggleFavorite,
+    offlinePapersIndex,
+    downloadTasks,
+    startOfflineDownload,
+    pauseOfflineDownload,
+    cancelOfflineDownload,
+    resumeOfflineDownload,
+    removeOfflineDownload,
+    refreshWorkspace,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [page, setPage] = useState(1);
+  const [shareDoc, setShareDoc] = useState<DocumentRecord | null>(null);
+  const DOCS_PAGE_SIZE = 12;
+
+  const buildDocDownloadOptions = (doc: DocumentRecord) => ({
+    id: doc.id,
+    kind: "document" as const,
+    title: doc.title,
+    fileName: `${doc.title}_${doc.id}`,
+    url: doc.fileUrl || undefined,
+    expectedMimeType: doc.mimeType || "application/pdf",
+    fallbackText: {
+      title: doc.title,
+      subject: doc.subject,
+      year: doc.year || new Date().getFullYear(),
+      lines: [
+        `${doc.subject} · ${doc.level} · ${doc.country}`,
+        doc.description || "",
+        "",
+        doc.excerpt || "",
+      ],
+    },
+  });
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [onlyFavorites]);
 
   const favDocCount = state.documents.filter((d) => favorites.includes(d.id)).length;
   const visibleDocs = state.documents.filter((d) => !onlyFavorites || favorites.includes(d.id));
+  const paginatedDocs = visibleDocs.slice((page - 1) * DOCS_PAGE_SIZE, page * DOCS_PAGE_SIZE);
 
   return (
-    <div className="space-y-6">
+    <PullToRefresh onRefresh={refreshWorkspace} className="space-y-6">
       <PageHeader
         title={s.learn.documents}
-        subtitle={s.learn.documentsDesc}
+        subtitle={
+          isFr
+            ? "Vos cours et fiches indexés : téléchargez hors-ligne, ouvrez dans le lecteur PDF ou partagez avec vos amis et groupes."
+            : s.learn.documentsDesc
+        }
         onBack={goBack}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -932,64 +1155,187 @@ export const DocumentsView: React.FC = () => {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
-          {visibleDocs.map((doc) => {
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+          {paginatedDocs.map((doc) => {
             const isFav = favorites.includes(doc.id);
+            const offlineEntry = offlinePapersIndex[doc.id];
+            const dlTask = downloadTasks[doc.id];
+            const isDownloading = dlTask?.status === "downloading";
+            const isPausedOrErr = dlTask?.status === "paused" || dlTask?.status === "error";
             return (
               <MindoraCard
                 key={doc.id}
                 onClick={() => navigate(`/contribute/${doc.id}`)}
-                className="space-y-2.5"
+                className="flex flex-col justify-between gap-3"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                    {doc.subject} · {doc.fileType} · {doc.fileSizeKb} KB
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                      {doc.subject} · {doc.fileType} · {doc.fileSizeKb} KB
+                    </p>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <span
+                        className={`text-xs font-semibold ${
+                          doc.status === "REJECTED"
+                            ? "text-rose-600 dark:text-rose-400"
+                            : doc.status === "PENDING"
+                              ? "text-amber-600 dark:text-amber-400"
+                              : "text-emerald-600 dark:text-emerald-400"
+                        }`}
+                      >
+                        {doc.status} (+{doc.creditsAwarded || doc.creditsPotential || 0} cr)
+                      </span>
+                      <button
+                        type="button"
+                        aria-label={isFr ? "Ajouter aux favoris" : "Toggle favorite"}
+                        aria-pressed={isFav}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleFavorite(doc.id);
+                        }}
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                          isFav
+                            ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
+                            : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
+                        }`}
+                      >
+                        <Heart className={`h-4 w-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                      </button>
+                    </div>
+                  </div>
+                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                    {doc.title}
+                  </h3>
+                  <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {doc.excerpt || doc.description}
                   </p>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <span
-                      className={`text-xs font-semibold ${
-                        doc.status === "REJECTED"
-                          ? "text-rose-600 dark:text-rose-400"
-                          : doc.status === "PENDING"
-                            ? "text-amber-600 dark:text-amber-400"
-                            : "text-emerald-600 dark:text-emerald-400"
-                      }`}
-                    >
-                      {doc.status} (+{doc.creditsAwarded || doc.creditsPotential || 0} cr)
-                    </span>
-                    <button
-                      type="button"
-                      aria-label={isFr ? "Ajouter aux favoris" : "Toggle favorite"}
-                      aria-pressed={isFav}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleFavorite(doc.id);
-                      }}
-                      className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                        isFav
-                          ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
-                          : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
-                      }`}
-                    >
-                      <Heart className={`h-4 w-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
-                    </button>
+                </div>
+
+                {(isDownloading || isPausedOrErr) && dlTask && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    className="space-y-1 rounded-xl border border-slate-200 bg-slate-50/80 p-2.5 text-xs dark:border-[#2D3748] dark:bg-[#0A0E1A]"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">
+                        {isDownloading
+                          ? isFr
+                            ? "Téléchargement..."
+                            : "Downloading..."
+                          : dlTask.status === "paused"
+                            ? isFr
+                              ? "En pause"
+                              : "Paused"
+                            : dlTask.error || (isFr ? "Erreur" : "Error")}
+                      </span>
+                      <span className="font-mono font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                        {dlTask.progressPercent}%
+                      </span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+                      <div
+                        className="h-full rounded-full bg-indigo-600 transition-all duration-150 dark:bg-[#818CF8]"
+                        style={{ width: `${Math.max(4, dlTask.progressPercent)}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2.5 dark:border-slate-800"
+                >
+                  <p className="text-[11px] text-slate-400">
+                    {doc.level} · {doc.country} · {doc.uploadedAt}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {doc.status !== "REJECTED" && (
+                      <button
+                        type="button"
+                        onClick={() => setShareDoc(doc)}
+                        aria-label={isFr ? "Partager le document" : "Share document"}
+                        title={isFr ? "Partager à un ami ou groupe" : "Share with friend or group"}
+                        className="btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-[#1E2433]"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
+                    {isDownloading ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => pauseOfflineDownload(doc.id)}
+                          className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                        >
+                          <Pause className="h-3 w-3" />
+                          <span>{isFr ? "Pause" : "Pause"}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => cancelOfflineDownload(doc.id)}
+                          aria-label={isFr ? "Annuler" : "Cancel"}
+                          className="btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </>
+                    ) : isPausedOrErr ? (
+                      <button
+                        type="button"
+                        onClick={() => resumeOfflineDownload(buildDocDownloadOptions(doc))}
+                        className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-indigo-300 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]"
+                      >
+                        <Play className="h-3 w-3" />
+                        <span>{isFr ? "Reprendre" : "Resume"}</span>
+                      </button>
+                    ) : offlineEntry ? (
+                      <button
+                        type="button"
+                        onClick={() => removeOfflineDownload(doc.id)}
+                        className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>{formatStorageBytes(offlineEntry.sizeBytes, isFr)}</span>
+                        <Trash2 className="h-3 w-3 opacity-70" />
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => startOfflineDownload(buildDocDownloadOptions(doc))}
+                        className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                      >
+                        <Download className="h-3.5 w-3.5" />
+                        <span>{isFr ? "Hors ligne" : "Offline"}</span>
+                      </button>
+                    )}
                   </div>
                 </div>
-                <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                  {doc.title}
-                </h3>
-                <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {doc.excerpt || doc.description}
-                </p>
-                <p className="text-[11px] text-slate-400">
-                  {doc.level} · {doc.country} · {doc.uploadedAt}
-                </p>
               </MindoraCard>
             );
           })}
+          </div>
+          <PaginationBar
+            page={page}
+            pageSize={DOCS_PAGE_SIZE}
+            totalItems={visibleDocs.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
-    </div>
+
+      {shareDoc && (
+        <ShareResourceModal
+          open={Boolean(shareDoc)}
+          onClose={() => setShareDoc(null)}
+          resourceType="document"
+          resourceId={shareDoc.id}
+          resourceTitle={shareDoc.title}
+          resourceSubtitle={`${shareDoc.subject} · ${shareDoc.fileType} · ${shareDoc.fileSizeKb} KB`}
+        />
+      )}
+    </PullToRefresh>
   );
 };
 
@@ -1028,6 +1374,7 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
   const [tags, setTags] = useState<string[]>([]);
   const [excerpt, setExcerpt] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
 
   React.useEffect(() => {
     let active = true;
@@ -1155,8 +1502,10 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
     if (excerpt.trim()) fd.append("excerpt", excerpt.trim());
 
     setSubmitting(true);
-    const created = await uploadContribution(fd);
+    setUploadProgress(5);
+    const created = await uploadContribution(fd, (pct) => setUploadProgress(pct));
     setSubmitting(false);
+    setUploadProgress(0);
     if (created) {
       setShowModal(false);
       setSelectedFile(null);
@@ -1531,6 +1880,21 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                 />
               </div>
 
+              {submitting && (
+                <div className="space-y-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs dark:border-indigo-900/50 dark:bg-indigo-950/30">
+                  <div className="flex items-center justify-between font-semibold text-indigo-700 dark:text-indigo-300">
+                    <span>{isFr ? "Envoi du document..." : "Uploading document..."}</span>
+                    <span className="font-mono tabular-nums">{uploadProgress}%</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-indigo-600 transition-all duration-150 dark:bg-indigo-400"
+                      style={{ width: `${Math.max(5, uploadProgress)}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-wrap justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -1545,7 +1909,7 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                   className="btn-interactive min-h-[48px] rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                 >
                   {submitting
-                    ? s.common.loading
+                    ? `${uploadProgress}%`
                     : isFr
                       ? `Soumettre (+${estimatedCredits} cr potentiels)`
                       : `Submit (+${estimatedCredits} potential cr)`}
@@ -1562,12 +1926,21 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
   docId,
   celebrate,
 }) => {
-  const { state, goBack, navigate, fetchContributionDetail } = useMindora();
+  const {
+    state,
+    goBack,
+    navigate,
+    fetchContributionDetail,
+    offlinePapersIndex,
+    startOfflineDownload,
+    removeOfflineDownload,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
   const [doc, setDoc] = useState<DocumentRecord | null>(null);
   const [loading, setLoading] = useState(true);
+  const [shareOpen, setShareOpen] = useState(false);
 
   React.useEffect(() => {
     let active = true;
@@ -1575,7 +1948,7 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
       setLoading(true);
       const found = await fetchContributionDetail(docId);
       if (active) {
-        setDoc(found);
+        setDoc(found || state.documents.find((d) => d.id === docId) || null);
         setLoading(false);
         if (found && celebrate) {
           triggerConfetti();
@@ -1585,7 +1958,7 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
     return () => {
       active = false;
     };
-  }, [celebrate, docId, fetchContributionDetail]);
+  }, [celebrate, docId, fetchContributionDetail, state.documents]);
 
   if (loading) {
     return <CardListSkeleton cards={2} />;
@@ -1598,6 +1971,7 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
 
   const isImage = doc.mimeType?.startsWith("image/") || ["PNG", "JPG", "JPEG"].includes(doc.fileType);
   const isPdf = doc.mimeType === "application/pdf" || doc.fileType === "PDF";
+  const savedOffline = offlinePapersIndex[doc.id];
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
@@ -1605,6 +1979,55 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
         title={doc.title}
         subtitle={`${doc.subject} · ${doc.level} · ${doc.fileType} · ${doc.fileSizeKb} KB`}
         onBack={goBack}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            {doc.status !== "REJECTED" && (
+              <button
+                type="button"
+                onClick={() => setShareOpen(true)}
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>{isFr ? "Partager" : "Share"}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() =>
+                savedOffline
+                  ? removeOfflineDownload(doc.id)
+                  : startOfflineDownload({
+                      id: doc.id,
+                      kind: "document",
+                      title: doc.title,
+                      fileName: `${doc.title}_${doc.id}`,
+                      url: doc.fileUrl || undefined,
+                      expectedMimeType: doc.mimeType || "application/pdf",
+                      fallbackText: {
+                        title: doc.title,
+                        subject: doc.subject,
+                        year: doc.year || new Date().getFullYear(),
+                        lines: [doc.description || "", doc.excerpt || ""],
+                      },
+                    })
+              }
+              className={`btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold ${
+                savedOffline
+                  ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
+                  : "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-[#818CF8]"
+              }`}
+            >
+              {savedOffline ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Download className="h-3.5 w-3.5" />}
+              <span>
+                {savedOffline
+                  ? `${isFr ? "Hors ligne" : "Offline"} (${formatStorageBytes(savedOffline.sizeBytes, isFr)})`
+                  : isFr
+                    ? "Enregistrer hors-ligne"
+                    : "Save Offline"}
+              </span>
+            </button>
+          </div>
+        }
       />
 
       {doc.status === "REJECTED" && (
@@ -1691,6 +2114,15 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
           </div>
         )}
       </MindoraCard>
+
+      <ShareResourceModal
+        open={shareOpen}
+        onClose={() => setShareOpen(false)}
+        resourceType="document"
+        resourceId={doc.id}
+        resourceTitle={doc.title}
+        resourceSubtitle={`${doc.subject} · ${doc.fileType} · ${doc.fileSizeKb} KB`}
+      />
     </div>
   );
 };

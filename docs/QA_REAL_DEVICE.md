@@ -1,14 +1,14 @@
-# MINDORA — QA Appareil Réel, Conformité Stores & Audit UX/Accessibilité (WS6)
+# MINDORA — QA Appareil Réel, Conformité Stores & Audit UX/Accessibilité (WS6 + Complétude Lot 1)
 
 Date de génération : 2026-12-18  
 Bundle ID / Application ID : `com.mindora.app`  
 Version : `1.0.1` (`versionCode: 2`, Android `targetSdk 36`, Capacitor 6)
 
-> **Transparence d'environnement (WS6)**  
+> **Transparence d'environnement (WS6 & Lot 1)**  
 > Cette sandbox Linux dispose du serveur Express/Vite local (`http://127.0.0.1:3000`), de Node 22, de TypeScript et du CLI Capacitor (`cap sync android`). Elle **ne dispose ni d'un téléphone Android/iOS physique ni d'ADB/Xcode**.  
 > En conséquence, chaque scénario distingue explicitement :
 > - **Statut Code/API Sandbox** : vérifié réellement sur le serveur local, TypeScript et le build Vite.
-> - **Statut Appareil Réel (`PENDING_REAL_DEVICE`)** : à valider physiquement sur téléphone Android (APK release/debug) et iPhone (TestFlight) avant soumission Google Play / App Store (`WS7`).
+> - **Statut Appareil Réel (`PENDING_REAL_DEVICE`)** : à valider physiquement sur téléphone Android (APK release/debug) et iPhone (TestFlight) avant soumission Google Play / App Store (`WS7`), conjointement aux Lots 2–9 de `docs/COMPLETENESS_AUDIT.md`.
 
 ---
 
@@ -34,6 +34,10 @@ Version : `1.0.1` (`versionCode: 2`, Android `targetSdk 36`, Capacitor 6)
 # Installer l'APK release ou debug sur téléphone USB (Débogage USB activé)
 adb install -r android/app/build/outputs/apk/release/app-release.apk
 
+# Tester les Deep Links Android (schéma custom + App Link HTTPS)
+adb shell am start -W -a android.intent.action.VIEW -d "mindora://flashcards" com.mindora.app
+adb shell am start -W -a android.intent.action.VIEW -d "https://mindora.dev/past-papers" com.mindora.app
+
 # Capturer les logs filtrés MINDORA + crashs AndroidRuntime / Chromium WebView
 adb logcat -c
 adb logcat *:E AndroidRuntime:E Capacitor:V MindoraRuntime:V chromium:W | tee mindora-android-logcat.txt
@@ -53,6 +57,8 @@ adb logcat *:E AndroidRuntime:E Capacitor:V MindoraRuntime:V chromium:W | tee mi
 | **A08** | **Parcours WS2-C (Duels, Rappels, Paiements, Quotas)** | 1. Lancer un défi depuis `Home` en choisissant `5`, `10` ou `15` questions.<br>2. Dans `Settings/Notifications`, activer Rappel quotidien (`18:00`) et cliquer **Tester le rappel**.<br>3. Dans `Abonnements`, initier un paiement MTN MoMo/Orange sandbox (`pending`) puis **Simuler confirmation** (`succeeded`).<br>4. Tester dépassement quota IA (`402 QUOTA_EXCEEDED`). | Duel créé avec le bon nombre de questions ; notification locale affichée dans le tiroir Android ; paiement passe de `pending` à `succeeded` ; bannière quota affiche le lien vers `/subscriptions`. | **PASS (API)** — Checkout `201 pending` → `200 succeeded` confirmé ; UI `HomeView`, `localReminders.ts`, `SubscriptionsView` audités. | `PENDING_REAL_DEVICE` | Sur Android 13+, vérifier boîte de dialogue permission `POST_NOTIFICATIONS`. |
 | **A09** | **Conformité Google Play WS4 (`targetSdk 36`)** | 1. Sur Android 15/16, utiliser le geste retour système (Predictive Back) sur une modale, puis une page interne, puis `Home`.<br>2. Vérifier barre d'état & barre de navigation (edge-to-edge).<br>3. Inspecter Permissions dans Paramètres Android.<br>4. Ouvrir `Paramètres → Politique de confidentialité` (`/privacy`). | Retour ferme d'abord la modale, puis remonte l'historique, puis minimise sur `Home` ; aucune permission superflue ; `/privacy` lisible hors-app et in-app. | **PASS (Code/API)** — `targetSdkVersion 36`, `enableOnBackInvokedCallback="true"`, permissions minimales dans `AndroidManifest.xml`, `GET /privacy` = `200`. | `PENDING_REAL_DEVICE` | Vérifier l'aperçu du Predictive Back sur émulateur/téléphone Android 15/16. |
 | **A10** | **Sentry & Diagnostics Crashs** | 1. Compiler avec `VITE_SENTRY_DSN` renseigné.<br>2. Déclencher une erreur capturée par `MindoraErrorBoundary` ou rejeter une promesse non gérée.<br>3. Vérifier l'événement dans le dashboard Sentry ET dans `Settings → Diagnostics`. | Incident capturé localement (Preferences + `mindora-crash-logs.txt`) et remonté dans Sentry avec trace + plateforme `Android Capacitor`. | **PASS (Code)** — `initSentry()`, `installGlobalErrorHandlers()`, `captureClientException()`, `formatCrashLogsReport()` vérifiés. | `PENDING_REAL_DEVICE` | Vérifier réception sur sentry.io avec `VITE_SENTRY_DSN` actif. |
+| **A11** | **Deep Links (`mindora://` & `https://mindora.dev`)** | 1. App tuée : lancer `adb shell am start -W -a android.intent.action.VIEW -d "mindora://flashcards" com.mindora.app`.<br>2. App en arrière-plan : ouvrir `https://mindora.dev/past-papers` puis `mindora://groups`. | L'app s'ouvre directement sur la bonne route interne (`getLaunchUrl()` au cold start, `appUrlOpen` à chaud). | **PASS (Code)** — `AndroidManifest.xml` (`intent-filter`) + `CapApp.getLaunchUrl()` / `appUrlOpen` dans `MindoraContext.tsx`. | `PENDING_REAL_DEVICE` | `adb logcat -s Capacitor/AppPlugin` + vérifier `assetlinks.json` pour vérification App Links automatique. |
+| **A12** | **Basiques P0 Lot 1** | 1. Ouvrir Recherche globale (`/search`) depuis le header.<br>2. Tester Pull-to-Refresh + Pagination sur Annales, Flashcards, Examens blancs, Groupes, Messages, Notifications.<br>3. Tenter de supprimer un planning / conv IA / groupe / notifications / matière perso.<br>4. Vérifier « Activité récente » sur `Home` et « Vérifier les mises à jour » dans `Settings` / `About`. | Recherche multi-catégories instantanée, gestes pull-to-refresh fluides, pagination claire, modale `ConfirmActionModal` systématique avant suppression, version vérifiée via `/api/app/version`. | **PASS (Code & API)** — Composants `GlobalSearchView`, `PullToRefresh`, `PaginationBar`, `ConfirmActionModal`, `GET /api/app/version` implémentés et vérifiés. | `PENDING_REAL_DEVICE` | Vérifier comportement tactile Pull-to-Refresh sur WebView Android. |
 
 ---
 
@@ -68,6 +74,7 @@ adb logcat *:E AndroidRuntime:E Capacitor:V MindoraRuntime:V chromium:W | tee mi
 | **I06** | **Compte Démo App Store Review** | Connexion avec `demo@mindora.dev` / `DemoPass123!` sans OTP bloquant, données préremplies visibles dès l'arrivée sur `Home`. | **PASS (API)** — Login `demo@mindora.dev` HTTP `200` validé en live. | `PENDING_REAL_DEVICE` |
 | **I07** | **Guideline 3.1.1 — Paiements (`freeBetaMode = true`)** | Sur iOS (`/subscriptions`), **aucune mention ni bouton MTN MoMo / Orange Money**, aucun champ téléphone de paiement externe, affichage clair **Bêta v1 · Accès Gratuit**. | **PASS (Code & Fix WS6)** — Isolé par `getNativePlatform() === "ios"`. | `PENDING_REAL_DEVICE` |
 | **I08** | **Notifications Locales & Push APNs** | Activer rappel quotidien et push sur iPhone : message affiche `iOS natif` (plus `Android natif`), token enregistré avec `platform: "ios"`. | **PASS (Code & API Fix WS6)** — `getNativePlatform()` + `/api/notifications/register-device` (`platform: "ios"` HTTP `201`). | `PENDING_REAL_DEVICE` |
+| **I09** | **Universal Links & Basiques P0 (Lot 1)** | Tester ouverture lien `mindora://flashcards` / Universal Link `https://mindora.dev/past-papers`, recherche `/search`, pull-to-refresh WebView iOS, `ConfirmActionModal`, « Activité récente » et « Vérifier mises à jour ». | **PASS (Code)** — `CapApp.getLaunchUrl()` + `appUrlOpen` + composants Lot 1 compatibles Safari/WKWebView. | `PENDING_REAL_DEVICE` |
 
 ---
 
@@ -121,3 +128,38 @@ adb logcat *:E AndroidRuntime:E Capacitor:V MindoraRuntime:V chromium:W | tee mi
   2. Sur **iOS uniquement**, `SubscriptionsView` n'expose ni tarifs XAF externes, ni MTN MoMo, ni Orange Money, ni lien d'achat externe — uniquement l'accès gratuit Bêta v1 et les crédits gagnés via la communauté (`Contribute`).
   3. Sur **Android et Web**, le flux Mobile Money Sandbox (`mtn_momo` / `orange_money` / `demo_sandbox`) reste intact pour les tests et la suite du déploiement.
 - **Évolution v1.1+** : Si des abonnements payants iOS sont activés ultérieurement, intégrer StoreKit 2 (`@revenuecat/purchases-capacitor` ou plugin IAP natif) tout en conservant `freeBetaMode` désactivable côté serveur via `/api/admin/quotas`.
+
+---
+
+## 7. Checklist Site Public (Lighthouse, SEO, Parité & Cookies RGPD)
+
+| Contrôle Site Public | Critère attendu | Statut Sandbox | Statut Production / Navigateur Réel |
+| :--- | :--- | :--- | :--- |
+| **Lighthouse Performance** | Score `>= 90` desktop & mobile (lazy loading routes publiques déjà actif) | **PASS (Architecture)** — Chunks `PublicLayout`, `PublicPages`, `PublicHomeView` séparés | `PENDING_REAL_DEVICE` (Audit Chrome DevTools / PSI sur URL déployée) |
+| **Lighthouse SEO, A11y & Best Practices** | Scores `>= 90` sur les 3 axes, `meta` OG/Twitter, JSON-LD `SoftwareApplication` / `FAQPage`, contrastes AA | **PASS (Code)** — `index.html`, `public/robots.txt`, `public/sitemap.xml` vérifiés | `PENDING_REAL_DEVICE` |
+| **Bannière Cookies RGPD (Lot 1)** | Affichage au 1er visit vitrine, choix « Essentiels uniquement » / « Tout accepter » persisté dans `mindora_cookie_consent_v1`, lien direct `/cookies` | **PASS (Code)** — `CookieConsentBanner` dans `src/site/PublicLayout.tsx` | `PENDING_REAL_DEVICE` |
+| **Parité Promesses vs App réelle** | Aucune promesse de fonctionnalité inexistante, liens APK `/app-release.apk` valides, waitlist iOS TestFlight fonctionnelle | **PASS (Code & API)** — Waitlist & badges branchés sur endpoints réels | `PENDING_REAL_DEVICE` |
+
+---
+
+## 8. Checklist Sécurité Complète (OWASP, Auth & RGPD)
+
+| Contrôle Sécurité | Critère attendu | Statut Sandbox | Vérification complémentaire requise |
+| :--- | :--- | :--- | :--- |
+| **Rate-Limit & Verrouillage Auth** | Blocage après 5 tentatives échouées (`/api/auth/login`, `/api/auth/verify-otp`, `/api/auth/forgot-password`), code HTTP `429` | **PASS (`run_security_v4.mjs`)** | Vérifier derrière reverse-proxy production (`trust proxy`) |
+| **Expiration JWT & Refresh Token** | Access token court terme + rotation refresh token à usage unique + invalidation au logout | **PASS (API & `authFetchRaw`)** | Auditer durée TTL production & révocation multi-appareils (**Lot 2**) |
+| **Contrôle d'accès IDOR & RBAC** | Isolation stricte par `userId` / rôle (`student` vs `admin` / `super_admin`) sur notes, plans, examens, messages, routes `/api/admin/*` | **PASS (`run_security_v4.mjs` A01)** | Ajouter écran `/admin/audit-logs` & gestion rôles (**Lot 2**) |
+| **Purge & Export RGPD** | Export JSON complet utilisateur (`/api/users/me/export`) + suppression compte avec confirmation mot de passe (`/api/users/me` `DELETE`) | **PASS (API)** | Ajouter purge dédiée historique IA (**Lot 7**) |
+
+---
+
+## 9. Checklist Admin Complète (Supervision, Modération & Monétisation)
+
+| Module Admin | Fonctionnalités attendues & vérifiées | Statut Code / API | Reste à finaliser (Lots suivants) |
+| :--- | :--- | :--- | :--- |
+| **Supervision Live (`/admin`)** | Flux temps réel WebSocket activité, métriques utilisateurs actifs, santé backend & mode maintenance | **PASS (Code & WS)** | Test charge WebSocket multi-onglets en production |
+| **Modération Communauté** | Modération groupes d'étude (`/admin/study-groups`), messages signalés, file signalements (`/admin/reports`), blocage utilisateurs | **PASS (Code & API)** | Interface dédiée consultation `/api/admin/audit-logs` (**Lot 2**) |
+| **Contenus & Contributions** | Validation/rejet contributions PDF étudiants, création/édition fiches officielles & examens blancs officiels | **PASS (Code & API)** | Vérification taille & prévisualisation PDF modérateur |
+| **Paiements & Abonnements MoMo** | Suivi transactions MTN MoMo / Orange Money, confirmation/échec/remboursement sandbox, gestion plans & quotas IA | **PASS (Code & API)** | Activation passerelles marchandes production + webhooks signés |
+| **Analytics & Exports CSV** | KPIs DAU / WAU / MAU, heatmap d'activité, suivi événements & export CSV | **PASS (Code & API)** | Export audit logs admin CSV (**Lot 2**) |
+

@@ -19,6 +19,7 @@ import {
   Loader2,
   Plus,
   RotateCw,
+  Share2,
   Sparkles,
   Trash2,
   Volume2,
@@ -33,10 +34,13 @@ import {
   MindoraCard,
   ModalContainer,
   PageHeader,
+  PaginationBar,
   ProgressBar,
+  PullToRefresh,
 } from "../components/MindoraComponents";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { ResponsiveModal } from "../components/ResponsiveModal";
+import { ShareResourceModal } from "../components/ShareResourceModal";
 import { isCapacitorNative } from "../utils/apiBase";
 import { triggerHaptic } from "../utils/feedback";
 import {
@@ -95,11 +99,14 @@ export const FlashcardsListView: React.FC = () => {
     favorites,
     toggleFavorite,
     showToast,
+    refreshWorkspace,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
   const [onlyFavorites, setOnlyFavorites] = useState(false);
+  const [page, setPage] = useState(1);
+  const DECKS_PAGE_SIZE = 12;
   const [showCreateDeck, setShowCreateDeck] = useState(false);
   const [deckTitle, setDeckTitle] = useState("");
   const [deckSubject, setDeckSubject] = useState(
@@ -149,6 +156,7 @@ export const FlashcardsListView: React.FC = () => {
   const [inspectDeckId, setInspectDeckId] = useState<string | null>(null);
   const [statsDeckId, setStatsDeckId] = useState<string | null>(null);
   const [exportSheetDeckId, setExportSheetDeckId] = useState<string | null>(null);
+  const [shareDeckId, setShareDeckId] = useState<string | null>(null);
   const [exportingFormat, setExportingFormat] = useState<StudyExportFormat | null>(null);
   const [cloningOfficialId, setCloningOfficialId] = useState<string | null>(null);
 
@@ -301,6 +309,7 @@ export const FlashcardsListView: React.FC = () => {
   const inspectedDeck = state.decks.find((d) => d.id === inspectDeckId);
   const exportSheetDeck = state.decks.find((d) => d.id === exportSheetDeckId);
   const statsDeck = state.decks.find((d) => d.id === statsDeckId);
+  const shareDeck = state.decks.find((d) => d.id === shareDeckId);
   const statsDeckMetrics = useMemo(
     () => (statsDeck ? computeSm2DeckStats(statsDeck.cards, isFr) : null),
     [statsDeck, isFr]
@@ -309,10 +318,15 @@ export const FlashcardsListView: React.FC = () => {
 
   const favDeckCount = state.decks.filter((d) => favorites.includes(d.id)).length;
   const visibleDecks = state.decks.filter((d) => !onlyFavorites || favorites.includes(d.id));
+  const paginatedDecks = visibleDecks.slice((page - 1) * DECKS_PAGE_SIZE, page * DECKS_PAGE_SIZE);
   const globalSm2 = useMemo(() => computeGlobalSm2Stats(state.decks, isFr), [state.decks, isFr]);
 
+  useEffect(() => {
+    setPage(1);
+  }, [onlyFavorites]);
+
   return (
-    <div className="space-y-6">
+    <PullToRefresh onRefresh={refreshWorkspace} className="space-y-6">
       <PageHeader
         title={s.learn.flashcards}
         subtitle={s.learn.flashcardsDesc}
@@ -511,8 +525,9 @@ export const FlashcardsListView: React.FC = () => {
           }
         />
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {visibleDecks.map((deck) => {
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          {paginatedDecks.map((deck) => {
             const deckStats = computeSm2DeckStats(deck.cards, isFr);
             const dueCount = deckStats.dueCount;
             const total = deckStats.total || 1;
@@ -643,6 +658,16 @@ export const FlashcardsListView: React.FC = () => {
                     </button>
                     <button
                       type="button"
+                      disabled={deck.cards.length === 0}
+                      onClick={() => setShareDeckId(deck.id)}
+                      aria-label={isFr ? "Partager le paquet" : "Share deck"}
+                      title={isFr ? "Partager à un ami ou groupe" : "Share with friend or group"}
+                      className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                    >
+                      <Share2 className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => setStatsDeckId(deck.id)}
                       aria-label={isFr ? "Statistiques SM-2" : "SM-2 Stats"}
                       title={isFr ? "Statistiques SM-2" : "SM-2 Stats"}
@@ -664,6 +689,13 @@ export const FlashcardsListView: React.FC = () => {
               </MindoraCard>
             );
           })}
+          </div>
+          <PaginationBar
+            page={page}
+            pageSize={DECKS_PAGE_SIZE}
+            totalItems={visibleDecks.length}
+            onPageChange={setPage}
+          />
         </div>
       )}
 
@@ -1368,6 +1400,18 @@ export const FlashcardsListView: React.FC = () => {
         )}
       </ResponsiveModal>
 
+      {/* Share Deck Modal */}
+      {shareDeck && (
+        <ShareResourceModal
+          open={Boolean(shareDeck)}
+          onClose={() => setShareDeckId(null)}
+          resourceType="flashcard_deck"
+          resourceId={shareDeck.id}
+          resourceTitle={shareDeck.title}
+          resourceSubtitle={`${shareDeck.subject} · ${shareDeck.cards.length} ${isFr ? "fiches" : "cards"}`}
+        />
+      )}
+
       {/* Deck Export Sheet */}
       <ResponsiveModal
         open={Boolean(exportSheetDeck)}
@@ -1424,7 +1468,7 @@ export const FlashcardsListView: React.FC = () => {
           </div>
         )}
       </ResponsiveModal>
-    </div>
+    </PullToRefresh>
   );
 };
 

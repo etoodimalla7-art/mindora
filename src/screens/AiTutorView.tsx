@@ -33,6 +33,7 @@ import {
 import { tStrings } from "../i18n/translations";
 import { getSmartAiPrompts } from "../data/seedCatalog";
 import {
+  ConfirmActionModal,
   ErrorRetryCard,
   MindoraCard,
   ModalContainer,
@@ -73,6 +74,7 @@ export const AiTutorView: React.FC = () => {
     dismissQuotaAlert,
     isOffline,
     backendOffline,
+    uploadContribution,
     showToast,
   } = useMindora();
 
@@ -105,9 +107,16 @@ export const AiTutorView: React.FC = () => {
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [reportTarget, setReportTarget] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("");
+  const [confirmDeleteConv, setConfirmDeleteConv] = useState<{
+    id: string;
+    title: string;
+  } | null>(null);
+
+  const [docUploadProgress, setDocUploadProgress] = useState<number | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const ragDocFileInputRef = useRef<HTMLInputElement | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
 
   useEffect(() => {
@@ -157,7 +166,22 @@ export const AiTutorView: React.FC = () => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
+    if (!file.type.startsWith("image/") && !/\.(png|jpe?g|webp|gif)$/i.test(file.name)) {
+      showToast(
+        isFr ? "Format image non supporté (PNG, JPG, WebP)." : "Unsupported image format (PNG, JPG, WebP).",
+        "error"
+      );
+      return;
+    }
+    if (file.size === 0 || file.size > 8 * 1024 * 1024) {
+      showToast(
+        isFr ? "Image trop volumineuse (8 Mo max)." : "Image too large (8 MB max).",
+        "error"
+      );
+      return;
+    }
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -165,7 +189,44 @@ export const AiTutorView: React.FC = () => {
       }
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleQuickDocUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
     e.target.value = "";
+    if (!file || docUploadProgress !== null) return;
+    const allowed = ["application/pdf", "image/png", "image/jpeg", "text/plain"];
+    if (!allowed.includes(file.type) && !/\.(pdf|png|jpe?g|txt)$/i.test(file.name)) {
+      showToast(
+        isFr
+          ? "Formats acceptés : PDF, TXT, JPG ou PNG."
+          : "Supported formats: PDF, TXT, JPG, or PNG.",
+        "error"
+      );
+      return;
+    }
+    if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+      showToast(
+        isFr ? "Fichier trop volumineux (10 Mo max)." : "File too large (10 MB max).",
+        "error"
+      );
+      return;
+    }
+
+    const fd = new FormData();
+    fd.append("file", file);
+    fd.append("title", file.name.replace(/\.[^.]+$/, "").slice(0, 120) || "Study Document");
+    fd.append("subject", subject);
+    fd.append("level", state.user.level || "Upper Sixth");
+    fd.append("country", state.user.country || "Cameroon");
+    setDocUploadProgress(5);
+    const created = await uploadContribution(fd, (pct) => setDocUploadProgress(pct));
+    setDocUploadProgress(null);
+    if (created) {
+      setAttachedDocId(created.id);
+      setMode("rag_document");
+      setShowDocPicker(false);
+    }
   };
 
   const handleShare = async () => {
@@ -428,9 +489,9 @@ export const AiTutorView: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteConversation(conv.id)}
-                    aria-label="Delete conversation"
-                    className="ml-1 rounded-lg p-1.5 text-slate-400 opacity-80 md:opacity-0 transition active:scale-95 hover:text-rose-500 md:group-hover:opacity-100"
+                    onClick={() => setConfirmDeleteConv({ id: conv.id, title: conv.title })}
+                    aria-label={isFr ? "Supprimer la discussion" : "Delete conversation"}
+                    className="ml-1 inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-slate-400 opacity-80 transition active:scale-95 hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -795,7 +856,47 @@ export const AiTutorView: React.FC = () => {
             ? "Le Tuteur IA répondra strictement à partir du document sélectionné et citera la source."
             : "The AI Tutor will ground its replies strictly in your chosen document and cite it."}
         </p>
-        <div className="mt-4 max-h-64 space-y-2 overflow-y-auto">
+
+        {/* Quick Upload Directly From AI Tutor */}
+        <div className="mt-3 rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-3 dark:border-indigo-900/50 dark:bg-indigo-950/20">
+          <input
+            ref={ragDocFileInputRef}
+            type="file"
+            accept=".pdf,.txt,image/png,image/jpeg"
+            onChange={handleQuickDocUpload}
+            className="hidden"
+          />
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-medium text-indigo-800 dark:text-indigo-200">
+              {isFr ? "PDF, TXT, JPG ou PNG (10 Mo max)" : "PDF, TXT, JPG, or PNG (10 MB max)"}
+            </span>
+            <button
+              type="button"
+              disabled={docUploadProgress !== null}
+              onClick={() => ragDocFileInputRef.current?.click()}
+              className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              <Paperclip className="h-3.5 w-3.5" />
+              <span>{isFr ? "Importer un fichier" : "Upload New File"}</span>
+            </button>
+          </div>
+          {docUploadProgress !== null && (
+            <div className="mt-2.5 space-y-1">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-indigo-700 dark:text-indigo-300">
+                <span>{isFr ? "Téléversement..." : "Uploading..."}</span>
+                <span className="font-mono tabular-nums">{docUploadProgress}%</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-indigo-600 transition-all duration-150 dark:bg-indigo-400"
+                  style={{ width: `${Math.max(5, docUploadProgress)}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="mt-3 max-h-64 space-y-2 overflow-y-auto">
           {state.documents.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-300 p-4 text-center text-xs text-slate-500 dark:border-[#2D3748] dark:text-[#94A3B8]">
               <p>{isFr ? "Aucun document indexé pour l'instant." : "No study documents indexed yet."}</p>
@@ -803,11 +904,11 @@ export const AiTutorView: React.FC = () => {
                 type="button"
                 onClick={() => {
                   setShowDocPicker(false);
-                  navigate("/documents/contribute");
+                  navigate("/contribute");
                 }}
                 className="mt-2 font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
               >
-                {isFr ? "Importer un cours (+15 crédits)" : "Upload a document (+15 credits)"}
+                {isFr ? "Ouvrir l'espace Contributions" : "Open Contributions Hub"}
               </button>
             </div>
           ) : (
@@ -1049,6 +1150,27 @@ export const AiTutorView: React.FC = () => {
           </button>
         </div>
       </ModalContainer>
+
+      <ConfirmActionModal
+        open={Boolean(confirmDeleteConv)}
+        onClose={() => setConfirmDeleteConv(null)}
+        onConfirm={() => {
+          if (confirmDeleteConv) {
+            deleteConversation(confirmDeleteConv.id);
+          }
+          setConfirmDeleteConv(null);
+        }}
+        title={isFr ? "Supprimer cette discussion ?" : "Delete this conversation?"}
+        description={
+          confirmDeleteConv
+            ? isFr
+              ? `La discussion « ${confirmDeleteConv.title} » et tous ses messages seront supprimés définitivement.`
+              : `Conversation "${confirmDeleteConv.title}" and all its messages will be permanently deleted.`
+            : ""
+        }
+        confirmLabel={s.common.delete}
+        cancelLabel={s.common.cancel}
+      />
     </div>
   );
 };

@@ -300,14 +300,19 @@ interface ChatComposerProps {
   placeholder: string;
   replyTo: UnifiedChatMessage | null;
   onCancelReply: () => void;
-  onUploadMedia: (input: {
-    filename: string;
-    mimeType: string;
-    dataBase64: string;
-  }) => Promise<{ url: string; mediaName: string; mediaMime: string } | null>;
+  onUploadMedia: (
+    input: {
+      filename: string;
+      mimeType: string;
+      dataBase64: string;
+    },
+    onProgress?: (percent: number) => void
+  ) => Promise<{ url: string; mediaName: string; mediaMime: string } | null>;
   onSend: (input: SendRichMessageInput) => Promise<void>;
   onTypingChange?: (isTyping: boolean) => void;
 }
+
+const MAX_CHAT_MEDIA_BYTES = 8 * 1024 * 1024; // 8 MB
 
 export const ChatComposer: React.FC<ChatComposerProps> = ({
   language,
@@ -322,6 +327,9 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
+  const [uploadingName, setUploadingName] = useState<string>("");
+  const [uploadError, setUploadError] = useState<string>("");
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
 
@@ -375,15 +383,52 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || uploading) return;
+
+    setUploadError("");
+    const mimeLower = (file.type || "").toLowerCase();
+    const isValidType =
+      kind === "image"
+        ? mimeLower.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(file.name)
+        : mimeLower === "application/pdf" ||
+          mimeLower === "text/plain" ||
+          /\.(pdf|txt)$/i.test(file.name);
+
+    if (!isValidType) {
+      setUploadError(
+        kind === "image"
+          ? isFr
+            ? "Format image non supporté (PNG, JPG, WebP)."
+            : "Unsupported image format (PNG, JPG, WebP)."
+          : isFr
+            ? "Seuls les fichiers PDF et TXT sont autorisés."
+            : "Only PDF and TXT files are allowed."
+      );
+      return;
+    }
+
+    if (file.size === 0 || file.size > MAX_CHAT_MEDIA_BYTES) {
+      setUploadError(
+        isFr
+          ? "Le fichier doit être compris entre 1 octet et 8 Mo maximum."
+          : "File must be non-empty and 8 MB maximum."
+      );
+      return;
+    }
+
     setUploading(true);
+    setUploadProgress(5);
+    setUploadingName(file.name);
     const reader = new FileReader();
     reader.onload = async () => {
       if (typeof reader.result === "string") {
-        const uploaded = await onUploadMedia({
-          filename: file.name,
-          mimeType: file.type || (kind === "image" ? "image/png" : "application/pdf"),
-          dataBase64: reader.result,
-        });
+        const uploaded = await onUploadMedia(
+          {
+            filename: file.name,
+            mimeType: file.type || (kind === "image" ? "image/png" : "application/pdf"),
+            dataBase64: reader.result,
+          },
+          (pct) => setUploadProgress(pct)
+        );
         if (uploaded) {
           await onSend({
             content: text.trim(),
@@ -395,11 +440,22 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           });
           setText("");
           onCancelReply();
+        } else {
+          setUploadError(
+            isFr ? "Échec de l'envoi du fichier. Réessayez." : "Failed to upload file. Please retry."
+          );
         }
       }
       setUploading(false);
+      setUploadProgress(0);
+      setUploadingName("");
     };
-    reader.onerror = () => setUploading(false);
+    reader.onerror = () => {
+      setUploading(false);
+      setUploadProgress(0);
+      setUploadingName("");
+      setUploadError(isFr ? "Impossible de lire le fichier sélectionné." : "Unable to read selected file.");
+    };
     reader.readAsDataURL(file);
   };
 
@@ -412,6 +468,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       return;
     }
     try {
+      setUploadError("");
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
       chunksRef.current = [];
@@ -432,15 +489,26 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
         setRecording(false);
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
         if (blob.size === 0) return;
+        if (blob.size > MAX_CHAT_MEDIA_BYTES) {
+          setUploadError(
+            isFr ? "Note vocale trop volumineuse (8 Mo max)." : "Voice note too large (8 MB max)."
+          );
+          return;
+        }
         setUploading(true);
+        setUploadProgress(10);
+        setUploadingName(isFr ? "Note vocale" : "Voice note");
         const reader = new FileReader();
         reader.onload = async () => {
           if (typeof reader.result === "string") {
-            const uploaded = await onUploadMedia({
-              filename: `voice-note-${Date.now()}.webm`,
-              mimeType: blob.type || "audio/webm",
-              dataBase64: reader.result,
-            });
+            const uploaded = await onUploadMedia(
+              {
+                filename: `voice-note-${Date.now()}.webm`,
+                mimeType: blob.type || "audio/webm",
+                dataBase64: reader.result,
+              },
+              (pct) => setUploadProgress(pct)
+            );
             if (uploaded) {
               await onSend({
                 content: "",
@@ -455,6 +523,8 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             }
           }
           setUploading(false);
+          setUploadProgress(0);
+          setUploadingName("");
         };
         reader.readAsDataURL(blob);
       };
@@ -467,6 +537,39 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
 
   return (
     <div className="border-t border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900">
+      {uploadError && (
+        <div className="flex items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+          <span className="truncate">{uploadError}</span>
+          <button
+            type="button"
+            onClick={() => setUploadError("")}
+            aria-label={isFr ? "Fermer" : "Dismiss"}
+            className="rounded p-1 text-rose-500 hover:bg-rose-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {uploading && (
+        <div className="space-y-1 border-b border-slate-100 bg-indigo-50/50 px-4 py-2 text-xs dark:border-slate-800 dark:bg-indigo-950/20">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate font-medium text-indigo-700 dark:text-indigo-300">
+              {isFr ? "Envoi en cours :" : "Uploading:"} {uploadingName}
+            </span>
+            <span className="font-mono font-bold text-indigo-700 tabular-nums dark:text-indigo-300">
+              {uploadProgress}%
+            </span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-slate-800">
+            <div
+              className="h-full rounded-full bg-indigo-600 transition-all duration-150 dark:bg-indigo-400"
+              style={{ width: `${Math.max(5, uploadProgress)}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {replyTo && (
         <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-indigo-50/70 px-4 py-2 text-xs dark:border-slate-800 dark:bg-indigo-950/30">
           <div className="min-w-0 flex-1 border-l-2 border-indigo-600 pl-2">

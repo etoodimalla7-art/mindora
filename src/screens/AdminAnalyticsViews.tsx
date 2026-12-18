@@ -22,6 +22,7 @@ import {
   AnalyticsEventRecord,
   AnalyticsPeriod,
   AppLanguage,
+  hasAdminPermission,
   isAdminRole,
 } from "../types/mindora";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
@@ -101,7 +102,8 @@ export const AdminAnalyticsView: React.FC = () => {
   } = useMindora();
 
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "analytics.read");
 
   const [period, setPeriod] = useState<AnalyticsPeriod>("7d");
   const [loading, setLoading] = useState(true);
@@ -648,7 +650,8 @@ export const AdminAnalyticsEventsView: React.FC = () => {
     adminDownloadAnalyticsCsv,
   } = useMindora();
   const isFr = state.language === AppLanguage.FR;
-  const isAdmin = isAdminRole(state.user.role);
+  const isAdmin =
+    isAdminRole(state.user.role) && hasAdminPermission(state.user.role, "analytics.read");
 
   const [events, setEvents] = useState<AnalyticsEventRecord[]>([]);
   const [totalStored, setTotalStored] = useState(0);

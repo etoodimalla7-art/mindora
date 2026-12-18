@@ -2,11 +2,15 @@ import React from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Home,
   Info,
+  Loader2,
   Lock,
   RefreshCw,
   SearchX,
@@ -474,5 +478,249 @@ export const ErrorRetryCard: React.FC<{
         </button>
       </div>
     </div>
+  );
+};
+
+export const PullToRefresh: React.FC<{
+  onRefresh: () => Promise<void> | void;
+  children: React.ReactNode;
+  className?: string;
+}> = ({ onRefresh, children, className = "" }) => {
+  const { state } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const startYRef = React.useRef<number | null>(null);
+  const [pullDistance, setPullDistance] = React.useState(0);
+  const [refreshing, setRefreshing] = React.useState(false);
+
+  const THRESHOLD = 62;
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (refreshing) return;
+    if (typeof window !== "undefined" && window.scrollY <= 2) {
+      startYRef.current = e.touches[0]?.clientY ?? null;
+    } else {
+      startYRef.current = null;
+    }
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (refreshing || startYRef.current === null) return;
+    if (typeof window !== "undefined" && window.scrollY > 4) {
+      startYRef.current = null;
+      setPullDistance(0);
+      return;
+    }
+    const currentY = e.touches[0]?.clientY ?? startYRef.current;
+    const delta = currentY - startYRef.current;
+    if (delta > 0) {
+      setPullDistance(Math.min(88, delta * 0.55));
+    } else {
+      setPullDistance(0);
+    }
+  };
+
+  const finishPull = async () => {
+    if (startYRef.current === null) return;
+    startYRef.current = null;
+    if (pullDistance >= THRESHOLD && !refreshing) {
+      triggerHaptic(10);
+      setRefreshing(true);
+      setPullDistance(48);
+      try {
+        await onRefresh();
+      } finally {
+        setRefreshing(false);
+        setPullDistance(0);
+      }
+    } else {
+      setPullDistance(0);
+    }
+  };
+
+  const showIndicator = pullDistance > 8 || refreshing;
+
+  return (
+    <div
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={finishPull}
+      onTouchCancel={finishPull}
+      className={className}
+    >
+      {showIndicator && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{ height: refreshing ? 44 : Math.max(24, pullDistance) }}
+          className="mb-3 flex items-center justify-center gap-2 overflow-hidden rounded-2xl border border-indigo-200/80 bg-indigo-50/80 px-4 text-xs font-semibold text-indigo-700 transition-all dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-[#818CF8]"
+        >
+          <RefreshCw
+            className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`}
+            style={
+              !refreshing
+                ? { transform: `rotate(${Math.min(180, pullDistance * 3)}deg)` }
+                : undefined
+            }
+          />
+          <span>
+            {refreshing
+              ? isFr
+                ? "Actualisation en cours..."
+                : "Refreshing..."
+              : pullDistance >= THRESHOLD
+                ? isFr
+                  ? "Relâchez pour actualiser"
+                  : "Release to refresh"
+                : isFr
+                  ? "Tirez pour actualiser"
+                  : "Pull down to refresh"}
+          </span>
+        </div>
+      )}
+      {children}
+    </div>
+  );
+};
+
+export const PaginationBar: React.FC<{
+  page: number;
+  pageSize: number;
+  totalItems: number;
+  onPageChange: (nextPage: number) => void;
+}> = ({ page, pageSize, totalItems, onPageChange }) => {
+  const { state } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  if (totalItems <= pageSize) return null;
+
+  const safePage = Math.max(1, Math.min(page, totalPages));
+  const start = (safePage - 1) * pageSize + 1;
+  const end = Math.min(totalItems, safePage * pageSize);
+
+  const goTo = (next: number) => {
+    const clamped = Math.max(1, Math.min(next, totalPages));
+    if (clamped === safePage) return;
+    triggerHaptic(8);
+    onPageChange(clamped);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  return (
+    <nav
+      aria-label={isFr ? "Pagination" : "Pagination"}
+      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 dark:border-[#2D3748] dark:bg-[#131824]"
+    >
+      <span className="font-mono text-xs font-medium text-slate-600 tabular-nums dark:text-[#94A3B8]">
+        {isFr
+          ? `${start}–${end} sur ${totalItems}`
+          : `${start}–${end} of ${totalItems}`}
+      </span>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => goTo(safePage - 1)}
+          disabled={safePage <= 1}
+          aria-label={isFr ? "Page précédente" : "Previous page"}
+          className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0] dark:hover:bg-[#2D3748]"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          <span>{isFr ? "Précédent" : "Prev"}</span>
+        </button>
+        <span className="px-2 font-mono text-xs font-bold text-slate-900 tabular-nums dark:text-white">
+          {safePage}/{totalPages}
+        </span>
+        <button
+          type="button"
+          onClick={() => goTo(safePage + 1)}
+          disabled={safePage >= totalPages}
+          aria-label={isFr ? "Page suivante" : "Next page"}
+          className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-45 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0] dark:hover:bg-[#2D3748]"
+        >
+          <span>{isFr ? "Suivant" : "Next"}</span>
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+    </nav>
+  );
+};
+
+export const ConfirmActionModal: React.FC<{
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => Promise<void> | void;
+  title: string;
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  destructive?: boolean;
+  busy?: boolean;
+}> = ({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  description,
+  confirmLabel,
+  cancelLabel,
+  destructive = true,
+  busy = false,
+}) => {
+  const { state } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+
+  return (
+    <ResponsiveModal
+      open={open}
+      onClose={busy ? () => {} : onClose}
+      title={title}
+      closeLabel={cancelLabel || (isFr ? "Annuler" : "Cancel")}
+      maxWidthClass="max-w-md"
+    >
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <div
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+              destructive
+                ? "bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-400"
+                : "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
+            }`}
+          >
+            <AlertTriangle className="h-5 w-5" />
+          </div>
+          <p className="text-sm leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+            {description}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onClose}
+            className="btn-interactive min-h-[44px] rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+          >
+            {cancelLabel || (isFr ? "Annuler" : "Cancel")}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              triggerHaptic(12);
+              onConfirm();
+            }}
+            className={`btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:opacity-50 ${
+              destructive
+                ? "bg-rose-600 hover:bg-rose-700"
+                : "bg-indigo-600 hover:bg-indigo-700"
+            }`}
+          >
+            {busy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            <span>{confirmLabel || (isFr ? "Confirmer la suppression" : "Confirm Delete")}</span>
+          </button>
+        </div>
+      </div>
+    </ResponsiveModal>
   );
 };
