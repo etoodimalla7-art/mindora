@@ -909,7 +909,7 @@ async function startServer() {
       }
     },
     credentials: true,
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
     maxAge: 86400,
   });
@@ -935,21 +935,19 @@ async function startServer() {
     next();
   });
 
-  app.get("/api/health", (_req: Request, res: Response) => {
-    res.json({
-      status: "ok",
-      service: "mindora-api",
-      sentryEnabled: isSentryEnabled(),
-      uptimeSeconds: Math.round(process.uptime()),
-      ...getStorageStatusSummary(),
-      fcmV1Enabled: isFcmV1Configured(),
-      model: MODEL_NAME,
-    });
+  const buildHealthPayload = () => ({
+    status: "ok",
+    service: "mindora-api",
+    sentryEnabled: isSentryEnabled(),
+    uptimeSeconds: Math.round(process.uptime()),
+    ...getStorageStatusSummary(),
+    fcmV1Enabled: isFcmV1Configured(),
+    model: MODEL_NAME,
   });
 
-  app.get("/api/v1/health/ready", (_req: Request, res: Response) => {
+  const buildReadyPayload = () => {
     const db = getDb();
-    res.json({
+    return {
       status: "ready",
       service: "mindora-api",
       timestamp: new Date().toISOString(),
@@ -959,8 +957,33 @@ async function startServer() {
       ...getStorageStatusSummary(),
       fcmV1Enabled: isFcmV1Configured(),
       model: MODEL_NAME,
-    });
-  });
+    };
+  };
+
+  const registerHealthEndpoint = (
+    routePath: string,
+    payloadFactory: () => Record<string, unknown>
+  ) => {
+    app
+      .route(routePath)
+      .get((_req: Request, res: Response) => {
+        res.setHeader("Allow", "GET, HEAD");
+        res.status(200).json(payloadFactory());
+      })
+      .head((_req: Request, res: Response) => {
+        payloadFactory();
+        res.setHeader("Allow", "GET, HEAD");
+        res.status(200).type("application/json; charset=utf-8").end();
+      })
+      .all((_req: Request, res: Response) => {
+        res.setHeader("Allow", "GET, HEAD");
+        res.status(405).json({ error: "Method Not Allowed", allow: ["GET", "HEAD"] });
+      });
+  };
+
+  registerHealthEndpoint("/api/health", buildHealthPayload);
+  registerHealthEndpoint("/api/v1/health", buildHealthPayload);
+  registerHealthEndpoint("/api/v1/health/ready", buildReadyPayload);
 
   // X1: Closed-list User Analytics Events Persistence
   app.post("/api/analytics/events", (req: Request, res: Response) => {
