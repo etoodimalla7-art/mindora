@@ -78,6 +78,9 @@ export interface UserProfile {
   role?: UserRole;
   friendIds?: string[];
   favoriteIds?: string[];
+  blockedUserIds?: string[];
+  aiConsentGivenAt?: string;
+  aiConsentProvider?: string;
   emailVerified: boolean;
   totpEnabled?: boolean;
   pendingNewEmail?: string;
@@ -274,6 +277,7 @@ export interface PastPaper {
   title: string;
   subject: string;
   level: string;
+  examBoard?: "GCE" | "Bac" | "WAEC" | "BEPC" | "BTS" | "HND" | "Other";
   country: string;
   year: number;
   session: string;
@@ -597,6 +601,7 @@ export interface BattleRecord {
   level: string;
   status: BattleStatus;
   durationSeconds: number;
+  questionCount?: number;
   createdAt: string;
   startedAt?: string;
   finishedAt?: string;
@@ -684,6 +689,8 @@ export interface NotificationPrefs {
   quietHoursEnabled?: boolean;
   quietHoursStart?: string;
   quietHoursEnd?: string;
+  dailyStudyReminderEnabled?: boolean;
+  dailyStudyReminderTime?: string;
 }
 
 export interface TicketReply {
@@ -1182,6 +1189,32 @@ export interface BetaFeedbackItem {
   resolvedAt?: string;
   createdAt: string;
   updatedAt: string;
+  isLocalPending?: boolean;
+}
+
+export type MistakeStatus = "pending" | "mastered";
+export type MistakeSourceType = "mock_exam" | "quiz";
+
+export interface MistakeEntry {
+  id: string;
+  questionKey: string;
+  examId: string;
+  examTitle: string;
+  sourceType: MistakeSourceType;
+  subject: string;
+  topic: string;
+  difficulty: "Foundation" | "Standard" | "Challenge";
+  prompt: string;
+  options: string[];
+  correctAnswer: string;
+  userAnswer: string;
+  explanation: string;
+  marks: number;
+  errorCount: number;
+  reviewCount: number;
+  status: MistakeStatus;
+  lastMissedAt: string;
+  lastReviewedAt?: string;
 }
 
 

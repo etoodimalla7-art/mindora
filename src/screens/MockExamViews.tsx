@@ -1,22 +1,27 @@
 import React, { useEffect, useState } from "react";
 import {
+  AlertTriangle,
+  BookOpen,
   CheckCircle2,
   Clock,
   GraduationCap,
   Play,
   Plus,
   Sparkles,
+  Target,
   XCircle,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, ExamStatus } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { EmptyState, MindoraCard, PageHeader, ReadinessRing } from "../components/MindoraComponents";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 
 export const MockExamsListView: React.FC = () => {
   const { state, goBack, navigate } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const pendingMistakesCount = state.mistakes.filter((m) => m.status === "pending").length;
 
   return (
     <div className="space-y-6">
@@ -25,14 +30,28 @@ export const MockExamsListView: React.FC = () => {
         subtitle={s.learn.mockExamsDesc}
         onBack={goBack}
         actions={
-          <button
-            type="button"
-            onClick={() => navigate("/mock-exams/create")}
-            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
-          >
-            <Plus className="h-4 w-4" />
-            <span>{isFr ? "Nouvel examen blanc" : "New Mock Exam"}</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/mistakes")}
+              className="btn-interactive inline-flex min-h-[48px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap shrink-0 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+            >
+              <Target className="h-4 w-4" />
+              <span>
+                {isFr
+                  ? `Carnet d'erreurs (${pendingMistakesCount})`
+                  : `Mistakes (${pendingMistakesCount})`}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/mock-exams/create")}
+              className="btn-interactive inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              <Plus className="h-4 w-4" />
+              <span>{isFr ? "Nouvel examen blanc" : "New Mock Exam"}</span>
+            </button>
+          </div>
         }
       />
 
@@ -153,10 +172,15 @@ export const CreateMockExamView: React.FC = () => {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader
         title={isFr ? "Créer un examen blanc" : "Create Mock Exam"}
+        subtitle={
+          isFr
+            ? "Choisissez la matière, la difficulté et la durée pour lancer votre simulation chronométrée."
+            : "Pick subject, difficulty, and timer to start a timed exam simulation."
+        }
         onBack={goBack}
       />
 
-      <MindoraCard>
+      <MindoraCard className="p-4 sm:p-6">
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
@@ -164,45 +188,50 @@ export const CreateMockExamView: React.FC = () => {
             </label>
             <input
               type="text"
+              enterKeyHint="done"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={`${subject} Practice Checkpoint`}
-              className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Matière" : "Subject"}
-              </label>
-              <select
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                {state.settings.mergedSubjects.map((sub) => (
-                  <option key={sub} value={sub}>
-                    {sub}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Difficulté" : "Difficulty"}
-              </label>
-              <select
-                value={difficulty}
-                onChange={(e) =>
-                  setDifficulty(e.target.value as "Foundation" | "Standard" | "Challenge")
-                }
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                <option value="Foundation">{isFr ? "Fondamental" : "Foundation"}</option>
-                <option value="Standard">Standard</option>
-                <option value="Challenge">{isFr ? "Avancé" : "Challenge"}</option>
-              </select>
+          <BottomSheetPicker
+            label={isFr ? "Matière" : "Subject"}
+            sheetTitle={isFr ? "Choisir la matière" : "Choose Subject"}
+            value={subject}
+            searchable={state.settings.mergedSubjects.length > 6}
+            searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+            icon={<BookOpen className="h-4 w-4" />}
+            options={state.settings.mergedSubjects.map((sub) => ({ value: sub, label: sub }))}
+            onSelect={setSubject}
+          />
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+              {isFr ? "Difficulté" : "Difficulty"}
+            </label>
+            <div className="mt-1.5 grid grid-cols-3 gap-2">
+              {(
+                [
+                  { id: "Foundation" as const, label: isFr ? "Fondamental" : "Foundation" },
+                  { id: "Standard" as const, label: "Standard" },
+                  { id: "Challenge" as const, label: isFr ? "Avancé" : "Challenge" },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setDifficulty(opt.id)}
+                  className={`btn-interactive min-h-[48px] rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                    difficulty === opt.id
+                      ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                      : "border-slate-200 bg-white text-slate-700 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -450,11 +479,15 @@ export const MockExamResultsView: React.FC<{ examId: string }> = ({ examId }) =>
 
   if (!exam) return <PageHeader title="Results not found" onBack={() => navigate("/mock-exams")} />;
 
+  const mistakesCount = exam.questions.filter(
+    (q) => q.userAnswer?.trim().toLowerCase() !== q.correctAnswer.trim().toLowerCase()
+  ).length;
+
   return (
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader
         title={exam.title}
-        subtitle={`${exam.subject} · ${exam.difficulty}`}
+        subtitle={`${exam.subject} · ${exam.difficulty} · ${isFr ? "Correction détaillée" : "Detailed Review"}`}
         onBack={() => navigate("/mock-exams")}
       />
 
@@ -487,6 +520,34 @@ export const MockExamResultsView: React.FC<{ examId: string }> = ({ examId }) =>
           </div>
         )}
       </MindoraCard>
+
+      {mistakesCount > 0 && (
+        <MindoraCard className="flex flex-wrap items-center justify-between gap-3 border-rose-200 bg-rose-50/70 p-4 dark:border-rose-900/60 dark:bg-rose-950/30">
+          <div className="flex items-start gap-3">
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
+            <div>
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {isFr
+                  ? `${mistakesCount} erreur(s) ajoutée(s) à votre Carnet d'erreurs`
+                  : `${mistakesCount} missed question(s) added to your Mistake Notebook`}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-600 dark:text-[#94A3B8]">
+                {isFr
+                  ? "Rejouez uniquement ces questions pour combler vos lacunes."
+                  : "Drill only the missed questions to close knowledge gaps."}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate("/mistakes")}
+            className="btn-interactive inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+          >
+            <Target className="h-4 w-4" />
+            <span>{isFr ? "Réviser mes erreurs" : "Review Mistakes"}</span>
+          </button>
+        </MindoraCard>
+      )}
 
       <div className="space-y-4">
         {exam.questions.map((q, idx) => {

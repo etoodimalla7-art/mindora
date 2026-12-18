@@ -2,14 +2,20 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { TextToSpeech } from "@capacitor-community/text-to-speech";
 import {
+  BarChart3,
+  BookOpen,
+  CalendarClock,
   CheckCircle2,
+  Download,
   Edit3,
   Eye,
+  FileText,
   FileUp,
   Heart,
   Keyboard,
   Layers,
   ListChecks,
+  Loader2,
   Plus,
   RotateCw,
   Sparkles,
@@ -19,7 +25,7 @@ import {
   X,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage, Flashcard, Sm2Engine } from "../types/mindora";
+import { AppLanguage, Flashcard, FlashcardDeck, Sm2Engine } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import {
   EmptyState,
@@ -28,8 +34,17 @@ import {
   PageHeader,
   ProgressBar,
 } from "../components/MindoraComponents";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
+import { ResponsiveModal } from "../components/ResponsiveModal";
 import { isCapacitorNative } from "../utils/apiBase";
 import { triggerHaptic } from "../utils/feedback";
+import {
+  classifySm2Card,
+  computeGlobalSm2Stats,
+  computeSm2DeckStats,
+  formatNextReviewLabel,
+} from "../utils/sm2Stats";
+import { exportFlashcardDeck, StudyExportFormat } from "../utils/studyExport";
 
 type ReviewMode = "flashcard" | "qcm" | "write";
 
@@ -75,6 +90,7 @@ export const FlashcardsListView: React.FC = () => {
     generateFlashcardsFromDocument,
     favorites,
     toggleFavorite,
+    showToast,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
@@ -127,6 +143,48 @@ export const FlashcardsListView: React.FC = () => {
   const [pdfImporting, setPdfImporting] = useState(false);
 
   const [inspectDeckId, setInspectDeckId] = useState<string | null>(null);
+  const [statsDeckId, setStatsDeckId] = useState<string | null>(null);
+  const [exportSheetDeckId, setExportSheetDeckId] = useState<string | null>(null);
+  const [exportingFormat, setExportingFormat] = useState<StudyExportFormat | null>(null);
+
+  const handleExportDeck = async (deck: FlashcardDeck, format: StudyExportFormat) => {
+    if (deck.cards.length === 0 || exportingFormat) return;
+    triggerHaptic(10);
+    setExportingFormat(format);
+    try {
+      const res = await exportFlashcardDeck(deck, format, isFr);
+      if (res.mode === "native_share") {
+        showToast(
+          isFr
+            ? `Fiche ${format.toUpperCase()} enregistrée et prête au partage (${res.fileName})`
+            : `${format.toUpperCase()} study sheet saved & shared (${res.fileName})`,
+          "success"
+        );
+      } else if (res.mode === "native_saved") {
+        showToast(
+          isFr
+            ? `Enregistrée hors-ligne dans l'appareil (${res.fileName})`
+            : `Saved offline to device (${res.fileName})`,
+          "success"
+        );
+      } else {
+        showToast(
+          isFr
+            ? `Téléchargement lancé (${res.fileName})`
+            : `Download started (${res.fileName})`,
+          "success"
+        );
+      }
+      setExportSheetDeckId(null);
+    } catch {
+      showToast(
+        isFr ? "Impossible d'exporter la fiche." : "Could not export study sheet.",
+        "error"
+      );
+    } finally {
+      setExportingFormat(null);
+    }
+  };
 
   const handleCreateDeck = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -236,10 +294,17 @@ export const FlashcardsListView: React.FC = () => {
   };
 
   const inspectedDeck = state.decks.find((d) => d.id === inspectDeckId);
+  const exportSheetDeck = state.decks.find((d) => d.id === exportSheetDeckId);
+  const statsDeck = state.decks.find((d) => d.id === statsDeckId);
+  const statsDeckMetrics = useMemo(
+    () => (statsDeck ? computeSm2DeckStats(statsDeck.cards, isFr) : null),
+    [statsDeck, isFr]
+  );
   const deckToDelete = state.decks.find((d) => d.id === confirmDeleteDeckId);
 
   const favDeckCount = state.decks.filter((d) => favorites.includes(d.id)).length;
   const visibleDecks = state.decks.filter((d) => !onlyFavorites || favorites.includes(d.id));
+  const globalSm2 = useMemo(() => computeGlobalSm2Stats(state.decks, isFr), [state.decks, isFr]);
 
   return (
     <div className="space-y-6">
@@ -284,6 +349,51 @@ export const FlashcardsListView: React.FC = () => {
         }
       />
 
+      {state.decks.length > 0 && (
+        <MindoraCard className="space-y-3 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs font-bold text-slate-900 dark:text-white">
+              <BarChart3 className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+              <span>{isFr ? "Synthèse SM-2 globale" : "Global SM-2 Retention"}</span>
+            </div>
+            <span className="font-mono text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+              {globalSm2.retentionRate !== null
+                ? `${globalSm2.retentionRate}% ${isFr ? "rétention" : "retention"}`
+                : isFr
+                  ? "Pas encore révisé"
+                  : "Not reviewed yet"}{" "}
+              · {formatNextReviewLabel(globalSm2.nextReviewAt, globalSm2.dueCount, isFr)}
+            </span>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5 text-center sm:text-left">
+            <div className="rounded-xl bg-emerald-50/75 px-3 py-2 dark:bg-emerald-950/30">
+              <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                {isFr ? "Maîtrisées" : "Mastered"}
+              </p>
+              <p className="font-mono text-lg font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                {globalSm2.masteredCount}
+              </p>
+            </div>
+            <div className="rounded-xl bg-indigo-50/75 px-3 py-2 dark:bg-indigo-950/30">
+              <p className="text-[11px] font-semibold text-indigo-700 dark:text-[#818CF8]">
+                {isFr ? "En cours" : "In Progress"}
+              </p>
+              <p className="font-mono text-lg font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                {globalSm2.inProgressCount}
+              </p>
+            </div>
+            <div className="rounded-xl bg-amber-50/75 px-3 py-2 dark:bg-amber-950/30">
+              <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                {isFr ? "À revoir" : "Due"}
+              </p>
+              <p className="font-mono text-lg font-bold text-amber-600 tabular-nums dark:text-[#FBBF24]">
+                {globalSm2.dueCount}
+              </p>
+            </div>
+          </div>
+        </MindoraCard>
+      )}
+
       {visibleDecks.length === 0 ? (
         <EmptyState
           illustration="flashcards"
@@ -307,7 +417,11 @@ export const FlashcardsListView: React.FC = () => {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {visibleDecks.map((deck) => {
-            const dueCount = deck.cards.filter((c) => Sm2Engine.isDue(c)).length;
+            const deckStats = computeSm2DeckStats(deck.cards, isFr);
+            const dueCount = deckStats.dueCount;
+            const total = deckStats.total || 1;
+            const masteredPct = Math.round((deckStats.masteredCount / total) * 100);
+            const inProgPct = Math.round((deckStats.inProgressCount / total) * 100);
             const isFav = favorites.includes(deck.id);
             return (
               <MindoraCard key={deck.id} className="flex flex-col justify-between gap-4">
@@ -330,7 +444,7 @@ export const FlashcardsListView: React.FC = () => {
                         aria-label={isFr ? "Ajouter aux favoris" : "Toggle favorite"}
                         aria-pressed={isFav}
                         onClick={() => toggleFavorite(deck.id)}
-                        className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${
                           isFav
                             ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
                             : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
@@ -342,7 +456,7 @@ export const FlashcardsListView: React.FC = () => {
                         type="button"
                         aria-label={isFr ? "Modifier le paquet" : "Edit deck"}
                         onClick={() => openEditDeck(deck.id)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-[#1E2433]"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-[#1E2433]"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -350,7 +464,7 @@ export const FlashcardsListView: React.FC = () => {
                         type="button"
                         aria-label={isFr ? "Supprimer le paquet" : "Delete deck"}
                         onClick={() => setConfirmDeleteDeckId(deck.id)}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -362,6 +476,32 @@ export const FlashcardsListView: React.FC = () => {
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                     {deck.description}
                   </p>
+
+                  {deck.cards.length > 0 && (
+                    <div className="mt-3 space-y-1.5">
+                      <div className="flex h-2 w-full overflow-hidden rounded-full bg-amber-100 dark:bg-[#1E2433]">
+                        {masteredPct > 0 && (
+                          <div
+                            className="h-full bg-emerald-500 transition-all"
+                            style={{ width: `${masteredPct}%` }}
+                          />
+                        )}
+                        {inProgPct > 0 && (
+                          <div
+                            className="h-full bg-indigo-500 dark:bg-[#818CF8] transition-all"
+                            style={{ width: `${inProgPct}%` }}
+                          />
+                        )}
+                      </div>
+                      <p className="text-[11px] font-medium text-slate-500 tabular-nums dark:text-[#94A3B8]">
+                        {deckStats.masteredCount} {isFr ? "maîtr." : "mast."} ·{" "}
+                        {deckStats.inProgressCount} {isFr ? "en cours" : "learning"} ·{" "}
+                        {deckStats.retentionRate !== null
+                          ? `${deckStats.retentionRate}% ${isFr ? "rét." : "ret."}`
+                          : formatNextReviewLabel(deckStats.nextReviewAt, dueCount, isFr)}
+                      </p>
+                    </div>
+                  )}
                 </div>
 
                 <div className="space-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
@@ -369,7 +509,7 @@ export const FlashcardsListView: React.FC = () => {
                     type="button"
                     disabled={deck.cards.length === 0}
                     onClick={() => navigate(`/flashcards/review/${deck.id}`)}
-                    className="btn-interactive min-h-[44px] w-full rounded-xl bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                    className="btn-interactive min-h-[48px] w-full rounded-xl bg-indigo-600 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                   >
                     {dueCount > 0
                       ? isFr
@@ -383,23 +523,42 @@ export const FlashcardsListView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setAddCardDeckId(deck.id)}
-                      className="btn-interactive min-h-[40px] flex-1 rounded-xl border border-slate-200 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                      className="btn-interactive min-h-[44px] flex-1 rounded-xl border border-slate-200 py-1.5 font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                     >
                       + {isFr ? "Fiche" : "Add Card"}
                     </button>
                     <button
                       type="button"
                       onClick={() => setAiDeckId(deck.id)}
-                      className="btn-interactive inline-flex min-h-[40px] flex-1 items-center justify-center gap-1 rounded-xl border border-amber-300 bg-amber-50 py-1.5 font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-[#FBBF24]"
+                      className="btn-interactive inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl border border-amber-300 bg-amber-50 py-1.5 font-semibold text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-[#FBBF24]"
                     >
                       <Sparkles className="h-3 w-3" />
-                      <span>AI</span>
+                      <span>IA</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={deck.cards.length === 0}
+                      onClick={() => setExportSheetDeckId(deck.id)}
+                      aria-label={isFr ? "Exporter la fiche" : "Export study sheet"}
+                      title={isFr ? "Exporter en PDF ou texte" : "Export PDF or text"}
+                      className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                    >
+                      <Download className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setStatsDeckId(deck.id)}
+                      aria-label={isFr ? "Statistiques SM-2" : "SM-2 Stats"}
+                      title={isFr ? "Statistiques SM-2" : "SM-2 Stats"}
+                      className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-indigo-600 hover:bg-indigo-50 dark:border-[#2D3748] dark:text-[#818CF8] dark:hover:bg-[#1E2433]"
+                    >
+                      <BarChart3 className="h-4 w-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setInspectDeckId(deck.id)}
                       aria-label={isFr ? "Voir les fiches" : "Manage cards"}
-                      className="btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                      className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                       title={isFr ? "Voir les fiches" : "Manage cards"}
                     >
                       <Eye className="h-4 w-4" />
@@ -426,28 +585,29 @@ export const FlashcardsListView: React.FC = () => {
           <input
             type="text"
             required
+            enterKeyHint="next"
             value={deckTitle}
             onChange={(e) => setDeckTitle(e.target.value)}
             placeholder={isFr ? "Titre du paquet" : "Deck title"}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
           />
-          <select
+          <BottomSheetPicker
+            label={isFr ? "Matière" : "Subject"}
+            sheetTitle={isFr ? "Choisir la matière" : "Select Subject"}
             value={deckSubject}
-            onChange={(e) => setDeckSubject(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            {state.settings.mergedSubjects.map((sub) => (
-              <option key={sub} value={sub}>
-                {sub}
-              </option>
-            ))}
-          </select>
+            searchable={state.settings.mergedSubjects.length > 6}
+            searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+            icon={<BookOpen className="h-4 w-4" />}
+            options={state.settings.mergedSubjects.map((sub) => ({ value: sub, label: sub }))}
+            onSelect={setDeckSubject}
+          />
           <input
             type="text"
+            enterKeyHint="done"
             value={deckDesc}
             onChange={(e) => setDeckDesc(e.target.value)}
             placeholder={isFr ? "Description courte" : "Short description"}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
           />
           <div className="flex justify-end gap-2">
             <button
@@ -482,27 +642,28 @@ export const FlashcardsListView: React.FC = () => {
           <input
             type="text"
             required
+            enterKeyHint="next"
             value={editDeckTitle}
             onChange={(e) => setEditDeckTitle(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
           />
-          <select
+          <BottomSheetPicker
+            label={isFr ? "Matière" : "Subject"}
+            sheetTitle={isFr ? "Choisir la matière" : "Select Subject"}
             value={editDeckSubject}
-            onChange={(e) => setEditDeckSubject(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            {state.settings.mergedSubjects.map((sub) => (
-              <option key={sub} value={sub}>
-                {sub}
-              </option>
-            ))}
-          </select>
+            searchable={state.settings.mergedSubjects.length > 6}
+            searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+            icon={<BookOpen className="h-4 w-4" />}
+            options={state.settings.mergedSubjects.map((sub) => ({ value: sub, label: sub }))}
+            onSelect={setEditDeckSubject}
+          />
           <input
             type="text"
+            enterKeyHint="done"
             value={editDeckDesc}
             onChange={(e) => setEditDeckDesc(e.target.value)}
             placeholder={isFr ? "Description courte" : "Short description"}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
           />
           <div className="flex justify-end gap-2">
             <button
@@ -751,31 +912,36 @@ export const FlashcardsListView: React.FC = () => {
               className="hidden"
             />
           </label>
-          <select
+          <BottomSheetPicker
+            label={isFr ? "Matière" : "Subject"}
+            sheetTitle={isFr ? "Choisir la matière" : "Select Subject"}
             value={pdfSubject}
-            onChange={(e) => setPdfSubject(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            {state.settings.mergedSubjects.map((sub) => (
-              <option key={sub} value={sub}>
-                {sub}
-              </option>
-            ))}
-          </select>
-          <select
+            searchable={state.settings.mergedSubjects.length > 6}
+            searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+            icon={<BookOpen className="h-4 w-4" />}
+            options={state.settings.mergedSubjects.map((sub) => ({ value: sub, label: sub }))}
+            onSelect={setPdfSubject}
+          />
+          <BottomSheetPicker
+            label={isFr ? "Paquet de destination" : "Destination deck"}
+            sheetTitle={isFr ? "Paquet de destination" : "Destination deck"}
             value={pdfTargetDeckId}
-            onChange={(e) => setPdfTargetDeckId(e.target.value)}
-            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-          >
-            <option value="">
-              {isFr ? "Créer un nouveau paquet automatiquement" : "Create a new deck automatically"}
-            </option>
-            {state.decks.map((d) => (
-              <option key={d.id} value={d.id}>
-                {isFr ? `Ajouter à : ${d.title}` : `Add to: ${d.title}`}
-              </option>
-            ))}
-          </select>
+            icon={<Layers className="h-4 w-4" />}
+            options={[
+              {
+                value: "",
+                label: isFr
+                  ? "Créer un nouveau paquet automatiquement"
+                  : "Create a new deck automatically",
+              },
+              ...state.decks.map((d) => ({
+                value: d.id,
+                label: isFr ? `Ajouter à : ${d.title}` : `Add to: ${d.title}`,
+                subtitle: `${d.subject} · ${d.cards.length} ${isFr ? "fiches" : "cards"}`,
+              })),
+            ]}
+            onSelect={setPdfTargetDeckId}
+          />
           <div>
             <label className="text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]">
               {isFr ? "Fiches à générer :" : "Cards to generate:"} {pdfCardCount}
@@ -816,8 +982,8 @@ export const FlashcardsListView: React.FC = () => {
         maxWidthClass="max-w-xl"
       >
         {inspectedDeck && (
-          <div className="flex max-h-[75vh] flex-col">
-            <div className="mb-4 flex items-center justify-between">
+          <div className="flex max-h-[75dvh] flex-col">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {inspectedDeck.title}
               </h3>
@@ -825,11 +991,41 @@ export const FlashcardsListView: React.FC = () => {
                 type="button"
                 aria-label={isFr ? "Fermer" : "Close"}
                 onClick={() => setInspectDeckId(null)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
+                className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
+            {inspectedDeck.cards.length > 0 && (
+              <div className="mb-3 flex flex-wrap gap-2 border-b border-slate-100 pb-3 dark:border-[#2D3748]">
+                <button
+                  type="button"
+                  disabled={Boolean(exportingFormat)}
+                  onClick={() => handleExportDeck(inspectedDeck, "pdf")}
+                  className="btn-interactive inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-[#818CF8]"
+                >
+                  {exportingFormat === "pdf" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Download className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isFr ? "Exporter en PDF" : "Export as PDF"}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={Boolean(exportingFormat)}
+                  onClick={() => handleExportDeck(inspectedDeck, "txt")}
+                  className="btn-interactive inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+                >
+                  {exportingFormat === "txt" ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5" />
+                  )}
+                  <span>{isFr ? "Exporter en fiche texte" : "Export as Text Sheet"}</span>
+                </button>
+              </div>
+            )}
             <div className="flex-1 space-y-2.5 overflow-y-auto">
               {inspectedDeck.cards.map((card) => (
                 <div
@@ -868,6 +1064,270 @@ export const FlashcardsListView: React.FC = () => {
           </div>
         )}
       </ModalContainer>
+
+      {/* Detailed SM-2 Statistics Modal */}
+      <ResponsiveModal
+        open={Boolean(statsDeck && statsDeckMetrics)}
+        onClose={() => setStatsDeckId(null)}
+        title={statsDeck?.title || (isFr ? "Statistiques SM-2" : "SM-2 Stats")}
+        subtitle={
+          statsDeck
+            ? `${statsDeck.subject} · ${statsDeck.cards.length} ${isFr ? "fiches" : "cards"}`
+            : undefined
+        }
+        maxWidthClass="max-w-lg"
+      >
+        {statsDeck && statsDeckMetrics && (
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className="rounded-xl bg-emerald-50/80 p-3 dark:bg-emerald-950/30">
+                <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  {isFr ? "Maîtrisées" : "Mastered"}
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                  {statsDeckMetrics.masteredCount}
+                </p>
+              </div>
+              <div className="rounded-xl bg-indigo-50/80 p-3 dark:bg-indigo-950/30">
+                <p className="text-[11px] font-semibold text-indigo-700 dark:text-[#818CF8]">
+                  {isFr ? "En cours" : "In Progress"}
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                  {statsDeckMetrics.inProgressCount}
+                </p>
+              </div>
+              <div className="rounded-xl bg-amber-50/80 p-3 dark:bg-amber-950/30">
+                <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                  {isFr ? "À revoir" : "Due"}
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-bold text-amber-600 tabular-nums dark:text-[#FBBF24]">
+                  {statsDeckMetrics.dueCount}
+                </p>
+              </div>
+              <div className="rounded-xl bg-slate-100 p-3 dark:bg-[#1E2433]">
+                <p className="text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
+                  {isFr ? "Rétention" : "Retention"}
+                </p>
+                <p className="mt-0.5 font-mono text-xl font-bold text-slate-900 tabular-nums dark:text-white">
+                  {statsDeckMetrics.retentionRate !== null
+                    ? `${statsDeckMetrics.retentionRate}%`
+                    : "—"}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-2xl border border-slate-200 p-3.5 text-xs dark:border-[#2D3748]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                  <CalendarClock className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+                  {isFr ? "Prochaine révision :" : "Next review:"}
+                </span>
+                <span className="font-mono font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                  {formatNextReviewLabel(
+                    statsDeckMetrics.nextReviewAt,
+                    statsDeckMetrics.dueCount,
+                    isFr
+                  )}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-500 tabular-nums dark:text-[#94A3B8]">
+                {isFr ? "Facteur de facilité moyen :" : "Average Ease Factor:"}{" "}
+                <span className="font-mono font-semibold text-slate-800 dark:text-white">
+                  {statsDeckMetrics.avgEaseFactor}
+                </span>{" "}
+                · {isFr ? "Intervalle moyen :" : "Avg interval:"}{" "}
+                <span className="font-mono font-semibold text-slate-800 dark:text-white">
+                  {statsDeckMetrics.avgIntervalDays}d
+                </span>
+              </p>
+            </div>
+
+            {/* 7-day SM-2 schedule forecast */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-bold text-slate-700 dark:text-[#E2E8F0]">
+                {isFr ? "Charge prévue sur 7 jours" : "7-Day Review Forecast"}
+              </p>
+              <div className="grid grid-cols-7 gap-1.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+                {(() => {
+                  const maxCount = Math.max(
+                    1,
+                    ...statsDeckMetrics.forecast7Days.map((d) => d.count)
+                  );
+                  return statsDeckMetrics.forecast7Days.map((bucket) => {
+                    const barH = Math.max(8, Math.round((bucket.count / maxCount) * 48));
+                    return (
+                      <div key={bucket.dayOffset} className="flex flex-col items-center gap-1">
+                        <span className="font-mono text-[10px] font-bold text-slate-600 tabular-nums dark:text-[#E2E8F0]">
+                          {bucket.count}
+                        </span>
+                        <div className="flex h-12 w-full items-end justify-center">
+                          <div
+                            className={`w-4 rounded-t-md transition-all ${
+                              bucket.dayOffset === 0 && bucket.count > 0
+                                ? "bg-amber-500"
+                                : bucket.count > 0
+                                  ? "bg-indigo-600 dark:bg-[#818CF8]"
+                                  : "bg-slate-200 dark:bg-[#1E2433]"
+                            }`}
+                            style={{ height: `${bucket.count > 0 ? barH : 4}px` }}
+                          />
+                        </div>
+                        <span className="text-[10px] font-medium text-slate-500 dark:text-[#94A3B8]">
+                          {bucket.label}
+                        </span>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            </div>
+
+            {statsDeck.cards.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-bold text-slate-700 dark:text-[#E2E8F0]">
+                  {isFr ? "Détail par fiche" : "Per-Card SM-2 State"}
+                </p>
+                <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
+                  {statsDeck.cards.map((card) => {
+                    const tier = classifySm2Card(card);
+                    const tierLabel =
+                      tier === "mastered"
+                        ? isFr
+                          ? "Maîtrisée"
+                          : "Mastered"
+                        : tier === "in_progress"
+                          ? isFr
+                            ? "En cours"
+                            : "In Progress"
+                          : isFr
+                            ? "À revoir"
+                            : "Due";
+                    const tierCls =
+                      tier === "mastered"
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : tier === "in_progress"
+                          ? "text-indigo-600 dark:text-[#818CF8]"
+                          : "text-amber-600 dark:text-[#FBBF24]";
+                    return (
+                      <div
+                        key={card.id}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 px-3 py-2 text-xs dark:border-[#2D3748]"
+                      >
+                        <span className="min-w-0 flex-1 truncate font-medium text-slate-800 dark:text-white">
+                          {card.front}
+                        </span>
+                        <span className={`shrink-0 font-mono text-[11px] font-semibold tabular-nums ${tierCls}`}>
+                          {tierLabel} · {card.intervalDays}d · EF {card.easeFactor}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                disabled={statsDeck.cards.length === 0}
+                onClick={() => {
+                  const targetId = statsDeck.id;
+                  setStatsDeckId(null);
+                  navigate(`/flashcards/review/${targetId}`);
+                }}
+                className="btn-interactive min-h-[48px] w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                {statsDeckMetrics.dueCount > 0
+                  ? isFr
+                    ? `Réviser maintenant (${statsDeckMetrics.dueCount} dues)`
+                    : `Study Due Cards (${statsDeckMetrics.dueCount})`
+                  : isFr
+                    ? "Lancer une session libre"
+                    : "Practice Deck"}
+              </button>
+              {statsDeck.cards.length > 0 && (
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={Boolean(exportingFormat)}
+                    onClick={() => handleExportDeck(statsDeck, "pdf")}
+                    className="btn-interactive inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-[#818CF8]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Exporter en PDF" : "Export PDF"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    disabled={Boolean(exportingFormat)}
+                    onClick={() => handleExportDeck(statsDeck, "txt")}
+                    className="btn-interactive inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+                  >
+                    <FileText className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Exporter en fiche texte" : "Export Text"}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </ResponsiveModal>
+
+      {/* Deck Export Sheet */}
+      <ResponsiveModal
+        open={Boolean(exportSheetDeck)}
+        onClose={() => setExportSheetDeckId(null)}
+        title={isFr ? "Exporter la fiche de révision" : "Export Study Sheet"}
+        subtitle={
+          exportSheetDeck
+            ? `${exportSheetDeck.title} · ${exportSheetDeck.cards.length} ${isFr ? "fiches" : "cards"} · ${
+                isFr ? "Disponible hors-ligne" : "Works offline"
+              }`
+            : undefined
+        }
+        maxWidthClass="max-w-md"
+      >
+        {exportSheetDeck && (
+          <div className="space-y-3">
+            <p className="text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]">
+              {isFr
+                ? "Choisissez votre format : titre, date, questions (recto) et réponses (verso) inclus. Sur Android, la fiche est sauvegardée localement puis prête à partager."
+                : "Choose your format: includes title, export date, prompts, and answers. On Android, files are stored locally and ready to share."}
+            </p>
+            <button
+              type="button"
+              disabled={Boolean(exportingFormat)}
+              onClick={() => handleExportDeck(exportSheetDeck, "pdf")}
+              className="btn-interactive flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl bg-indigo-600 px-4 py-3 text-left text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              <span className="flex items-center gap-2.5">
+                {exportingFormat === "pdf" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Download className="h-4 w-4" />
+                )}
+                <span>{isFr ? "Exporter en PDF" : "Export as PDF"}</span>
+              </span>
+              <span className="font-mono text-xs opacity-85">.pdf</span>
+            </button>
+            <button
+              type="button"
+              disabled={Boolean(exportingFormat)}
+              onClick={() => handleExportDeck(exportSheetDeck, "txt")}
+              className="btn-interactive flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            >
+              <span className="flex items-center gap-2.5">
+                {exportingFormat === "txt" ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FileText className="h-4 w-4" />
+                )}
+                <span>{isFr ? "Exporter en fiche texte" : "Export as Text Sheet"}</span>
+              </span>
+              <span className="font-mono text-xs text-slate-500 dark:text-[#94A3B8]">.txt</span>
+            </button>
+          </div>
+        )}
+      </ResponsiveModal>
     </div>
   );
 };
@@ -1005,25 +1465,56 @@ export const FlashcardReviewView: React.FC<{ deckId: string }> = ({ deckId }) =>
   };
 
   if (!currentCard) {
+    const updatedStats = computeSm2DeckStats(deck.cards, isFr);
     return (
       <div className="mx-auto max-w-lg space-y-6 py-8 text-center">
-        <PageHeader title={deck.title} onBack={goBack} />
-        <MindoraCard className="p-8">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
+        <PageHeader
+          title={deck.title}
+          subtitle={isFr ? "Bilan de session SM-2" : "SM-2 Session Summary"}
+          onBack={goBack}
+        />
+        <MindoraCard className="space-y-4 p-6 sm:p-8">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
             <CheckCircle2 className="h-7 w-7" />
           </div>
           <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
             {isFr ? "Session SM-2 terminée !" : "SM-2 Review Complete!"}
           </h2>
-          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+          <p className="text-sm text-slate-600 dark:text-slate-400">
             {isFr
               ? `Vous avez révisé ${reviewedCount} fiche(s). Vos intervalles SuperMemo-2 sont mis à jour.`
               : `You completed ${reviewedCount} review(s). SuperMemo-2 intervals have been scheduled.`}
           </p>
+          <div className="grid grid-cols-3 gap-2 text-xs">
+            <div className="rounded-xl bg-emerald-50/80 p-2.5 dark:bg-emerald-950/30">
+              <p className="font-semibold text-emerald-700 dark:text-emerald-300">
+                {isFr ? "Maîtrisées" : "Mastered"}
+              </p>
+              <p className="font-mono text-base font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                {updatedStats.masteredCount}
+              </p>
+            </div>
+            <div className="rounded-xl bg-indigo-50/80 p-2.5 dark:bg-indigo-950/30">
+              <p className="font-semibold text-indigo-700 dark:text-[#818CF8]">
+                {isFr ? "En cours" : "Learning"}
+              </p>
+              <p className="font-mono text-base font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                {updatedStats.inProgressCount}
+              </p>
+            </div>
+            <div className="rounded-xl bg-slate-100 p-2.5 dark:bg-[#1E2433]">
+              <p className="font-semibold text-slate-600 dark:text-[#94A3B8]">
+                {isFr ? "Rétention" : "Retention"}
+              </p>
+              <p className="font-mono text-base font-bold text-slate-900 tabular-nums dark:text-white">
+                {updatedStats.retentionRate !== null ? `${updatedStats.retentionRate}%` : "—"}
+              </p>
+            </div>
+          </div>
           <button
             type="button"
             onClick={goBack}
-            className="mt-6 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="btn-interactive min-h-[48px] w-full rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             {isFr ? "Retour aux paquets" : "Back to Decks"}
           </button>

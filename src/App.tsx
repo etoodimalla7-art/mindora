@@ -7,6 +7,7 @@ import {
 } from "./components/MindoraComponents";
 import { DashboardSkeleton } from "./components/Skeletons";
 import { LayoutShell } from "./components/LayoutShell";
+import { AiConsentModal } from "./components/AiConsentModal";
 import {
   LoginScreen,
   MaintenanceScreen,
@@ -66,6 +67,7 @@ import {
   MockExamsListView,
   TakeMockExamView,
 } from "./screens/MockExamViews";
+import { MistakeNotebookView } from "./screens/MistakeNotebookView";
 import {
   NotificationsView,
   SubscriptionsView,
@@ -145,6 +147,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/contribute",
   "/flashcards",
   "/mock-exams",
+  "/mistakes",
   "/quiz",
   "/messages",
   "/groups",
@@ -394,6 +397,7 @@ const MindoraRouter: React.FC = () => {
 
     if (routePath === "/mock-exams") return <MockExamsListView />;
     if (routePath === "/mock-exams/create") return <CreateMockExamView />;
+    if (routePath === "/mistakes") return <MistakeNotebookView />;
     if (routePath === "/quiz/generate" || routePath === "/quiz") return <QuizGeneratorView />;
     if (routePath.startsWith("/mock-exams/take/")) {
       return <TakeMockExamView examId={routePath.replace("/mock-exams/take/", "")} />;
@@ -475,6 +479,7 @@ export function App() {
   return (
     <MindoraProvider>
       <MindoraRouter />
+      <AiConsentModal />
       <ToastContainer />
     </MindoraProvider>
   );

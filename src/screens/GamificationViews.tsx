@@ -1,15 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Award,
+  BookOpenCheck,
   Check,
   CheckCircle2,
   Clock,
   Flame,
   Lock,
   Plus,
+  RefreshCw,
   Swords,
   Trophy,
-  X,
+  WifiOff,
   XCircle,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
@@ -23,9 +25,10 @@ import { tStrings } from "../i18n/translations";
 import {
   EmptyState,
   MindoraCard,
-  ModalContainer,
   PageHeader,
 } from "../components/MindoraComponents";
+import { ResponsiveModal } from "../components/ResponsiveModal";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { CardListSkeleton } from "../components/Skeletons";
 import { triggerConfetti, triggerHaptic } from "../utils/feedback";
 import { getAccessToken } from "../utils/authStorage";
@@ -212,10 +215,15 @@ export const BattlesListView: React.FC = () => {
     createBattle,
     acceptBattle,
     declineBattle,
+    isOffline,
+    backendOffline,
+    retryBackendConnection,
+    showToast,
   } = useMindora();
 
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const networkUnavailable = isOffline || backendOffline;
 
   const [showModal, setShowModal] = useState(false);
   const [peers, setPeers] = useState<PeerProfileSummary[]>([]);
@@ -224,22 +232,64 @@ export const BattlesListView: React.FC = () => {
   const [subject, setSubject] = useState(
     state.user.subjects[0] || state.settings.mergedSubjects[0] || "Mathematics"
   );
+  const [questionCount, setQuestionCount] = useState<5 | 10 | 15>(10);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "finished">("all");
   const [creating, setCreating] = useState(false);
 
+  const battleSummary = useMemo(() => {
+    let won = 0;
+    let lost = 0;
+    let draw = 0;
+    let pendingOrActive = 0;
+    for (const b of state.battles) {
+      if (b.status === "finished") {
+        if (b.winnerId === state.user.id) won += 1;
+        else if (b.winnerId === null) draw += 1;
+        else lost += 1;
+      } else if (b.status === "pending" || b.status === "active") {
+        pendingOrActive += 1;
+      }
+    }
+    return { won, lost, draw, pendingOrActive };
+  }, [state.battles, state.user.id]);
+
+  const sortedPeers = useMemo(() => {
+    const friendIds = new Set(state.friends.map((f) => f.id));
+    return [...peers].sort((a, b) => {
+      const aFriend = a.isFriend || friendIds.has(a.id) ? 1 : 0;
+      const bFriend = b.isFriend || friendIds.has(b.id) ? 1 : 0;
+      if (aFriend !== bFriend) return bFriend - aFriend;
+      return a.name.localeCompare(b.name);
+    });
+  }, [peers, state.friends]);
+
   const openChallengeModal = async () => {
+    if (networkUnavailable) {
+      showToast(
+        isFr
+          ? "Connexion requise pour défier un camarade en duel."
+          : "Internet connection required to launch a live battle.",
+        "info"
+      );
+      return;
+    }
     setShowModal(true);
     setLoadingPeers(true);
     const list = await searchPeers("");
     setPeers(list);
-    if (list.length > 0 && !selectedPeerId) setSelectedPeerId(list[0].id);
+    if (list.length > 0 && !selectedPeerId) {
+      const friendIds = new Set(state.friends.map((f) => f.id));
+      const firstFriend = list.find((p) => p.isFriend || friendIds.has(p.id));
+      setSelectedPeerId(firstFriend ? firstFriend.id : list[0].id);
+    }
     setLoadingPeers(false);
   };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedPeerId || creating) return;
+    if (!selectedPeerId || creating || networkUnavailable) return;
     setCreating(true);
-    const battle = await createBattle(selectedPeerId, subject);
+    const battle = await createBattle(selectedPeerId, subject, questionCount);
     setCreating(false);
     if (battle) {
       setShowModal(false);
@@ -253,15 +303,26 @@ export const BattlesListView: React.FC = () => {
   const otherBattles = state.battles.filter(
     (b) => !(b.status === "pending" && b.opponentId === state.user.id)
   );
+  const filteredBattles = otherBattles.filter((b) => {
+    if (statusFilter === "active") return b.status === "pending" || b.status === "active";
+    if (statusFilter === "finished") return b.status === "finished" || b.status === "declined";
+    return true;
+  });
+
+  const questionChoices: Array<{ count: 5 | 10 | 15; durationLabel: string }> = [
+    { count: 5, durationLabel: "3 min" },
+    { count: 10, durationLabel: "5 min" },
+    { count: 15, durationLabel: "7m30" },
+  ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
       <PageHeader
         title={s.social.battles}
         subtitle={
           isFr
-            ? "Affrontez vos camarades en duel de 10 questions chronométrées (5 min)."
-            : "Challenge classmates to 10-question, 5-minute timed quiz duels."
+            ? "Choisissez un ami, une matière et le format (5, 10 ou 15 questions) pour lancer un duel."
+            : "Pick a friend, subject, and length (5, 10, or 15 questions) to start a timed duel."
         }
         onBack={goBack}
         actions={
@@ -277,7 +338,8 @@ export const BattlesListView: React.FC = () => {
             <button
               type="button"
               onClick={openChallengeModal}
-              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              disabled={networkUnavailable}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
               <Plus className="h-4 w-4" />
               <span>{s.social.challengePeer}</span>
@@ -286,45 +348,159 @@ export const BattlesListView: React.FC = () => {
         }
       />
 
+      {state.battles.length > 0 && (
+        <MindoraCard className="grid grid-cols-3 gap-2 p-3.5 text-center sm:grid-cols-4">
+          <div className="rounded-xl bg-emerald-50/70 px-2 py-2.5 dark:bg-emerald-950/30">
+            <p className="font-mono text-lg font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+              {battleSummary.won}
+            </p>
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
+              {isFr ? "Victoires" : "Wins"}
+            </p>
+          </div>
+          <div className="rounded-xl bg-rose-50/70 px-2 py-2.5 dark:bg-rose-950/30">
+            <p className="font-mono text-lg font-bold tabular-nums text-rose-600 dark:text-rose-400">
+              {battleSummary.lost}
+            </p>
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
+              {isFr ? "Défaites" : "Losses"}
+            </p>
+          </div>
+          <div className="rounded-xl bg-amber-50/70 px-2 py-2.5 dark:bg-amber-950/30">
+            <p className="font-mono text-lg font-bold tabular-nums text-amber-600 dark:text-[#FBBF24]">
+              {battleSummary.draw}
+            </p>
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
+              {isFr ? "Égalités" : "Draws"}
+            </p>
+          </div>
+          <div className="col-span-3 rounded-xl bg-indigo-50/70 px-2 py-2.5 sm:col-span-1 dark:bg-indigo-950/30">
+            <p className="font-mono text-lg font-bold tabular-nums text-indigo-600 dark:text-[#818CF8]">
+              {battleSummary.pendingOrActive}
+            </p>
+            <p className="text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
+              {isFr ? "En cours" : "Active"}
+            </p>
+          </div>
+        </MindoraCard>
+      )}
+
+      {networkUnavailable && (
+        <MindoraCard className="border-amber-200 bg-amber-50/70 p-4 dark:border-amber-800/70 dark:bg-amber-950/25">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div className="space-y-1">
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  {isFr
+                    ? "Duels en ligne indisponibles hors connexion"
+                    : "Live Quiz Battles require a connection"}
+                </p>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+                  {isFr
+                    ? "Vous consultez vos duels passés en cache. Reconnectez-vous pour défier un ami, ou entraînez-vous dès maintenant en Examen Blanc hors-ligne."
+                    : "You are viewing cached battle history. Reconnect to challenge a friend, or practice offline right now with Mock Exams."}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => retryBackendConnection()}
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>{isFr ? "Réessayer" : "Retry"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/mock-exams")}
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                <BookOpenCheck className="h-3.5 w-3.5" />
+                <span>{isFr ? "Examens Blancs" : "Mock Exams"}</span>
+              </button>
+            </div>
+          </div>
+        </MindoraCard>
+      )}
+
       {incomingInvites.length > 0 && (
         <div className="space-y-3">
           <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white">
             {isFr ? "Défis reçus" : "Incoming Battle Challenges"}
           </h2>
           <div className="grid gap-3 md:grid-cols-2">
-            {incomingInvites.map((b) => (
-              <MindoraCard
-                key={b.id}
-                className="flex flex-wrap items-center justify-between gap-4 border-amber-200 dark:border-amber-800/70"
+            {incomingInvites.map((b) => {
+              const qCount = b.questionCount || b.questions.length || 10;
+              const mins = Math.max(1, Math.round((b.durationSeconds || 300) / 60));
+              return (
+                <MindoraCard
+                  key={b.id}
+                  className="flex flex-wrap items-center justify-between gap-4 border-amber-200 dark:border-amber-800/70"
+                >
+                  <div>
+                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                      {b.subject} · {qCount} questions · {mins} min
+                    </p>
+                    <p className="mt-1 font-display text-base font-bold text-slate-900 dark:text-white">
+                      {b.challengerName} {isFr ? "vous défie !" : "challenged you!"}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={networkUnavailable}
+                      onClick={() => declineBattle(b.id)}
+                      className="min-h-[44px] rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300"
+                    >
+                      {isFr ? "Refuser" : "Decline"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={networkUnavailable}
+                      onClick={async () => {
+                        if (networkUnavailable) return;
+                        const accepted = await acceptBattle(b.id);
+                        if (accepted) navigate(`/battles/${accepted.id}`);
+                      }}
+                      className="min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                      {isFr ? "Accepter le duel" : "Accept Battle"}
+                    </button>
+                  </div>
+                </MindoraCard>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {otherBattles.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+            {isFr ? "Historique & duels en cours" : "Battle History & Active Duels"}
+          </h2>
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#2D3748] dark:bg-[#131824]">
+            {(
+              [
+                { id: "all", label: isFr ? "Tous" : "All" },
+                { id: "active", label: isFr ? "À jouer" : "Active" },
+                { id: "finished", label: isFr ? "Terminés" : "Finished" },
+              ] as const
+            ).map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setStatusFilter(tab.id)}
+                className={`min-h-[36px] rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                  statusFilter === tab.id
+                    ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white"
+                    : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white"
+                }`}
               >
-                <div>
-                  <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">
-                    {b.subject} · 10 questions · 5 min
-                  </p>
-                  <p className="mt-1 font-display text-base font-bold text-slate-900 dark:text-white">
-                    {b.challengerName} {isFr ? "vous défie !" : "challenged you!"}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => declineBattle(b.id)}
-                    className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300"
-                  >
-                    {isFr ? "Refuser" : "Decline"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const accepted = await acceptBattle(b.id);
-                      if (accepted) navigate(`/battles/${accepted.id}`);
-                    }}
-                    className="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
-                  >
-                    {isFr ? "Accepter le duel" : "Accept Battle"}
-                  </button>
-                </div>
-              </MindoraCard>
+                {tab.label}
+              </button>
             ))}
           </div>
         </div>
@@ -336,8 +512,8 @@ export const BattlesListView: React.FC = () => {
           title={isFr ? "Aucun duel quiz pour l'instant" : "No quiz battles yet"}
           description={
             isFr
-              ? "Défiez un étudiant dans l'une de vos matières pour remporter +40 XP bonus."
-              : "Challenge a classmate on any syllabus subject to win bonus XP."
+              ? "Défiez un ami dans l'une de vos matières (5, 10 ou 15 questions) pour remporter +60 XP en cas de victoire."
+              : "Challenge a friend on any syllabus subject (5, 10, or 15 questions) to win +60 XP."
           }
           action={
             <button
@@ -349,13 +525,18 @@ export const BattlesListView: React.FC = () => {
             </button>
           }
         />
+      ) : filteredBattles.length === 0 ? (
+        <MindoraCard className="py-8 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
+          {isFr ? "Aucun duel dans ce filtre." : "No battles match this filter."}
+        </MindoraCard>
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
-          {otherBattles.map((b) => {
+          {filteredBattles.map((b) => {
             const isChallenger = b.challengerId === state.user.id;
             const myScore = isChallenger ? b.challengerScore : b.opponentScore;
             const peerScore = isChallenger ? b.opponentScore : b.challengerScore;
             const peerName = isChallenger ? b.opponentName : b.challengerName;
+            const qCount = b.questionCount || b.questions.length || 10;
             const statusText =
               b.status === "finished"
                 ? b.winnerId === state.user.id
@@ -387,17 +568,29 @@ export const BattlesListView: React.FC = () => {
                 onClick={() => navigate(`/battles/${b.id}`)}
                 className="flex items-center justify-between gap-4"
               >
-                <div>
-                  <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-semibold text-slate-500 dark:text-slate-400">
                     <span className="text-indigo-600 dark:text-indigo-400">{b.subject}</span>
                     <span aria-hidden="true"> · </span>
-                    <span>{statusText}</span>
+                    <span>{qCount}Q</span>
+                    <span aria-hidden="true"> · </span>
+                    <span
+                      className={
+                        b.status === "finished" && b.winnerId === state.user.id
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : b.status === "finished" && b.winnerId && b.winnerId !== state.user.id
+                            ? "text-rose-600 dark:text-rose-400"
+                            : ""
+                      }
+                    >
+                      {statusText}
+                    </span>
                   </p>
-                  <p className="mt-1 font-display text-base font-bold text-slate-900 dark:text-white">
+                  <p className="mt-1 truncate font-display text-base font-bold text-slate-900 dark:text-white">
                     vs {peerName}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-right">
                   <p className="font-display text-lg font-bold tabular-nums text-slate-900 dark:text-white">
                     {myScore} - {peerScore}
                   </p>
@@ -411,71 +604,85 @@ export const BattlesListView: React.FC = () => {
         </div>
       )}
 
-      {/* New Peer Battle Modal */}
-      <ModalContainer
+      {/* New Peer Battle Responsive Bottom Sheet / Modal */}
+      <ResponsiveModal
         open={showModal}
         onClose={() => setShowModal(false)}
         title={s.social.challengePeer}
+        subtitle={
+          isFr
+            ? "Sélectionnez votre adversaire, la matière et le nombre de questions."
+            : "Pick an opponent, subject, and number of questions."
+        }
+        closeLabel={s.common.close}
         maxWidthClass="max-w-md"
       >
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-            {s.social.challengePeer}
-          </h2>
-          <button
-            type="button"
-            aria-label={isFr ? "Fermer" : "Close"}
-            onClick={() => setShowModal(false)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
         {loadingPeers ? (
-          <div className="mt-4">
-            <CardListSkeleton cards={2} />
-          </div>
-        ) : peers.length === 0 ? (
-          <p className="mt-4 text-xs text-slate-500 dark:text-[#94A3B8]">
+          <CardListSkeleton cards={2} />
+        ) : sortedPeers.length === 0 ? (
+          <p className="py-4 text-xs text-slate-500 dark:text-[#94A3B8]">
             {isFr
               ? "Aucun autre étudiant inscrit pour l'instant."
               : "No other verified peer students available yet."}
           </p>
         ) : (
-          <form onSubmit={handleCreate} className="mt-4 space-y-4">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
-                {isFr ? "Adversaire" : "Opponent"}
-              </label>
-              <select
-                value={selectedPeerId}
-                onChange={(e) => setSelectedPeerId(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-              >
-                {peers.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({p.level})
-                  </option>
-                ))}
-              </select>
-            </div>
+          <form onSubmit={handleCreate} className="space-y-4">
+            <BottomSheetPicker
+              label={isFr ? "Ami / Adversaire" : "Friend / Opponent"}
+              sheetTitle={isFr ? "Choisir un adversaire" : "Choose Opponent"}
+              value={selectedPeerId}
+              options={sortedPeers.map((p) => {
+                const isFriend = p.isFriend || state.friends.some((f) => f.id === p.id);
+                return {
+                  value: p.id,
+                  label: p.name,
+                  subtitle: `${isFriend ? (isFr ? "Ami · " : "Friend · ") : ""}${p.level} · ${p.educationSystem}`,
+                };
+              })}
+              searchable
+              searchPlaceholder={isFr ? "Rechercher un ami ou camarade..." : "Search friends or classmates..."}
+              onSelect={setSelectedPeerId}
+            />
+
+            <BottomSheetPicker
+              label={isFr ? "Matière du duel" : "Battle Subject"}
+              sheetTitle={isFr ? "Matière du duel" : "Battle Subject"}
+              value={subject}
+              options={state.settings.mergedSubjects.map((sub) => ({
+                value: sub,
+                label: sub,
+              }))}
+              searchable
+              searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+              onSelect={setSubject}
+            />
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
-                {isFr ? "Matière du duel" : "Battle Subject"}
-              </label>
-              <select
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-              >
-                {state.settings.mergedSubjects.map((sub) => (
-                  <option key={sub} value={sub}>
-                    {sub}
-                  </option>
-                ))}
-              </select>
+              <span className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                {isFr ? "Nombre de questions" : "Question Count"}
+              </span>
+              <div className="mt-1.5 grid grid-cols-3 gap-2">
+                {questionChoices.map((choice) => {
+                  const active = questionCount === choice.count;
+                  return (
+                    <button
+                      key={choice.count}
+                      type="button"
+                      onClick={() => setQuestionCount(choice.count)}
+                      className={`btn-interactive flex min-h-[48px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition ${
+                        active
+                          ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-white"
+                          : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+                      }`}
+                    >
+                      <span className="font-mono text-sm font-bold tabular-nums">
+                        {choice.count} Q
+                      </span>
+                      <span className="text-[11px] opacity-75">{choice.durationLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
@@ -488,15 +695,15 @@ export const BattlesListView: React.FC = () => {
               </button>
               <button
                 type="submit"
-                disabled={creating || !selectedPeerId}
+                disabled={creating || !selectedPeerId || networkUnavailable}
                 className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
               >
-                {creating ? s.common.loading : isFr ? "Lancer le défi" : "Send Challenge"}
+                {creating ? s.common.loading : isFr ? "Envoyer le défi" : "Send Challenge"}
               </button>
             </div>
           </form>
         )}
-      </ModalContainer>
+      </ResponsiveModal>
     </div>
   );
 };
@@ -510,9 +717,14 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
     acceptBattle,
     declineBattle,
     submitBattleAnswer,
+    isOffline,
+    backendOffline,
+    retryBackendConnection,
+    showToast,
   } = useMindora();
 
   const isFr = state.language === AppLanguage.FR;
+  const networkUnavailable = isOffline || backendOffline;
   const [battle, setBattle] = useState<BattleRecord | null>(
     () => state.battles.find((b) => b.id === battleId) || null
   );
@@ -545,6 +757,17 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
             packet.event === "battle:updated" ||
             packet.event === "battle:declined"
           ) {
+            if (packet.event === "battle:started") {
+              showToast(
+                isFr ? "Le duel vient de démarrer !" : "Your quiz battle is now live!",
+                "info"
+              );
+            } else if (packet.event === "battle:declined") {
+              showToast(
+                isFr ? "Votre défi a été décliné." : "Your battle invitation was declined.",
+                "info"
+              );
+            }
             loadBattle();
           }
         } catch {
@@ -553,7 +776,7 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
       },
     });
     return () => handle.close();
-  }, [battleId, loadBattle]);
+  }, [battleId, isFr, loadBattle, showToast]);
 
   useEffect(() => {
     if (!battle || battle.status !== "active" || !battle.startedAt) return;
@@ -595,6 +818,15 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
 
   const handleSelectOption = async (questionId: string, option: string) => {
     if (submitting || battle.status !== "active" || iFinished) return;
+    if (networkUnavailable) {
+      showToast(
+        isFr
+          ? "Connexion perdue — reconnectez-vous pour soumettre votre réponse."
+          : "Offline — reconnect to submit your battle answer.",
+        "info"
+      );
+      return;
+    }
     setSubmitting(true);
     const updated = await submitBattleAnswer(battle.id, {
       questionId,
@@ -612,6 +844,15 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
 
   const handleFinishEarly = async () => {
     if (submitting || battle.status !== "active") return;
+    if (networkUnavailable) {
+      showToast(
+        isFr
+          ? "Connexion requise pour valider ce duel."
+          : "Connection required to finish and score this battle.",
+        "info"
+      );
+      return;
+    }
     setSubmitting(true);
     const updated = await submitBattleAnswer(battle.id, { finish: true });
     setSubmitting(false);
@@ -635,6 +876,34 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
           )
         }
       />
+
+      {networkUnavailable && (
+        <MindoraCard className="border-amber-200 bg-amber-50/70 p-4 dark:border-amber-800/70 dark:bg-amber-950/25">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  {isFr ? "Connexion interrompue" : "Connection lost"}
+                </p>
+                <p className="text-xs text-slate-600 dark:text-[#E2E8F0]">
+                  {isFr
+                    ? "Les réponses en duel nécessitent une connexion active."
+                    : "Submitting live battle answers requires an active connection."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => retryBackendConnection()}
+              className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>{isFr ? "Réessayer" : "Retry"}</span>
+            </button>
+          </div>
+        </MindoraCard>
+      )}
 
       {/* Live Scoreboard Header */}
       <MindoraCard className="grid grid-cols-3 items-center gap-3 text-center">
@@ -682,21 +951,25 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
               <div className="flex justify-center gap-3 pt-2">
                 <button
                   type="button"
+                  disabled={networkUnavailable}
                   onClick={async () => {
+                    if (networkUnavailable) return;
                     await declineBattle(battle.id);
                     loadBattle();
                   }}
-                  className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
+                  className="min-h-[44px] rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-slate-700 dark:text-slate-200"
                 >
                   {isFr ? "Refuser" : "Decline"}
                 </button>
                 <button
                   type="button"
+                  disabled={networkUnavailable}
                   onClick={async () => {
+                    if (networkUnavailable) return;
                     const b = await acceptBattle(battle.id);
                     if (b) setBattle(b);
                   }}
-                  className="rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {isFr ? "Accepter & Commencer" : "Accept & Start"}
                 </button>
@@ -931,17 +1204,20 @@ export const LeaderboardView: React.FC = () => {
         </div>
 
         {scope === "subject" && (
-          <select
-            value={subjectFilter}
-            onChange={(e) => setSubjectFilter(e.target.value)}
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-          >
-            {state.settings.mergedSubjects.map((sub) => (
-              <option key={sub} value={sub}>
-                {sub}
-              </option>
-            ))}
-          </select>
+          <div className="w-full sm:w-56">
+            <BottomSheetPicker
+              value={subjectFilter}
+              options={state.settings.mergedSubjects.map((sub) => ({
+                value: sub,
+                label: sub,
+              }))}
+              sheetTitle={isFr ? "Filtrer par matière" : "Filter by Subject"}
+              searchable
+              searchPlaceholder={isFr ? "Rechercher..." : "Search..."}
+              onSelect={setSubjectFilter}
+              buttonClassName="mt-0 min-h-[40px]"
+            />
+          </div>
         )}
       </div>
 

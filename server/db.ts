@@ -46,6 +46,7 @@ import {
   type GroupMessage,
   type GroupRole,
   type LeaderboardEntry,
+  type MistakeEntry,
   type MockExam,
   type NewsletterSubscriber,
   type NotificationPrefs,
@@ -309,6 +310,7 @@ export interface MindoraDatabase {
   adminActivityFeed: AdminActivityEvent[];
   analyticsEvents: AnalyticsEventRecord[];
   feedbacks: BetaFeedbackItem[];
+  mistakes: Array<MistakeEntry & { userId: string }>;
 }
 
 const DEFAULT_DB: MindoraDatabase = {
@@ -344,6 +346,7 @@ const DEFAULT_DB: MindoraDatabase = {
   adminActivityFeed: [],
   analyticsEvents: [],
   feedbacks: [],
+  mistakes: [],
 };
 
 function readDb(): MindoraDatabase {
@@ -940,6 +943,9 @@ export function sanitizeUser(user: ServerUser): UserProfile {
     totpEnabled: Boolean(user.totpEnabled),
     friendIds: Array.isArray(user.friendIds) ? user.friendIds : [],
     favoriteIds: Array.isArray(user.favoriteIds) ? user.favoriteIds : [],
+    blockedUserIds: Array.isArray(user.blockedUserIds) ? user.blockedUserIds : [],
+    aiConsentGivenAt: user.aiConsentGivenAt || undefined,
+    aiConsentProvider: user.aiConsentProvider || undefined,
     xp: user.xp || 0,
     battlesWon: user.battlesWon || 0,
     streakDays: computeStreakDays(user.activityDates),
@@ -1289,6 +1295,8 @@ export function toStudyGroupDto(
       .filter((x): x is GroupMemberSummary => Boolean(x));
   }
 
+  const viewerBlocked = new Set(Array.isArray(viewer?.blockedUserIds) ? viewer.blockedUserIds : []);
+
   return {
     id: group.id,
     name: group.name,
@@ -1312,7 +1320,9 @@ export function toStudyGroupDto(
     bannedUserIds: canModerate ? group.bannedUserIds || [] : undefined,
     suspended: Boolean(group.suspended),
     suspendedAt: group.suspendedAt,
-    messages: (group.messages || []).map((m) => toGroupMessageDto(m, viewerId)),
+    messages: (group.messages || [])
+      .filter((m) => !viewerBlocked.has(m.senderId))
+      .map((m) => toGroupMessageDto(m, viewerId)),
   };
 }
 
@@ -1353,6 +1363,9 @@ export function toDirectConversationDto(
   const viewer = db.users[viewerId];
   const peerId = conv.participantIds.find((id) => id !== viewerId);
   if (!peerId || !viewer) return null;
+  if (Array.isArray(viewer.blockedUserIds) && viewer.blockedUserIds.includes(peerId)) {
+    return null;
+  }
   const peerUser = db.users[peerId];
   if (!peerUser) return null;
 
@@ -1400,6 +1413,7 @@ export function toBattleDto(battle: StoredBattle, viewerId: string): BattleRecor
     level: battle.level,
     status: battle.status,
     durationSeconds: battle.durationSeconds,
+    questionCount: battle.questions.length,
     createdAt: battle.createdAt,
     startedAt: battle.startedAt,
     finishedAt: battle.finishedAt,

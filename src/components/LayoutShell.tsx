@@ -52,6 +52,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
         "/past-papers",
         "/flashcards",
         "/mock-exams",
+        "/mistakes",
         "/quiz",
         "/documents",
         "/contribute",
@@ -269,7 +270,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
         {/* Main Content Area */}
         <div className="flex min-h-screen min-w-0 w-full flex-1 flex-col overflow-x-hidden">
           {/* Mobile Top Bar */}
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden">
+          <header className="pt-safe sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden">
             <button
               type="button"
               onClick={() => handleNavClick("/home")}
@@ -333,7 +334,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
           )}
 
           {/* Native Horizontal Slide + Fade Screen Transitions */}
-          <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-5 pb-20 sm:px-6 md:px-8 md:py-6 md:pb-8">
+          <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:px-6 md:px-8 md:py-6 md:pb-8">
             <AnimatePresence mode="wait">
               <motion.div
                 key={routePath}

@@ -71,11 +71,11 @@ export const ResponsiveModal: React.FC<ResponsiveModalProps> = ({
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className={`relative z-10 flex max-h-[90vh] w-full flex-col overflow-hidden rounded-t-2xl border-t border-slate-200 bg-white shadow-2xl dark:border-[#2D3748] dark:bg-[#131824] md:max-h-[85vh] md:rounded-2xl md:border ${mdMaxWidth}`}
+            className={`relative z-10 flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-3xl border-t border-slate-200 bg-white shadow-2xl dark:border-[#2D3748] dark:bg-[#131824] md:max-h-[85dvh] md:rounded-2xl md:border ${mdMaxWidth}`}
           >
             {/* Mobile drag handle */}
             <div className="flex shrink-0 justify-center pt-2.5 pb-1 md:hidden" aria-hidden="true">
-              <div className="h-1.5 w-12 rounded-full bg-slate-300 dark:bg-slate-600" />
+              <div className="h-1 w-9 rounded-full bg-slate-300 dark:bg-slate-600" />
             </div>
 
             {showHeader && (
@@ -103,7 +103,7 @@ export const ResponsiveModal: React.FC<ResponsiveModalProps> = ({
               </div>
             )}
 
-            <div className="min-h-0 flex-1 overflow-y-auto p-5 sm:p-6">
+            <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
               {children}
             </div>
           </motion.div>

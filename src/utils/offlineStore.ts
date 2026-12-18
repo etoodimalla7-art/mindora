@@ -6,6 +6,7 @@ const OFFLINE_OUTBOX_KEY = "mindora_offline_outbox_v1";
 const OFFLINE_PAPERS_INDEX_KEY = "mindora_offline_papers_v1";
 const OFFLINE_DECKS_CACHE_KEY = "mindora_offline_decks_v1";
 const OFFLINE_FAVORITES_KEY = "mindora_favorites_v1";
+const OFFLINE_MISTAKES_KEY = "mindora_mistakes_v1";
 const WEB_PDF_CACHE_NAME = "mindora-offline-pdfs-v1";
 
 export interface FlashcardReviewMutation {
@@ -33,6 +34,8 @@ export interface FavoriteToggleMutation {
   createdAt: number;
 }
 
+import type { BetaFeedbackDeviceInfo, BetaFeedbackType, MistakeEntry } from "../types/mindora";
+
 export interface MockExamSubmitMutation {
   id: string;
   type: "mock_exam_submit";
@@ -42,16 +45,38 @@ export interface MockExamSubmitMutation {
   createdAt: number;
 }
 
+export interface FeedbackSubmitMutation {
+  id: string;
+  type: "feedback_submit";
+  feedbackType: BetaFeedbackType;
+  message: string;
+  deviceInfo?: BetaFeedbackDeviceInfo;
+  createdAt: number;
+}
+
+export interface MistakeReviewMutation {
+  id: string;
+  type: "mistake_review";
+  mistakeId: string;
+  selectedAnswer: string;
+  isCorrect: boolean;
+  createdAt: number;
+}
+
 export type OfflineMutation =
   | FlashcardReviewMutation
   | SessionStatusMutation
   | FavoriteToggleMutation
-  | MockExamSubmitMutation;
+  | MockExamSubmitMutation
+  | FeedbackSubmitMutation
+  | MistakeReviewMutation;
 export type OfflineMutationInput =
   | Omit<FlashcardReviewMutation, "id" | "createdAt">
   | Omit<SessionStatusMutation, "id" | "createdAt">
   | Omit<FavoriteToggleMutation, "id" | "createdAt">
-  | Omit<MockExamSubmitMutation, "id" | "createdAt">;
+  | Omit<MockExamSubmitMutation, "id" | "createdAt">
+  | Omit<FeedbackSubmitMutation, "id" | "createdAt">
+  | Omit<MistakeReviewMutation, "id" | "createdAt">;
 
 export interface OfflinePaperEntry {
   paperId: string;
@@ -149,6 +174,21 @@ export async function loadOfflineDecksSnapshot<T = unknown>(): Promise<T[] | nul
     return Array.isArray(parsed) ? (parsed as T[]) : null;
   } catch {
     return null;
+  }
+}
+
+export async function saveOfflineMistakes(mistakes: MistakeEntry[]): Promise<void> {
+  await prefSet(OFFLINE_MISTAKES_KEY, JSON.stringify(mistakes));
+}
+
+export async function loadOfflineMistakes(): Promise<MistakeEntry[]> {
+  try {
+    const raw = await prefGet(OFFLINE_MISTAKES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as MistakeEntry[]) : [];
+  } catch {
+    return [];
   }
 }
 

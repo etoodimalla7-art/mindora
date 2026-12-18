@@ -1,0 +1,327 @@
+import { LocalNotifications } from "@capacitor/local-notifications";
+import { Preferences } from "@capacitor/preferences";
+import { isCapacitorNative } from "./apiBase";
+import { isPluginAvailable } from "./capacitorSafe";
+
+export const DAILY_REMINDER_NOTIFICATION_ID = 10042;
+const TEST_REMINDER_NOTIFICATION_ID = 10043;
+const CHANNEL_ID = "mindora_study_reminders";
+const PREFS_KEY = "mindora_local_reminder_prefs_v1";
+const LAST_IN_APP_DATE_KEY = "mindora_local_reminder_last_date_v1";
+
+export interface LocalReminderPrefs {
+  enabled: boolean;
+  time: string; // HH:MM
+}
+
+export const REMINDER_TIME_OPTIONS: Array<{ value: string; label: string; subtitleEn: string; subtitleFr: string }> = [
+  { value: "06:30", label: "06:30", subtitleEn: "Early morning", subtitleFr: "Tôt le matin" },
+  { value: "07:00", label: "07:00", subtitleEn: "Morning warm-up", subtitleFr: "Réveil matinal" },
+  { value: "08:00", label: "08:00", subtitleEn: "Before classes", subtitleFr: "Avant les cours" },
+  { value: "12:30", label: "12:30", subtitleEn: "Midday break", subtitleFr: "Pause déjeuner" },
+  { value: "15:00", label: "15:00", subtitleEn: "Afternoon review", subtitleFr: "Après-midi" },
+  { value: "17:00", label: "17:00", subtitleEn: "After school", subtitleFr: "Fin des cours" },
+  { value: "18:00", label: "18:00", subtitleEn: "Recommended daily slot", subtitleFr: "Créneau recommandé" },
+  { value: "18:30", label: "18:30", subtitleEn: "Early evening", subtitleFr: "Début de soirée" },
+  { value: "19:00", label: "19:00", subtitleEn: "Evening focus", subtitleFr: "Soirée" },
+  { value: "19:30", label: "19:30", subtitleEn: "Evening focus", subtitleFr: "Soirée" },
+  { value: "20:00", label: "20:00", subtitleEn: "Night study", subtitleFr: "Révision du soir" },
+  { value: "21:00", label: "21:00", subtitleEn: "Before sleep recall", subtitleFr: "Avant de dormir" },
+];
+
+export function normalizeReminderTime(raw?: string): string {
+  if (!raw || !/^\d{2}:\d{2}$/.test(raw.trim())) return "18:00";
+  const [hStr, mStr] = raw.trim().split(":");
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m) || h < 0 || h > 23 || m < 0 || m > 59) {
+    return "18:00";
+  }
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export function buildStudyReminderCopy(params: {
+  dueFlashcards: number;
+  pendingMistakes: number;
+  todaySessions: number;
+  isFr: boolean;
+}): { title: string; body: string; targetRoute: string } {
+  const { dueFlashcards, pendingMistakes, todaySessions, isFr } = params;
+  const targetRoute = dueFlashcards > 0 ? "/flashcards" : pendingMistakes > 0 ? "/mistakes" : "/planner";
+
+  if (dueFlashcards > 0 && pendingMistakes > 0) {
+    return {
+      title: isFr ? "MINDORA · Rappel de révision" : "MINDORA · Study Reminder",
+      body: isFr
+        ? `Tu as ${dueFlashcards} carte${dueFlashcards > 1 ? "s" : ""} à revoir et ${pendingMistakes} erreur${pendingMistakes > 1 ? "s" : ""} à corriger aujourd'hui.`
+        : `You have ${dueFlashcards} card${dueFlashcards > 1 ? "s" : ""} due and ${pendingMistakes} mistake${pendingMistakes > 1 ? "s" : ""} to review today.`,
+      targetRoute,
+    };
+  }
+  if (dueFlashcards > 0) {
+    return {
+      title: isFr ? "MINDORA · Flashcards à revoir" : "MINDORA · Flashcards Due",
+      body: isFr
+        ? `Tu as ${dueFlashcards} carte${dueFlashcards > 1 ? "s" : ""} à revoir aujourd'hui.`
+        : `You have ${dueFlashcards} card${dueFlashcards > 1 ? "s" : ""} to review today.`,
+      targetRoute: "/flashcards",
+    };
+  }
+  if (pendingMistakes > 0) {
+    return {
+      title: isFr ? "MINDORA · Carnet d'erreurs" : "MINDORA · Mistake Notebook",
+      body: isFr
+        ? `Tu as ${pendingMistakes} question${pendingMistakes > 1 ? "s" : ""} ratée${pendingMistakes > 1 ? "s" : ""} prête${pendingMistakes > 1 ? "s" : ""} pour une révision ciblée.`
+        : `You have ${pendingMistakes} missed question${pendingMistakes > 1 ? "s" : ""} ready to master today.`,
+      targetRoute: "/mistakes",
+    };
+  }
+  if (todaySessions > 0) {
+    return {
+      title: isFr ? "MINDORA · Séance du jour" : "MINDORA · Today's Session",
+      body: isFr
+        ? `Tu as ${todaySessions} séance${todaySessions > 1 ? "s" : ""} planifiée${todaySessions > 1 ? "s" : ""} aujourd'hui. Garde ta série active !`
+        : `You have ${todaySessions} study session${todaySessions > 1 ? "s" : ""} scheduled today. Keep your streak alive!`,
+      targetRoute: "/planner",
+    };
+  }
+  return {
+    title: isFr ? "MINDORA · Rappel quotidien" : "MINDORA · Daily Study Check-in",
+    body: isFr
+      ? "C'est l'heure de ta révision quotidienne. 10 minutes suffisent pour progresser !"
+      : "Time for your daily study check-in. 10 minutes keeps your exam readiness sharp!",
+    targetRoute: "/home",
+  };
+}
+
+export async function loadLocalReminderPrefs(): Promise<LocalReminderPrefs> {
+  const fallback: LocalReminderPrefs = { enabled: true, time: "18:00" };
+  try {
+    if (isCapacitorNative() && isPluginAvailable("Preferences")) {
+      const { value } = await Preferences.get({ key: PREFS_KEY });
+      if (value) {
+        const parsed = JSON.parse(value) as Partial<LocalReminderPrefs>;
+        return {
+          enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : true,
+          time: normalizeReminderTime(parsed.time),
+        };
+      }
+    }
+  } catch {
+    // Fallback to localStorage below
+  }
+  try {
+    if (typeof window !== "undefined") {
+      const raw = window.localStorage.getItem(PREFS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<LocalReminderPrefs>;
+        return {
+          enabled: typeof parsed.enabled === "boolean" ? parsed.enabled : true,
+          time: normalizeReminderTime(parsed.time),
+        };
+      }
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return fallback;
+}
+
+export async function saveLocalReminderPrefs(prefs: LocalReminderPrefs): Promise<void> {
+  const payload = JSON.stringify({
+    enabled: Boolean(prefs.enabled),
+    time: normalizeReminderTime(prefs.time),
+  });
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(PREFS_KEY, payload);
+    }
+  } catch {
+    // Ignore localStorage error
+  }
+  try {
+    if (isCapacitorNative() && isPluginAvailable("Preferences")) {
+      await Preferences.set({ key: PREFS_KEY, value: payload });
+    }
+  } catch {
+    // Ignore Preferences error
+  }
+}
+
+export function markInAppReminderShownToday(dateIso: string = new Date().toISOString().slice(0, 10)): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(LAST_IN_APP_DATE_KEY, dateIso);
+    }
+  } catch {
+    // Ignore storage error
+  }
+}
+
+export function wasInAppReminderShownToday(dateIso: string = new Date().toISOString().slice(0, 10)): boolean {
+  try {
+    if (typeof window !== "undefined") {
+      return window.localStorage.getItem(LAST_IN_APP_DATE_KEY) === dateIso;
+    }
+  } catch {
+    // Ignore
+  }
+  return false;
+}
+
+async function ensureReminderChannel(isFr: boolean): Promise<void> {
+  try {
+    await LocalNotifications.createChannel({
+      id: CHANNEL_ID,
+      name: isFr ? "Rappels de révision MINDORA" : "MINDORA Study Reminders",
+      description: isFr
+        ? "Notifications quotidiennes locales pour vos flashcards et séances"
+        : "Daily offline local reminders for due flashcards and study plans",
+      importance: 4,
+      visibility: 1,
+      vibration: true,
+    });
+  } catch {
+    // Channel API only exists on Android 8+
+  }
+}
+
+export async function syncLocalStudyReminder(params: {
+  enabled: boolean;
+  time: string;
+  dueFlashcards: number;
+  pendingMistakes: number;
+  todaySessions: number;
+  isFr: boolean;
+  requestPermission?: boolean;
+}): Promise<{
+  mode: "native" | "in_app" | "disabled";
+  permission: "granted" | "denied" | "prompt" | "in_app";
+}> {
+  const normalizedTime = normalizeReminderTime(params.time);
+  await saveLocalReminderPrefs({ enabled: params.enabled, time: normalizedTime });
+
+  const nativeReady = isCapacitorNative() && isPluginAvailable("LocalNotifications");
+  if (!nativeReady) {
+    return {
+      mode: params.enabled ? "in_app" : "disabled",
+      permission: "in_app",
+    };
+  }
+
+  try {
+    await LocalNotifications.cancel({
+      notifications: [{ id: DAILY_REMINDER_NOTIFICATION_ID }],
+    }).catch(() => {});
+
+    if (!params.enabled) {
+      const currentPerm = await LocalNotifications.checkPermissions().catch(() => null);
+      const display = currentPerm?.display;
+      return {
+        mode: "disabled",
+        permission: display === "granted" ? "granted" : display === "denied" ? "denied" : "prompt",
+      };
+    }
+
+    let perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== "granted" && params.requestPermission) {
+      perm = await LocalNotifications.requestPermissions();
+    }
+
+    if (perm.display !== "granted") {
+      return {
+        mode: "in_app",
+        permission: perm.display === "denied" ? "denied" : "prompt",
+      };
+    }
+
+    await ensureReminderChannel(params.isFr);
+    const [hourStr, minStr] = normalizedTime.split(":");
+    const hour = Number(hourStr);
+    const minute = Number(minStr);
+    const copy = buildStudyReminderCopy(params);
+
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: DAILY_REMINDER_NOTIFICATION_ID,
+          title: copy.title,
+          body: copy.body,
+          channelId: CHANNEL_ID,
+          schedule: {
+            on: { hour, minute },
+            repeats: true,
+          },
+          extra: {
+            targetRoute: copy.targetRoute,
+            source: "daily_study_reminder",
+          },
+        },
+      ],
+    });
+
+    return { mode: "native", permission: "granted" };
+  } catch {
+    return {
+      mode: params.enabled ? "in_app" : "disabled",
+      permission: "in_app",
+    };
+  }
+}
+
+export async function triggerTestStudyReminder(params: {
+  dueFlashcards: number;
+  pendingMistakes: number;
+  todaySessions: number;
+  isFr: boolean;
+}): Promise<"native_scheduled" | "browser_notification" | "in_app"> {
+  const copy = buildStudyReminderCopy(params);
+  if (isCapacitorNative() && isPluginAvailable("LocalNotifications")) {
+    try {
+      let perm = await LocalNotifications.checkPermissions();
+      if (perm.display !== "granted") {
+        perm = await LocalNotifications.requestPermissions();
+      }
+      if (perm.display === "granted") {
+        await ensureReminderChannel(params.isFr);
+        await LocalNotifications.schedule({
+          notifications: [
+            {
+              id: TEST_REMINDER_NOTIFICATION_ID,
+              title: copy.title,
+              body: copy.body,
+              channelId: CHANNEL_ID,
+              schedule: {
+                at: new Date(Date.now() + 2000),
+              },
+              extra: {
+                targetRoute: copy.targetRoute,
+                source: "test_study_reminder",
+              },
+            },
+          ],
+        });
+        return "native_scheduled";
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+
+  if (typeof window !== "undefined" && typeof Notification !== "undefined") {
+    try {
+      let permission = Notification.permission;
+      if (permission === "default" && typeof Notification.requestPermission === "function") {
+        permission = await Notification.requestPermission();
+      }
+      if (permission === "granted") {
+        new Notification(copy.title, { body: copy.body });
+        return "browser_notification";
+      }
+    } catch {
+      // Fallback to in-app
+    }
+  }
+
+  return "in_app";
+}

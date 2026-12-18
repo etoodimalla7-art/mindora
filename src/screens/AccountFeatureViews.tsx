@@ -32,9 +32,11 @@ import {
   MindoraSwitch,
   PageHeader,
 } from "../components/MindoraComponents";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { isCapacitorNative } from "../utils/apiBase";
 import { isFirebasePushAvailable } from "../utils/capacitorSafe";
+import { normalizeReminderTime, REMINDER_TIME_OPTIONS } from "../utils/localReminders";
 
 export const SubscriptionsView: React.FC = () => {
   const { state, goBack } = useMindora();
@@ -212,11 +214,15 @@ export const NotificationsView: React.FC = () => {
     markAllNotificationsRead,
     clearAllNotifications,
     updateNotificationPrefs,
+    localReminderMode,
+    triggerStudyReminderTest,
     registerNotificationDevice,
     runNotificationDispatchCheck,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const dailyReminderEnabled = state.notificationPrefs.dailyStudyReminderEnabled !== false;
+  const dailyReminderTime = normalizeReminderTime(state.notificationPrefs.dailyStudyReminderTime);
   const [pushStatus, setPushStatus] = useState<string>(() =>
     typeof Notification !== "undefined" ? Notification.permission : "unsupported"
   );
@@ -438,6 +444,60 @@ export const NotificationsView: React.FC = () => {
         <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
           {isFr ? "Préférences d'alertes par type" : "Alert Preferences by Type"}
         </h2>
+        <div className="space-y-3 border-b border-slate-100 pb-4 dark:border-[#2D3748]">
+          <MindoraSwitch
+            label={isFr ? "Rappel quotidien de révision (hors-ligne)" : "Daily Local Study Reminder (Offline)"}
+            description={
+              dailyReminderEnabled
+                ? isFr
+                  ? `Chaque jour à ${dailyReminderTime} (${localReminderMode === "native" ? "Android natif" : "Fallback interne"})`
+                  : `Daily at ${dailyReminderTime} (${localReminderMode === "native" ? "Native Android" : "In-app fallback"})`
+                : isFr
+                  ? "Désactivé"
+                  : "Disabled"
+            }
+            checked={dailyReminderEnabled}
+            onChange={(checked) =>
+              updateNotificationPrefs({
+                ...state.notificationPrefs,
+                dailyStudyReminderEnabled: checked,
+                dailyStudyReminderTime: dailyReminderTime,
+              })
+            }
+          />
+          {dailyReminderEnabled && (
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+              <div className="flex-1 sm:max-w-xs">
+                <BottomSheetPicker
+                  label={isFr ? "Heure du rappel" : "Reminder Time"}
+                  sheetTitle={isFr ? "Choisir l'heure du rappel" : "Select Reminder Time"}
+                  value={dailyReminderTime}
+                  options={REMINDER_TIME_OPTIONS.map((opt) => ({
+                    value: opt.value,
+                    label: opt.label,
+                    subtitle: isFr ? opt.subtitleFr : opt.subtitleEn,
+                  }))}
+                  onSelect={(nextTime) =>
+                    updateNotificationPrefs({
+                      ...state.notificationPrefs,
+                      dailyStudyReminderEnabled: true,
+                      dailyStudyReminderTime: nextTime,
+                    })
+                  }
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => triggerStudyReminderTest()}
+                className="btn-interactive inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]"
+              >
+                <Bell className="h-3.5 w-3.5" />
+                <span>{isFr ? "Tester" : "Test"}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
         <div className="space-y-2.5">
           {(
             [
@@ -811,17 +871,19 @@ export const SupportView: React.FC = () => {
               placeholder={isFr ? "Objet de votre demande" : "Ticket subject"}
               className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             />
-            <select
+            <BottomSheetPicker
+              label={isFr ? "Catégorie" : "Category"}
+              sheetTitle={isFr ? "Catégorie du ticket" : "Ticket Category"}
               value={category}
-              onChange={(e) => setCategory(e.target.value as SupportTicket["category"])}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-            >
-              <option value="CONTENT">{isFr ? "Contenu / Annales" : "Content / Past Papers"}</option>
-              <option value="TECHNICAL">{isFr ? "Problème technique" : "Technical Issue"}</option>
-              <option value="BILLING">{isFr ? "Abonnement et crédits" : "Billing & Credits"}</option>
-              <option value="AI_REPORT">{isFr ? "Signalement Tuteur IA" : "AI Response Review"}</option>
-              <option value="OTHER">{isFr ? "Autre" : "Other"}</option>
-            </select>
+              options={[
+                { value: "CONTENT", label: isFr ? "Contenu / Annales" : "Content / Past Papers" },
+                { value: "TECHNICAL", label: isFr ? "Problème technique" : "Technical Issue" },
+                { value: "BILLING", label: isFr ? "Abonnement et crédits" : "Billing & Credits" },
+                { value: "AI_REPORT", label: isFr ? "Signalement Tuteur IA" : "AI Response Review" },
+                { value: "OTHER", label: isFr ? "Autre" : "Other" },
+              ]}
+              onSelect={(val) => setCategory(val as SupportTicket["category"])}
+            />
             <textarea
               rows={3}
               required

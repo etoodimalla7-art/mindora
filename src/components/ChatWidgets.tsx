@@ -1,9 +1,11 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Ban,
   Check,
   CheckCheck,
   Edit3,
   FileText,
+  Flag,
   ImagePlus,
   Loader2,
   Mic,
@@ -19,6 +21,7 @@ import type { SendRichMessageInput } from "../store/MindoraContext";
 
 export interface UnifiedChatMessage {
   id: string;
+  senderId?: string;
   senderName: string;
   senderInitials: string;
   senderAvatarUrl?: string;
@@ -45,6 +48,8 @@ interface ChatMessageListProps {
   onReply: (msg: UnifiedChatMessage) => void;
   onEdit: (messageId: string, newContent: string) => Promise<void>;
   onDelete: (messageId: string) => Promise<void>;
+  onReport?: (msg: UnifiedChatMessage) => void;
+  onBlockUser?: (msg: UnifiedChatMessage) => void;
   canModerate?: boolean;
 }
 
@@ -56,6 +61,8 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   onReply,
   onEdit,
   onDelete,
+  onReport,
+  onBlockUser,
   canModerate = false,
 }) => {
   const isFr = language === AppLanguage.FR;
@@ -241,9 +248,32 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         type="button"
                         onClick={() => onDelete(m.id)}
                         title={isFr ? "Supprimer" : "Delete"}
+                        aria-label={isFr ? "Supprimer" : "Delete"}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {!m.isMe && onReport && (
+                      <button
+                        type="button"
+                        onClick={() => onReport(m)}
+                        title={isFr ? "Signaler ce message" : "Report message"}
+                        aria-label={isFr ? "Signaler ce message" : "Report message"}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-600 dark:hover:bg-slate-800"
+                      >
+                        <Flag className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {!m.isMe && m.senderId && onBlockUser && (
+                      <button
+                        type="button"
+                        onClick={() => onBlockUser(m)}
+                        title={isFr ? "Bloquer cet utilisateur" : "Block user"}
+                        aria-label={isFr ? "Bloquer cet utilisateur" : "Block user"}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                      >
+                        <Ban className="h-3.5 w-3.5" />
                       </button>
                     )}
                   </div>

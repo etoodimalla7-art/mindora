@@ -1,19 +1,25 @@
 import React, { useMemo, useState } from "react";
 import {
+  ArrowUpDown,
   Award,
+  BookOpen,
+  Calendar,
   Camera,
   CheckCircle2,
   Download,
   Eye,
   FileText,
   FolderUp,
+  Globe,
   GraduationCap,
   Heart,
   Layers,
   Loader2,
+  RotateCcw,
   Search,
   Sparkles,
   Swords,
+  Target,
   Trophy,
   Users,
   X,
@@ -27,6 +33,7 @@ import {
   ModalContainer,
   PageHeader,
 } from "../components/MindoraComponents";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { PdfCanvasViewer } from "../components/PdfCanvasViewer";
 import { CardListSkeleton } from "../components/Skeletons";
 import { buildSampleExamPdfBytes, readOfflinePdfBytes } from "../utils/offlineStore";
@@ -39,6 +46,8 @@ export const LearnHubView: React.FC = () => {
   const isFr = state.language === AppLanguage.FR;
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<"all" | "exams" | "practice" | "community">("all");
+
+  const pendingMistakesCount = state.mistakes.filter((m) => m.status === "pending").length;
 
   const cards = [
     {
@@ -64,6 +73,16 @@ export const LearnHubView: React.FC = () => {
       title: s.learn.mockExams,
       desc: s.learn.mockExamsDesc,
       meta: `${state.mockExams.length}`,
+    },
+    {
+      path: "/mistakes",
+      category: "practice" as const,
+      icon: Target,
+      title: isFr ? "Carnet d'erreurs" : "Mistake Notebook",
+      desc: isFr
+        ? "Rejouez automatiquement vos questions ratées aux quiz et examens blancs"
+        : "Replay questions missed in quizzes and mock exams until mastered",
+      meta: `${pendingMistakesCount}`,
     },
     {
       path: "/quiz/generate",
@@ -146,11 +165,12 @@ export const LearnHubView: React.FC = () => {
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
+            enterKeyHint="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={s.learn.searchPlaceholder}
             aria-label={s.learn.searchPlaceholder}
-            className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+            className="min-h-[48px] w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
           />
         </div>
 
@@ -162,7 +182,7 @@ export const LearnHubView: React.FC = () => {
                 key={chip.id}
                 type="button"
                 onClick={() => setCategory(chip.id)}
-                className={`btn-interactive min-h-[40px] rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                className={`btn-interactive min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   active
                     ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
@@ -195,7 +215,7 @@ export const LearnHubView: React.FC = () => {
           <button
             type="button"
             onClick={() => navigate(totalDueFlashcards > 0 ? "/flashcards" : "/mock-exams/create")}
-            className="btn-interactive min-h-[40px] shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            className="btn-interactive min-h-[44px] shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             {s.learn.open} →
           </button>
@@ -247,6 +267,52 @@ export const LearnHubView: React.FC = () => {
   );
 };
 
+type PastPaperExamFilter = "ALL" | "GCE" | "Bac" | "WAEC" | "OTHER";
+type PastPaperSortBy = "relevance" | "year_desc" | "year_asc" | "subject_asc";
+
+function resolvePaperExamBoard(
+  paper: PastPaper
+): "GCE" | "Bac" | "WAEC" | "BEPC" | "BTS" | "HND" | "Other" {
+  if (paper.examBoard) return paper.examBoard;
+  const hay = `${paper.title} ${paper.level} ${paper.country}`.toLowerCase();
+  if (hay.includes("waec") || hay.includes("wassce") || hay.includes("ss3")) return "WAEC";
+  if (
+    hay.includes("gce") ||
+    hay.includes("upper sixth") ||
+    hay.includes("lower sixth") ||
+    hay.includes("a-level") ||
+    hay.includes("o-level")
+  ) {
+    return "GCE";
+  }
+  if (hay.includes("bac")) return "Bac";
+  if (hay.includes("bepc")) return "BEPC";
+  if (hay.includes("bts")) return "BTS";
+  if (hay.includes("hnd")) return "HND";
+  return "Other";
+}
+
+function scorePaperRelevance(paper: PastPaper, rawQuery: string): number {
+  const q = rawQuery.trim().toLowerCase();
+  if (!q) return 0;
+  const board = resolvePaperExamBoard(paper).toLowerCase();
+  const title = paper.title.toLowerCase();
+  const subject = paper.subject.toLowerCase();
+  const year = String(paper.year);
+  const summary = paper.summary.toLowerCase();
+  const meta = `${paper.level} ${paper.country} ${paper.session}`.toLowerCase();
+  const questions = paper.sampleQuestions.join(" ").toLowerCase();
+
+  let score = 0;
+  if (subject === q || board === q || year === q) score += 10;
+  if (title.includes(q)) score += 6;
+  if (subject.includes(q)) score += 5;
+  if (board.includes(q) || year.includes(q)) score += 4;
+  if (summary.includes(q) || meta.includes(q)) score += 2;
+  if (questions.includes(q)) score += 1;
+  return score;
+}
+
 export const PastPapersView: React.FC = () => {
   const {
     state,
@@ -259,7 +325,10 @@ export const PastPapersView: React.FC = () => {
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
+  const [examFilter, setExamFilter] = useState<PastPaperExamFilter>("ALL");
   const [subjectFilter, setSubjectFilter] = useState("ALL");
+  const [yearFilter, setYearFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<PastPaperSortBy>("relevance");
   const [onlyFavorites, setOnlyFavorites] = useState(false);
   const [query, setQuery] = useState("");
   const [previewPaper, setPreviewPaper] = useState<PastPaper | null>(null);
@@ -298,105 +367,291 @@ export const PastPapersView: React.FC = () => {
   }, [previewPaper, offlinePapersIndex]);
 
   const subjects = useMemo(
-    () => ["ALL", ...Array.from(new Set(state.pastPapers.map((p) => p.subject)))],
+    () => [
+      "ALL",
+      ...Array.from(new Set(state.pastPapers.map((p) => p.subject))).sort((a, b) =>
+        a.localeCompare(b)
+      ),
+    ],
     [state.pastPapers]
   );
 
-  const filtered = state.pastPapers.filter((p) => {
-    const matchSubject = subjectFilter === "ALL" || p.subject === subjectFilter;
-    const matchFav = !onlyFavorites || favorites.includes(p.id);
-    const matchQ =
-      !query.trim() ||
-      `${p.title} ${p.subject} ${p.year} ${p.country}`
-        .toLowerCase()
-        .includes(query.toLowerCase());
-    return matchSubject && matchFav && matchQ;
-  });
+  const years = useMemo(
+    () => [
+      "ALL",
+      ...Array.from(new Set(state.pastPapers.map((p) => String(p.year)))).sort((a, b) =>
+        b.localeCompare(a)
+      ),
+    ],
+    [state.pastPapers]
+  );
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = state.pastPapers.filter((p) => {
+      const board = resolvePaperExamBoard(p);
+      const matchExam =
+        examFilter === "ALL" ||
+        (examFilter === "OTHER"
+          ? board !== "GCE" && board !== "Bac" && board !== "WAEC"
+          : board === examFilter);
+      const matchSubject = subjectFilter === "ALL" || p.subject === subjectFilter;
+      const matchYear = yearFilter === "ALL" || String(p.year) === yearFilter;
+      const matchFav = !onlyFavorites || favorites.includes(p.id);
+      const matchQ =
+        !q ||
+        `${p.title} ${p.subject} ${p.year} ${p.level} ${board} ${p.country} ${p.session} ${p.summary} ${p.sampleQuestions.join(" ")}`
+          .toLowerCase()
+          .includes(q);
+      return matchExam && matchSubject && matchYear && matchFav && matchQ;
+    });
+
+    return [...list].sort((a, b) => {
+      if (sortBy === "year_desc") {
+        return b.year - a.year || a.subject.localeCompare(b.subject);
+      }
+      if (sortBy === "year_asc") {
+        return a.year - b.year || a.subject.localeCompare(b.subject);
+      }
+      if (sortBy === "subject_asc") {
+        return a.subject.localeCompare(b.subject) || b.year - a.year;
+      }
+      // Relevance: query match score first, then newest year
+      if (q) {
+        const diff = scorePaperRelevance(b, q) - scorePaperRelevance(a, q);
+        if (diff !== 0) return diff;
+      }
+      return b.year - a.year || a.title.localeCompare(b.title);
+    });
+  }, [examFilter, favorites, onlyFavorites, query, sortBy, state.pastPapers, subjectFilter, yearFilter]);
 
   const favPaperCount = state.pastPapers.filter((p) => favorites.includes(p.id)).length;
+  const hasActiveFilters =
+    Boolean(query.trim()) ||
+    examFilter !== "ALL" ||
+    subjectFilter !== "ALL" ||
+    yearFilter !== "ALL" ||
+    onlyFavorites;
+
+  const resetFilters = () => {
+    setQuery("");
+    setExamFilter("ALL");
+    setSubjectFilter("ALL");
+    setYearFilter("ALL");
+    setOnlyFavorites(false);
+    setSortBy("relevance");
+  };
+
+  const examSegmentedOptions: Array<{ id: PastPaperExamFilter; label: string }> = [
+    { id: "ALL", label: isFr ? "Tous" : "All" },
+    { id: "GCE", label: "GCE" },
+    { id: "Bac", label: "Bac" },
+    { id: "WAEC", label: "WAEC" },
+    { id: "OTHER", label: isFr ? "BEPC / BTS / HND" : "BEPC / BTS / HND" },
+  ];
+
+  const sortOptions: Array<{ value: PastPaperSortBy; label: string }> = [
+    { value: "relevance", label: isFr ? "Pertinence" : "Relevance" },
+    { value: "year_desc", label: isFr ? "Année (plus récente)" : "Year (newest)" },
+    { value: "year_asc", label: isFr ? "Année (plus ancienne)" : "Year (oldest)" },
+    { value: "subject_asc", label: isFr ? "Matière (A–Z)" : "Subject (A–Z)" },
+  ];
 
   return (
-    <div className="space-y-6">
-      <PageHeader title={s.learn.pastPapers} subtitle={s.learn.pastPapersDesc} onBack={goBack} />
+    <div className="space-y-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]">
+      <PageHeader
+        title={s.learn.pastPapers}
+        subtitle={
+          isFr
+            ? "Recherchez par matière, année ou examen (GCE, Bac, WAEC), triez et enregistrez vos sujets hors-ligne."
+            : "Search by subject, year, or exam board (GCE, Bac, WAEC), sort, and save papers for offline study."
+        }
+        onBack={goBack}
+      />
 
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full flex-1 sm:min-w-[220px]">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+      {/* Search + Segmented Exam Board + BottomSheet Pickers */}
+      <div className="space-y-3">
+        <div className="relative min-w-0">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            type="text"
+            type="search"
+            enterKeyHint="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={s.common.search}
-            className="min-h-[44px] w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            placeholder={
+              isFr
+                ? "Rechercher par matière, année (2024), GCE, Bac, WAEC..."
+                : "Search subject, year (2024), GCE, Bac, WAEC..."
+            }
+            aria-label={s.common.search}
+            className="min-h-[48px] w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
           />
+          {query.trim().length > 0 && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              aria-label={isFr ? "Effacer la recherche" : "Clear search"}
+              className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         </div>
-        <select
-          value={subjectFilter}
-          onChange={(e) => setSubjectFilter(e.target.value)}
-          className="min-h-[44px] rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900 dark:text-white"
-        >
-          {subjects.map((sub) => (
-            <option key={sub} value={sub}>
-              {sub === "ALL" ? s.common.all : sub}
-            </option>
-          ))}
-        </select>
-        <button
-          type="button"
-          aria-pressed={onlyFavorites}
-          onClick={() => setOnlyFavorites((v) => !v)}
-          className={`btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-            onlyFavorites
-              ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
-              : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
-          }`}
-        >
-          <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? "fill-rose-500 text-rose-500" : ""}`} />
-          <span>
-            {isFr ? "Favoris" : "Favorites"} ({favPaperCount})
+
+        {/* Segmented Exam Board Filter */}
+        <div className="flex flex-wrap gap-2" role="group" aria-label={isFr ? "Filtrer par examen" : "Filter by exam"}>
+          {examSegmentedOptions.map((opt) => {
+            const active = examFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setExamFilter(opt.id)}
+                className={`btn-interactive min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                  active
+                    ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* BottomSheetPickers (Subject / Year / Sort) + Favorites Toggle */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <BottomSheetPicker
+            value={subjectFilter}
+            sheetTitle={isFr ? "Filtrer par matière" : "Filter by subject"}
+            sheetSubtitle={
+              isFr
+                ? "Choisissez une matière ou affichez toutes les annales."
+                : "Choose a subject or show all past papers."
+            }
+            searchable={subjects.length > 6}
+            searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+            icon={<BookOpen className="h-4 w-4" />}
+            options={subjects.map((sub) => ({
+              value: sub,
+              label: sub === "ALL" ? (isFr ? "Toutes matières" : "All subjects") : sub,
+            }))}
+            onSelect={setSubjectFilter}
+            buttonClassName="!mt-0 min-h-[48px]"
+          />
+
+          <BottomSheetPicker
+            value={yearFilter}
+            sheetTitle={isFr ? "Filtrer par année" : "Filter by year"}
+            icon={<Calendar className="h-4 w-4" />}
+            options={years.map((yr) => ({
+              value: yr,
+              label: yr === "ALL" ? (isFr ? "Toutes années" : "All years") : yr,
+            }))}
+            onSelect={setYearFilter}
+            buttonClassName="!mt-0 min-h-[48px]"
+          />
+
+          <BottomSheetPicker
+            value={sortBy}
+            sheetTitle={isFr ? "Trier les annales" : "Sort past papers"}
+            icon={<ArrowUpDown className="h-4 w-4" />}
+            options={sortOptions}
+            onSelect={(val) => setSortBy(val as PastPaperSortBy)}
+            buttonClassName="!mt-0 min-h-[48px]"
+          />
+
+          <button
+            type="button"
+            aria-pressed={onlyFavorites}
+            onClick={() => setOnlyFavorites((v) => !v)}
+            className={`btn-interactive inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+              onlyFavorites
+                ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/50 dark:text-rose-300"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+            }`}
+          >
+            <Heart className={`h-3.5 w-3.5 ${onlyFavorites ? "fill-rose-500 text-rose-500" : ""}`} />
+            <span>
+              {isFr ? "Favoris" : "Favorites"} ({favPaperCount})
+            </span>
+          </button>
+        </div>
+
+        {/* Result counter & quick reset */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-[#94A3B8]">
+          <span className="font-mono tabular-nums">
+            {filtered.length}{" "}
+            {isFr
+              ? filtered.length <= 1
+                ? "annale affichée"
+                : "annales affichées"
+              : filtered.length === 1
+                ? "paper shown"
+                : "papers shown"}
           </span>
-        </button>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-[#818CF8] dark:hover:bg-[#1E2433]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              <span>{isFr ? "Réinitialiser les filtres" : "Reset filters"}</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {filtered.length === 0 ? (
         <EmptyState
           illustration="past_papers"
           title={
-            onlyFavorites
-              ? isFr
-                ? "Aucun sujet favori"
-                : "No favorite past papers"
-              : isFr
-                ? "Aucun sujet trouvé"
-                : "No past papers found"
+            isFr
+              ? "Aucune annale trouvée — modifie tes filtres"
+              : "No past papers found — adjust your filters"
           }
           description={
             onlyFavorites
               ? isFr
-                ? "Touchez le cœur sur un sujet pour l'ajouter à vos favoris."
-                : "Tap the heart on any past paper to save it to your favorites."
+                ? "Aucune annale favorite ne correspond à cette recherche. Touchez le cœur sur un sujet ou réinitialisez les filtres."
+                : "No favorite past paper matches these criteria. Tap the heart on a paper or clear your filters."
               : isFr
-                ? "Essayez un autre mot-clé ou réinitialisez le filtre matière."
-                : "Try another keyword or clear the subject filter."
+                ? "Essayez une autre matière, année ou examen (GCE, Bac, WAEC) ou effacez vos filtres."
+                : "Try another subject, year, or exam board (GCE, Bac, WAEC) or reset all filters."
+          }
+          action={
+            hasActiveFilters ? (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="btn-interactive inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>{isFr ? "Réinitialiser les filtres" : "Reset filters"}</span>
+              </button>
+            ) : undefined
           }
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">
           {filtered.map((paper) => {
             const isFav = favorites.includes(paper.id);
+            const board = resolvePaperExamBoard(paper);
             return (
-            <MindoraCard key={paper.id} className="flex flex-col justify-between gap-4">
+            <MindoraCard key={paper.id} className="flex flex-col justify-between gap-4 p-4 sm:p-5">
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                    {paper.subject} · {paper.year} · {paper.country}
+                  <p className="text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
+                    {board} · {paper.subject} · {paper.year} · {paper.country}
                   </p>
                   <button
                     type="button"
                     aria-label={isFr ? "Ajouter aux favoris" : "Toggle favorite"}
                     aria-pressed={isFav}
                     onClick={() => toggleFavorite(paper.id)}
-                    className={`inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
+                    className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${
                       isFav
                         ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
                         : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
@@ -420,7 +675,7 @@ export const PastPapersView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => toggleDownloadPaper(paper.id)}
-                    className={`inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
+                    className={`btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border px-3 py-2 text-xs font-semibold ${
                       paper.isDownloaded || offlinePapersIndex[paper.id]
                         ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"
                         : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200"
@@ -455,7 +710,7 @@ export const PastPapersView: React.FC = () => {
                         year: paper.year,
                       });
                     }}
-                    className="inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                    className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     <span>{isFr ? "Ouvrir" : "Open"}</span>
@@ -476,12 +731,12 @@ export const PastPapersView: React.FC = () => {
         maxWidthClass="max-w-2xl"
       >
         {previewPaper && (
-          <div className="flex max-h-[82vh] flex-col">
+          <div className="flex max-h-[82dvh] flex-col">
             <div className="flex items-start justify-between border-b border-slate-100 pb-4 dark:border-[#2D3748]">
               <div>
                 <p className="text-xs font-semibold text-indigo-600 dark:text-[#818CF8]">
-                  {previewPaper.subject} · {previewPaper.session} {previewPaper.year} ·{" "}
-                  {previewPaper.durationMinutes} min
+                  {resolvePaperExamBoard(previewPaper)} · {previewPaper.subject} · {previewPaper.session}{" "}
+                  {previewPaper.year} · {previewPaper.durationMinutes} min
                 </p>
                 <h3 className="mt-1 font-display text-lg font-bold text-slate-900 dark:text-white">
                   {previewPaper.title}
@@ -491,7 +746,7 @@ export const PastPapersView: React.FC = () => {
                 type="button"
                 aria-label={isFr ? "Fermer" : "Close"}
                 onClick={() => setPreviewPaper(null)}
-                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
+                className="btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -502,7 +757,7 @@ export const PastPapersView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewMode("questions")}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`btn-interactive min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                     previewMode === "questions"
                       ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                       : "bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]"
@@ -513,7 +768,7 @@ export const PastPapersView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setPreviewMode("pdf")}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  className={`btn-interactive min-h-[40px] rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                     previewMode === "pdf"
                       ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                       : "bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]"
@@ -526,7 +781,7 @@ export const PastPapersView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => toggleDownloadPaper(previewPaper.id)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-[#818CF8]"
+                  className="btn-interactive inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:text-[#818CF8]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{isFr ? "Télécharger PDF" : "Download PDF"}</span>
@@ -539,7 +794,7 @@ export const PastPapersView: React.FC = () => {
                 <PdfCanvasViewer
                   data={offlinePdfBytes}
                   title={`${previewPaper.subject} ${previewPaper.year}`}
-                  heightClass="h-[52vh]"
+                  heightClass="h-[52dvh]"
                   isFr={isFr}
                 />
               ) : (
@@ -913,24 +1168,24 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
     }
   };
 
-  const statusPill = (status: string) => {
+  const statusLabel = (status: string) => {
     if (status === "PENDING") {
       return (
-        <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300">
-          {s.contribute.pending}
+        <span className="text-xs font-bold text-amber-700 dark:text-amber-300">
+          ● {s.contribute.pending}
         </span>
       );
     }
     if (status === "REJECTED") {
       return (
-        <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
-          {s.contribute.rejected}
+        <span className="text-xs font-bold text-rose-600 dark:text-rose-400">
+          ● {s.contribute.rejected}
         </span>
       );
     }
     return (
-      <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
-        {status === "APPROVED" ? s.contribute.approved : s.contribute.indexed}
+      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300">
+        ● {status === "APPROVED" ? s.contribute.approved : s.contribute.indexed}
       </span>
     );
   };
@@ -945,7 +1200,7 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+            className="btn-interactive inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             <FolderUp className="h-4 w-4" />
             <span>{s.contribute.uploadButton}</span>
@@ -1014,10 +1269,10 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                 className="space-y-2"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    {statusPill(doc.status)}
+                  <div className="flex flex-wrap items-center gap-2">
+                    {statusLabel(doc.status)}
                     <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                      {doc.subject} · {doc.fileType} · {doc.fileSizeKb} KB
+                      · {doc.subject} · {doc.fileType} · {doc.fileSizeKb} KB
                     </span>
                   </div>
                   <span className="font-mono text-xs font-bold text-amber-600 tabular-nums dark:text-amber-400">
@@ -1051,21 +1306,21 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
         title={s.contribute.uploadButton}
         maxWidthClass="max-w-2xl"
       >
-        <div className="max-h-[82vh] overflow-y-auto pr-1">
+        <div className="max-h-[82dvh] overflow-y-auto pr-1">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
+            <div className="flex flex-wrap items-baseline gap-2.5">
               <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {s.contribute.uploadButton}
               </h3>
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 font-mono text-xs font-bold text-amber-800 dark:bg-amber-950/60 dark:text-[#FBBF24]">
-                +{estimatedCredits} {s.common.credits}
+              <span className="font-mono text-xs font-bold text-amber-700 tabular-nums dark:text-[#FBBF24]">
+                · +{estimatedCredits} {s.common.credits}
               </span>
             </div>
             <button
               type="button"
               aria-label={isFr ? "Fermer" : "Close"}
               onClick={() => setShowModal(false)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+              className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
             >
               <X className="h-5 w-5" />
             </button>
@@ -1153,11 +1408,12 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                 </label>
                 <input
                   type="text"
+                  enterKeyHint="next"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. Chimie Organique — Synthèse Terminale C"
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
                 />
               </div>
 
@@ -1174,52 +1430,48 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                       ? "Chapitres couverts, année ou établissement d'origine..."
                       : "Chapters covered, session year, or school source..."
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
                 />
               </div>
 
               <div className="grid gap-3 sm:grid-cols-3">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isFr ? "Matière" : "Subject"}
-                  </label>
-                  <select
-                    value={subject}
-                    onChange={(e) => setSubject(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  >
-                    {state.settings.mergedSubjects.map((sub) => (
-                      <option key={sub} value={sub}>
-                        {sub}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                    {isFr ? "Pays" : "Country"}
-                  </label>
-                  <select
-                    value={country}
-                    onChange={(e) => setCountry(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-                  >
-                    {state.settings.countries.map((c) => (
-                      <option key={c.code} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <BottomSheetPicker
+                  label={isFr ? "Matière" : "Subject"}
+                  sheetTitle={isFr ? "Choisir la matière" : "Choose Subject"}
+                  searchable={state.settings.mergedSubjects.length > 6}
+                  searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+                  icon={<BookOpen className="h-4 w-4" />}
+                  value={subject}
+                  options={state.settings.mergedSubjects.map((sub) => ({
+                    value: sub,
+                    label: sub,
+                  }))}
+                  onSelect={setSubject}
+                />
+                <BottomSheetPicker
+                  label={isFr ? "Pays" : "Country"}
+                  sheetTitle={isFr ? "Choisir le pays" : "Choose Country"}
+                  searchable
+                  searchPlaceholder={isFr ? "Rechercher un pays..." : "Search country..."}
+                  icon={<Globe className="h-4 w-4" />}
+                  value={country}
+                  options={state.settings.countries.map((c) => ({
+                    value: c.name,
+                    label: c.name,
+                    subtitle: c.code,
+                  }))}
+                  onSelect={setCountry}
+                />
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                     {isFr ? "Niveau" : "Level"}
                   </label>
                   <input
                     type="text"
+                    enterKeyHint="next"
                     value={level}
                     onChange={(e) => setLevel(e.target.value)}
-                    className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                    className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
                   />
                 </div>
               </div>
@@ -1228,7 +1480,7 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Tags
                 </label>
-                <div className="mt-1 flex flex-wrap gap-1.5">
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {tags.map((tg) => (
                     <span
                       key={tg}
@@ -1247,6 +1499,7 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                   ))}
                   <input
                     type="text"
+                    enterKeyHint="done"
                     value={tagInput}
                     onChange={(e) => setTagInput(e.target.value)}
                     onKeyDown={(e) => {
@@ -1256,7 +1509,7 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                       }
                     }}
                     placeholder={isFr ? "Ajouter un tag + Entrée" : "Add tag + Enter"}
-                    className="min-w-0 w-full flex-1 rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-white sm:min-w-[140px]"
+                    className="min-h-[44px] min-w-0 w-full flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white sm:min-w-[140px]"
                   />
                 </div>
               </div>
@@ -1274,22 +1527,22 @@ export const ContributeDocumentView: React.FC<{ resubmitId?: string }> = ({ resu
                       ? "Formules clés, définitions ou résumé facilitant la validation..."
                       : "Key formulas, definitions, or summary to speed up review..."
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                  className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white p-3 text-sm outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
                 />
               </div>
 
-              <div className="flex justify-end gap-2 pt-2">
+              <div className="flex flex-wrap justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
+                  className="btn-interactive min-h-[48px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
                 >
                   {s.common.cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || !selectedFile}
-                  className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                  className="btn-interactive min-h-[48px] rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                 >
                   {submitting
                     ? s.common.loading
@@ -1365,25 +1618,25 @@ export const ContributionDetailView: React.FC<{ docId: string; celebrate?: boole
           <button
             type="button"
             onClick={() => navigate(`/contribute?resubmit=${doc.id}`)}
-            className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+            className="btn-interactive min-h-[44px] rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
           >
             {s.contribute.fixResubmit}
           </button>
         </MindoraCard>
       )}
 
-      <MindoraCard className="space-y-4">
+      <MindoraCard className="space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span
-            className={`rounded-full px-3 py-1 text-xs font-bold ${
+            className={`text-xs font-bold ${
               doc.status === "PENDING"
-                ? "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+                ? "text-amber-700 dark:text-amber-300"
                 : doc.status === "REJECTED"
-                  ? "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                  : "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                  ? "text-rose-600 dark:text-rose-400"
+                  : "text-emerald-700 dark:text-emerald-300"
             }`}
           >
-            {doc.status}
+            ● {doc.status}
           </span>
           <span className="font-mono text-sm font-bold text-amber-600 tabular-nums dark:text-amber-400">
             {doc.status === "APPROVED" || doc.status === "INDEXED"
@@ -1489,7 +1742,7 @@ export const QuizGeneratorView: React.FC = () => {
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title={s.quiz.title} subtitle={s.quiz.subtitle} onBack={goBack} />
 
-      <MindoraCard className="space-y-5 p-5 sm:p-6">
+      <MindoraCard className="space-y-5 p-4 sm:p-6">
         <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1 dark:bg-[#0A0E1A]">
           <button
             type="button"
@@ -1497,7 +1750,7 @@ export const QuizGeneratorView: React.FC = () => {
               setSource("subject");
               setErrorMsg("");
             }}
-            className={`min-h-[40px] rounded-lg px-3 py-2 text-xs font-bold transition ${
+            className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-bold transition ${
               source === "subject"
                 ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]"
                 : "text-slate-600 dark:text-[#94A3B8]"
@@ -1511,7 +1764,7 @@ export const QuizGeneratorView: React.FC = () => {
               setSource("document");
               setErrorMsg("");
             }}
-            className={`min-h-[40px] rounded-lg px-3 py-2 text-xs font-bold transition ${
+            className={`min-h-[44px] rounded-lg px-3 py-2 text-xs font-bold transition ${
               source === "document"
                 ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]"
                 : "text-slate-600 dark:text-[#94A3B8]"
@@ -1523,51 +1776,46 @@ export const QuizGeneratorView: React.FC = () => {
 
         <form onSubmit={handleGenerate} className="space-y-5">
           {source === "subject" ? (
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
-                {s.quiz.selectSubject}
-              </label>
-              <select
-                value={subjectId}
-                onChange={(e) => setSubjectId(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-              >
-                {state.settings.mergedSubjects.map((subj) => (
-                  <option key={subj} value={subj}>
-                    {subj}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <BottomSheetPicker
+              label={s.quiz.selectSubject}
+              sheetTitle={s.quiz.selectSubject}
+              searchable={state.settings.mergedSubjects.length > 6}
+              searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+              icon={<BookOpen className="h-4 w-4" />}
+              value={subjectId}
+              options={state.settings.mergedSubjects.map((subj) => ({
+                value: subj,
+                label: subj,
+              }))}
+              onSelect={setSubjectId}
+            />
           ) : state.documents.length === 0 ? (
             <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
               <p>{s.quiz.noDocsHint}</p>
               <button
                 type="button"
                 onClick={() => navigate("/documents")}
-                className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
               >
                 <FolderUp className="h-3.5 w-3.5" />
                 <span>{s.quiz.openDocs}</span>
               </button>
             </div>
           ) : (
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
-                {s.quiz.selectDocument}
-              </label>
-              <select
-                value={documentId}
-                onChange={(e) => setDocumentId(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-              >
-                {state.documents.map((doc) => (
-                  <option key={doc.id} value={doc.id}>
-                    {doc.title} ({doc.subject})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <BottomSheetPicker
+              label={s.quiz.selectDocument}
+              sheetTitle={s.quiz.selectDocument}
+              searchable={state.documents.length > 5}
+              searchPlaceholder={isFr ? "Rechercher un document..." : "Search document..."}
+              icon={<FileText className="h-4 w-4" />}
+              value={documentId}
+              options={state.documents.map((doc) => ({
+                value: doc.id,
+                label: doc.title,
+                subtitle: `${doc.subject} · ${doc.fileType}`,
+              }))}
+              onSelect={setDocumentId}
+            />
           )}
 
           <div className="space-y-2">
@@ -1586,7 +1834,7 @@ export const QuizGeneratorView: React.FC = () => {
                   key={opt.id}
                   type="button"
                   onClick={() => setDifficulty(opt.id)}
-                  className={`min-h-[42px] rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  className={`btn-interactive min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition ${
                     difficulty === opt.id
                       ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]"
                       : "border-slate-200 bg-white text-slate-700 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
@@ -1608,7 +1856,7 @@ export const QuizGeneratorView: React.FC = () => {
                   key={num}
                   type="button"
                   onClick={() => setCount(num)}
-                  className={`min-h-[42px] rounded-xl border font-mono text-xs font-bold tabular-nums transition ${
+                  className={`btn-interactive min-h-[44px] rounded-xl border font-mono text-xs font-bold tabular-nums transition ${
                     count === num
                       ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]"
                       : "border-slate-200 bg-white text-slate-700 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
@@ -1629,7 +1877,7 @@ export const QuizGeneratorView: React.FC = () => {
           <button
             type="submit"
             disabled={generating || (source === "document" && !documentId)}
-            className="btn-interactive inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            className="btn-interactive inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
           >
             {generating ? (
               <>

@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { App as CapApp } from "@capacitor/app";
+import { LocalNotifications } from "@capacitor/local-notifications";
 import { Network } from "@capacitor/network";
 import { PushNotifications } from "@capacitor/push-notifications";
 import {
@@ -43,6 +44,7 @@ import {
   GroupMessage,
   LeaderboardEntry,
   MaintenanceState,
+  MistakeEntry,
   MockExam,
   NotificationPrefs,
   PastPaper,
@@ -74,11 +76,14 @@ import { triggerConfetti, triggerHaptic } from "../utils/feedback";
 import {
   clearAuthTokens,
   getAccessToken,
+  getAiConsent,
+  getAiConsentSync,
   getRefreshToken,
   getWelcomeOnboardingDone,
   getWelcomeOnboardingDoneSync,
   hydrateTokensFromNative,
   persistAuthTokens,
+  setAiConsent,
   setWelcomeOnboardingDone as persistWelcomeOnboardingDone,
 } from "../utils/authStorage";
 import { identifyUser, resetAnalytics, trackEvent } from "../utils/analytics";
@@ -90,15 +95,27 @@ import {
   getOfflinePapersIndex,
   loadFavoritesLocal,
   loadOfflineDecksSnapshot,
+  loadOfflineMistakes,
   OfflinePaperEntry,
   removeOfflinePdf,
   replaceOfflineOutbox,
   saveFavoritesLocal,
   saveOfflineDecksSnapshot,
+  saveOfflineMistakes,
 } from "../utils/offlineStore";
+import { mergeMistakesFromExam, sortMistakesList } from "../utils/mistakes";
 import { dismissTopModal } from "../utils/backNavigation";
 import { isFirebasePushAvailable, isPluginAvailable } from "../utils/capacitorSafe";
 import { recordDiagnosticBreadcrumb } from "../utils/sentry";
+import {
+  buildStudyReminderCopy,
+  loadLocalReminderPrefs,
+  markInAppReminderShownToday,
+  normalizeReminderTime,
+  syncLocalStudyReminder,
+  triggerTestStudyReminder,
+  wasInAppReminderShownToday,
+} from "../utils/localReminders";
 
 const UI_PREF_KEY = "mindora_ui_prefs_v2";
 const OFFLINE_WORKSPACE_CACHE_KEY = "mindora_offline_workspace_v1";
@@ -132,6 +149,7 @@ interface MindoraState {
   documents: DocumentRecord[];
   decks: FlashcardDeck[];
   mockExams: MockExam[];
+  mistakes: MistakeEntry[];
   conversations: AiConversation[];
   activeConversationId: string;
   studyGroups: StudyGroup[];
@@ -260,6 +278,7 @@ function buildEmptyState(): MindoraState {
     documents: [],
     decks: [],
     mockExams: [],
+    mistakes: [],
     conversations: [],
     activeConversationId: "",
     studyGroups: [],
@@ -283,6 +302,8 @@ function buildEmptyState(): MindoraState {
       quietHoursEnabled: false,
       quietHoursStart: "22:00",
       quietHoursEnd: "07:00",
+      dailyStudyReminderEnabled: true,
+      dailyStudyReminderTime: "18:00",
     },
     supportTickets: [],
     supportContacts: [],
@@ -563,6 +584,7 @@ interface WorkspacePayload {
   studyPlans: StudyPlan[];
   decks: FlashcardDeck[];
   mockExams: MockExam[];
+  mistakes?: MistakeEntry[];
   documents: DocumentRecord[];
   conversations: AiConversation[];
   pastPapers: PastPaper[];
@@ -593,6 +615,11 @@ interface MindoraContextValue {
   hasNativeApk: boolean;
   isOffline: boolean;
   backendOffline: boolean;
+  hasAiConsent: boolean;
+  aiConsentModalOpen: boolean;
+  ensureAiConsent: () => Promise<boolean>;
+  resolveAiConsentPrompt: (accepted: boolean) => Promise<void>;
+  revokeAiConsent: () => Promise<void>;
   favorites: string[];
   toggleFavorite: (itemId: string) => Promise<boolean>;
   offlinePapersIndex: Record<string, OfflinePaperEntry>;
@@ -716,6 +743,15 @@ interface MindoraContextValue {
   generateQuiz: (input: QuizGenerateRequest) => Promise<QuizGenerateResponse | null>;
   saveExamAnswer: (examId: string, questionId: string, answer: string) => Promise<void>;
   submitMockExam: (examId: string, timeSpentSeconds: number) => Promise<void>;
+  fetchMistakes: (filters?: {
+    subject?: string;
+    sourceType?: string;
+    status?: string;
+  }) => Promise<MistakeEntry[]>;
+  reviewMistake: (
+    mistakeId: string,
+    selectedAnswer: string
+  ) => Promise<{ ok: boolean; isCorrect: boolean; mistake?: MistakeEntry }>;
 
   // AI Tutor
   createConversation: (subject?: string, mode?: AiTutorMode, attachedDocumentId?: string) => Promise<string | null>;
@@ -776,9 +812,12 @@ interface MindoraContextValue {
   markGroupReadAll: (groupId: string) => Promise<void>;
   applyRealtimeGroupMessage: (groupId: string, msg: GroupMessage, action: "created" | "updated" | "deleted" | "read", extra?: { readByUserId?: string; messageId?: string }) => void;
 
-  // Direct Messages & Peers (Q4)
+  // Direct Messages & Peers (Q4) + UGC Blocking (Apple 1.2)
   searchPeers: (query: string) => Promise<PeerProfileSummary[]>;
   toggleFriendPeer: (targetId: string) => Promise<boolean>;
+  blockUser: (targetId: string) => Promise<boolean>;
+  unblockUser: (targetId: string) => Promise<boolean>;
+  fetchBlockedUsers: () => Promise<PeerProfileSummary[]>;
   startOrOpenDmConversation: (recipientId: string) => Promise<DirectConversation | null>;
   fetchDmMessages: (conversationId: string) => Promise<{ conversation: DirectConversation; messages: DirectMessage[] } | null>;
   sendDmMessage: (conversationId: string, input: SendRichMessageInput) => Promise<DirectMessage | null>;
@@ -788,7 +827,11 @@ interface MindoraContextValue {
   refreshDirectConversations: () => Promise<void>;
 
   // Gamification (Q6)
-  createBattle: (opponentId: string, subject: string) => Promise<BattleRecord | null>;
+  createBattle: (
+    opponentId: string,
+    subject: string,
+    questionCount?: number
+  ) => Promise<BattleRecord | null>;
   fetchBattle: (battleId: string) => Promise<BattleRecord | null>;
   acceptBattle: (battleId: string) => Promise<BattleRecord | null>;
   declineBattle: (battleId: string) => Promise<boolean>;
@@ -805,6 +848,8 @@ interface MindoraContextValue {
   markAllNotificationsRead: () => Promise<void>;
   clearAllNotifications: () => Promise<void>;
   updateNotificationPrefs: (prefs: NotificationPrefs) => Promise<void>;
+  localReminderMode: "native" | "in_app" | "disabled";
+  triggerStudyReminderTest: () => Promise<void>;
   registerNotificationDevice: (token?: string, platform?: string) => Promise<boolean>;
   runNotificationDispatchCheck: (forceWeeklyReport?: boolean) => Promise<void>;
   createSupportTicket: (
@@ -914,7 +959,7 @@ interface MindoraContextValue {
     message: string;
     screenshotUrl?: string;
     deviceInfo?: BetaFeedbackDeviceInfo;
-  }) => Promise<{ ok: boolean; feedback?: BetaFeedbackItem; error?: string }>;
+  }) => Promise<{ ok: boolean; feedback?: BetaFeedbackItem; queuedOffline?: boolean; error?: string }>;
   adminFetchFeedbacks: (params?: {
     type?: string;
     status?: string;
@@ -956,6 +1001,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [favorites]);
   const [offlinePapersIndex, setOfflinePapersIndex] = useState<Record<string, OfflinePaperEntry>>({});
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [localAiConsentAccepted, setLocalAiConsentAccepted] = useState<boolean>(() =>
+    Boolean(getAiConsentSync())
+  );
+  const [aiConsentModalOpen, setAiConsentModalOpen] = useState<boolean>(false);
+  const aiConsentResolverRef = useRef<((accepted: boolean) => void) | null>(null);
+  const [localReminderMode, setLocalReminderMode] = useState<"native" | "in_app" | "disabled">(
+    () => (isCapacitorNative() && isPluginAvailable("LocalNotifications") ? "native" : "in_app")
+  );
 
   const currentPath =
     historyStack[historyStack.length - 1] ||
@@ -1004,6 +1057,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         studyPlans: Array.isArray(payload.studyPlans) ? payload.studyPlans : prev.studyPlans,
         decks: Array.isArray(payload.decks) ? payload.decks : prev.decks,
         mockExams: Array.isArray(payload.mockExams) ? payload.mockExams : prev.mockExams,
+        mistakes: Array.isArray(payload.mistakes)
+          ? sortMistakesList(payload.mistakes)
+          : prev.mistakes,
         documents: Array.isArray(payload.documents) ? payload.documents : prev.documents,
         conversations: nextConvs,
         activeConversationId: activeId,
@@ -1021,7 +1077,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         battles: Array.isArray(payload.battles) ? payload.battles : [],
         friends: Array.isArray(payload.friends) ? payload.friends : prev.friends,
         notifications: Array.isArray(payload.notifications) ? payload.notifications : [],
-        notificationPrefs: payload.notificationPrefs || prev.notificationPrefs,
+        notificationPrefs: {
+          ...prev.notificationPrefs,
+          ...(payload.notificationPrefs || {}),
+          dailyStudyReminderTime: normalizeReminderTime(
+            payload.notificationPrefs?.dailyStudyReminderTime ||
+              prev.notificationPrefs.dailyStudyReminderTime
+          ),
+        },
         supportTickets: Array.isArray(payload.supportTickets) ? payload.supportTickets : [],
         supportContacts:
           Array.isArray(payload.supportContacts) && payload.supportContacts.length > 0
@@ -1040,6 +1103,80 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const refreshOfflinePapersIndex = useCallback(async () => {
     const idx = await getOfflinePapersIndex();
     setOfflinePapersIndex(idx);
+  }, []);
+
+  useEffect(() => {
+    getAiConsent(state.user.id)
+      .then((rec) => {
+        if (rec?.accepted) setLocalAiConsentAccepted(true);
+      })
+      .catch(() => {});
+  }, [state.user.id]);
+
+  const hasAiConsent = Boolean(state.user.aiConsentGivenAt || localAiConsentAccepted);
+
+  const ensureAiConsent = useCallback(async (): Promise<boolean> => {
+    if (state.user.aiConsentGivenAt || localAiConsentAccepted) return true;
+    const stored = await getAiConsent(state.user.id).catch(() => null);
+    if (stored?.accepted) {
+      setLocalAiConsentAccepted(true);
+      return true;
+    }
+    return new Promise<boolean>((resolve) => {
+      if (aiConsentResolverRef.current) {
+        aiConsentResolverRef.current(false);
+      }
+      aiConsentResolverRef.current = resolve;
+      setAiConsentModalOpen(true);
+    });
+  }, [localAiConsentAccepted, state.user.aiConsentGivenAt, state.user.id]);
+
+  const resolveAiConsentPrompt = useCallback(
+    async (accepted: boolean) => {
+      setAiConsentModalOpen(false);
+      const resolver = aiConsentResolverRef.current;
+      aiConsentResolverRef.current = null;
+      if (accepted) {
+        setLocalAiConsentAccepted(true);
+        const now = new Date().toISOString();
+        setState((prev) => ({
+          ...prev,
+          user: {
+            ...prev.user,
+            aiConsentGivenAt: now,
+            aiConsentProvider: "Google Gemini",
+          },
+        }));
+        await setAiConsent(true, state.user.id, "Google Gemini").catch(() => null);
+        apiFetch<{ user: UserProfile }>("/api/users/me/ai-consent", {
+          method: "POST",
+          body: JSON.stringify({ accepted: true, provider: "Google Gemini" }),
+        })
+          .then((res) => {
+            if (res?.user) setState((prev) => ({ ...prev, user: res.user }));
+          })
+          .catch(() => {});
+      }
+      resolver?.(accepted);
+    },
+    [state.user.id]
+  );
+
+  const revokeAiConsent = useCallback(async () => {
+    setLocalAiConsentAccepted(false);
+    await setAiConsent(false).catch(() => null);
+    setState((prev) => ({
+      ...prev,
+      user: {
+        ...prev.user,
+        aiConsentGivenAt: undefined,
+        aiConsentProvider: undefined,
+      },
+    }));
+    await apiFetch<{ user: UserProfile }>("/api/users/me/ai-consent", {
+      method: "POST",
+      body: JSON.stringify({ accepted: false }),
+    }).catch(() => null);
   }, []);
 
   const initialBootDoneRef = useRef<boolean>(false);
@@ -1422,12 +1559,31 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => window.clearTimeout(timer);
   }, [isLoadingWorkspace]);
 
-  // Persist flashcards snapshot cleanly to native Preferences
+  // Persist flashcards & mistakes snapshot cleanly to native Preferences
   useEffect(() => {
     if (state.isAuthenticated && state.decks.length > 0) {
       saveOfflineDecksSnapshot(state.decks).catch(() => {});
     }
   }, [state.isAuthenticated, state.decks]);
+
+  useEffect(() => {
+    if (state.isAuthenticated && state.mistakes.length > 0) {
+      saveOfflineMistakes(state.mistakes).catch(() => {});
+    }
+  }, [state.isAuthenticated, state.mistakes]);
+
+  useEffect(() => {
+    if (!state.isAuthenticated) return;
+    loadOfflineMistakes()
+      .then((cached) => {
+        if (cached.length > 0) {
+          setState((prev) =>
+            prev.mistakes.length === 0 ? { ...prev, mistakes: sortMistakesList(cached) } : prev
+          );
+        }
+      })
+      .catch(() => {});
+  }, [state.isAuthenticated]);
 
   // Persist non-sensitive UI preferences only
   useEffect(() => {
@@ -1501,6 +1657,25 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             body: JSON.stringify({
               timeSpentSeconds: mut.timeSpentSeconds,
               answers: mut.answers,
+            }),
+          });
+          syncedCount += 1;
+        } else if (mut.type === "feedback_submit") {
+          await apiFetch("/api/feedback", {
+            method: "POST",
+            body: JSON.stringify({
+              type: mut.feedbackType,
+              message: mut.message,
+              deviceInfo: mut.deviceInfo,
+            }),
+          });
+          syncedCount += 1;
+        } else if (mut.type === "mistake_review") {
+          await apiFetch(`/api/users/me/mistakes/${mut.mistakeId}/review`, {
+            method: "POST",
+            body: JSON.stringify({
+              selectedAnswer: mut.selectedAnswer,
+              isCorrect: mut.isCorrect,
             }),
           });
           syncedCount += 1;
@@ -2899,6 +3074,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (deckId: string, topic: string, count: number): Promise<boolean> => {
       const deck = state.decks.find((d) => d.id === deckId);
       if (!deck) return false;
+      if (!(await ensureAiConsent())) return false;
       try {
         const res = await apiFetch<{
           cards: FlashcardDeck["cards"];
@@ -2939,6 +3115,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const generateFlashcardsFromDocument = useCallback(
     async (input: { file: File; subject?: string; deckId?: string; count?: number }) => {
+      if (!(await ensureAiConsent())) return null;
       try {
         const fd = new FormData();
         fd.append("file", input.file);
@@ -2990,6 +3167,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       count: number;
       useAi: boolean;
     }): Promise<string | null> => {
+      if (input.useAi && !(await ensureAiConsent())) return null;
       try {
         const res = await apiFetch<{ exam: MockExam; user: UserProfile }>("/api/mock-exams", {
           method: "POST",
@@ -3046,6 +3224,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       try {
         const res = await apiFetch<{
           exam: MockExam;
+          mistakes?: MistakeEntry[];
           user: UserProfile;
           progress: ProgressSummary;
           newlyUnlockedAchievements?: Array<AchievementCatalogItem & { unlockedAt: string }>;
@@ -3059,6 +3238,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           user: res.user,
           progress: res.progress,
           mockExams: prev.mockExams.map((e) => (e.id === examId ? res.exam : e)),
+          mistakes: Array.isArray(res.mistakes)
+            ? sortMistakesList(res.mistakes)
+            : mergeMistakesFromExam(prev.mistakes, res.exam),
         }));
         const score = res.exam.scorePercent ?? 0;
         trackEvent("mock_exam_completed", {
@@ -3111,10 +3293,15 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
               answers: answersMap,
               timeSpentSeconds,
             });
-            setState((prev) => ({
-              ...prev,
-              mockExams: prev.mockExams.map((e) => (e.id === examId ? localGraded : e)),
-            }));
+            setState((prev) => {
+              const nextMistakes = mergeMistakesFromExam(prev.mistakes, localGraded);
+              saveOfflineMistakes(nextMistakes).catch(() => {});
+              return {
+                ...prev,
+                mockExams: prev.mockExams.map((e) => (e.id === examId ? localGraded : e)),
+                mistakes: nextMistakes,
+              };
+            });
             showToast(
               state.language === AppLanguage.FR
                 ? `Score : ${scorePercent}% (enregistré hors-ligne, synchro auto au retour du réseau)`
@@ -3130,8 +3317,99 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [backendOffline, handleAchievementRewards, isOffline, showToast, state.language, state.mockExams]
   );
 
+  const fetchMistakes = useCallback(
+    async (filters?: { subject?: string; sourceType?: string; status?: string }) => {
+      try {
+        const qs = new URLSearchParams();
+        if (filters?.subject && filters.subject !== "ALL") qs.set("subject", filters.subject);
+        if (filters?.sourceType && filters.sourceType !== "ALL") qs.set("sourceType", filters.sourceType);
+        if (filters?.status && filters.status !== "ALL") qs.set("status", filters.status);
+        const res = await apiFetch<{ mistakes: MistakeEntry[] }>(
+          `/api/users/me/mistakes${qs.toString() ? `?${qs.toString()}` : ""}`
+        );
+        if (Array.isArray(res.mistakes)) {
+          const sorted = sortMistakesList(res.mistakes);
+          if (!filters?.subject && !filters?.sourceType && !filters?.status) {
+            setState((prev) => ({ ...prev, mistakes: sorted }));
+            saveOfflineMistakes(sorted).catch(() => {});
+          }
+          return sorted;
+        }
+      } catch {
+        // Offline fallback uses state.mistakes
+      }
+      return state.mistakes;
+    },
+    [state.mistakes]
+  );
+
+  const reviewMistake = useCallback(
+    async (
+      mistakeId: string,
+      selectedAnswer: string
+    ): Promise<{ ok: boolean; isCorrect: boolean; mistake?: MistakeEntry }> => {
+      const target = state.mistakes.find((m) => m.id === mistakeId);
+      if (!target) return { ok: false, isCorrect: false };
+      const isCorrect =
+        selectedAnswer.trim().toLowerCase() === target.correctAnswer.trim().toLowerCase();
+      try {
+        const res = await apiFetch<{
+          mistake: MistakeEntry;
+          isCorrect: boolean;
+          user?: UserProfile;
+        }>(`/api/users/me/mistakes/${mistakeId}/review`, {
+          method: "POST",
+          body: JSON.stringify({ selectedAnswer, isCorrect }),
+        });
+        setState((prev) => {
+          const nextMistakes = sortMistakesList(
+            prev.mistakes.map((m) => (m.id === mistakeId ? res.mistake : m))
+          );
+          saveOfflineMistakes(nextMistakes).catch(() => {});
+          return {
+            ...prev,
+            user: res.user || prev.user,
+            mistakes: nextMistakes,
+          };
+        });
+        return { ok: true, isCorrect: res.isCorrect, mistake: res.mistake };
+      } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          const nowIso = new Date().toISOString();
+          const updatedLocal: MistakeEntry = {
+            ...target,
+            userAnswer: selectedAnswer,
+            reviewCount: (target.reviewCount || 0) + 1,
+            lastReviewedAt: nowIso,
+            status: isCorrect ? "mastered" : "pending",
+            errorCount: isCorrect ? target.errorCount : target.errorCount + 1,
+            lastMissedAt: isCorrect ? target.lastMissedAt : nowIso,
+          };
+          await enqueueOfflineMutation({
+            type: "mistake_review",
+            mistakeId,
+            selectedAnswer,
+            isCorrect,
+          });
+          setState((prev) => {
+            const nextMistakes = sortMistakesList(
+              prev.mistakes.map((m) => (m.id === mistakeId ? updatedLocal : m))
+            );
+            saveOfflineMistakes(nextMistakes).catch(() => {});
+            return { ...prev, mistakes: nextMistakes };
+          });
+          return { ok: true, isCorrect, mistake: updatedLocal };
+        }
+        showToast(err instanceof Error ? err.message : "Failed to save review.", "error");
+        return { ok: false, isCorrect };
+      }
+    },
+    [backendOffline, isOffline, showToast, state.mistakes]
+  );
+
   const generateQuiz = useCallback(
     async (input: QuizGenerateRequest): Promise<QuizGenerateResponse | null> => {
+      if (!(await ensureAiConsent())) return null;
       try {
         const res = await apiFetch<QuizGenerateResponse>("/api/quiz/generate", {
           method: "POST",
@@ -3318,6 +3596,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       imageDataUrl?: string;
     }) => {
       const userText = input.text.trim();
+      const mathProbe =
+        !input.imageDataUrl && !input.attachedDocumentId
+          ? evaluateMathExpression(userText)
+          : { ok: false as const };
+      if (!isOffline && !backendOffline && !mathProbe.ok) {
+        const ok = await ensureAiConsent();
+        if (!ok) return;
+      }
       let targetConvId = input.conversationId;
       if (!targetConvId) {
         const created = await createConversation(
@@ -4120,6 +4406,69 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     []
   );
 
+  const fetchBlockedUsers = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ blockedUsers: PeerProfileSummary[] }>("/api/users/me/blocked");
+      return Array.isArray(res.blockedUsers) ? res.blockedUsers : [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const blockUser = useCallback(
+    async (targetId: string) => {
+      try {
+        const res = await apiFetch<{ blockedUserIds: string[]; user: UserProfile }>(
+          `/api/users/me/block/${encodeURIComponent(targetId)}`,
+          { method: "POST" }
+        );
+        setState((prev) => ({
+          ...prev,
+          user: res.user,
+          friends: prev.friends.filter((f) => f.id !== targetId),
+          directConversations: prev.directConversations.filter((c) => c.peer.id !== targetId),
+          studyGroups: prev.studyGroups.map((g) => ({
+            ...g,
+            messages: (g.messages || []).filter((m) => !m.senderId || m.senderId !== targetId),
+          })),
+        }));
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Utilisateur bloqué — ses messages sont masqués."
+            : "User blocked — their messages are now hidden.",
+          "info"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to block user.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const unblockUser = useCallback(
+    async (targetId: string) => {
+      try {
+        const res = await apiFetch<{ blockedUserIds: string[]; user: UserProfile }>(
+          `/api/users/me/block/${encodeURIComponent(targetId)}`,
+          { method: "DELETE" }
+        );
+        setState((prev) => ({ ...prev, user: res.user }));
+        showToast(
+          state.language === AppLanguage.FR ? "Utilisateur débloqué" : "User unblocked",
+          "success"
+        );
+        refreshWorkspace().catch(() => {});
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to unblock user.", "error");
+        return false;
+      }
+    },
+    [refreshWorkspace, showToast, state.language]
+  );
+
   const refreshDirectConversations = useCallback(async () => {
     try {
       const res = await apiFetch<{ conversations: DirectConversation[] }>("/api/dm/conversations");
@@ -4249,17 +4598,26 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   // Gamification (Q6)
   const createBattle = useCallback(
-    async (opponentId: string, subject: string) => {
+    async (opponentId: string, subject: string, questionCount: number = 10) => {
+      if (isOffline || backendOffline) {
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Connexion requise pour envoyer un défi en duel."
+            : "Internet connection required to send a battle challenge.",
+          "info"
+        );
+        return null;
+      }
       try {
         const res = await apiFetch<{ battle: BattleRecord }>("/api/battles", {
           method: "POST",
-          body: JSON.stringify({ opponentId, subject }),
+          body: JSON.stringify({ opponentId, subject, questionCount }),
         });
         setState((prev) => ({ ...prev, battles: [res.battle, ...prev.battles] }));
-        trackEvent("battle_started", { battleId: res.battle.id, subject });
+        trackEvent("battle_started", { battleId: res.battle.id, subject, questionCount });
         showToast(
           state.language === AppLanguage.FR
-            ? "Défi envoyé à votre pair !"
+            ? "Défi envoyé à votre camarade !"
             : "Quiz battle challenge sent!",
           "success"
         );
@@ -4269,7 +4627,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return null;
       }
     },
-    [showToast, state.language]
+    [backendOffline, isOffline, showToast, state.language]
   );
 
   const fetchBattle = useCallback(async (battleId: string) => {
@@ -4297,13 +4655,19 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ...prev,
           battles: prev.battles.map((b) => (b.id === battleId ? res.battle : b)),
         }));
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Défi accepté ! L'arène démarre."
+            : "Battle accepted! Arena started.",
+          "success"
+        );
         return res.battle;
       } catch (err) {
         showToast(err instanceof Error ? err.message : "Failed to accept battle.", "error");
         return null;
       }
     },
-    [showToast]
+    [showToast, state.language]
   );
 
   const declineBattle = useCallback(
@@ -4451,19 +4815,50 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   }, [showToast, state.language]);
 
-  const updateNotificationPrefs = useCallback(async (notificationPrefs: NotificationPrefs) => {
-    setState((prev) => ({ ...prev, notificationPrefs }));
-    const res = await apiFetch<{ notificationPrefs: NotificationPrefs }>(
-      "/api/notifications/preferences",
-      {
-        method: "PUT",
-        body: JSON.stringify(notificationPrefs),
+  const updateNotificationPrefs = useCallback(
+    async (notificationPrefs: NotificationPrefs) => {
+      const normalizedTime = normalizeReminderTime(notificationPrefs.dailyStudyReminderTime);
+      const nextPrefs: NotificationPrefs = {
+        ...notificationPrefs,
+        dailyStudyReminderEnabled: notificationPrefs.dailyStudyReminderEnabled !== false,
+        dailyStudyReminderTime: normalizedTime,
+      };
+      setState((prev) => ({ ...prev, notificationPrefs: nextPrefs }));
+
+      const dueCount = state.decks.reduce(
+        (acc, d) => acc + d.cards.filter((c) => Sm2Engine.isDue(c)).length,
+        0
+      );
+      const pendingMistakes = state.mistakes.filter((m) => m.status === "pending").length;
+      const todayIso = new Date().toISOString().slice(0, 10);
+      const scheduledToday = state.studyPlans
+        .flatMap((p) => p.sessions)
+        .filter((s) => s.scheduledDate === todayIso && s.status === SessionStatus.SCHEDULED).length;
+
+      const syncRes = await syncLocalStudyReminder({
+        enabled: nextPrefs.dailyStudyReminderEnabled !== false,
+        time: normalizedTime,
+        dueFlashcards: dueCount,
+        pendingMistakes,
+        todaySessions: scheduledToday,
+        isFr: state.language === AppLanguage.FR,
+        requestPermission: nextPrefs.dailyStudyReminderEnabled !== false,
+      });
+      setLocalReminderMode(syncRes.mode);
+
+      const res = await apiFetch<{ notificationPrefs: NotificationPrefs }>(
+        "/api/notifications/preferences",
+        {
+          method: "PUT",
+          body: JSON.stringify(nextPrefs),
+        }
+      ).catch(() => null);
+      if (res?.notificationPrefs) {
+        setState((prev) => ({ ...prev, notificationPrefs: res.notificationPrefs }));
       }
-    ).catch(() => null);
-    if (res?.notificationPrefs) {
-      setState((prev) => ({ ...prev, notificationPrefs: res.notificationPrefs }));
-    }
-  }, []);
+    },
+    [state.decks, state.language, state.mistakes, state.studyPlans]
+  );
 
   const registerNotificationDevice = useCallback(
     async (token?: string, platform: string = isCapacitorNative() ? "android" : "web") => {
@@ -5494,6 +5889,45 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       screenshotUrl?: string;
       deviceInfo?: BetaFeedbackDeviceInfo;
     }) => {
+      const queueOffline = async (): Promise<{
+        ok: boolean;
+        feedback: BetaFeedbackItem;
+        queuedOffline: boolean;
+      }> => {
+        await enqueueOfflineMutation({
+          type: "feedback_submit",
+          feedbackType: input.type,
+          message: input.message,
+          deviceInfo: input.deviceInfo,
+        });
+        const now = new Date().toISOString();
+        const localItem: BetaFeedbackItem = {
+          id: `local-fb-${Date.now()}`,
+          userId: state.user.id,
+          userName: state.user.name,
+          userEmail: state.user.email,
+          type: input.type,
+          message: input.message,
+          screenshotUrl: input.screenshotUrl,
+          deviceInfo: input.deviceInfo || {},
+          status: "open",
+          createdAt: now,
+          updatedAt: now,
+          isLocalPending: true,
+        };
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Enregistré hors-ligne — envoi automatique dès reconnexion."
+            : "Saved offline — will send automatically when reconnected.",
+          "info"
+        );
+        return { ok: true, feedback: localItem, queuedOffline: true };
+      };
+
+      if (isOffline || backendOffline) {
+        return queueOffline();
+      }
+
       try {
         const res = await apiFetch<{ feedback: BetaFeedbackItem }>("/api/feedback", {
           method: "POST",
@@ -5507,12 +5941,15 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         );
         return { ok: true, feedback: res.feedback };
       } catch (err) {
+        if (isNetworkOrHtmlError(err)) {
+          return queueOffline();
+        }
         const message = err instanceof Error ? err.message : "Failed to send feedback.";
         showToast(message, "error");
         return { ok: false, error: message };
       }
     },
-    [showToast, state.language]
+    [backendOffline, isOffline, showToast, state.language, state.user.email, state.user.id, state.user.name]
   );
 
   const adminFetchFeedbacks = useCallback(
@@ -5651,6 +6088,192 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return Math.max(0, diff);
   }, [state.user.targetExamDate]);
 
+  const pendingMistakesCount = useMemo(
+    () => state.mistakes.filter((m) => m.status === "pending").length,
+    [state.mistakes]
+  );
+
+  // Hydrate local study reminder settings on mount (offline-first)
+  useEffect(() => {
+    loadLocalReminderPrefs()
+      .then((prefs) => {
+        setState((prev) => ({
+          ...prev,
+          notificationPrefs: {
+            ...prev.notificationPrefs,
+            dailyStudyReminderEnabled: prefs.enabled,
+            dailyStudyReminderTime: prefs.time,
+          },
+        }));
+      })
+      .catch(() => {});
+  }, []);
+
+  // Keep native Android LocalNotifications schedule synced cleanly with card/mistake counts
+  useEffect(() => {
+    if (!state.isAuthenticated) return;
+    const enabled = state.notificationPrefs.dailyStudyReminderEnabled !== false;
+    const time = normalizeReminderTime(state.notificationPrefs.dailyStudyReminderTime);
+    syncLocalStudyReminder({
+      enabled,
+      time,
+      dueFlashcards: totalDueFlashcards,
+      pendingMistakes: pendingMistakesCount,
+      todaySessions: todaySessions.length,
+      isFr: state.language === AppLanguage.FR,
+      requestPermission: false,
+    })
+      .then((res) => setLocalReminderMode(res.mode))
+      .catch(() => {});
+  }, [
+    pendingMistakesCount,
+    state.isAuthenticated,
+    state.language,
+    state.notificationPrefs.dailyStudyReminderEnabled,
+    state.notificationPrefs.dailyStudyReminderTime,
+    todaySessions.length,
+    totalDueFlashcards,
+  ]);
+
+  // Navigate to target route when tapping a local reminder on Capacitor Android
+  useEffect(() => {
+    if (!isCapacitorNative() || !isPluginAvailable("LocalNotifications")) return;
+    let listenerHandle: { remove: () => Promise<void> } | null = null;
+    LocalNotifications.addListener("localNotificationActionPerformed", (ev) => {
+      const route = ev?.notification?.extra?.targetRoute;
+      if (typeof route === "string" && route.startsWith("/")) {
+        navigate(route);
+      }
+    })
+      .then((handle) => {
+        listenerHandle = handle;
+      })
+      .catch(() => {});
+    return () => {
+      listenerHandle?.remove().catch(() => {});
+    };
+  }, [navigate]);
+
+  // In-app fallback reminder check (for Web browsers or when native local-notifications permission isn't granted)
+  useEffect(() => {
+    if (!state.isAuthenticated || typeof window === "undefined") return;
+    if (state.notificationPrefs.dailyStudyReminderEnabled === false) return;
+    if (localReminderMode !== "in_app") return;
+
+    const checkInAppReminder = () => {
+      const now = new Date();
+      const todayIso = now.toISOString().slice(0, 10);
+      if (wasInAppReminderShownToday(todayIso)) return;
+      const target = normalizeReminderTime(state.notificationPrefs.dailyStudyReminderTime);
+      const nowHHMM = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+      if (nowHHMM < target) return;
+
+      markInAppReminderShownToday(todayIso);
+      const copyEn = buildStudyReminderCopy({
+        dueFlashcards: totalDueFlashcards,
+        pendingMistakes: pendingMistakesCount,
+        todaySessions: todaySessions.length,
+        isFr: false,
+      });
+      const copyFr = buildStudyReminderCopy({
+        dueFlashcards: totalDueFlashcards,
+        pendingMistakes: pendingMistakesCount,
+        todaySessions: todaySessions.length,
+        isFr: true,
+      });
+      const notif: AppNotification = {
+        id: `local-rem-${todayIso}`,
+        type: "SESSION_REMINDER",
+        title: copyEn.title,
+        titleFr: copyFr.title,
+        body: copyEn.body,
+        bodyFr: copyFr.body,
+        category: totalDueFlashcards > 0 ? "FLASHCARD" : "PLANNER",
+        createdAt: now.toISOString(),
+        read: false,
+        targetRoute: copyEn.targetRoute,
+      };
+      setState((prev) => ({
+        ...prev,
+        notifications: prev.notifications.some((n) => n.id === notif.id)
+          ? prev.notifications
+          : [notif, ...prev.notifications],
+      }));
+      const activeCopy = state.language === AppLanguage.FR ? copyFr : copyEn;
+      showToast(activeCopy.body, "info");
+    };
+
+    checkInAppReminder();
+    const timer = window.setInterval(checkInAppReminder, 45_000);
+    return () => window.clearInterval(timer);
+  }, [
+    localReminderMode,
+    pendingMistakesCount,
+    showToast,
+    state.isAuthenticated,
+    state.language,
+    state.notificationPrefs.dailyStudyReminderEnabled,
+    state.notificationPrefs.dailyStudyReminderTime,
+    todaySessions.length,
+    totalDueFlashcards,
+  ]);
+
+  const triggerStudyReminderTest = useCallback(async () => {
+    const isFr = state.language === AppLanguage.FR;
+    const outcome = await triggerTestStudyReminder({
+      dueFlashcards: totalDueFlashcards,
+      pendingMistakes: pendingMistakesCount,
+      todaySessions: todaySessions.length,
+      isFr,
+    });
+    const copyEn = buildStudyReminderCopy({
+      dueFlashcards: totalDueFlashcards,
+      pendingMistakes: pendingMistakesCount,
+      todaySessions: todaySessions.length,
+      isFr: false,
+    });
+    const copyFr = buildStudyReminderCopy({
+      dueFlashcards: totalDueFlashcards,
+      pendingMistakes: pendingMistakesCount,
+      todaySessions: todaySessions.length,
+      isFr: true,
+    });
+
+    if (outcome === "native_scheduled") {
+      showToast(
+        isFr
+          ? "Rappel test programmé sur cet appareil (dans 2 secondes)."
+          : "Test reminder scheduled on this device (in 2 seconds).",
+        "success"
+      );
+      return;
+    }
+
+    const notif: AppNotification = {
+      id: `local-rem-test-${Date.now()}`,
+      type: "SESSION_REMINDER",
+      title: copyEn.title,
+      titleFr: copyFr.title,
+      body: copyEn.body,
+      bodyFr: copyFr.body,
+      category: totalDueFlashcards > 0 ? "FLASHCARD" : "PLANNER",
+      createdAt: new Date().toISOString(),
+      read: false,
+      targetRoute: copyEn.targetRoute,
+    };
+    setState((prev) => ({
+      ...prev,
+      notifications: [notif, ...prev.notifications],
+    }));
+    showToast(isFr ? copyFr.body : copyEn.body, "info");
+  }, [
+    pendingMistakesCount,
+    showToast,
+    state.language,
+    todaySessions.length,
+    totalDueFlashcards,
+  ]);
+
   const refreshPublicSiteData = useCallback(async () => {
     const [reviewsRes, plansRes, contactsRes, faqRes, aboutRes] = await Promise.all([
       apiFetch<{ reviews: PublicReviewRecord[] }>("/api/reviews/public").catch(() => ({ reviews: [] })),
@@ -5753,6 +6376,11 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     hasNativeApk,
     isOffline,
     backendOffline,
+    hasAiConsent,
+    aiConsentModalOpen,
+    ensureAiConsent,
+    resolveAiConsentPrompt,
+    revokeAiConsent,
     favorites,
     toggleFavorite,
     offlinePapersIndex,
@@ -5812,6 +6440,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     createMockExam,
     saveExamAnswer,
     submitMockExam,
+    fetchMistakes,
+    reviewMistake,
     createConversation,
     selectConversation,
     deleteConversation,
@@ -5840,6 +6470,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     applyRealtimeGroupMessage,
     searchPeers,
     toggleFriendPeer,
+    blockUser,
+    unblockUser,
+    fetchBlockedUsers,
     startOrOpenDmConversation,
     fetchDmMessages,
     sendDmMessage,
@@ -5859,6 +6492,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     markAllNotificationsRead,
     clearAllNotifications,
     updateNotificationPrefs,
+    localReminderMode,
+    triggerStudyReminderTest,
     registerNotificationDevice,
     runNotificationDispatchCheck,
     createSupportTicket,

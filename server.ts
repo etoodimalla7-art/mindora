@@ -126,6 +126,7 @@ import {
   type FaqEntry,
   type Flashcard,
   type FlashcardDeck,
+  type MistakeEntry,
   type MockExam,
   type QuizDifficulty,
   type ReplyQuote,
@@ -136,6 +137,7 @@ import {
   type SupportTicket,
   type UserProfile,
 } from "./src/types/mindora";
+import { mergeMistakesFromExam, sortMistakesList } from "./src/utils/mistakes";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || process.env.APP_PORT || 3000);
@@ -731,6 +733,11 @@ function buildWorkspacePayload(user: ServerUser) {
     studyPlans: db.studyPlans.filter((p) => p.userId === user.id).map(({ userId: _u, ...p }) => p),
     decks: db.decks.filter((d) => d.userId === user.id).map(({ userId: _u, ...d }) => d),
     mockExams: db.mockExams.filter((e) => e.userId === user.id).map(({ userId: _u, ...e }) => e),
+    mistakes: sortMistakesList(
+      (db.mistakes || [])
+        .filter((m) => m.userId === user.id)
+        .map(({ userId: _u, ...m }) => m)
+    ),
     documents: db.documents.filter((d) => d.userId === user.id).map(({ userId: _u, ...d }) => d),
     conversations: db.conversations
       .filter((c) => c.userId === user.id)
@@ -795,13 +802,19 @@ function broadcastRoom(
   }
 }
 
-async function generateBattleQuestions(subject: string, level: string, lang: AppLanguage): Promise<StoredBattleQuestion[]> {
+async function generateBattleQuestions(
+  subject: string,
+  level: string,
+  lang: AppLanguage,
+  questionCount: number = 10
+): Promise<StoredBattleQuestion[]> {
+  const safeCount = questionCount === 5 || questionCount === 15 ? questionCount : 10;
   try {
     const ai = getAiClient();
     const langLabel = lang === AppLanguage.FR ? "French" : "English";
     const response = await ai.models.generateContent({
       model: MODEL_NAME,
-      contents: `Generate 10 fast-paced quiz battle MCQ questions in ${langLabel} for level "${level}" on subject "${subject}". Each question must have 4 short distinct options, 1 exact correctAnswer matching one option verbatim, a concise 1-sentence explanation, and a topic label.`,
+      contents: `Generate ${safeCount} fast-paced quiz battle MCQ questions in ${langLabel} for level "${level}" on subject "${subject}". Each question must have 4 short distinct options, 1 exact correctAnswer matching one option verbatim, a concise 1-sentence explanation, and a topic label.`,
       config: {
         responseMimeType: "application/json",
         responseSchema: {
@@ -827,8 +840,8 @@ async function generateBattleQuestions(subject: string, level: string, lang: App
       explanation: string;
       topic: string;
     }>;
-    if (Array.isArray(parsed) && parsed.length >= 10) {
-      return parsed.slice(0, 10).map((q) => ({
+    if (Array.isArray(parsed) && parsed.length >= safeCount) {
+      return parsed.slice(0, safeCount).map((q) => ({
         id: `bq-${crypto.randomUUID().slice(0, 8)}`,
         prompt: q.prompt,
         options: q.options.slice(0, 4),
@@ -841,7 +854,7 @@ async function generateBattleQuestions(subject: string, level: string, lang: App
   } catch {
     // Fallback to deterministic curriculum bank when Gemini key is unavailable
   }
-  return buildFallbackBattleQuestions(subject, 10).map((q) => ({
+  return buildFallbackBattleQuestions(subject, safeCount).map((q) => ({
     id: `bq-${crypto.randomUUID().slice(0, 8)}`,
     prompt: q.prompt,
     options: q.options,
@@ -1723,6 +1736,14 @@ async function startServer() {
     if (typeof patch.onboardingCompleted === "boolean") {
       user.onboardingCompleted = patch.onboardingCompleted;
     }
+    if (typeof patch.aiConsentGivenAt === "string") {
+      user.aiConsentGivenAt = patch.aiConsentGivenAt.trim() || undefined;
+    } else if (patch.aiConsentGivenAt === null) {
+      user.aiConsentGivenAt = undefined;
+    }
+    if (typeof patch.aiConsentProvider === "string") {
+      user.aiConsentProvider = patch.aiConsentProvider.trim().slice(0, 80) || undefined;
+    }
 
     let emailVerificationRequired = false;
     let pendingEmail: string | undefined;
@@ -1770,6 +1791,7 @@ async function startServer() {
       studyPlans: db.studyPlans.filter((p) => p.userId === user.id),
       flashcardDecks: db.decks.filter((d) => d.userId === user.id),
       mockExams: db.mockExams.filter((e) => e.userId === user.id),
+      mistakes: (db.mistakes || []).filter((m) => m.userId === user.id),
       documents: db.documents.filter((d) => d.userId === user.id),
       aiConversations: db.conversations.filter((c) => c.userId === user.id),
       notifications: db.notifications.filter((n) => n.userId === user.id),
@@ -1802,6 +1824,7 @@ async function startServer() {
     db.studyPlans = db.studyPlans.filter((p) => p.userId !== uid);
     db.decks = db.decks.filter((d) => d.userId !== uid);
     db.mockExams = db.mockExams.filter((e) => e.userId !== uid);
+    db.mistakes = (db.mistakes || []).filter((m) => m.userId !== uid);
     db.documents = db.documents.filter((d) => d.userId !== uid);
     db.conversations = db.conversations.filter((c) => c.userId !== uid);
     db.notifications = db.notifications.filter((n) => n.userId !== uid);
@@ -3287,6 +3310,16 @@ async function startServer() {
     exam.submittedAt = todayIsoDate();
     exam.timeSpentSeconds = Number(timeSpentSeconds || 0);
 
+    if (!Array.isArray(db.mistakes)) db.mistakes = [];
+    const userMistakesBefore = db.mistakes
+      .filter((m) => m.userId === user.id)
+      .map(({ userId: _u, ...m }) => m);
+    const mergedUserMistakes = mergeMistakesFromExam(userMistakesBefore, exam);
+    db.mistakes = [
+      ...db.mistakes.filter((m) => m.userId !== user.id),
+      ...mergedUserMistakes.map((m) => ({ ...m, userId: user.id })),
+    ];
+
     user.totalMinutesStudied += Math.max(1, Math.round(Number(timeSpentSeconds || 0) / 60));
     user.xp = (user.xp || 0) + 25 + Math.round(scorePercent / 4);
     recordUserActivity(user, todayIsoDate());
@@ -3305,10 +3338,89 @@ async function startServer() {
     const { userId: _u, ...dto } = exam;
     res.json({
       exam: dto,
+      mistakes: mergedUserMistakes,
       user: sanitizeUser(user),
       progress: computeUserProgress(user.id),
       newlyUnlockedAchievements: newlyUnlocked,
       userAchievements: allUserAchievements,
+    });
+  });
+
+  app.get("/api/users/me/mistakes", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    if (!Array.isArray(db.mistakes)) db.mistakes = [];
+
+    const subjectQ = String(req.query.subject || "").trim().toLowerCase();
+    const sourceTypeQ = String(req.query.sourceType || "").trim();
+    const statusQ = String(req.query.status || "").trim();
+
+    const allMine: MistakeEntry[] = sortMistakesList(
+      db.mistakes.filter((m) => m.userId === user.id).map(({ userId: _u, ...m }) => m)
+    );
+    const filtered = allMine.filter((m) => {
+      if (subjectQ && subjectQ !== "all" && m.subject.toLowerCase() !== subjectQ) return false;
+      if (sourceTypeQ && sourceTypeQ !== "all" && m.sourceType !== sourceTypeQ) return false;
+      if (statusQ && statusQ !== "all" && m.status !== statusQ) return false;
+      return true;
+    });
+
+    const pendingCount = allMine.filter((m) => m.status === "pending").length;
+    const masteredCount = allMine.filter((m) => m.status === "mastered").length;
+
+    res.json({
+      mistakes: filtered,
+      summary: {
+        total: allMine.length,
+        pending: pendingCount,
+        mastered: masteredCount,
+      },
+    });
+  });
+
+  app.post("/api/users/me/mistakes/:id/review", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    if (!Array.isArray(db.mistakes)) db.mistakes = [];
+    const target = db.mistakes.find((m) => m.id === req.params.id && m.userId === user.id);
+    if (!target) {
+      res.status(404).json({ error: "Mistake entry not found." });
+      return;
+    }
+
+    const { selectedAnswer, isCorrect: explicitCorrect } = (req.body || {}) as {
+      selectedAnswer?: string;
+      isCorrect?: boolean;
+    };
+    const computedCorrect =
+      typeof selectedAnswer === "string"
+        ? selectedAnswer.trim().toLowerCase() === target.correctAnswer.trim().toLowerCase()
+        : Boolean(explicitCorrect);
+
+    const nowIso = new Date().toISOString();
+    target.reviewCount = (target.reviewCount || 0) + 1;
+    target.lastReviewedAt = nowIso;
+    if (typeof selectedAnswer === "string") {
+      target.userAnswer = selectedAnswer;
+    }
+
+    if (computedCorrect) {
+      target.status = "mastered";
+      user.xp = (user.xp || 0) + 5;
+    } else {
+      target.status = "pending";
+      target.errorCount = (target.errorCount || 1) + 1;
+      target.lastMissedAt = nowIso;
+    }
+
+    recordUserActivity(user, todayIsoDate());
+    saveDb();
+
+    const { userId: _u, ...dto } = target;
+    res.json({
+      mistake: dto,
+      isCorrect: computedCorrect,
+      user: sanitizeUser(user),
     });
   });
 
@@ -4034,9 +4146,11 @@ async function startServer() {
     const db = getDb();
     const q = String(req.query.q || "").trim().toLowerCase();
     const friendIds = user.friendIds || [];
+    const blockedSet = new Set(Array.isArray(user.blockedUserIds) ? user.blockedUserIds : []);
     const results = Object.values(db.users)
       .filter((u) => {
-        if (u.id === user.id || !u.emailVerified) return false;
+        if (u.id === user.id || !u.emailVerified || blockedSet.has(u.id)) return false;
+        if (Array.isArray(u.blockedUserIds) && u.blockedUserIds.includes(user.id)) return false;
         if (!q) return true;
         return (
           u.name.toLowerCase().includes(q) ||
@@ -4049,6 +4163,80 @@ async function startServer() {
       .map((u) => toPeerSummary(u, friendIds, user.id));
 
     res.json({ users: results });
+  });
+
+  app.post("/api/users/me/ai-consent", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const body = (req.body || {}) as { accepted?: boolean; provider?: string };
+    if (body.accepted === false) {
+      user.aiConsentGivenAt = undefined;
+      user.aiConsentProvider = undefined;
+    } else {
+      user.aiConsentGivenAt = new Date().toISOString();
+      user.aiConsentProvider =
+        typeof body.provider === "string" && body.provider.trim()
+          ? body.provider.trim().slice(0, 80)
+          : "Google Gemini";
+    }
+    saveDb();
+    res.json({ user: sanitizeUser(user) });
+  });
+
+  app.get("/api/users/me/blocked", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const ids = Array.isArray(user.blockedUserIds) ? user.blockedUserIds : [];
+    const blockedUsers = ids
+      .map((id) => db.users[id])
+      .filter((u): u is ServerUser => Boolean(u))
+      .map((u) => toPeerSummary(u, user.friendIds || [], user.id));
+    res.json({ blockedUserIds: ids, blockedUsers });
+  });
+
+  app.post("/api/users/me/block/:targetId", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const targetId = String(req.params.targetId || "").trim();
+    const target = db.users[targetId];
+    if (!target || target.id === user.id) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    if (!Array.isArray(user.blockedUserIds)) user.blockedUserIds = [];
+    if (!user.blockedUserIds.includes(targetId)) {
+      user.blockedUserIds.push(targetId);
+    }
+    user.friendIds = (user.friendIds || []).filter((id) => id !== targetId);
+    db.followers = db.followers.filter(
+      (f) => !(f.followerId === user.id && f.followedId === targetId)
+    );
+    saveDb();
+    const blockedUsers = user.blockedUserIds
+      .map((id) => db.users[id])
+      .filter((u): u is ServerUser => Boolean(u))
+      .map((u) => toPeerSummary(u, user.friendIds || [], user.id));
+    res.json({
+      blockedUserIds: user.blockedUserIds,
+      blockedUsers,
+      user: sanitizeUser(user),
+    });
+  });
+
+  app.delete("/api/users/me/block/:targetId", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const targetId = String(req.params.targetId || "").trim();
+    user.blockedUserIds = (user.blockedUserIds || []).filter((id) => id !== targetId);
+    saveDb();
+    const blockedUsers = user.blockedUserIds
+      .map((id) => db.users[id])
+      .filter((u): u is ServerUser => Boolean(u))
+      .map((u) => toPeerSummary(u, user.friendIds || [], user.id));
+    res.json({
+      blockedUserIds: user.blockedUserIds,
+      blockedUsers,
+      user: sanitizeUser(user),
+    });
   });
 
   app.get("/api/users/me/friends", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -4271,6 +4459,13 @@ async function startServer() {
     const recipient = db.users[recipientId];
     if (!recipient || recipient.id === user.id || !recipient.emailVerified) {
       res.status(404).json({ error: "Recipient student not found." });
+      return;
+    }
+    if (
+      user.blockedUserIds?.includes(recipientId) ||
+      recipient.blockedUserIds?.includes(user.id)
+    ) {
+      res.status(403).json({ error: "Messaging is blocked between these users." });
       return;
     }
     let conv = db.directConversations.find(
@@ -4547,16 +4742,37 @@ async function startServer() {
   app.post("/api/battles", requireAuth, async (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     const db = getDb();
-    const { opponentId = "", subject = user.subjects[0] || "Mathematics" } = (req.body || {}) as {
+    const {
+      opponentId = "",
+      subject = user.subjects[0] || "Mathematics",
+      questionCount = 10,
+    } = (req.body || {}) as {
       opponentId?: string;
       subject?: string;
+      questionCount?: number;
     };
+    const parsedCount = Number(questionCount);
+    const safeQuestionCount = parsedCount === 5 || parsedCount === 15 ? parsedCount : 10;
+    const durationSeconds =
+      safeQuestionCount === 5 ? 180 : safeQuestionCount === 15 ? 450 : 300;
     const opponent = db.users[opponentId.trim()];
     if (!opponent || opponent.id === user.id || !opponent.emailVerified) {
       res.status(404).json({ error: "Select a valid peer student to challenge." });
       return;
     }
-    const questions = await generateBattleQuestions(subject, user.level || "Upper Sixth", user.language);
+    if (
+      user.blockedUserIds?.includes(opponent.id) ||
+      opponent.blockedUserIds?.includes(user.id)
+    ) {
+      res.status(403).json({ error: "Cannot challenge a blocked user." });
+      return;
+    }
+    const questions = await generateBattleQuestions(
+      subject,
+      user.level || "Upper Sixth",
+      user.language,
+      safeQuestionCount
+    );
     const battle: StoredBattle = {
       id: `btl-${crypto.randomUUID().slice(0, 8)}`,
       challengerId: user.id,
@@ -4568,7 +4784,7 @@ async function startServer() {
       subject: subject.trim(),
       level: user.level || "General",
       status: "pending",
-      durationSeconds: 300,
+      durationSeconds,
       createdAt: new Date().toISOString(),
       questions,
       challengerAnswers: {},
@@ -4579,16 +4795,18 @@ async function startServer() {
       opponentScore: 0,
     };
     db.battles.unshift(battle);
+    const minsLabel =
+      durationSeconds === 180 ? "3 min" : durationSeconds === 450 ? "7m30" : "5 min";
     createUserNotificationAndPush({
       userId: opponent.id,
       type: "BATTLE_CHALLENGE",
       category: "BATTLE",
       title: `Quiz Battle Challenge from ${user.name}`,
       titleFr: `Défi Quiz de ${user.name}`,
-      body: `10 questions in ${battle.subject} (5 min). Accept to enter the arena!`,
-      bodyFr: `10 questions en ${battle.subject} (5 min). Acceptez pour entrer dans l'arène !`,
+      body: `${questions.length} questions in ${battle.subject} (${minsLabel}). Accept to enter the arena!`,
+      bodyFr: `${questions.length} questions en ${battle.subject} (${minsLabel}). Acceptez pour entrer dans l'arène !`,
       targetRoute: `/battles/${battle.id}`,
-      data: { battleId: battle.id },
+      data: { battleId: battle.id, status: "pending" },
     });
     saveDb();
     res.status(201).json({ battle: toBattleDto(battle, user.id) });
@@ -4621,6 +4839,17 @@ async function startServer() {
     }
     battle.status = "active";
     battle.startedAt = new Date().toISOString();
+    createUserNotificationAndPush({
+      userId: battle.challengerId,
+      type: "BATTLE_CHALLENGE",
+      category: "BATTLE",
+      title: `${user.name} accepted your battle!`,
+      titleFr: `${user.name} a accepté votre défi !`,
+      body: `Your ${battle.subject} duel (${battle.questions.length} questions) is now live.`,
+      bodyFr: `Votre duel en ${battle.subject} (${battle.questions.length} questions) vient de démarrer.`,
+      targetRoute: `/battles/${battle.id}`,
+      data: { battleId: battle.id, status: "active" },
+    });
     saveDb();
     broadcastRoom(`battle:${battle.id}`, "battle:started", { battleId: battle.id });
     res.json({ battle: toBattleDto(battle, user.id) });
@@ -4735,6 +4964,56 @@ async function startServer() {
         recordUserActivity(oUser, todayIsoDate());
         evaluateAndUnlockAchievements(oUser.id);
       }
+
+      const challengerOutcomeEn =
+        battle.winnerId === battle.challengerId
+          ? `Victory (${battle.challengerScore}-${battle.opponentScore})! +60 XP`
+          : battle.winnerId === null
+            ? `Draw (${battle.challengerScore}-${battle.opponentScore})! +20 XP`
+            : `Completed (${battle.challengerScore}-${battle.opponentScore}). +20 XP`;
+      const challengerOutcomeFr =
+        battle.winnerId === battle.challengerId
+          ? `Victoire (${battle.challengerScore}-${battle.opponentScore}) ! +60 XP`
+          : battle.winnerId === null
+            ? `Match nul (${battle.challengerScore}-${battle.opponentScore}) ! +20 XP`
+            : `Duel terminé (${battle.challengerScore}-${battle.opponentScore}). +20 XP`;
+      const opponentOutcomeEn =
+        battle.winnerId === battle.opponentId
+          ? `Victory (${battle.opponentScore}-${battle.challengerScore})! +60 XP`
+          : battle.winnerId === null
+            ? `Draw (${battle.opponentScore}-${battle.challengerScore})! +20 XP`
+            : `Completed (${battle.opponentScore}-${battle.challengerScore}). +20 XP`;
+      const opponentOutcomeFr =
+        battle.winnerId === battle.opponentId
+          ? `Victoire (${battle.opponentScore}-${battle.challengerScore}) ! +60 XP`
+          : battle.winnerId === null
+            ? `Match nul (${battle.opponentScore}-${battle.challengerScore}) ! +20 XP`
+            : `Duel terminé (${battle.opponentScore}-${battle.challengerScore}). +20 XP`;
+
+      createUserNotificationAndPush({
+        userId: battle.challengerId,
+        type: "BATTLE_CHALLENGE",
+        category: "BATTLE",
+        title: `Battle finished vs ${battle.opponentName}`,
+        titleFr: `Duel terminé vs ${battle.opponentName}`,
+        body: `${battle.subject} · ${challengerOutcomeEn}`,
+        bodyFr: `${battle.subject} · ${challengerOutcomeFr}`,
+        targetRoute: `/battles/${battle.id}`,
+        data: { battleId: battle.id, status: "finished" },
+        dedupeKey: `battle-finish-${battle.id}-${battle.challengerId}`,
+      });
+      createUserNotificationAndPush({
+        userId: battle.opponentId,
+        type: "BATTLE_CHALLENGE",
+        category: "BATTLE",
+        title: `Battle finished vs ${battle.challengerName}`,
+        titleFr: `Duel terminé vs ${battle.challengerName}`,
+        body: `${battle.subject} · ${opponentOutcomeEn}`,
+        bodyFr: `${battle.subject} · ${opponentOutcomeFr}`,
+        targetRoute: `/battles/${battle.id}`,
+        data: { battleId: battle.id, status: "finished" },
+        dedupeKey: `battle-finish-${battle.id}-${battle.opponentId}`,
+      });
     }
 
     const { newlyUnlocked, allUserAchievements } = evaluateAndUnlockAchievements(user.id);
@@ -4886,6 +5165,13 @@ async function startServer() {
       ...(typeof body.quietHoursEnabled === "boolean" ? { quietHoursEnabled: body.quietHoursEnabled } : {}),
       quietHoursStart: validTime(body.quietHoursStart, current.quietHoursStart || "22:00"),
       quietHoursEnd: validTime(body.quietHoursEnd, current.quietHoursEnd || "07:00"),
+      ...(typeof body.dailyStudyReminderEnabled === "boolean"
+        ? { dailyStudyReminderEnabled: body.dailyStudyReminderEnabled }
+        : {}),
+      dailyStudyReminderTime: validTime(
+        body.dailyStudyReminderTime,
+        current.dailyStudyReminderTime || "18:00"
+      ),
     };
     saveDb();
     res.json({ notificationPrefs: db.notificationPrefs[req.user!.id] });

@@ -40,6 +40,8 @@ import {
 } from "../components/MindoraComponents";
 import { EmptyIllustration } from "../components/EmptyIllustrations";
 import { ChatSkeleton } from "../components/Skeletons";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
+import { evaluateMathExpression } from "../utils/mathEvaluator";
 import { getShareBaseUrl, isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
 import { Browser } from "@capacitor/browser";
 import { SpeechRecognition } from "@capacitor-community/speech-recognition";
@@ -66,6 +68,9 @@ export const AiTutorView: React.FC = () => {
     revokeSharedConversation,
     sendAiMessage,
     reportAiMessage,
+    ensureAiConsent,
+    isOffline,
+    backendOffline,
     showToast,
   } = useMindora();
 
@@ -127,6 +132,12 @@ export const AiTutorView: React.FC = () => {
   const handleSend = async (overrideText?: string) => {
     const text = (overrideText ?? inputText).trim();
     if ((!text && !imageDataUrl) || isSending) return;
+    const mathProbe =
+      !imageDataUrl && !attachedDocId && text ? evaluateMathExpression(text) : { ok: false as const };
+    if (!isOffline && !backendOffline && !mathProbe.ok) {
+      const accepted = await ensureAiConsent();
+      if (!accepted) return;
+    }
     setIsSending(true);
     const attachedImg = imageDataUrl;
     if (!overrideText) setInputText("");
@@ -414,17 +425,18 @@ export const AiTutorView: React.FC = () => {
           {/* Subject & Mode Bar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[#2D3748]">
             <div className="flex flex-wrap items-center gap-2">
-              <select
+              <BottomSheetPicker
                 value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-800 outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-              >
-                {state.settings.mergedSubjects.map((subj) => (
-                  <option key={subj} value={subj}>
-                    {subj}
-                  </option>
-                ))}
-              </select>
+                options={state.settings.mergedSubjects.map((subj) => ({
+                  value: subj,
+                  label: subj,
+                }))}
+                sheetTitle={isFr ? "Matière du Tuteur IA" : "AI Tutor Subject"}
+                searchable
+                searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+                onSelect={(val) => setSubject(val)}
+                buttonClassName="mt-0 min-h-[38px] rounded-lg border-slate-200 bg-slate-50 px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
+              />
 
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800">
                 {(

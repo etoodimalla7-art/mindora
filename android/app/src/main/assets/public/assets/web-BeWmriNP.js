@@ -1,4 +1,4 @@
-import { W as WebPlugin } from "./index-BYEstHAO.js";
+import { W as WebPlugin } from "./index-De4PzTDB.js";
 class PreferencesWeb extends WebPlugin {
   constructor() {
     super(...arguments);

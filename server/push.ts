@@ -33,6 +33,8 @@ export const DEFAULT_NOTIFICATION_PREFS: NotificationPrefs = {
   quietHoursEnabled: false,
   quietHoursStart: "22:00",
   quietHoursEnd: "07:00",
+  dailyStudyReminderEnabled: true,
+  dailyStudyReminderTime: "18:00",
 };
 
 function parseTimeToMinutes(hhmm: string | undefined, fallbackMinutes: number): number {

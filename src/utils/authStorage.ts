@@ -153,8 +153,90 @@ export async function setWelcomeOnboardingDone(done: boolean = true): Promise<vo
   }
 }
 
+const AI_CONSENT_KEY = "mindora_ai_consent_v1";
+
+export interface LocalAiConsentRecord {
+  accepted: boolean;
+  provider: string;
+  acceptedAt: string;
+  userId?: string;
+}
+
+export function getAiConsentSync(userId?: string): LocalAiConsentRecord | null {
+  try {
+    const raw = localStorage.getItem(AI_CONSENT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LocalAiConsentRecord;
+    if (!parsed || !parsed.accepted) return null;
+    if (userId && parsed.userId && parsed.userId !== userId) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function getAiConsent(userId?: string): Promise<LocalAiConsentRecord | null> {
+  const localSync = getAiConsentSync(userId);
+  if (localSync) return localSync;
+  try {
+    const res = await Preferences.get({ key: AI_CONSENT_KEY });
+    if (res?.value) {
+      const parsed = JSON.parse(res.value) as LocalAiConsentRecord;
+      if (parsed && parsed.accepted && (!userId || !parsed.userId || parsed.userId === userId)) {
+        try {
+          localStorage.setItem(AI_CONSENT_KEY, res.value);
+        } catch {
+          // Ignore quota issues
+        }
+        return parsed;
+      }
+    }
+  } catch {
+    // Fallback gracefully
+  }
+  return null;
+}
+
+export async function setAiConsent(
+  accepted: boolean,
+  userId?: string,
+  provider: string = "Google Gemini"
+): Promise<LocalAiConsentRecord | null> {
+  if (!accepted) {
+    try {
+      localStorage.removeItem(AI_CONSENT_KEY);
+    } catch {
+      // Ignore
+    }
+    try {
+      await Preferences.remove({ key: AI_CONSENT_KEY });
+    } catch {
+      // Ignore
+    }
+    return null;
+  }
+  const record: LocalAiConsentRecord = {
+    accepted: true,
+    provider,
+    acceptedAt: new Date().toISOString(),
+    ...(userId ? { userId } : {}),
+  };
+  const serialized = JSON.stringify(record);
+  try {
+    localStorage.setItem(AI_CONSENT_KEY, serialized);
+  } catch {
+    // Ignore
+  }
+  try {
+    await Preferences.set({ key: AI_CONSENT_KEY, value: serialized });
+  } catch {
+    // Ignore
+  }
+  return record;
+}
+
 /**
- * Pre-initializes Capacitor Preferences (auth tokens + has_seen_onboarding) BEFORE React mounts
+ * Pre-initializes Capacitor Preferences (auth tokens + has_seen_onboarding + AI consent) BEFORE React mounts
  * with a strict 1200ms ceiling so native storage is ready without ever delaying launch.
  */
 export async function bootstrapCapacitorBeforeMount(): Promise<void> {
@@ -162,6 +244,7 @@ export async function bootstrapCapacitorBeforeMount(): Promise<void> {
     Promise.all([
       hydrateTokensFromNative().catch(() => null),
       getWelcomeOnboardingDone().catch(() => false),
+      getAiConsent().catch(() => null),
     ]),
     new Promise<void>((resolve) => setTimeout(resolve, 1200)),
   ]).catch(() => {});

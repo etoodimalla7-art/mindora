@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
+  Ban,
+  Flag,
   MessageCircle,
   Search,
   ShieldCheck,
@@ -23,6 +25,7 @@ import {
 } from "../components/MindoraComponents";
 import { ChatSkeleton, DmSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
+import { BlockUserConfirmSheet, ReportContentSheet } from "../components/ReportAndBlockModals";
 import { getAccessToken } from "../utils/authStorage";
 import { resolveWsUrl } from "../utils/apiBase";
 import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
@@ -30,6 +33,7 @@ import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
 function mapDirectMessages(messages: DirectMessage[], myUserId: string): UnifiedChatMessage[] {
   return messages.map((m) => ({
     id: m.id,
+    senderId: m.senderId,
     senderName: m.senderName,
     senderInitials: m.senderInitials,
     senderAvatarUrl: m.senderAvatarUrl,
@@ -100,6 +104,12 @@ export const MessagesHubView: React.FC = () => {
     );
   };
 
+  const blockedSet = new Set(state.user.blockedUserIds || []);
+  const visibleConversations = state.directConversations.filter(
+    (c) => !blockedSet.has(c.peer.id)
+  );
+  const visiblePeers = peers.filter((p) => !blockedSet.has(p.id));
+
   const handleChallengePeer = async (peerId: string) => {
     const defaultSubject = state.user.subjects[0] || "Mathematics";
     const battle = await createBattle(peerId, defaultSubject);
@@ -162,7 +172,7 @@ export const MessagesHubView: React.FC = () => {
       </div>
 
       {tab === "chats" ? (
-        state.directConversations.length === 0 ? (
+        visibleConversations.length === 0 ? (
           <EmptyState
             illustration="dm"
             title={s.social.noConversations}
@@ -179,7 +189,7 @@ export const MessagesHubView: React.FC = () => {
           />
         ) : (
           <div className="space-y-3">
-            {state.directConversations.map((conv) => (
+            {visibleConversations.map((conv) => (
               <MindoraCard
                 key={conv.id}
                 onClick={() => navigate(`/messages/${conv.id}`)}
@@ -267,7 +277,7 @@ export const MessagesHubView: React.FC = () => {
 
           {loadingPeers ? (
             <DmSkeleton />
-          ) : peers.length === 0 ? (
+          ) : visiblePeers.length === 0 ? (
             <EmptyState
               illustration="groups"
               title={isFr ? "Aucun pair trouvé" : "No classmates found"}
@@ -279,7 +289,7 @@ export const MessagesHubView: React.FC = () => {
             />
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {peers.map((peer) => (
+              {visiblePeers.map((peer) => (
                 <MindoraCard key={peer.id} className="flex flex-col justify-between gap-4">
                   <button
                     type="button"
@@ -387,6 +397,12 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
   const [loading, setLoading] = useState(true);
   const [replyTo, setReplyTo] = useState<UnifiedChatMessage | null>(null);
   const [peerTyping, setPeerTyping] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<{
+    targetType: "dm_message" | "user";
+    targetId: string;
+    previewText?: string;
+  } | null>(null);
+  const [blockModalOpen, setBlockModalOpen] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -486,7 +502,11 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
     );
   }
 
-  const unified = mapDirectMessages(messages, state.user.id);
+  const blockedSet = new Set(state.user.blockedUserIds || []);
+  const visibleMessages = messages.filter(
+    (m) => m.senderId === state.user.id || !blockedSet.has(m.senderId)
+  );
+  const unified = mapDirectMessages(visibleMessages, state.user.id);
 
   const handleTypingChange = (isTyping: boolean) => {
     const ws = wsRef.current;
@@ -507,21 +527,45 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
         subtitle={`${conversation.peer.level} · ${conversation.peer.educationSystem} · ${conversation.peer.country}`}
         onBack={goBack}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => navigate(`/users/${conversation.peer.id}`)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
             >
               <span>{isFr ? "Profil" : "Profile"}</span>
             </button>
             <button
               type="button"
               onClick={handleChallenge}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+              className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
             >
               <Swords className="h-3.5 w-3.5" />
-              <span>{isFr ? "Défier au Quiz" : "Quiz Battle"}</span>
+              <span className="hidden sm:inline">{isFr ? "Défier au Quiz" : "Quiz Battle"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setReportTarget({
+                  targetType: "user",
+                  targetId: conversation.peer.id,
+                  previewText: conversation.peer.name,
+                })
+              }
+              title={isFr ? "Signaler cet utilisateur" : "Report user"}
+              aria-label={isFr ? "Signaler cet utilisateur" : "Report user"}
+              className="btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-amber-600 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#94A3B8]"
+            >
+              <Flag className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setBlockModalOpen(true)}
+              title={isFr ? "Bloquer cet utilisateur" : "Block user"}
+              aria-label={isFr ? "Bloquer cet utilisateur" : "Block user"}
+              className="btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:bg-[#131824] dark:text-rose-400"
+            >
+              <Ban className="h-4 w-4" />
             </button>
           </div>
         }
@@ -554,6 +598,14 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
               );
             }
           }}
+          onReport={(m) =>
+            setReportTarget({
+              targetType: "dm_message",
+              targetId: m.id,
+              previewText: m.content || m.mediaName || m.senderName,
+            })
+          }
+          onBlockUser={() => setBlockModalOpen(true)}
         />
 
         <ChatComposer
@@ -575,6 +627,23 @@ export const DmChatView: React.FC<{ conversationId: string }> = ({ conversationI
           onTypingChange={handleTypingChange}
         />
       </div>
+
+      <ReportContentSheet
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        targetType={reportTarget?.targetType || "dm_message"}
+        targetId={reportTarget?.targetId || ""}
+        parentId={reportTarget?.targetType === "dm_message" ? conversationId : undefined}
+        previewText={reportTarget?.previewText}
+      />
+
+      <BlockUserConfirmSheet
+        open={blockModalOpen}
+        onClose={() => setBlockModalOpen(false)}
+        userId={conversation.peer.id}
+        userName={conversation.peer.name}
+        onBlocked={() => navigate("/messages")}
+      />
     </div>
   );
 };

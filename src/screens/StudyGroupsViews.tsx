@@ -8,6 +8,7 @@ import {
   Copy,
   Crown,
   ExternalLink,
+  Flag,
   Info,
   KeyRound,
   Lock,
@@ -34,6 +35,7 @@ import {
 } from "../components/MindoraComponents";
 import { CardListSkeleton, ChatSkeleton, GroupsSkeleton } from "../components/Skeletons";
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
+import { BlockUserConfirmSheet, ReportContentSheet } from "../components/ReportAndBlockModals";
 import { getAccessToken } from "../utils/authStorage";
 import { getShareBaseUrl, resolveWsUrl } from "../utils/apiBase";
 import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
@@ -43,6 +45,7 @@ type GroupTab = "all" | "official" | "recommended" | "joined";
 function mapGroupMessages(messages: GroupMessage[], myUserId: string): UnifiedChatMessage[] {
   return messages.map((m) => ({
     id: m.id,
+    senderId: m.senderId,
     senderName: m.senderName,
     senderInitials: m.senderInitials,
     senderAvatarUrl: m.senderAvatarUrl,
@@ -690,6 +693,10 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   const [loading, setLoading] = useState(!group);
   const [replyTo, setReplyTo] = useState<UnifiedChatMessage | null>(null);
   const [typingMap, setTypingMap] = useState<Record<string, string>>({});
+  const [reportTarget, setReportTarget] = useState<UnifiedChatMessage | null>(null);
+  const [blockTarget, setBlockTarget] = useState<{ userId: string; userName: string } | null>(
+    null
+  );
   const wsRef = React.useRef<WebSocket | null>(null);
 
   useEffect(() => {
@@ -790,7 +797,11 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
     );
   }
 
-  const unifiedMessages = mapGroupMessages(group.messages || [], state.user.id);
+  const blockedSet = new Set(state.user.blockedUserIds || []);
+  const visibleGroupMessages = (group.messages || []).filter(
+    (m) => !m.senderId || m.senderId === state.user.id || !blockedSet.has(m.senderId)
+  );
+  const unifiedMessages = mapGroupMessages(visibleGroupMessages, state.user.id);
   const canModerate =
     isAdminRole(state.user.role) ||
     group.myRole === "owner" ||
@@ -849,6 +860,12 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
           onReply={(m) => setReplyTo(m)}
           onEdit={(msgId, next) => editGroupMessage(group.id, msgId, next)}
           onDelete={(msgId) => deleteGroupMessage(group.id, msgId)}
+          onReport={(m) => setReportTarget(m)}
+          onBlockUser={(m) => {
+            if (m.senderId) {
+              setBlockTarget({ userId: m.senderId, userName: m.senderName });
+            }
+          }}
           canModerate={canModerate}
         />
 
@@ -864,6 +881,22 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
           onTypingChange={handleTypingChange}
         />
       </div>
+
+      <ReportContentSheet
+        open={Boolean(reportTarget)}
+        onClose={() => setReportTarget(null)}
+        targetType="group_message"
+        targetId={reportTarget?.id || ""}
+        parentId={group.id}
+        previewText={reportTarget?.content || reportTarget?.mediaName || reportTarget?.senderName}
+      />
+
+      <BlockUserConfirmSheet
+        open={Boolean(blockTarget)}
+        onClose={() => setBlockTarget(null)}
+        userId={blockTarget?.userId || ""}
+        userName={blockTarget?.userName || ""}
+      />
     </div>
   );
 };
@@ -890,6 +923,11 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
   const [loading, setLoading] = useState(!group || !group.members);
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copiedCode, setCopiedCode] = useState(false);
+  const [reportGroupOpen, setReportGroupOpen] = useState(false);
+  const [blockMemberTarget, setBlockMemberTarget] = useState<{
+    userId: string;
+    userName: string;
+  } | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -1052,33 +1090,53 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
               <button
                 type="button"
                 onClick={handleDelete}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 px-3.5 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>{s.common.delete}</span>
               </button>
             )}
+
+            <button
+              type="button"
+              onClick={() => setReportGroupOpen(true)}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-600 hover:border-amber-300 hover:text-amber-700 dark:border-[#2D3748] dark:text-[#94A3B8]"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              <span>{isFr ? "Signaler le groupe" : "Report Group"}</span>
+            </button>
           </div>
 
           {group.joined && (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                 {isFr ? "Alertes :" : "Alerts:"}
               </span>
-              <select
-                value={group.myNotificationPref || "all"}
-                onChange={(e) =>
-                  updateGroupPreference(
-                    group.id,
-                    e.target.value as "all" | "mentions" | "muted"
-                  )
-                }
-                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-              >
-                <option value="all">{isFr ? "Toutes" : "All messages"}</option>
-                <option value="mentions">{isFr ? "Mentions" : "Mentions"}</option>
-                <option value="muted">{isFr ? "Muet" : "Muted"}</option>
-              </select>
+              <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+                {(
+                  [
+                    { id: "all" as const, label: isFr ? "Toutes" : "All" },
+                    { id: "mentions" as const, label: "Mentions" },
+                    { id: "muted" as const, label: isFr ? "Muet" : "Muted" },
+                  ]
+                ).map((pref) => {
+                  const active = (group.myNotificationPref || "all") === pref.id;
+                  return (
+                    <button
+                      key={pref.id}
+                      type="button"
+                      onClick={() => updateGroupPreference(group.id, pref.id)}
+                      className={`min-h-[32px] rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                        active
+                          ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]"
+                          : "text-slate-600 dark:text-[#94A3B8]"
+                      }`}
+                    >
+                      {pref.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>
@@ -1224,35 +1282,54 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
                     </div>
                   </button>
 
-                  {canManage && !isOwner && !isMe && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          promoteGroupMember(
-                            group.id,
-                            member.userId,
-                            isGroupAdmin ? "member" : "admin"
-                          )
-                        }
-                        className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
-                      >
-                        {isGroupAdmin
-                          ? isFr
-                            ? "Rétrograder"
-                            : "Demote"
-                          : isFr
-                            ? "Nommer admin"
-                            : "Make Admin"}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => banGroupMember(group.id, member.userId)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
-                      >
-                        <Ban className="h-3 w-3" />
-                        <span>{isFr ? "Exclure" : "Ban"}</span>
-                      </button>
+                  {!isMe && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {!(state.user.blockedUserIds || []).includes(member.userId) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setBlockMemberTarget({
+                              userId: member.userId,
+                              userName: member.name,
+                            })
+                          }
+                          className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:border-rose-300 hover:text-rose-600 dark:border-[#2D3748] dark:text-[#94A3B8]"
+                        >
+                          <Ban className="h-3 w-3" />
+                          <span>{isFr ? "Bloquer" : "Block"}</span>
+                        </button>
+                      )}
+                      {canManage && !isOwner && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              promoteGroupMember(
+                                group.id,
+                                member.userId,
+                                isGroupAdmin ? "member" : "admin"
+                              )
+                            }
+                            className="min-h-[34px] rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                          >
+                            {isGroupAdmin
+                              ? isFr
+                                ? "Rétrograder"
+                                : "Demote"
+                              : isFr
+                                ? "Nommer admin"
+                                : "Make Admin"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => banGroupMember(group.id, member.userId)}
+                            className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                          >
+                            <Ban className="h-3 w-3" />
+                            <span>{isFr ? "Exclure" : "Ban"}</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1261,6 +1338,21 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
           </div>
         )}
       </MindoraCard>
+
+      <ReportContentSheet
+        open={reportGroupOpen}
+        onClose={() => setReportGroupOpen(false)}
+        targetType="group"
+        targetId={group.id}
+        previewText={group.name}
+      />
+
+      <BlockUserConfirmSheet
+        open={Boolean(blockMemberTarget)}
+        onClose={() => setBlockMemberTarget(null)}
+        userId={blockMemberTarget?.userId || ""}
+        userName={blockMemberTarget?.userName || ""}
+      />
     </div>
   );
 };

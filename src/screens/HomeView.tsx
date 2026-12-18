@@ -11,15 +11,19 @@ import {
   Heart,
   Layers,
   Play,
+  RefreshCw,
   Sparkles,
   Swords,
   Trophy,
   Users,
+  WifiOff,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage, ExamStatus, SessionStatus } from "../types/mindora";
+import { AppLanguage, ExamStatus, FriendScoreSummary, SessionStatus } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { EmptyState, MindoraCard, ProgressBar, ReadinessRing } from "../components/MindoraComponents";
+import { ResponsiveModal } from "../components/ResponsiveModal";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { trackEvent } from "../utils/analytics";
 
 export const HomeView: React.FC = () => {
@@ -34,8 +38,18 @@ export const HomeView: React.FC = () => {
     completeStudySession,
     favorites,
     createBattle,
+    isOffline,
+    backendOffline,
+    retryBackendConnection,
+    showToast,
   } = useMindora();
-  const [challengingFriendId, setChallengingFriendId] = useState<string | null>(null);
+  const networkUnavailable = isOffline || backendOffline;
+  const [challengeFriend, setChallengeFriend] = useState<FriendScoreSummary | null>(null);
+  const [challengeSubject, setChallengeSubject] = useState(
+    state.user.subjects[0] || state.settings.mergedSubjects[0] || "Mathematics"
+  );
+  const [challengeCount, setChallengeCount] = useState<5 | 10 | 15>(10);
+  const [sendingChallenge, setSendingChallenge] = useState(false);
   const viewedRef = useRef(false);
 
   useEffect(() => {
@@ -170,21 +184,51 @@ export const HomeView: React.FC = () => {
         </MindoraCard>
       </section>
 
-      {/* 2b. "Mes amis" — Friends scores & instant duel */}
+      {/* 2b. "Mes amis" — Friends scores, duel W/L & instant customizable challenge */}
       <section className="space-y-3 border-t border-slate-200/70 pt-6 dark:border-[#2D3748]/80">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-display text-[length:var(--text-h2)] font-bold text-slate-900 dark:text-white">
             <Users className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
             <span>{isFr ? "Mes amis" : "My Friends"}</span>
           </h2>
-          <button
-            type="button"
-            onClick={() => navigate("/leaderboard")}
-            className="text-xs font-semibold text-indigo-600 hover:underline dark:text-[#818CF8]"
-          >
-            {isFr ? "Classement" : "Leaderboard"} →
-          </button>
+          <div className="flex items-center gap-3 text-xs font-semibold">
+            <button
+              type="button"
+              onClick={() => navigate("/battles")}
+              className="text-indigo-600 hover:underline dark:text-[#818CF8]"
+            >
+              {isFr ? "Mes duels" : "My Battles"} →
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate("/leaderboard")}
+              className="text-indigo-600 hover:underline dark:text-[#818CF8]"
+            >
+              {isFr ? "Classement" : "Leaderboard"} →
+            </button>
+          </div>
         </div>
+
+        {networkUnavailable && (
+          <MindoraCard className="flex flex-wrap items-center justify-between gap-3 border-amber-200 bg-amber-50/70 p-3.5 dark:border-amber-800/70 dark:bg-amber-950/25">
+            <div className="flex items-center gap-2.5 text-xs text-slate-700 dark:text-[#E2E8F0]">
+              <WifiOff className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                {isFr
+                  ? "Hors-ligne — les scores en cache restent visibles. Reconnectez-vous pour défier un ami."
+                  : "Offline — cached friend scores visible. Reconnect to send a battle challenge."}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => retryBackendConnection()}
+              className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>{isFr ? "Réessayer" : "Retry"}</span>
+            </button>
+          </MindoraCard>
+        )}
 
         {state.friends.length === 0 ? (
           <MindoraCard className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center">
@@ -209,64 +253,183 @@ export const HomeView: React.FC = () => {
           </MindoraCard>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {state.friends.slice(0, 6).map((friend) => (
-              <MindoraCard key={friend.id} className="flex items-center justify-between gap-3 p-4">
-                <div className="flex min-w-0 flex-1 items-center gap-3">
-                  {friend.avatarUrl ? (
-                    <img
-                      src={friend.avatarUrl}
-                      alt={friend.name}
-                      className="h-10 w-10 shrink-0 rounded-xl object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 font-display text-xs font-bold text-indigo-700 dark:bg-indigo-950/80 dark:text-[#818CF8]">
-                      {friend.initials}
-                    </div>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
-                      {friend.name}
-                    </p>
-                    <p className="truncate text-[11px] text-slate-500 dark:text-[#94A3B8]">
-                      {friend.level}
-                    </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold tabular-nums">
-                      <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-[#FBBF24]">
-                        <Flame className="h-3 w-3" />
-                        {friend.streakDays}d
-                      </span>
-                      <span className="font-mono text-indigo-600 dark:text-[#818CF8]">
-                        {friend.xp} XP
-                      </span>
-                      <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
-                        <Trophy className="h-3 w-3" />
-                        {friend.battlesWon}
-                      </span>
+            {state.friends.slice(0, 6).map((friend) => {
+              const vsBattles = state.battles.filter(
+                (b) =>
+                  b.status === "finished" &&
+                  ((b.challengerId === friend.id && b.opponentId === state.user.id) ||
+                    (b.opponentId === friend.id && b.challengerId === state.user.id))
+              );
+              const vsWins = vsBattles.filter((b) => b.winnerId === state.user.id).length;
+              const vsLosses = vsBattles.filter(
+                (b) => b.winnerId && b.winnerId !== state.user.id
+              ).length;
+
+              return (
+                <MindoraCard key={friend.id} className="flex items-center justify-between gap-3 p-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    {friend.avatarUrl ? (
+                      <img
+                        src={friend.avatarUrl}
+                        alt={friend.name}
+                        className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 font-display text-xs font-bold text-indigo-700 dark:bg-indigo-950/80 dark:text-[#818CF8]">
+                        {friend.initials}
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
+                        {friend.name}
+                      </p>
+                      <p className="truncate text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                        {friend.level}
+                        {vsBattles.length > 0
+                          ? ` · ${vsWins}${isFr ? "V" : "W"}-${vsLosses}${isFr ? "D" : "L"}`
+                          : ""}
+                      </p>
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] font-semibold tabular-nums">
+                        <span className="inline-flex items-center gap-0.5 text-amber-600 dark:text-[#FBBF24]">
+                          <Flame className="h-3 w-3" />
+                          {friend.streakDays}d
+                        </span>
+                        <span className="font-mono text-indigo-600 dark:text-[#818CF8]">
+                          {friend.xp} XP
+                        </span>
+                        <span className="inline-flex items-center gap-0.5 text-emerald-600 dark:text-emerald-400">
+                          <Trophy className="h-3 w-3" />
+                          {friend.battlesWon}
+                        </span>
+                      </div>
                     </div>
                   </div>
-                </div>
-                <button
-                  type="button"
-                  disabled={challengingFriendId === friend.id}
-                  onClick={async () => {
-                    setChallengingFriendId(friend.id);
-                    const battle = await createBattle(
-                      friend.id,
-                      state.user.subjects[0] || "Mathematics"
-                    );
-                    setChallengingFriendId(null);
-                    if (battle) navigate(`/battles/${battle.id}`);
-                  }}
-                  className="btn-interactive inline-flex min-h-[40px] shrink-0 items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
-                >
-                  <Swords className="h-3.5 w-3.5" />
-                  <span>{isFr ? "Défier" : "Challenge"}</span>
-                </button>
-              </MindoraCard>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (networkUnavailable) {
+                        showToast(
+                          isFr
+                            ? "Connexion requise pour défier un ami."
+                            : "Internet connection required to challenge a friend.",
+                          "info"
+                        );
+                        return;
+                      }
+                      setChallengeSubject(
+                        state.user.subjects[0] || state.settings.mergedSubjects[0] || "Mathematics"
+                      );
+                      setChallengeCount(10);
+                      setChallengeFriend(friend);
+                    }}
+                    className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                  >
+                    <Swords className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Défier" : "Challenge"}</span>
+                  </button>
+                </MindoraCard>
+              );
+            })}
           </div>
         )}
       </section>
+
+      <ResponsiveModal
+        open={Boolean(challengeFriend)}
+        onClose={() => setChallengeFriend(null)}
+        title={
+          challengeFriend
+            ? isFr
+              ? `Défier ${challengeFriend.name}`
+              : `Challenge ${challengeFriend.name}`
+            : ""
+        }
+        subtitle={
+          isFr
+            ? "Choisissez la matière et le format du duel."
+            : "Pick the battle subject and number of questions."
+        }
+        closeLabel={s.common.close}
+        maxWidthClass="max-w-md"
+      >
+        {challengeFriend && (
+          <div className="space-y-4">
+            <BottomSheetPicker
+              label={isFr ? "Matière du duel" : "Battle Subject"}
+              sheetTitle={isFr ? "Matière du duel" : "Battle Subject"}
+              value={challengeSubject}
+              options={state.settings.mergedSubjects.map((sub) => ({
+                value: sub,
+                label: sub,
+              }))}
+              searchable
+              searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+              onSelect={setChallengeSubject}
+            />
+
+            <div>
+              <span className="block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
+                {isFr ? "Nombre de questions" : "Question Count"}
+              </span>
+              <div className="mt-1.5 grid grid-cols-3 gap-2">
+                {(
+                  [
+                    { count: 5, dur: "3 min" },
+                    { count: 10, dur: "5 min" },
+                    { count: 15, dur: "7m30" },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.count}
+                    type="button"
+                    onClick={() => setChallengeCount(item.count)}
+                    className={`btn-interactive flex min-h-[48px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition ${
+                      challengeCount === item.count
+                        ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-white"
+                        : "border-slate-200 bg-white text-slate-700 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+                    }`}
+                  >
+                    <span className="font-mono text-sm font-bold tabular-nums">{item.count} Q</span>
+                    <span className="text-[11px] opacity-75">{item.dur}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setChallengeFriend(null)}
+                className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
+              >
+                {s.common.cancel}
+              </button>
+              <button
+                type="button"
+                disabled={sendingChallenge || networkUnavailable}
+                onClick={async () => {
+                  if (!challengeFriend || sendingChallenge) return;
+                  setSendingChallenge(true);
+                  const battle = await createBattle(
+                    challengeFriend.id,
+                    challengeSubject,
+                    challengeCount
+                  );
+                  setSendingChallenge(false);
+                  if (battle) {
+                    setChallengeFriend(null);
+                    navigate(`/battles/${battle.id}`);
+                  }
+                }}
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                <Swords className="h-3.5 w-3.5" />
+                <span>{sendingChallenge ? s.common.loading : isFr ? "Envoyer le défi" : "Send Challenge"}</span>
+              </button>
+            </div>
+          </div>
+        )}
+      </ResponsiveModal>
 
       {/* 3. "Programme du jour" (max 3 items) */}
       <section className="space-y-3 border-t border-slate-200/70 pt-6 dark:border-[#2D3748]/80">

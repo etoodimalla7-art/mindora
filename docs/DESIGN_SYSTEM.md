@@ -88,3 +88,40 @@
 - **Live Regions**: `ToastContainer` uses `aria-live="polite"`; loading regions declare `aria-busy="true"`.
 - **Motion Sensitivity**: All animations, shimmers, confetti, and transitions automatically honor `@media (prefers-reduced-motion: reduce)`.
 - **Text Scaling**: Fluid `rem`-based typography verified up to 130% browser font scaling without horizontal clipping.
+
+---
+
+## 6. Mobile-Native Ergonomics & Store Compliance (WS3)
+
+- **Principe Directeur N°1 (`OÙ / QUOI / COMMENT`)**: Every screen, banner, and empty or offline state immediately tells the student *where they are*, *what is possible or temporarily unavailable*, and *how to act or fall back* (e.g., Battles offline card pointing directly to *Retry* and offline *Mock Exams*).
+- **Zero-Select Overflow Policy (`BottomSheetPicker`)**: Native `<select>` menus that clip or misalign on Android WebViews are replaced across Edit Profile, AI Tutor subject picker, Battle modal, and Leaderboard filters with `BottomSheetPicker` built on `ResponsiveModal` (`rounded-t-3xl` sheet on `<640px`, optional live search, `min-h-[52px]` tactile rows, active checkmark, subtle haptic feedback).
+- **WhatsApp / Instagram Grouped Lists**: Profile quick links and Settings sections use `divide-y` white/dark cards with `min-h-[56px]` rows, `36x36px` (`h-9 w-9`) softly tinted rounded-xl icon tiles, two-line label + subtitle hierarchy, and crisp right chevrons.
+- **Unboxed Metadata (`Zero-Pill Discipline`)**: Static tags (role markers, feedback types, queue status) use clean typography separated by middots (`·`) rather than decorative `rounded-full` borders.
+- **Safe-Area Insets & Chrome Budget**: `viewport-fit=cover` with `.pt-safe` / `.pb-safe` utilities protects top Android status bars and bottom gesture bars across `LayoutShell` (`pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]`) and `ResponsiveModal` sheets (`<=15%` persistent chrome height).
+- **Store Guardrails (`AiConsentModal`, `ReportContentSheet`, `BlockUserConfirmSheet`)**:
+  - Explicit **Apple 5.1.2(i)** disclosure naming **Google Gemini** and exact data shared before any online `/api/ai/*` request, reviewable and revocable in Settings.
+  - Complete **Apple 1.2** UGC safety loop (message & profile/group reporting + bilateral immediate blocking with in-Settings unblock management).
+
+---
+
+## 7. Study Ergonomics, Virtual Keyboard Safety & Learning Analytics (WS2-B / WS3 Lot 2)
+
+- **Zero-Select Study Flows**: Every study screen (`Planner`, `Flashcards`, `Past Papers`, `Contributions`, `AI Quiz Generator`, `Mock Exams`, and `Mistake Notebook`) replaces native `<select>` dropdowns with `BottomSheetPicker` or tactile segmented buttons (`min-h-[44px]`/`min-h-[48px]`).
+- **Virtual Keyboard & Dynamic Viewport (`dvh`)**: `ResponsiveModal` and `BottomSheetPicker` constrain sheet heights with `max-h-[90dvh]` / `md:max-h-[85dvh]` / `max-h-[55dvh]`, paired with `type="search"` and `enterKeyHint` hints so Android WebView keyboards never clip submit actions.
+- **SM-2 Visual Mastery & Forecast (`src/utils/sm2Stats.ts`)**: Deck cards and the SM-2 detail sheet present color-coded 3-segment mastery bars (*Mastered*, *In Progress*, *Due*), live retention %, Ease Factor, countdown to next review, and a 7-day workload bar forecast using tabular monospace numbers.
+- **Targeted Mistake Remediation (`/mistakes`)**: Failed Mock Exam / Quiz questions flow directly into the Mistake Notebook with *Pending / Mastered / All* segmented filters, subject & source Bottom Sheets, and interactive question replay that flips cards to *Mastered* upon correct remediation.
+
+---
+
+## 8. Offline Study Export & Enriched Past Papers Search (WS2-B Batch 2)
+
+- **Offline PDF & Text Study Export (`src/utils/studyExport.ts`)**: Generates valid multi-page A4 PDF sheets (with line wrapping and `Page X/Y` footers) and clean plain-text `.txt` revision sheets directly on-device with zero network requirement. On Capacitor native, writes to `@capacitor/filesystem` (`Directory.Cache` + persistent `Directory.Data/mindora_exports`) and invokes `@capacitor/share`; on Web, triggers a Blob download. Clear, visible `"Exporter en PDF"` / `"Exporter en fiche texte"` actions are surfaced inside `FlashcardsViews` (deck action + Manage Cards + SM-2 Stats modals) and `MistakeNotebookView`.
+- **Enriched Past Papers Search, Filters & Sort (`src/screens/LearnAndPapersViews.tsx`)**: Full-width search bar (`type="search"`, `enterKeyHint="search"`) matching subject, exam board (`GCE`, `Bac`, `WAEC`, `BEPC`, `BTS`, `HND`), year, and country, paired with horizontal exam-board segments, three zero-`<select>` `BottomSheetPicker` selectors (Subject, Year, Sort by Relevance / Year / Subject), Favorites filter, empty state with one-tap reset, `h-11 w-11` action targets, and `dvh` + `pb-safe` preview modals.
+
+---
+
+## 9. Enriched Friend Battles & Local Study Reminders (WS2-C Batch 1)
+
+- **Customizable 1v1 Friend Battles (`GamificationViews.tsx`, `HomeView.tsx`, `ProfileAndSettingsViews.tsx`, `server.ts`)**: Challenge modal (`ResponsiveModal`) uses friend-prioritized and subject `BottomSheetPicker` sheets plus a 3-choice tactile question count selector (`5 · 10 · 15` questions). Real-time/in-app `BATTLE_CHALLENGE` notifications cover *received*, *accepted*, and *finished* outcomes. Explicit offline banners (`"Défis en temps réel indisponibles hors-ligne"`) include a one-tap *Réessayer* CTA.
+- **Win/Loss Head-to-Head History**: Battle stats (*Wins / Losses / Draws / Active*), status tabs (*All / Active / Completed*), per-friend `V-D` records on Home `"Mes amis"`, and `"Mes duels & scores"` profile links replace legacy `rounded-full` pills with clean textual indicators (`Zero-Pill Discipline`).
+- **Scheduled Local Study Reminders (`src/utils/localReminders.ts`, `@capacitor/local-notifications`)**: Schedules daily reminders on Android (`mindora_study_reminders` channel, contextual message with due flashcards + mistakes count) with a client Web Notification / in-app fallback. Settings & Notifications screens expose an enable toggle, live copy preview, zero-`<select>` `BottomSheetPicker` time selector, and a 2-second `"Tester le rappel"` trigger.

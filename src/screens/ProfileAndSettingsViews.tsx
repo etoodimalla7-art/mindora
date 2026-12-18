@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   Award,
+  Ban,
   BarChart3,
   Bell,
   Bug,
@@ -16,10 +17,13 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Flag,
   Flame,
+  Globe,
   GraduationCap,
   HelpCircle,
   Info,
+  Languages,
   LifeBuoy,
   Lightbulb,
   Loader2,
@@ -31,6 +35,7 @@ import {
   Monitor,
   Moon,
   Plus,
+  RefreshCw,
   Send,
   Settings,
   Shield,
@@ -46,6 +51,7 @@ import {
   UserCheck,
   UserPlus,
   Users,
+  WifiOff,
   X,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
@@ -57,6 +63,7 @@ import {
   BetaFeedbackType,
   ExamStatus,
   FollowerSummary,
+  PeerProfileSummary,
   PublicProfilePayload,
   SessionStatus,
   isAdminRole,
@@ -73,15 +80,23 @@ import {
   ReadinessRing,
 } from "../components/MindoraComponents";
 import { ResponsiveModal } from "../components/ResponsiveModal";
+import { BottomSheetPicker } from "../components/BottomSheetPicker";
+import { BlockUserConfirmSheet, ReportContentSheet } from "../components/ReportAndBlockModals";
 import { CardListSkeleton, ProfileSkeleton } from "../components/Skeletons";
 import { AchievementBadgeSvg } from "../components/AchievementBadges";
 import { getSoundEnabled, playSuccessSound, setSoundEnabled } from "../utils/feedback";
+import { FeedbackSubmitMutation, getOfflineOutbox } from "../utils/offlineStore";
 import {
   clearLocalCrashLogs,
   formatCrashLogsReport,
   getLocalCrashLogs,
   LocalCrashEntry,
 } from "../utils/sentry";
+import {
+  buildStudyReminderCopy,
+  normalizeReminderTime,
+  REMINDER_TIME_OPTIONS,
+} from "../utils/localReminders";
 
 type AiStyleOption = { id: string; en: string; fr: string };
 
@@ -564,14 +579,14 @@ const ProfileRichTabs: React.FC<{
                     </p>
                   </div>
                   <span
-                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    className={`shrink-0 text-xs font-bold ${
                       b.status !== "finished"
-                        ? "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"
+                        ? "text-slate-500 dark:text-slate-400"
                         : won
-                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                          ? "text-emerald-600 dark:text-emerald-400"
                           : draw
-                            ? "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300"
-                            : "bg-rose-100 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                            ? "text-amber-600 dark:text-amber-400"
+                            : "text-rose-600 dark:text-rose-400"
                     }`}
                   >
                     {b.status !== "finished"
@@ -680,40 +695,101 @@ export const ProfileView: React.FC = () => {
     .toUpperCase()
     .slice(0, 2);
 
-  const quickLinks = [
-    { path: "/settings", icon: Settings, label: s.profile.settings },
+  const quickLinks: Array<{
+    path: string;
+    icon: React.ComponentType<{ className?: string }>;
+    label: string;
+    subtitle: string;
+    tintClass: string;
+    meta?: string;
+  }> = [
+    {
+      path: "/settings",
+      icon: Settings,
+      label: s.profile.settings,
+      subtitle: isFr ? "Thème, langue, confidentialité & IA" : "Theme, language, privacy & AI consent",
+      tintClass: "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]",
+    },
     {
       path: "/notifications",
       icon: Bell,
       label: s.profile.notifications,
+      subtitle: isFr ? "Rappels d'étude & alertes groupes" : "Study reminders & group alerts",
+      tintClass: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400",
       meta: unreadNotificationCount > 0 ? `${unreadNotificationCount}` : undefined,
     },
     {
       path: "/subscriptions",
       icon: CreditCard,
       label: s.profile.subscriptions,
+      subtitle: isFr ? "Offre actuelle & recharges crédits" : "Current plan & credit packs",
+      tintClass: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400",
       meta: state.user.subscriptionTier,
     },
-    { path: "/progress", icon: BarChart3, label: s.profile.progress },
-    { path: "/profile/feedback", icon: MessageSquare, label: s.profile.feedback },
-    { path: "/support", icon: LifeBuoy, label: s.profile.support },
-    { path: "/about", icon: Info, label: s.profile.about },
+    {
+      path: "/progress",
+      icon: BarChart3,
+      label: s.profile.progress,
+      subtitle: isFr ? "Maîtrise par matière & examens blancs" : "Subject mastery & mock exam stats",
+      tintClass: "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]",
+    },
+    {
+      path: "/battles",
+      icon: Swords,
+      label: isFr ? "Mes duels & scores" : "My Battles & Scores",
+      subtitle: isFr ? "Historique victoires / défaites entre amis" : "Friend duel wins & loss history",
+      tintClass: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400",
+      meta: (() => {
+        const finished = state.battles.filter((b) => b.status === "finished");
+        if (finished.length === 0) return undefined;
+        const wins = finished.filter((b) => b.winnerId === state.user.id).length;
+        const losses = finished.filter((b) => b.winnerId && b.winnerId !== state.user.id).length;
+        return `${wins}${isFr ? "V" : "W"}·${losses}${isFr ? "D" : "L"}`;
+      })(),
+    },
+    {
+      path: "/profile/feedback",
+      icon: MessageSquare,
+      label: s.profile.feedback,
+      subtitle: isFr ? "Signaler un bug ou suggérer une idée" : "Report a bug or suggest a feature",
+      tintClass: "bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]",
+    },
+    {
+      path: "/support",
+      icon: LifeBuoy,
+      label: s.profile.support,
+      subtitle: isFr ? "FAQ GCE / Bac, WhatsApp & assistance" : "GCE / Bac FAQ, WhatsApp & tickets",
+      tintClass: "bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]",
+    },
+    {
+      path: "/about",
+      icon: Info,
+      label: s.profile.about,
+      subtitle: isFr ? "Équipe, notes de version & légal" : "Team, changelog & legal notices",
+      tintClass: "bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]",
+    },
     ...(isAdminRole(state.user.role)
       ? [
           {
             path: "/admin",
             icon: Shield,
             label: isFr ? "Admin — Console & 2FA" : "Admin — Console & 2FA",
+            subtitle: isFr ? "Utilisateurs, groupes & modération" : "Users, groups & moderation",
+            tintClass: "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]",
           },
           {
             path: "/admin/feedback",
             icon: Bug,
             label: isFr ? "Admin — Feedbacks Beta" : "Admin — Beta Feedback",
+            subtitle: isFr ? "Retours utilisateurs & captures" : "Beta bug reports & suggestions",
+            tintClass: "bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400",
           },
           {
             path: "/admin/contributions",
             icon: Shield,
             label: isFr ? "Admin — Modération Documents" : "Admin — Document Moderation",
+            subtitle: isFr ? "Validation des cours partagés" : "Review shared study documents",
+            tintClass: "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400",
           },
         ]
       : []),
@@ -816,13 +892,17 @@ export const ProfileView: React.FC = () => {
                 {state.user.name}
               </h2>
               {isAdminRole(state.user.role) && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                  <Shield className="h-3 w-3" />
-                  {state.user.role === "super_admin" ? "Super Admin" : "Admin"}
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-[#818CF8]">
+                  <span aria-hidden="true">·</span>
+                  <Shield className="h-3.5 w-3.5" />
+                  <span>{state.user.role === "super_admin" ? "Super Admin" : "Admin"}</span>
                 </span>
               )}
               {state.user.emailVerified && (
-                <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-500" />
+                <ShieldCheck
+                  className="h-4 w-4 shrink-0 text-emerald-500"
+                  aria-label={isFr ? "Compte vérifié" : "Verified account"}
+                />
               )}
             </div>
 
@@ -999,8 +1079,8 @@ export const ProfileView: React.FC = () => {
         )}
       </MindoraCard>
 
-      {/* Quick Links */}
-      <MindoraCard className="divide-y divide-slate-100 p-0 sm:p-0 dark:divide-[#2D3748]">
+      {/* Quick Links — WhatsApp/Instagram Grouped Rows */}
+      <MindoraCard className="divide-y divide-slate-100 overflow-hidden p-0 sm:p-0 dark:divide-[#2D3748]">
         {quickLinks.map((row) => {
           const Icon = row.icon;
           return (
@@ -1008,15 +1088,28 @@ export const ProfileView: React.FC = () => {
               key={row.path}
               type="button"
               onClick={() => navigate(row.path)}
-              className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
+              className="flex min-h-[60px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 active:bg-slate-100 sm:px-5 dark:hover:bg-[#1E2433]/60"
             >
-              <span className="flex min-w-0 items-center gap-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
-                <Icon className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
-                <span className="truncate">{row.label}</span>
+              <span className="flex min-w-0 flex-1 items-center gap-3.5">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${row.tintClass}`}>
+                  <Icon className="h-4 w-4" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                    {row.label}
+                  </span>
+                  <span className="block truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                    {row.subtitle}
+                  </span>
+                </span>
               </span>
-              <span className="flex shrink-0 items-center gap-2 text-xs font-medium text-slate-500">
-                {row.meta && <span className="tabular-nums">{row.meta}</span>}
-                <ChevronRight className="h-4 w-4" />
+              <span className="flex shrink-0 items-center gap-2 text-xs font-semibold text-slate-500 dark:text-[#94A3B8]">
+                {row.meta && (
+                  <span className="font-mono text-indigo-600 tabular-nums dark:text-[#818CF8]">
+                    {row.meta}
+                  </span>
+                )}
+                <ChevronRight className="h-4 w-4 text-slate-400" />
               </span>
             </button>
           );
@@ -1069,6 +1162,7 @@ export const PublicProfileView: React.FC<{ userId: string }> = ({ userId }) => {
     fetchPublicUserProfile,
     followUser,
     unfollowUser,
+    unblockUser,
     startOrOpenDmConversation,
     createBattle,
   } = useMindora();
@@ -1079,6 +1173,8 @@ export const PublicProfileView: React.FC<{ userId: string }> = ({ userId }) => {
   const [loading, setLoading] = useState(true);
   const [followModal, setFollowModal] = useState<"followers" | "following" | null>(null);
   const [busyFollow, setBusyFollow] = useState(false);
+  const [reportUserOpen, setReportUserOpen] = useState(false);
+  const [blockUserOpen, setBlockUserOpen] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -1117,6 +1213,7 @@ export const PublicProfileView: React.FC<{ userId: string }> = ({ userId }) => {
   }
 
   const { profile, isOwner, isFollowing, stats } = payload;
+  const isPeerBlocked = !isOwner && (state.user.blockedUserIds || []).includes(profile.id);
 
   const handleFollowToggle = async () => {
     if (busyFollow) return;
@@ -1170,6 +1267,28 @@ export const PublicProfileView: React.FC<{ userId: string }> = ({ userId }) => {
     <div className="mx-auto max-w-3xl space-y-6">
       <PageHeader title={profile.name} onBack={goBack} />
 
+      {isPeerBlocked && (
+        <MindoraCard className="border-amber-200 bg-amber-50/70 p-4 dark:border-amber-800/70 dark:bg-amber-950/25">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <Ban className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <p className="text-xs leading-relaxed text-slate-700 dark:text-[#E2E8F0]">
+                {isFr
+                  ? "Vous avez bloqué cet utilisateur. Ses messages et interactions sont masqués."
+                  : "You blocked this user. Their messages and interactions are hidden."}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => unblockUser(profile.id)}
+              className="btn-interactive min-h-[38px] rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
+            >
+              {isFr ? "Débloquer" : "Unblock"}
+            </button>
+          </div>
+        </MindoraCard>
+      )}
+
       <MindoraCard className="overflow-hidden p-0">
         <div className="relative h-40 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-800 sm:h-48">
           {profile.coverUrl && (
@@ -1202,49 +1321,89 @@ export const PublicProfileView: React.FC<{ userId: string }> = ({ userId }) => {
                 <button
                   type="button"
                   onClick={() => navigate("/profile/edit")}
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                  className="btn-interactive min-h-[42px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
                 >
                   {s.profile.editProfile}
                 </button>
               ) : (
                 <>
+                  {!isPeerBlocked && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busyFollow}
+                        onClick={handleFollowToggle}
+                        className={`btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
+                          isFollowing
+                            ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+                            : "bg-indigo-600 text-white hover:bg-indigo-700"
+                        }`}
+                      >
+                        {isFollowing ? (
+                          <>
+                            <UserCheck className="h-3.5 w-3.5" />
+                            <span>{s.profile.followingStatus}</span>
+                          </>
+                        ) : (
+                          <>
+                            <UserPlus className="h-3.5 w-3.5" />
+                            <span>{s.profile.follow}</span>
+                          </>
+                        )}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleMessage}
+                        className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>Message</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleChallenge}
+                        className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                      >
+                        <Swords className="h-3.5 w-3.5" />
+                        <span>{isFr ? "Défier" : "Challenge"}</span>
+                      </button>
+                    </>
+                  )}
                   <button
                     type="button"
-                    disabled={busyFollow}
-                    onClick={handleFollowToggle}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 ${
-                      isFollowing
-                        ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
-                        : "bg-indigo-600 text-white hover:bg-indigo-700"
-                    }`}
+                    onClick={() => setReportUserOpen(true)}
+                    title={isFr ? "Signaler cet utilisateur" : "Report user"}
+                    aria-label={isFr ? "Signaler cet utilisateur" : "Report user"}
+                    className="btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-amber-600 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#94A3B8]"
                   >
-                    {isFollowing ? (
-                      <>
-                        <UserCheck className="h-3.5 w-3.5" />
-                        <span>{s.profile.followingStatus}</span>
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="h-3.5 w-3.5" />
-                        <span>{s.profile.follow}</span>
-                      </>
-                    )}
+                    <Flag className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={handleMessage}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                    onClick={() =>
+                      isPeerBlocked ? unblockUser(profile.id) : setBlockUserOpen(true)
+                    }
+                    title={
+                      isPeerBlocked
+                        ? isFr
+                          ? "Débloquer"
+                          : "Unblock"
+                        : isFr
+                          ? "Bloquer cet utilisateur"
+                          : "Block user"
+                    }
+                    aria-label={
+                      isPeerBlocked
+                        ? isFr
+                          ? "Débloquer"
+                          : "Unblock"
+                        : isFr
+                          ? "Bloquer cet utilisateur"
+                          : "Block user"
+                    }
+                    className="btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:bg-[#131824] dark:text-rose-400"
                   >
-                    <MessageCircle className="h-3.5 w-3.5" />
-                    <span>Message</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleChallenge}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
-                  >
-                    <Swords className="h-3.5 w-3.5" />
-                    <span>{isFr ? "Défier" : "Challenge"}</span>
+                    <Ban className="h-4 w-4" />
                   </button>
                 </>
               )}
@@ -1357,6 +1516,24 @@ export const PublicProfileView: React.FC<{ userId: string }> = ({ userId }) => {
           mode={followModal}
           onClose={() => setFollowModal(null)}
         />
+      )}
+
+      {!isOwner && (
+        <>
+          <ReportContentSheet
+            open={reportUserOpen}
+            onClose={() => setReportUserOpen(false)}
+            targetType="user"
+            targetId={profile.id}
+            previewText={profile.name}
+          />
+          <BlockUserConfirmSheet
+            open={blockUserOpen}
+            onClose={() => setBlockUserOpen(false)}
+            userId={profile.id}
+            userName={profile.name}
+          />
+        </>
       )}
     </div>
   );
@@ -1708,22 +1885,20 @@ export const EditProfileView: React.FC = () => {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Pays" : "Country"}
-              </label>
-              <select
-                value={country}
-                onChange={(e) => setCountry(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                {catalog.countries.map((c) => (
-                  <option key={c.code} value={c.name}>
-                    {isFr ? c.nameFr : c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <BottomSheetPicker
+              label={isFr ? "Pays" : "Country"}
+              sheetTitle={isFr ? "Choisir votre pays" : "Select Country"}
+              value={country}
+              options={catalog.countries.map((c) => ({
+                value: c.name,
+                label: isFr ? c.nameFr : c.name,
+                subtitle: c.code,
+              }))}
+              searchable
+              searchPlaceholder={isFr ? "Rechercher un pays..." : "Search country..."}
+              icon={<Globe className="h-4 w-4" />}
+              onSelect={setCountry}
+            />
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {s.profile.city}
@@ -1806,65 +1981,47 @@ export const EditProfileView: React.FC = () => {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Système éducatif" : "Education System"}
-              </label>
-              <select
-                value={educationSystem}
-                onChange={(e) => {
-                  const nextSys = e.target.value;
-                  setEducationSystem(nextSys);
-                  const first = catalog.educationLevels.find((l) => l.systemId === nextSys)?.name;
-                  if (first) setLevel(first);
-                }}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                {catalog.educationSystems.map((sys) => (
-                  <option key={sys.id} value={sys.id}>
-                    {isFr ? sys.nameFr : sys.nameEn}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Niveau / Classe" : "Level / Grade"}
-              </label>
-              <select
-                value={level}
-                onChange={(e) => setLevel(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                {levelOptions.map((lvl) => (
-                  <option key={lvl.id} value={lvl.name}>
-                    {isFr ? lvl.nameFr : lvl.name} ({lvl.source})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <BottomSheetPicker
+              label={isFr ? "Système éducatif" : "Education System"}
+              sheetTitle={isFr ? "Système éducatif" : "Education System"}
+              value={educationSystem}
+              options={catalog.educationSystems.map((sys) => ({
+                value: sys.id,
+                label: isFr ? sys.nameFr : sys.nameEn,
+              }))}
+              icon={<GraduationCap className="h-4 w-4" />}
+              onSelect={(nextSys) => {
+                setEducationSystem(nextSys);
+                const first = catalog.educationLevels.find((l) => l.systemId === nextSys)?.name;
+                if (first) setLevel(first);
+              }}
+            />
+            <BottomSheetPicker
+              label={isFr ? "Niveau / Classe" : "Level / Grade"}
+              sheetTitle={isFr ? "Niveau / Classe" : "Level / Grade"}
+              value={level}
+              options={levelOptions.map((lvl) => ({
+                value: lvl.name,
+                label: isFr ? lvl.nameFr : lvl.name,
+                subtitle: lvl.source,
+              }))}
+              searchable
+              searchPlaceholder={isFr ? "Rechercher un niveau..." : "Search grade or level..."}
+              onSelect={setLevel}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="min-w-0">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Spécialité" : "Specialty"}
-              </label>
-              <select
-                value={specialty}
-                onChange={(e) => setSpecialty(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full max-w-full truncate rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                {catalog.specialties.map((sp) => {
-                  const lbl = isFr ? sp.nameFr : sp.nameEn;
-                  return (
-                    <option key={sp.id} value={lbl}>
-                      {lbl}
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
+            <BottomSheetPicker
+              label={isFr ? "Spécialité" : "Specialty"}
+              sheetTitle={isFr ? "Choisir une spécialité" : "Select Specialty"}
+              value={specialty}
+              options={catalog.specialties.map((sp) => {
+                const lbl = isFr ? sp.nameFr : sp.nameEn;
+                return { value: lbl, label: lbl };
+              })}
+              onSelect={setSpecialty}
+            />
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {s.planner.examDate}
@@ -1873,25 +2030,23 @@ export const EditProfileView: React.FC = () => {
                 type="date"
                 value={targetExamDate}
                 onChange={(e) => setTargetExamDate(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
               />
             </div>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="min-w-0">
-              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                {isFr ? "Langue préférée" : "Language"}
-              </label>
-              <select
-                value={language}
-                onChange={(e) => setLanguage(e.target.value as AppLanguage)}
-                className="mt-1.5 min-h-[44px] w-full max-w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              >
-                <option value={AppLanguage.EN}>English</option>
-                <option value={AppLanguage.FR}>Français</option>
-              </select>
-            </div>
+            <BottomSheetPicker
+              label={isFr ? "Langue préférée" : "Language"}
+              sheetTitle={isFr ? "Langue préférée" : "Preferred Language"}
+              value={language}
+              options={[
+                { value: AppLanguage.EN, label: "English" },
+                { value: AppLanguage.FR, label: "Français" },
+              ]}
+              icon={<Languages className="h-4 w-4" />}
+              onSelect={(val) => setLanguage(val as AppLanguage)}
+            />
             <div className="min-w-0">
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {isFr ? "Style du Tuteur IA" : "AI Tutor Style"}
@@ -2030,16 +2185,38 @@ export const SettingsView: React.FC = () => {
     logout,
     refreshSupportPublic,
     registerNotificationDevice,
+    updateNotificationPrefs,
+    localReminderMode,
+    triggerStudyReminderTest,
+    totalDueFlashcards,
+    todaySessions,
+    hasAiConsent,
+    ensureAiConsent,
+    revokeAiConsent,
+    fetchBlockedUsers,
+    unblockUser,
     showToast,
   } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const dailyReminderEnabled = state.notificationPrefs.dailyStudyReminderEnabled !== false;
+  const dailyReminderTime = normalizeReminderTime(state.notificationPrefs.dailyStudyReminderTime);
+  const pendingMistakesCount = state.mistakes.filter((m) => m.status === "pending").length;
+  const reminderCopy = buildStudyReminderCopy({
+    dueFlashcards: totalDueFlashcards,
+    pendingMistakes: pendingMistakesCount,
+    todaySessions: todaySessions.length,
+    isFr,
+  });
   const [soundEnabled, setSoundState] = useState<boolean>(() => getSoundEnabled());
   const [exporting, setExporting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [legalModal, setLegalModal] = useState<{ title: string; body: string } | null>(null);
   const [crashLogs, setCrashLogs] = useState<LocalCrashEntry[]>([]);
   const [diagnosticsOpen, setDiagnosticsOpen] = useState(false);
+  const [blockedSheetOpen, setBlockedSheetOpen] = useState(false);
+  const [blockedUsers, setBlockedUsers] = useState<PeerProfileSummary[]>([]);
+  const [loadingBlocked, setLoadingBlocked] = useState(false);
 
   useEffect(() => {
     getLocalCrashLogs().then(setCrashLogs).catch(() => {});
@@ -2051,6 +2228,14 @@ export const SettingsView: React.FC = () => {
     }
   }, [refreshSupportPublic, state.aboutMetadata]);
 
+  const handleOpenBlockedSheet = async () => {
+    setBlockedSheetOpen(true);
+    setLoadingBlocked(true);
+    const list = await fetchBlockedUsers();
+    setBlockedUsers(list);
+    setLoadingBlocked(false);
+  };
+
   const handleExport = async () => {
     if (exporting) return;
     setExporting(true);
@@ -2059,12 +2244,13 @@ export const SettingsView: React.FC = () => {
   };
 
   const about = state.aboutMetadata;
+  const blockedCount = (state.user.blockedUserIds || []).length;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
       <PageHeader title={s.profile.settings} onBack={goBack} />
 
-      {/* 1. Apparence */}
+      {/* 1. Apparence & IA */}
       <MindoraCard className="space-y-4">
         <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
           {s.settings.groupAppearance}
@@ -2127,124 +2313,317 @@ export const SettingsView: React.FC = () => {
             onSelect={(nextStyle) => updateProfile({ aiStyle: nextStyle })}
           />
         </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-[#2D3748]">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]">
+              <Sparkles className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                {isFr ? "Consentement IA (Google Gemini)" : "AI Data Consent (Google Gemini)"}
+              </p>
+              <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                {hasAiConsent
+                  ? isFr
+                    ? "Autorisé · Questions & extraits de cours uniquement"
+                    : "Granted · Study prompts & excerpts only"
+                  : isFr
+                    ? "Non autorisé · Confirmation avant le prochain envoi"
+                    : "Not granted · Will ask before first AI request"}
+              </p>
+            </div>
+          </div>
+          {hasAiConsent ? (
+            <button
+              type="button"
+              onClick={() => revokeAiConsent()}
+              className="btn-interactive min-h-[38px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-rose-300 hover:text-rose-600 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+            >
+              {isFr ? "Révoquer" : "Revoke"}
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => ensureAiConsent()}
+              className="btn-interactive min-h-[38px] rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              {isFr ? "Vérifier" : "Review"}
+            </button>
+          )}
+        </div>
       </MindoraCard>
 
       {/* 2. Notifications */}
-      <MindoraCard className="space-y-4">
-        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-          {s.settings.groupNotifications}
-        </h2>
-        <MindoraSwitch
-          checked={soundEnabled}
-          onChange={(next) => {
-            setSoundState(next);
-            setSoundEnabled(next);
-            if (next) playSuccessSound();
-          }}
-          label={s.settings.soundEffects}
-        />
-        <button
-          type="button"
-          onClick={() => registerNotificationDevice()}
-          className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-left text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-[#818CF8]"
-        >
-          <span className="flex items-center gap-2">
-            <Bell className="h-4 w-4" />
-            <span>
-              {isFr
-                ? "Activer les rappels d'étude (Push)"
-                : "Enable Study Reminders (Push)"}
+      <MindoraCard className="overflow-hidden p-0 sm:p-0">
+        <div className="px-4 pt-4 pb-2 sm:px-5 sm:pt-5">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {s.settings.groupNotifications}
+          </h2>
+        </div>
+        <div className="divide-y divide-slate-100 dark:divide-[#2D3748]">
+          <div className="px-4 py-3 sm:px-5">
+            <MindoraSwitch
+              checked={soundEnabled}
+              onChange={(next) => {
+                setSoundState(next);
+                setSoundEnabled(next);
+                if (next) playSuccessSound();
+              }}
+              label={s.settings.soundEffects}
+            />
+          </div>
+
+          <div className="space-y-3 px-4 py-3.5 sm:px-5">
+            <MindoraSwitch
+              checked={dailyReminderEnabled}
+              onChange={(next) =>
+                updateNotificationPrefs({
+                  ...state.notificationPrefs,
+                  dailyStudyReminderEnabled: next,
+                  dailyStudyReminderTime: dailyReminderTime,
+                })
+              }
+              label={isFr ? "Rappel quotidien de révision" : "Daily Study Reminder"}
+              description={
+                dailyReminderEnabled
+                  ? isFr
+                    ? `Planifié à ${dailyReminderTime} · ${localReminderMode === "native" ? "Notification locale Android" : "Alerte interne MINDORA"}`
+                    : `Scheduled at ${dailyReminderTime} · ${localReminderMode === "native" ? "Native Android notification" : "In-app fallback alert"}`
+                  : isFr
+                    ? "Désactivé — activez pour recevoir un rappel quotidien hors-ligne"
+                    : "Disabled — enable for daily offline review reminders"
+              }
+            />
+
+            {dailyReminderEnabled && (
+              <div className="space-y-3 rounded-xl border border-slate-100 bg-slate-50/70 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-[#CBD5E1]">
+                  {reminderCopy.body}
+                </p>
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+                  <div className="flex-1">
+                    <BottomSheetPicker
+                      label={isFr ? "Heure du rappel" : "Reminder Time"}
+                      sheetTitle={isFr ? "Choisir l'heure du rappel" : "Select Reminder Time"}
+                      value={dailyReminderTime}
+                      options={REMINDER_TIME_OPTIONS.map((opt) => ({
+                        value: opt.value,
+                        label: opt.label,
+                        subtitle: isFr ? opt.subtitleFr : opt.subtitleEn,
+                      }))}
+                      icon={<Clock className="h-4 w-4" />}
+                      onSelect={(nextTime) =>
+                        updateNotificationPrefs({
+                          ...state.notificationPrefs,
+                          dailyStudyReminderEnabled: true,
+                          dailyStudyReminderTime: nextTime,
+                        })
+                      }
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => triggerStudyReminderTest()}
+                    className="btn-interactive inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-[#131824] dark:text-[#818CF8]"
+                  >
+                    <Bell className="h-3.5 w-3.5" />
+                    <span>{isFr ? "Tester le rappel" : "Test Reminder"}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => registerNotificationDevice()}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]">
+                <Bell className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  {isFr ? "Activer les rappels d'étude (Push)" : "Enable Study Reminders (Push)"}
+                </span>
+                <span className="block truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                  {isFr ? "Répétition espacée & séances planifiées" : "Spaced repetition & scheduled sessions"}
+                </span>
+              </span>
             </span>
-          </span>
-          <ChevronRight className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          onClick={() => navigate("/notifications")}
-          className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
-        >
-          <span className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
-            <span>{s.settings.manageNotifications}</span>
-          </span>
-          <ChevronRight className="h-4 w-4 text-slate-400" />
-        </button>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/notifications")}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400">
+                <Bell className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  {s.settings.manageNotifications}
+                </span>
+                <span className="block truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                  {isFr ? "Consulter votre centre d'alertes" : "View alert center and unread messages"}
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
+        </div>
       </MindoraCard>
 
-      {/* 3. Confidentialité & Données */}
-      <MindoraCard className="space-y-4">
-        <div className="flex items-center gap-2">
+      {/* 3. Confidentialité & Sécurité */}
+      <MindoraCard className="overflow-hidden p-0 sm:p-0">
+        <div className="flex items-center gap-2 px-4 pt-4 pb-2 sm:px-5 sm:pt-5">
           <Lock className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
           <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
             {s.settings.groupPrivacy}
           </h2>
         </div>
 
-        <MindoraSwitch
-          checked={state.user.publicProfile !== false}
-          onChange={(next) => updateProfile({ publicProfile: next })}
-          label={s.profile.publicProfileToggle}
-          description={
-            isFr
-              ? "Votre e-mail et votre numéro restent strictement privés."
-              : "Your email and phone always remain strictly private."
-          }
-        />
+        <div className="divide-y divide-slate-100 dark:divide-[#2D3748]">
+          <div className="px-4 py-3 sm:px-5">
+            <MindoraSwitch
+              checked={state.user.publicProfile !== false}
+              onChange={(next) => updateProfile({ publicProfile: next })}
+              label={s.profile.publicProfileToggle}
+              description={
+                isFr
+                  ? "Votre e-mail et votre numéro restent strictement privés."
+                  : "Your email and phone always remain strictly private."
+              }
+            />
+          </div>
 
-        <div className="border-t border-slate-100 pt-3 dark:border-[#2D3748]">
-          <p className="text-xs text-slate-500 dark:text-[#94A3B8]">{s.profile.exportDataDesc}</p>
+          <button
+            type="button"
+            onClick={handleOpenBlockedSheet}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400">
+                <Ban className="h-4 w-4" />
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  {isFr ? "Utilisateurs bloqués" : "Blocked Users"}
+                </span>
+                <span className="block truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                  {blockedCount === 0
+                    ? isFr
+                      ? "Aucun compte bloqué"
+                      : "No blocked users"
+                    : isFr
+                      ? `${blockedCount} compte(s) masqué(s)`
+                      : `${blockedCount} hidden user(s)`}
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
+
           <button
             type="button"
             disabled={exporting}
             onClick={handleExport}
-            className="btn-interactive mt-2.5 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 disabled:opacity-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
           >
-            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
-            <span>{s.profile.exportData}</span>
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]">
+                {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate text-sm font-semibold text-slate-900 dark:text-white">
+                  {s.profile.exportData}
+                </span>
+                <span className="block truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                  {s.profile.exportDataDesc}
+                </span>
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
         </div>
       </MindoraCard>
 
       {/* 4. Compte */}
-      <MindoraCard className="space-y-2.5">
-        <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-          {s.settings.groupAccount}
-        </h2>
+      <MindoraCard className="overflow-hidden p-0 sm:p-0">
+        <div className="px-4 pt-4 pb-2 sm:px-5 sm:pt-5">
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {s.settings.groupAccount}
+          </h2>
+        </div>
         <div className="divide-y divide-slate-100 dark:divide-[#2D3748]">
           <button
             type="button"
             onClick={() => navigate("/profile/edit")}
-            className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-left text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-[#E2E8F0]"
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
           >
-            <span>{s.profile.editProfile}</span>
-            <ChevronRight className="h-4 w-4 text-slate-400" />
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]">
+                <Settings className="h-4 w-4" />
+              </span>
+              <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                {s.profile.editProfile}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
           <button
             type="button"
             onClick={() => navigate("/support")}
-            className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-left text-xs font-semibold text-slate-700 hover:text-indigo-600 dark:text-[#E2E8F0]"
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
           >
-            <span className="flex items-center gap-2">
-              <HelpCircle className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
-              <span>{s.profile.support}</span>
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
+                <HelpCircle className="h-4 w-4" />
+              </span>
+              <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                {s.profile.support}
+              </span>
             </span>
-            <ChevronRight className="h-4 w-4 text-slate-400" />
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/profile/feedback")}
+            className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
+          >
+            <span className="flex min-w-0 items-center gap-3.5">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-700 dark:bg-[#1E2433] dark:text-[#E2E8F0]">
+                <MessageSquare className="h-4 w-4" />
+              </span>
+              <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                {s.profile.feedback}
+              </span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
           {isAdminRole(state.user.role) && (
             <button
               type="button"
               onClick={() => navigate("/admin")}
-              className="flex min-h-[44px] w-full items-center justify-between py-2.5 text-left text-xs font-semibold text-indigo-600 dark:text-[#818CF8]"
+              className="flex min-h-[56px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-slate-50 sm:px-5 dark:hover:bg-[#1E2433]/60"
             >
-              <span className="flex items-center gap-2">
-                <Shield className="h-4 w-4" />
-                <span>{isFr ? "Console d'administration" : "Admin Console"}</span>
+              <span className="flex min-w-0 items-center gap-3.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]">
+                  <Shield className="h-4 w-4" />
+                </span>
+                <span className="truncate text-sm font-semibold text-indigo-600 dark:text-[#818CF8]">
+                  {isFr ? "Console d'administration" : "Admin Console"}
+                </span>
               </span>
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
             </button>
           )}
         </div>
-        <div className="grid gap-2 border-t border-slate-100 pt-3 sm:grid-cols-2 dark:border-[#2D3748]">
+        <div className="grid gap-2 border-t border-slate-100 p-4 sm:grid-cols-2 sm:px-5 dark:border-[#2D3748]">
           <button
             type="button"
             onClick={() => logout()}
@@ -2278,7 +2657,7 @@ export const SettingsView: React.FC = () => {
         <button
           type="button"
           onClick={() => navigate("/about")}
-          className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+          className="flex min-h-[48px] w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
         >
           <span className="flex items-center gap-2">
             <Info className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
@@ -2440,6 +2819,59 @@ export const SettingsView: React.FC = () => {
           </div>
         )}
       </MindoraCard>
+
+      <ResponsiveModal
+        open={blockedSheetOpen}
+        onClose={() => setBlockedSheetOpen(false)}
+        title={isFr ? "Utilisateurs bloqués" : "Blocked Users"}
+        subtitle={
+          isFr
+            ? "Débloquez un compte pour réafficher ses messages et profil."
+            : "Unblock a user to restore their messages and profile visibility."
+        }
+        closeLabel={s.common.close}
+        maxWidthClass="max-w-md"
+      >
+        {loadingBlocked ? (
+          <CardListSkeleton cards={2} />
+        ) : blockedUsers.length === 0 ? (
+          <p className="py-6 text-center text-xs text-slate-500 dark:text-[#94A3B8]">
+            {isFr
+              ? "Vous n'avez bloqué aucun utilisateur."
+              : "You haven't blocked any users."}
+          </p>
+        ) : (
+          <div className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-100 dark:divide-[#2D3748] dark:border-[#2D3748]">
+            {blockedUsers.map((u) => (
+              <div
+                key={u.id}
+                className="flex items-center justify-between gap-3 bg-white px-4 py-3 dark:bg-[#131824]"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">
+                    {u.name}
+                  </p>
+                  <p className="truncate text-xs text-slate-500 dark:text-[#94A3B8]">
+                    {u.level} · {u.educationSystem}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const ok = await unblockUser(u.id);
+                    if (ok) {
+                      setBlockedUsers((prev) => prev.filter((item) => item.id !== u.id));
+                    }
+                  }}
+                  className="btn-interactive min-h-[38px] rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-indigo-600 hover:bg-indigo-50 dark:border-[#2D3748] dark:text-[#818CF8]"
+                >
+                  {isFr ? "Débloquer" : "Unblock"}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </ResponsiveModal>
 
       <ResponsiveModal
         open={Boolean(legalModal)}
@@ -2817,10 +3249,20 @@ function detectBetaDeviceInfo(appVersion: string, language: AppLanguage): BetaFe
 }
 
 export const FeedbackView: React.FC = () => {
-  const { state, goBack, fetchMyFeedbacks, submitFeedback, uploadMediaFile, showToast } =
-    useMindora();
+  const {
+    state,
+    goBack,
+    fetchMyFeedbacks,
+    submitFeedback,
+    uploadMediaFile,
+    isOffline,
+    backendOffline,
+    retryBackendConnection,
+    showToast,
+  } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const networkUnavailable = isOffline || backendOffline;
 
   const [type, setType] = useState<BetaFeedbackType>("bug");
   const [message, setMessage] = useState("");
@@ -2836,23 +3278,51 @@ export const FeedbackView: React.FC = () => {
     [state.aboutMetadata?.version, state.language]
   );
 
-  useEffect(() => {
-    let active = true;
+  const loadHistoryWithOfflineQueue = useCallback(async () => {
     setLoadingHistory(true);
-    fetchMyFeedbacks().then((list) => {
-      if (active) {
-        setHistory(list);
-        setLoadingHistory(false);
-      }
-    });
-    return () => {
-      active = false;
-    };
-  }, [fetchMyFeedbacks]);
+    const [remoteList, outbox] = await Promise.all([
+      fetchMyFeedbacks(),
+      getOfflineOutbox(),
+    ]);
+    const queuedItems: BetaFeedbackItem[] = outbox
+      .filter((m): m is FeedbackSubmitMutation => m.type === "feedback_submit")
+      .sort((a, b) => b.createdAt - a.createdAt)
+      .map((m) => ({
+        id: m.id,
+        userId: state.user.id,
+        userName: state.user.name,
+        userEmail: state.user.email,
+        type: m.feedbackType,
+        message: m.message,
+        deviceInfo: m.deviceInfo || {},
+        status: "open" as const,
+        createdAt: new Date(m.createdAt).toISOString(),
+        updatedAt: new Date(m.createdAt).toISOString(),
+        isLocalPending: true,
+      }));
+    const remoteMessages = new Set(remoteList.map((r) => r.message.trim()));
+    const dedupedQueued = queuedItems.filter((q) => !remoteMessages.has(q.message.trim()));
+    setHistory([...dedupedQueued, ...remoteList]);
+    setLoadingHistory(false);
+  }, [fetchMyFeedbacks, state.user.email, state.user.id, state.user.name]);
+
+  useEffect(() => {
+    loadHistoryWithOfflineQueue();
+  }, [loadHistoryWithOfflineQueue]);
 
   const handleScreenshotChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (networkUnavailable) {
+      showToast(
+        isFr
+          ? "Les captures d'écran nécessitent une connexion active."
+          : "Uploading screenshots requires an internet connection.",
+        "info"
+      );
+      e.target.value = "";
+      return;
+    }
     if (!file.type.startsWith("image/")) {
       showToast(
         isFr ? "Choisis une image PNG, JPG ou WebP." : "Please select a PNG, JPG, or WebP image.",
@@ -2900,7 +3370,7 @@ export const FeedbackView: React.FC = () => {
     const res = await submitFeedback({
       type,
       message: message.trim(),
-      screenshotUrl: screenshotUrl || undefined,
+      screenshotUrl: !networkUnavailable && screenshotUrl ? screenshotUrl : undefined,
       deviceInfo,
     });
     setSubmitting(false);
@@ -2943,22 +3413,28 @@ export const FeedbackView: React.FC = () => {
     return isFr ? "Général" : "General";
   };
 
-  const getStatusBadge = (status: BetaFeedbackItem["status"]) => {
-    if (status === "resolved") {
+  const getStatusBadge = (item: BetaFeedbackItem) => {
+    if (item.isLocalPending) {
       return {
-        label: isFr ? "Traité" : "Resolved",
-        cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+        label: isFr ? "En attente hors-ligne · Synchro auto" : "Queued offline · Auto-sync",
+        cls: "text-amber-600 dark:text-amber-400",
       };
     }
-    if (status === "reviewed") {
+    if (item.status === "resolved") {
+      return {
+        label: isFr ? "Traité" : "Resolved",
+        cls: "text-emerald-600 dark:text-emerald-400",
+      };
+    }
+    if (item.status === "reviewed") {
       return {
         label: isFr ? "En cours" : "Reviewed",
-        cls: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300",
+        cls: "text-indigo-600 dark:text-[#818CF8]",
       };
     }
     return {
       label: isFr ? "Envoyé" : "Open",
-      cls: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+      cls: "text-slate-600 dark:text-[#94A3B8]",
     };
   };
 
@@ -2973,6 +3449,34 @@ export const FeedbackView: React.FC = () => {
         }
         onBack={goBack}
       />
+
+      {networkUnavailable && (
+        <MindoraCard className="border-amber-200 bg-amber-50/70 p-4 dark:border-amber-800/70 dark:bg-amber-950/25">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <WifiOff className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+              <div>
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
+                  {isFr ? "Mode hors-ligne actif" : "Offline mode active"}
+                </p>
+                <p className="text-xs leading-relaxed text-slate-600 dark:text-[#E2E8F0]">
+                  {isFr
+                    ? "Ton message sera enregistré localement et envoyé automatiquement dès le retour de la connexion."
+                    : "Your feedback will be saved locally and sent automatically once reconnected."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => retryBackendConnection()}
+              className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>{isFr ? "Réessayer" : "Retry"}</span>
+            </button>
+          </div>
+        </MindoraCard>
+      )}
 
       <MindoraCard className="p-4 sm:p-6">
         <form onSubmit={handleSubmit} className="space-y-5">
@@ -3086,9 +3590,9 @@ export const FeedbackView: React.FC = () => {
             ) : (
               <button
                 type="button"
-                disabled={uploadingShot}
+                disabled={uploadingShot || networkUnavailable}
                 onClick={() => shotInputRef.current?.click()}
-                className="btn-interactive mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40 dark:border-[#2D3748] dark:bg-[#1E2433]/50 dark:text-slate-200"
+                className="btn-interactive mt-2 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:border-indigo-400 hover:bg-indigo-50/40 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433]/50 dark:text-slate-200"
               >
                 {uploadingShot ? (
                   <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
@@ -3096,13 +3600,17 @@ export const FeedbackView: React.FC = () => {
                   <Upload className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
                 )}
                 <span>
-                  {uploadingShot
+                  {networkUnavailable
                     ? isFr
-                      ? "Upload en cours..."
-                      : "Uploading..."
-                    : isFr
-                      ? "Ajouter une capture d'écran"
-                      : "Attach a screenshot"}
+                      ? "Capture indisponible hors-ligne"
+                      : "Screenshots unavailable offline"
+                    : uploadingShot
+                      ? isFr
+                        ? "Upload en cours..."
+                        : "Uploading..."
+                      : isFr
+                        ? "Ajouter une capture d'écran"
+                        : "Attach a screenshot"}
                 </span>
               </button>
             )}
@@ -3164,20 +3672,19 @@ export const FeedbackView: React.FC = () => {
         ) : (
           <div className="space-y-3">
             {history.map((item) => {
-              const st = getStatusBadge(item.status);
+              const st = getStatusBadge(item);
               return (
                 <div
                   key={item.id}
                   className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-[#2D3748] dark:bg-[#1E2433]/50"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-[#0A0E1A] dark:text-slate-200">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div className="flex flex-wrap items-center gap-1.5 font-semibold">
+                      <span className="text-slate-800 dark:text-slate-100">
                         {getTypeLabel(item.type)}
                       </span>
-                      <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${st.cls}`}>
-                        {st.label}
-                      </span>
+                      <span aria-hidden="true" className="text-slate-400">·</span>
+                      <span className={st.cls}>{st.label}</span>
                     </div>
                     <span className="inline-flex items-center gap-1 font-mono text-[11px] text-slate-400 tabular-nums">
                       <Clock className="h-3 w-3" />
