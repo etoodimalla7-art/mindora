@@ -30,6 +30,7 @@ import {
   Shield,
   ShieldCheck,
   Smartphone,
+  Star,
   Trash2,
   Users,
   X,
@@ -344,6 +345,15 @@ export const AdminDashboardView: React.FC = () => {
       desc: isFr
         ? "Diffuser des annonces ciblées et modérer les duels entre étudiants."
         : "Broadcast announcements by level and moderate peer quiz battles.",
+    },
+    {
+      path: "/admin/reviews",
+      icon: Star,
+      perm: "content.manage",
+      title: isFr ? "Modération des avis" : "Reviews Moderation",
+      desc: isFr
+        ? "Valider ou rejeter les avis étudiants affichés sur le site public."
+        : "Approve or reject student reviews shown on the public homepage.",
     },
   ];
 
@@ -1301,6 +1311,7 @@ export const AdminFaqView: React.FC = () => {
                     { value: "AI", label: "AI" },
                     { value: "Payments", label: isFr ? "Paiements" : "Payments" },
                     { value: "Technical", label: isFr ? "Technique" : "Technical" },
+                    { value: "Offline", label: isFr ? "Hors-ligne" : "Offline" },
                   ]}
                   onSelect={(val) =>
                     setEditing({ ...editing, category: val as FaqCategory })

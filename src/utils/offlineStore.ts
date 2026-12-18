@@ -25,6 +25,54 @@ export interface SessionStatusMutation {
   sessionId: string;
   status: string;
   notes?: string;
+  scheduledDate?: string;
+  scheduledTime?: string;
+  durationMinutes?: number;
+  topic?: string;
+  subject?: string;
+  updatedAt?: string;
+  createdAt: number;
+}
+
+export interface SessionCreateMutation {
+  id: string;
+  type: "session_create";
+  tempSessionId: string;
+  planId?: string;
+  subject: string;
+  topic: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  durationMinutes: number;
+  notes?: string;
+  source?: "plan" | "manual" | "mistakes";
+  updatedAt: string;
+  createdAt: number;
+}
+
+export interface SessionDeleteMutation {
+  id: string;
+  type: "session_delete";
+  sessionId: string;
+  createdAt: number;
+}
+
+export interface PlanCreateMutation {
+  id: string;
+  type: "plan_create";
+  tempPlanId: string;
+  title: string;
+  examName: string;
+  examDate: string;
+  subjects: string[];
+  dailyMinutes: number;
+  createdAt: number;
+}
+
+export interface PlanDeleteMutation {
+  id: string;
+  type: "plan_delete";
+  planId: string;
   createdAt: number;
 }
 
@@ -67,6 +115,10 @@ export interface MistakeReviewMutation {
 export type OfflineMutation =
   | FlashcardReviewMutation
   | SessionStatusMutation
+  | SessionCreateMutation
+  | SessionDeleteMutation
+  | PlanCreateMutation
+  | PlanDeleteMutation
   | FavoriteToggleMutation
   | MockExamSubmitMutation
   | FeedbackSubmitMutation
@@ -74,6 +126,10 @@ export type OfflineMutation =
 export type OfflineMutationInput =
   | Omit<FlashcardReviewMutation, "id" | "createdAt">
   | Omit<SessionStatusMutation, "id" | "createdAt">
+  | Omit<SessionCreateMutation, "id" | "createdAt">
+  | Omit<SessionDeleteMutation, "id" | "createdAt">
+  | Omit<PlanCreateMutation, "id" | "createdAt">
+  | Omit<PlanDeleteMutation, "id" | "createdAt">
   | Omit<FavoriteToggleMutation, "id" | "createdAt">
   | Omit<MockExamSubmitMutation, "id" | "createdAt">
   | Omit<FeedbackSubmitMutation, "id" | "createdAt">
@@ -152,6 +208,30 @@ export async function enqueueOfflineMutation(
 
 export async function replaceOfflineOutbox(items: OfflineMutation[]): Promise<void> {
   await prefSet(OFFLINE_OUTBOX_KEY, JSON.stringify(items));
+}
+
+export function extractPendingPlannerIds(queue: OfflineMutation[]): {
+  sessionIds: string[];
+  planIds: string[];
+} {
+  const sessionIds = new Set<string>();
+  const planIds = new Set<string>();
+  for (const m of queue) {
+    if (m.type === "session_status" || m.type === "session_delete") {
+      sessionIds.add(m.sessionId);
+    } else if (m.type === "session_create") {
+      sessionIds.add(m.tempSessionId);
+      if (m.planId) planIds.add(m.planId);
+    } else if (m.type === "plan_create") {
+      planIds.add(m.tempPlanId);
+    } else if (m.type === "plan_delete") {
+      planIds.add(m.planId);
+    }
+  }
+  return {
+    sessionIds: Array.from(sessionIds),
+    planIds: Array.from(planIds),
+  };
 }
 
 export async function saveOfflineDecksSnapshot(decks: unknown[]): Promise<void> {

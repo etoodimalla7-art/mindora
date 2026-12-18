@@ -2607,6 +2607,32 @@ export const SettingsView: React.FC = () => {
             )}
           </div>
 
+          <div className="px-4 py-3.5 sm:px-5">
+            <MindoraSwitch
+              checked={
+                state.notificationPrefs.sessionRemindersEnabled !== false &&
+                state.notificationPrefs.studyReminders !== false
+              }
+              onChange={(next) =>
+                updateNotificationPrefs({
+                  ...state.notificationPrefs,
+                  studyReminders: next ? true : state.notificationPrefs.studyReminders,
+                  sessionRemindersEnabled: next,
+                })
+              }
+              label={
+                isFr
+                  ? "Rappels des séances du Planner"
+                  : "Planner Session Reminders"
+              }
+              description={
+                isFr
+                  ? "Notification locale à l'heure exacte de chaque séance planifiée (7 prochains jours)"
+                  : "Local notification at the exact start time of each scheduled session (next 7 days)"
+              }
+            />
+          </div>
+
           <button
             type="button"
             onClick={() => registerNotificationDevice()}

@@ -32,6 +32,12 @@ const PricingPage = lazy(() =>
 const PublicHelpPage = lazy(() =>
   import("./site/PublicPages").then((m) => ({ default: m.PublicHelpPage }))
 );
+const DownloadPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.DownloadPage }))
+);
+const HowItWorksPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.HowItWorksPage }))
+);
 const PublicAboutPage = lazy(() =>
   import("./site/PublicPages").then((m) => ({ default: m.PublicAboutPage }))
 );
@@ -48,6 +54,7 @@ import { HomeView } from "./screens/HomeView";
 import { GlobalSearchView } from "./screens/GlobalSearchView";
 import { StudySessionFocusView } from "./screens/StudySessionFocusView";
 import { AiTutorView, SharedChatView } from "./screens/AiTutorView";
+import { ExpressRevisionView } from "./screens/ExpressRevisionView";
 import {
   PlannerCreateView,
   PlannerDetailView,
@@ -82,6 +89,8 @@ import {
   StudyGroupsView,
 } from "./screens/StudyGroupsViews";
 import { DmChatView, MessagesHubView } from "./screens/MessagesViews";
+import { CommunityFeedView } from "./screens/CommunityFeedView";
+import { AdminCommunityView } from "./screens/AdminCommunityView";
 import {
   AchievementsView,
   BattleArenaView,
@@ -125,6 +134,7 @@ import {
   AdminSubscriptionsView,
 } from "./screens/AdminContentAndBillingViews";
 import { AdminAuditLogsView, AdminRolesView } from "./screens/AdminAuditViews";
+import { AdminReviewsView } from "./screens/AdminReviewsView";
 import { AppLanguage } from "./types/mindora";
 
 const PublicPageFallback: React.FC = () => (
@@ -147,6 +157,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/home",
   "/search",
   "/ai",
+  "/express-revision",
   "/planner",
   "/session/",
   "/learn",
@@ -159,6 +170,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/quiz",
   "/messages",
   "/groups",
+  "/community",
   "/achievements",
   "/battles",
   "/leaderboard",
@@ -278,6 +290,9 @@ const MindoraRouter: React.FC = () => {
     if (isNativeMobile) return null;
     if (routePath === "/" || routePath === "/welcome") return <PublicHomeView />;
     if (routePath === "/features") return <FeaturesPage />;
+    if (routePath === "/how-it-works") return <HowItWorksPage />;
+    if (routePath === "/download") return <DownloadPage />;
+    if (routePath === "/faq") return <PublicHelpPage />;
     if (routePath === "/pricing") return <PricingPage />;
     if (routePath === "/contact") return <ContactPage />;
     if (routePath === "/404") return <NotFoundPage />;
@@ -328,7 +343,7 @@ const MindoraRouter: React.FC = () => {
 
     const pub =
       renderPublicStandalone() ||
-      (routePath === "/help" ? (
+      (routePath === "/help" || routePath === "/faq" ? (
         <PublicHelpPage />
       ) : routePath === "/about" ? (
         <PublicAboutPage />
@@ -359,7 +374,7 @@ const MindoraRouter: React.FC = () => {
     (!isNativeMobile &&
       routePath !== "/" &&
       routePath !== "/welcome" &&
-      ["/features", "/pricing", "/contact", "/404"].includes(routePath))
+      ["/features", "/how-it-works", "/download", "/faq", "/pricing", "/contact", "/404"].includes(routePath))
       ? renderPublicStandalone()
       : null;
 
@@ -372,6 +387,7 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/search") return <GlobalSearchView />;
     if (routePath === "/progress") return <ProgressAnalyticsView />;
     if (routePath === "/ai") return <AiTutorView />;
+    if (routePath === "/express-revision") return <ExpressRevisionView />;
 
     if (routePath === "/planner") return <PlannerListView />;
     if (routePath === "/planner/create") return <PlannerCreateView />;
@@ -429,7 +445,10 @@ const MindoraRouter: React.FC = () => {
       return <GroupChatView groupId={routePath.replace("/groups/", "")} />;
     }
 
+    if (routePath === "/community") return <CommunityFeedView />;
+
     if (routePath === "/admin") return <AdminDashboardView />;
+    if (routePath === "/admin/community") return <AdminCommunityView />;
     if (routePath === "/admin/audit-logs") return <AdminAuditLogsView />;
     if (routePath === "/admin/roles") return <AdminRolesView />;
     if (routePath === "/admin/activity") return <AdminActivityView />;
@@ -448,6 +467,7 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/admin/faq") return <AdminFaqView />;
     if (routePath === "/admin/about") return <AdminAboutView />;
     if (routePath === "/admin/feedback") return <AdminFeedbackView />;
+    if (routePath === "/admin/reviews") return <AdminReviewsView />;
     if (routePath === "/admin/content") return <AdminOfficialContentView />;
     if (routePath === "/admin/subscriptions") return <AdminSubscriptionsView />;
     if (routePath === "/admin/operations") return <AdminOperationsView />;

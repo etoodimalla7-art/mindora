@@ -16,7 +16,12 @@ import { AppLanguage } from "../types/mindora";
 import { siteStrings } from "../i18n/site";
 import { MindoraLogo } from "../components/MindoraComponents";
 import { ResponsiveModal } from "../components/ResponsiveModal";
-import { trackEvent } from "../utils/analytics";
+import {
+  COOKIE_CONSENT_EVENT,
+  getCookieConsent,
+  setCookieConsent,
+  trackEvent,
+} from "../utils/analytics";
 
 export const ApkUnavailableModal: React.FC<{
   open: boolean;
@@ -78,11 +83,10 @@ export const ApkUnavailableModal: React.FC<{
 };
 
 export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay = false }) => {
-  const { state, navigate, setLanguage, currentPath, hasNativeApk } = useMindora();
+  const { state, navigate, setLanguage, currentPath } = useMindora();
   const copy = siteStrings(state.language);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [apkModalOpen, setApkModalOpen] = useState(false);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -95,9 +99,9 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
 
   const navLinks = [
     { path: "/features", label: copy.nav.features },
+    { path: "/how-it-works", label: copy.nav.howItWorks },
     { path: "/pricing", label: copy.nav.pricing },
-    { path: "/help", label: copy.nav.help },
-    { path: "/about", label: copy.nav.about },
+    { path: "/faq", label: copy.nav.help },
     { path: "/contact", label: copy.nav.contact },
   ];
 
@@ -183,16 +187,9 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
             {copy.nav.signIn}
           </button>
 
-          <a
-            href="/app-release.apk"
-            download="mindora-app-release.apk"
-            onClick={(e) => {
-              trackEvent("apk_download_click", { source: "navbar", hasNativeApk });
-              if (!hasNativeApk) {
-                e.preventDefault();
-                setApkModalOpen(true);
-              }
-            }}
+          <button
+            type="button"
+            onClick={() => handleNav("/download")}
             className={`hidden h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap shrink-0 transition sm:inline-flex ${
               isTransparent
                 ? "bg-white text-indigo-700 hover:bg-indigo-50"
@@ -201,7 +198,7 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
           >
             <Download className="h-3.5 w-3.5" />
             <span>{copy.nav.download}</span>
-          </a>
+          </button>
 
           <button
             type="button"
@@ -244,35 +241,26 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
                 >
                   {copy.nav.signIn}
                 </button>
-                <a
-                  href="/app-release.apk"
-                  download="mindora-app-release.apk"
-                  onClick={(e) => {
-                    trackEvent("apk_download_click", { source: "mobile_nav", hasNativeApk });
-                    if (!hasNativeApk) {
-                      e.preventDefault();
-                      setMobileOpen(false);
-                      setApkModalOpen(true);
-                    }
-                  }}
+                <button
+                  type="button"
+                  onClick={() => handleNav("/download")}
                   className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#4F46E5] text-xs font-semibold text-white"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{copy.nav.download}</span>
-                </a>
+                </button>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <ApkUnavailableModal open={apkModalOpen} onClose={() => setApkModalOpen(false)} />
     </header>
   );
 };
 
 export const PublicFooter: React.FC = () => {
-  const { state, navigate, setLanguage, subscribeNewsletter, hasNativeApk } = useMindora();
+  const { state, navigate, setLanguage, subscribeNewsletter } = useMindora();
   const copy = siteStrings(state.language);
   const about = state.aboutMetadata;
   const primaryContact = state.supportContacts[0];
@@ -284,7 +272,6 @@ export const PublicFooter: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [statusErr, setStatusErr] = useState<string | null>(null);
-  const [apkModalOpen, setApkModalOpen] = useState(false);
 
   const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -411,20 +398,14 @@ export const PublicFooter: React.FC = () => {
                 </button>
               </li>
               <li>
-                <a
-                  href="/app-release.apk"
-                  download="mindora-app-release.apk"
-                  onClick={(e) => {
-                    trackEvent("apk_download_click", { source: "footer_link", hasNativeApk });
-                    if (!hasNativeApk) {
-                      e.preventDefault();
-                      setApkModalOpen(true);
-                    }
-                  }}
-                  className="hover:text-white"
-                >
+                <button type="button" onClick={() => navigate("/download")} className="hover:text-white">
                   {copy.footer.links.download}
-                </a>
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/how-it-works")} className="hover:text-white">
+                  {copy.nav.howItWorks}
+                </button>
               </li>
               <li>
                 <button type="button" onClick={() => navigate("/about")} className="hover:text-white">
@@ -451,7 +432,7 @@ export const PublicFooter: React.FC = () => {
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => navigate("/help")} className="hover:text-white">
+                <button type="button" onClick={() => navigate("/faq")} className="hover:text-white">
                   {copy.footer.links.faq}
                 </button>
               </li>
@@ -571,29 +552,26 @@ export const PublicFooter: React.FC = () => {
             {statusErr && <p className="text-xs text-rose-400">{statusErr}</p>}
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <a
-                href="/app-release.apk"
-                download="mindora-app-release.apk"
-                onClick={(e) => {
-                  trackEvent("apk_download_click", { source: "footer_badge", hasNativeApk });
-                  if (!hasNativeApk) {
-                    e.preventDefault();
-                    setApkModalOpen(true);
-                  }
-                }}
+              <button
+                type="button"
+                onClick={() => navigate("/download")}
                 className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-left transition hover:border-indigo-500/60"
               >
                 <span className="block text-[11px] font-semibold text-white">
                   {copy.footer.storePlayLabel}
                 </span>
                 <span className="block text-[10px] text-slate-400">{copy.footer.storePlaySub}</span>
-              </a>
-              <div className="rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-left opacity-75">
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate("/download")}
+                className="rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-left opacity-80 transition hover:border-slate-600"
+              >
                 <span className="block text-[11px] font-semibold text-slate-200">
                   {copy.footer.storeIosLabel}
                 </span>
-                <span className="block text-[10px] text-slate-500">{copy.footer.storeIosSub}</span>
-              </div>
+                <span className="block text-[10px] text-slate-400">{copy.footer.storeIosSub}</span>
+              </button>
             </div>
           </div>
         </div>
@@ -614,34 +592,30 @@ export const PublicFooter: React.FC = () => {
         </div>
       </div>
 
-      <ApkUnavailableModal open={apkModalOpen} onClose={() => setApkModalOpen(false)} />
       <CookieConsentBanner />
     </footer>
   );
 };
 
-const COOKIE_CONSENT_KEY = "mindora_cookie_consent_v1";
-
 const CookieConsentBanner: React.FC = () => {
-  const { state, navigate } = useMindora();
+  const { state, navigate, currentPath } = useMindora();
   const isFr = state.language === AppLanguage.FR;
-  const [choice, setChoice] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(COOKIE_CONSENT_KEY);
-    } catch {
-      return "essential_only";
-    }
-  });
+  const [choice, setChoice] = useState<string | null>(() => getCookieConsent());
+
+  useEffect(() => {
+    const onConsentChange = () => setChoice(getCookieConsent());
+    window.addEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
+  }, []);
 
   if (choice) return null;
 
   const saveChoice = (value: "accepted" | "essential_only") => {
-    try {
-      localStorage.setItem(COOKIE_CONSENT_KEY, value);
-    } catch {
-      // Ignore storage error
-    }
+    setCookieConsent(value);
     setChoice(value);
+    if (value === "accepted") {
+      trackEvent("pageview", { page: currentPath || "/", lang: state.language });
+    }
   };
 
   return (

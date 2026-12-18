@@ -63,12 +63,14 @@ import {
   recordAnalyticsEvent,
   recordUserActivity,
   registerAdminActivityListener,
+  registerPresenceChecker,
   reloadDbFromDisk,
   sanitizeMessagesForShare,
   sanitizeUser,
   saveDb,
   stripHtmlBrackets,
   toBattleDto,
+  toCommunityPostDto,
   toDirectConversationDto,
   toDirectMessageDto,
   toFollowerSummary,
@@ -83,6 +85,7 @@ import {
   type ServerUser,
   type StoredBattle,
   type StoredBattleQuestion,
+  type StoredCommunityPost,
   type StoredDirectMessage,
   type StoredGroupMessage,
   type StoredStudyGroup,
@@ -117,12 +120,15 @@ import {
   Sm2Engine,
   TicketStatus,
   hasAdminPermission,
+  CHAT_REACTION_EMOJIS,
   isAdminRole,
   type AboutMetadata,
   type AdminPermission,
   type AiCitationDoc,
   type AiConversation,
+  type AiFeedbackRecord,
   type AiMessage,
+  type AiMessageFeedback,
   type AiTutorMode,
   type AuditLogCategory,
   type BetaFeedbackDeviceInfo,
@@ -132,9 +138,11 @@ import {
   type AdminBattleSummary,
   type AppNotification,
   type ChatMessageType,
+  type CommunityResourceType,
   type ContentReport,
   type DirectConversation,
   type DocumentRecord,
+  type MessageReactionEntry,
   type ExamQuestion,
   type FaqCategory,
   type FaqEntry,
@@ -163,6 +171,7 @@ import {
 } from "./src/types/mindora";
 import { mergeMistakesFromExam, sortMistakesList } from "./src/utils/mistakes";
 import { getPasswordPolicyError } from "./src/utils/passwordPolicy";
+import { buildExpressRevisionData } from "./src/utils/expressRevision";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || process.env.APP_PORT || 3000);
@@ -968,6 +977,65 @@ interface WsClientMeta {
 }
 
 const wsRooms = new Map<string, Set<WsClientMeta>>();
+const userPresenceSockets = new Map<string, Set<WebSocket>>();
+const userHeartbeatMs = new Map<string, number>();
+const HEARTBEAT_ONLINE_WINDOW_MS = 90_000;
+const ALLOWED_REACTION_EMOJIS = new Set<string>(CHAT_REACTION_EMOJIS);
+
+function isUserOnline(userId: string): boolean {
+  const sockets = userPresenceSockets.get(userId);
+  if (sockets && sockets.size > 0) return true;
+  const lastHb = userHeartbeatMs.get(userId) || 0;
+  return Date.now() - lastHb < HEARTBEAT_ONLINE_WINDOW_MS;
+}
+
+registerPresenceChecker(isUserOnline);
+
+function touchUserPresence(userId: string, persist = false): string {
+  const nowIso = new Date().toISOString();
+  userHeartbeatMs.set(userId, Date.now());
+  try {
+    const db = getDb();
+    const u = db.users[userId];
+    if (u) {
+      u.lastSeenAt = nowIso;
+      if (persist) saveDb();
+    }
+  } catch {
+    // Non-fatal
+  }
+  return nowIso;
+}
+
+function broadcastPresenceAcrossRooms(userId: string, isOnline: boolean, lastSeenAt: string): void {
+  const serialized = JSON.stringify({
+    event: "presence:update",
+    payload: { userId, isOnline, lastSeenAt },
+  });
+  for (const clients of wsRooms.values()) {
+    for (const c of clients) {
+      if (c.ws.readyState === WebSocket.OPEN) {
+        c.ws.send(serialized);
+      }
+    }
+  }
+}
+
+function toggleReactionList(
+  existing: MessageReactionEntry[] | undefined,
+  emoji: string,
+  userId: string,
+  userName: string
+): MessageReactionEntry[] {
+  const list = Array.isArray(existing) ? [...existing] : [];
+  const idx = list.findIndex((r) => r.emoji === emoji && r.userId === userId);
+  if (idx >= 0) {
+    list.splice(idx, 1);
+  } else {
+    list.push({ emoji, userId, userName: stripHtmlBrackets(userName) });
+  }
+  return list;
+}
 
 function broadcastRoom(
   room: string,
@@ -2269,6 +2337,7 @@ async function startServer() {
       documents: db.documents.filter((d) => d.userId === user.id),
       downloadedPaperIds,
       aiConversations: userConvs,
+      aiFeedbacks: (db.aiFeedbacks || []).filter((f) => f.userId === user.id),
       notifications: db.notifications.filter((n) => n.userId === user.id),
       notificationPreferences: getUserNotificationPrefs(user.id),
       achievements: db.userAchievements[user.id] || [],
@@ -2639,28 +2708,258 @@ async function startServer() {
     res.json({ ok: true, progress: computeUserProgress(req.user!.id) });
   });
 
+  app.get("/api/plans/stats", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const today = todayIsoDate();
+    const start7 = isoDateAdd(-6);
+    const start30 = isoDateAdd(-29);
+    const allSessions = db.studyPlans
+      .filter((p) => p.userId === user.id)
+      .flatMap((p) => p.sessions || []);
+
+    const calc = (rows: StudySession[]) => {
+      let completed = 0;
+      let missed = 0;
+      let cancelled = 0;
+      let scheduled = 0;
+      for (const s of rows) {
+        if (s.status === SessionStatus.COMPLETED) completed += 1;
+        else if (s.status === SessionStatus.MISSED) missed += 1;
+        else if (s.status === SessionStatus.CANCELLED) cancelled += 1;
+        else scheduled += 1;
+      }
+      const planned = completed + missed + scheduled;
+      const ratePercent = planned > 0 ? Math.round((completed / planned) * 100) : 0;
+      return { planned, completed, missed, cancelled, scheduled, ratePercent };
+    };
+
+    const completedDates = new Set<string>();
+    for (const s of allSessions) {
+      if (s.status === SessionStatus.COMPLETED) {
+        completedDates.add((s.completedAt || s.scheduledDate || "").slice(0, 10));
+      }
+    }
+    let streakDays = 0;
+    let offset = completedDates.has(today) ? 0 : -1;
+    while (completedDates.has(isoDateAdd(offset)) && streakDays < 3650) {
+      streakDays += 1;
+      offset -= 1;
+    }
+
+    res.json({
+      today,
+      days7: calc(allSessions.filter((s) => s.scheduledDate >= start7 && s.scheduledDate <= today)),
+      days30: calc(allSessions.filter((s) => s.scheduledDate >= start30 && s.scheduledDate <= today)),
+      all: calc(allSessions),
+      streakDays,
+    });
+  });
+
+  app.post("/api/sessions", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const {
+      planId,
+      subject = "",
+      topic = "",
+      scheduledDate = "",
+      scheduledTime = "18:00",
+      durationMinutes = 45,
+      notes = "",
+      source = "manual",
+    } = (req.body || {}) as {
+      planId?: string;
+      subject?: string;
+      topic?: string;
+      scheduledDate?: string;
+      scheduledTime?: string;
+      durationMinutes?: number;
+      notes?: string;
+      source?: "plan" | "manual" | "mistakes";
+    };
+
+    const cleanSubject = String(subject || user.subjects[0] || "Revision").trim().slice(0, 80);
+    const cleanTopic = String(topic || `${cleanSubject} Targeted Review`).trim().slice(0, 140);
+    const cleanDate = /^\d{4}-\d{2}-\d{2}$/.test(String(scheduledDate).trim())
+      ? String(scheduledDate).trim()
+      : todayIsoDate();
+    const cleanTime = /^\d{2}:\d{2}$/.test(String(scheduledTime).trim())
+      ? String(scheduledTime).trim()
+      : "18:00";
+    const cleanDuration = Math.max(15, Math.min(240, Math.round(Number(durationMinutes) || 45)));
+    const cleanSource: "plan" | "manual" | "mistakes" =
+      source === "mistakes" || source === "plan" ? source : "manual";
+
+    let targetPlan = planId
+      ? db.studyPlans.find((p) => p.id === planId && p.userId === user.id)
+      : undefined;
+    if (!targetPlan) {
+      targetPlan = db.studyPlans.find(
+        (p) => p.userId === user.id && p.examName === "Targeted Revision"
+      );
+    }
+    let createdPlan = false;
+    if (!targetPlan) {
+      const newPlanId = `plan-${crypto.randomUUID().slice(0, 8)}`;
+      targetPlan = {
+        id: newPlanId,
+        userId: user.id,
+        title: cleanSource === "mistakes" ? "Révisions ciblées (Erreurs)" : "Séances libres",
+        examName: "Targeted Revision",
+        examDate: user.targetExamDate || isoDateAdd(30),
+        subjects: [cleanSubject],
+        dailyMinutes: cleanDuration,
+        totalSessions: 0,
+        completedSessions: 0,
+        createdAt: todayIsoDate(),
+        sessions: [],
+      };
+      db.studyPlans.unshift(targetPlan);
+      createdPlan = true;
+    }
+
+    const session: StudySession = {
+      id: `sess-${crypto.randomUUID().slice(0, 8)}`,
+      planId: targetPlan.id,
+      subject: cleanSubject,
+      topic: cleanTopic,
+      scheduledDate: cleanDate,
+      scheduledTime: cleanTime,
+      durationMinutes: cleanDuration,
+      status: SessionStatus.SCHEDULED,
+      notes: String(notes || "").trim().slice(0, 600) || undefined,
+      source: cleanSource,
+      updatedAt: new Date().toISOString(),
+    };
+
+    targetPlan.sessions.push(session);
+    targetPlan.sessions.sort((a, b) =>
+      `${a.scheduledDate} ${a.scheduledTime}`.localeCompare(`${b.scheduledDate} ${b.scheduledTime}`)
+    );
+    if (!targetPlan.subjects.includes(cleanSubject)) {
+      targetPlan.subjects.push(cleanSubject);
+    }
+    targetPlan.totalSessions = targetPlan.sessions.length;
+    targetPlan.completedSessions = targetPlan.sessions.filter(
+      (x) => x.status === SessionStatus.COMPLETED
+    ).length;
+
+    saveDb();
+    const { userId: _u, ...planDto } = targetPlan;
+    res.status(201).json({
+      session,
+      plan: planDto,
+      createdPlan,
+      progress: computeUserProgress(user.id),
+    });
+  });
+
+  app.delete("/api/sessions/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    let deleted = false;
+    let updatedPlanId: string | null = null;
+    for (const plan of db.studyPlans) {
+      if (plan.userId !== user.id) continue;
+      const idx = plan.sessions.findIndex((s) => s.id === req.params.id);
+      if (idx === -1) continue;
+      plan.sessions.splice(idx, 1);
+      plan.totalSessions = plan.sessions.length;
+      plan.completedSessions = plan.sessions.filter(
+        (x) => x.status === SessionStatus.COMPLETED
+      ).length;
+      deleted = true;
+      updatedPlanId = plan.id;
+      break;
+    }
+    if (!deleted) {
+      res.status(404).json({ error: "Study session not found." });
+      return;
+    }
+    saveDb();
+    res.json({ ok: true, planId: updatedPlanId, progress: computeUserProgress(user.id) });
+  });
+
   app.patch("/api/sessions/:id", requireAuth, (req: AuthedRequest, res: Response) => {
     const user = req.user!;
     const db = getDb();
-    const { status, notes } = (req.body || {}) as {
+    const {
+      status,
+      notes,
+      scheduledDate,
+      scheduledTime,
+      durationMinutes,
+      topic,
+      subject,
+      updatedAt,
+    } = (req.body || {}) as {
       status?: SessionStatus;
       notes?: string;
+      scheduledDate?: string;
+      scheduledTime?: string;
+      durationMinutes?: number;
+      topic?: string;
+      subject?: string;
+      updatedAt?: string;
     };
 
+    const allowedStatuses = new Set<string>([
+      SessionStatus.SCHEDULED,
+      SessionStatus.COMPLETED,
+      SessionStatus.MISSED,
+      SessionStatus.CANCELLED,
+    ]);
+
     let foundSession: StudySession | null = null;
+    let ignoredStaleWrite = false;
     for (const plan of db.studyPlans) {
       if (plan.userId !== user.id) continue;
       const sess = plan.sessions.find((s) => s.id === req.params.id);
       if (!sess) continue;
+
+      // Last-write-wins conflict strategy: ignore stale offline writes older than current updatedAt
+      if (
+        updatedAt &&
+        sess.updatedAt &&
+        Date.parse(updatedAt) > 0 &&
+        Date.parse(sess.updatedAt) > Date.parse(updatedAt)
+      ) {
+        foundSession = sess;
+        ignoredStaleWrite = true;
+        break;
+      }
+
       const wasCompleted = sess.status === SessionStatus.COMPLETED;
-      if (status) sess.status = status;
-      if (typeof notes === "string") sess.notes = notes;
+      if (status && allowedStatuses.has(status)) sess.status = status;
+      if (typeof notes === "string") sess.notes = notes.slice(0, 600);
+      if (typeof scheduledDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(scheduledDate.trim())) {
+        sess.scheduledDate = scheduledDate.trim();
+      }
+      if (typeof scheduledTime === "string" && /^\d{2}:\d{2}$/.test(scheduledTime.trim())) {
+        sess.scheduledTime = scheduledTime.trim();
+      }
+      if (durationMinutes !== undefined && Number.isFinite(Number(durationMinutes))) {
+        sess.durationMinutes = Math.max(15, Math.min(240, Math.round(Number(durationMinutes))));
+      }
+      if (typeof topic === "string" && topic.trim()) {
+        sess.topic = topic.trim().slice(0, 140);
+      }
+      if (typeof subject === "string" && subject.trim()) {
+        sess.subject = subject.trim().slice(0, 80);
+      }
+
       if (status === SessionStatus.COMPLETED && !wasCompleted) {
         sess.completedAt = todayIsoDate();
         user.totalMinutesStudied += sess.durationMinutes;
         user.xp = (user.xp || 0) + 15;
         recordUserActivity(user, todayIsoDate());
+      } else if (status && status !== SessionStatus.COMPLETED && wasCompleted) {
+        sess.completedAt = undefined;
       }
+      sess.updatedAt = updatedAt && Date.parse(updatedAt) > 0 ? updatedAt : new Date().toISOString();
+
+      plan.totalSessions = plan.sessions.length;
       plan.completedSessions = plan.sessions.filter(
         (x) => x.status === SessionStatus.COMPLETED
       ).length;
@@ -2676,6 +2975,7 @@ async function startServer() {
     saveDb();
     res.json({
       session: foundSession,
+      ignoredStaleWrite,
       user: sanitizeUser(user),
       progress: computeUserProgress(user.id),
       newlyUnlockedAchievements: newlyUnlocked,
@@ -4559,13 +4859,67 @@ async function startServer() {
   );
 
   app.get("/api/study-groups/:id/messages", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
     const db = getDb();
     const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
     if (!group) {
       res.status(404).json({ error: "Study group not found." });
       return;
     }
-    res.json({ group: toStudyGroupDto(group, req.user!.id, true) });
+    const viewerBlocked = new Set(Array.isArray(user.blockedUserIds) ? user.blockedUserIds : []);
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const senderQ = String(req.query.sender || "").trim().toLowerCase();
+    const dateFilter = String(req.query.date || "").trim();
+    const filter = String(req.query.filter || "all").trim();
+    const beforeId = String(req.query.before || "").trim();
+    const limitRaw = Number(req.query.limit || 50);
+    const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(10, Math.floor(limitRaw)), 100) : 50;
+
+    let items = (group.messages || []).filter((m) => !viewerBlocked.has(m.senderId));
+    if (q) {
+      items = items.filter((m) => {
+        if (m.deletedAt) return false;
+        const hay = `${m.content} ${m.mediaName || ""} ${m.senderName}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+    if (senderQ) {
+      items = items.filter((m) => m.senderName.toLowerCase().includes(senderQ));
+    }
+    if (dateFilter) {
+      items = items.filter(
+        (m) => (m.timestamp || "").includes(dateFilter) || (m.editedAt || "").includes(dateFilter)
+      );
+    }
+    if (filter === "media") {
+      items = items.filter((m) => !m.deletedAt && Boolean(m.mediaUrl));
+    } else if (filter === "unread") {
+      items = items.filter(
+        (m) =>
+          !m.deletedAt &&
+          m.senderId !== user.id &&
+          !(Array.isArray(m.readBy) && m.readBy.includes(user.id))
+      );
+    }
+
+    const totalCount = items.length;
+    let endIdx = items.length;
+    if (beforeId) {
+      const foundIdx = items.findIndex((m) => m.id === beforeId);
+      if (foundIdx >= 0) endIdx = foundIdx;
+    }
+    const startIdx = Math.max(0, endIdx - limit);
+    const pageSlice = items.slice(startIdx, endIdx).map((m) => toGroupMessageDto(m, user.id));
+    const hasMore = startIdx > 0;
+    const nextBefore = hasMore && pageSlice.length > 0 ? pageSlice[0].id : undefined;
+
+    res.json({
+      group: toStudyGroupDto(group, user.id, true),
+      messages: pageSlice,
+      hasMore,
+      nextBefore,
+      totalCount,
+    });
   });
 
   app.post("/api/study-groups/:id/messages", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -4757,6 +5111,38 @@ async function startServer() {
         deletedAt: msg.deletedAt,
       });
       res.json({ ok: true, group: toStudyGroupDto(group, user.id, true) });
+    }
+  );
+
+  app.post(
+    "/api/study-groups/:id/messages/:msgId/reactions",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const emoji = String((req.body as { emoji?: string })?.emoji || "").trim();
+      if (!ALLOWED_REACTION_EMOJIS.has(emoji)) {
+        res.status(400).json({ error: "Unsupported reaction emoji." });
+        return;
+      }
+      const group = db.studyGroups.find((g) => g.id === req.params.id && !g.deletedAt);
+      const msg = group?.messages.find((m) => m.id === req.params.msgId && !m.deletedAt);
+      if (!group || !msg) {
+        res.status(404).json({ error: "Message not found." });
+        return;
+      }
+      if (group.bannedUserIds?.includes(user.id)) {
+        res.status(403).json({ error: "Banned from group." });
+        return;
+      }
+      msg.reactions = toggleReactionList(msg.reactions, emoji, user.id, user.name);
+      saveDb();
+      broadcastRoom(`group:${group.id}`, "message:reaction", {
+        groupId: group.id,
+        messageId: msg.id,
+        reactions: msg.reactions,
+      });
+      res.json({ messageId: msg.id, reactions: msg.reactions });
     }
   );
 
@@ -5175,12 +5561,76 @@ async function startServer() {
       res.status(404).json({ error: "Direct conversation not found." });
       return;
     }
-    const messages = db.directMessages
-      .filter((m) => m.conversationId === conv.id)
-      .map((m) => toDirectMessageDto(m, user.id));
+
+    const nowIso = new Date().toISOString();
+    let deliveredChanged = false;
+    for (const m of db.directMessages) {
+      if (m.conversationId === conv.id && m.senderId !== user.id && !m.deliveredAt) {
+        m.deliveredAt = nowIso;
+        deliveredChanged = true;
+      }
+    }
+    if (deliveredChanged) {
+      saveDb();
+      broadcastRoom(`dm:${conv.id}`, "dm:delivered", {
+        conversationId: conv.id,
+        recipientId: user.id,
+        deliveredAt: nowIso,
+      });
+    }
+
+    const deletedCutoff = conv.deletedAtBy?.[user.id];
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const senderQ = String(req.query.sender || "").trim().toLowerCase();
+    const dateFilter = String(req.query.date || "").trim();
+    const filter = String(req.query.filter || "all").trim();
+    const beforeId = String(req.query.before || "").trim();
+    const limitRaw = Number(req.query.limit || 50);
+    const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(10, Math.floor(limitRaw)), 100) : 50;
+
+    let items = db.directMessages.filter(
+      (m) =>
+        m.conversationId === conv.id &&
+        (!deletedCutoff || (m.createdAtIso || "") > deletedCutoff)
+    );
+    if (q) {
+      items = items.filter((m) => {
+        if (m.deletedAt) return false;
+        const hay = `${m.content} ${m.mediaName || ""} ${m.senderName}`.toLowerCase();
+        return hay.includes(q);
+      });
+    }
+    if (senderQ) {
+      items = items.filter((m) => m.senderName.toLowerCase().includes(senderQ));
+    }
+    if (dateFilter) {
+      items = items.filter(
+        (m) => (m.createdAtIso || "").startsWith(dateFilter) || (m.timestamp || "").includes(dateFilter)
+      );
+    }
+    if (filter === "media") {
+      items = items.filter((m) => !m.deletedAt && Boolean(m.mediaUrl));
+    } else if (filter === "unread") {
+      items = items.filter((m) => !m.deletedAt && m.senderId !== user.id && !m.readAt);
+    }
+
+    const totalCount = items.length;
+    let endIdx = items.length;
+    if (beforeId) {
+      const foundIdx = items.findIndex((m) => m.id === beforeId);
+      if (foundIdx >= 0) endIdx = foundIdx;
+    }
+    const startIdx = Math.max(0, endIdx - limit);
+    const messages = items.slice(startIdx, endIdx).map((m) => toDirectMessageDto(m, user.id));
+    const hasMore = startIdx > 0;
+    const nextBefore = hasMore && messages.length > 0 ? messages[0].id : undefined;
+
     res.json({
       conversation: toDirectConversationDto(conv, user.id),
       messages,
+      hasMore,
+      nextBefore,
+      totalCount,
     });
   });
 
@@ -5259,6 +5709,9 @@ async function startServer() {
       mediaDurationSec: body.mediaDurationSec,
       replyToId: body.replyToId,
       replyPreview,
+      createdAtIso: new Date().toISOString(),
+      deliveredAt:
+        peerId && isUserOnline(peerId) ? new Date().toISOString() : undefined,
       timestamp: currentTimeHHMM(),
     };
     db.directMessages.push(msg);
@@ -5641,6 +6094,304 @@ async function startServer() {
     }
     res.json({ ok: true, readAt });
   });
+
+  app.post("/api/dm/conversations/:id/archive", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const conv = db.directConversations.find(
+      (c) => c.id === req.params.id && c.participantIds.includes(user.id)
+    );
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found." });
+      return;
+    }
+    const archived = Boolean((req.body as { archived?: boolean })?.archived);
+    if (!Array.isArray(conv.archivedBy)) conv.archivedBy = [];
+    if (archived) {
+      if (!conv.archivedBy.includes(user.id)) conv.archivedBy.push(user.id);
+    } else {
+      conv.archivedBy = conv.archivedBy.filter((uid) => uid !== user.id);
+    }
+    saveDb();
+    res.json({ ok: true, archived, conversation: toDirectConversationDto(conv, user.id) });
+  });
+
+  app.delete("/api/dm/conversations/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const conv = db.directConversations.find(
+      (c) => c.id === req.params.id && c.participantIds.includes(user.id)
+    );
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found." });
+      return;
+    }
+    if (!conv.deletedAtBy) conv.deletedAtBy = {};
+    conv.deletedAtBy[user.id] = new Date().toISOString();
+    if (Array.isArray(conv.archivedBy)) {
+      conv.archivedBy = conv.archivedBy.filter((uid) => uid !== user.id);
+    }
+    saveDb();
+    res.json({ ok: true, deletedId: conv.id });
+  });
+
+  app.post(
+    "/api/dm/conversations/:id/messages/:msgId/reactions",
+    requireAuth,
+    (req: AuthedRequest, res: Response) => {
+      const user = req.user!;
+      const db = getDb();
+      const emoji = String((req.body as { emoji?: string })?.emoji || "").trim();
+      if (!ALLOWED_REACTION_EMOJIS.has(emoji)) {
+        res.status(400).json({ error: "Unsupported reaction emoji." });
+        return;
+      }
+      const conv = db.directConversations.find(
+        (c) => c.id === req.params.id && c.participantIds.includes(user.id)
+      );
+      const msg = db.directMessages.find(
+        (m) => m.id === req.params.msgId && m.conversationId === req.params.id && !m.deletedAt
+      );
+      if (!conv || !msg) {
+        res.status(404).json({ error: "Direct message not found." });
+        return;
+      }
+      msg.reactions = toggleReactionList(msg.reactions, emoji, user.id, user.name);
+      saveDb();
+      broadcastRoom(`dm:${conv.id}`, "dm:reaction", {
+        conversationId: conv.id,
+        messageId: msg.id,
+        reactions: msg.reactions,
+      });
+      res.json({ messageId: msg.id, reactions: msg.reactions });
+    }
+  );
+
+  // --- Lot 6: Presence Heartbeat & Lookup ---
+  app.post("/api/presence/heartbeat", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const lastSeenAt = touchUserPresence(user.id, false);
+    broadcastPresenceAcrossRooms(user.id, true, lastSeenAt);
+    res.json({ ok: true, isOnline: true, lastSeenAt });
+  });
+
+  app.get("/api/presence", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const rawIds = String(req.query.ids || "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 100);
+    const presence: Record<string, { isOnline: boolean; lastSeenAt?: string }> = {};
+    for (const id of rawIds) {
+      const u = db.users[id];
+      if (!u) continue;
+      presence[id] = {
+        isOnline: isUserOnline(id),
+        lastSeenAt: u.lastSeenAt || u.lastActivityAt,
+      };
+    }
+    res.json({ presence });
+  });
+
+  // --- Lot 6: Community Feed (Shared Decks, Plans, Documents, Notes) ---
+  app.get("/api/community/posts", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const blocked = new Set(Array.isArray(user.blockedUserIds) ? user.blockedUserIds : []);
+    const typeFilter = String(req.query.type || "ALL").trim();
+    const subjectFilter = String(req.query.subject || "ALL").trim();
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const sort = String(req.query.sort || "recent").trim();
+    const limitRaw = Number(req.query.limit || 20);
+    const limit = Number.isFinite(limitRaw) ? Math.min(Math.max(5, Math.floor(limitRaw)), 50) : 20;
+    const pageRaw = Number(req.query.page || 1);
+    const page = Number.isFinite(pageRaw) ? Math.max(1, Math.floor(pageRaw)) : 1;
+
+    let posts = (db.communityPosts || []).filter(
+      (p) => !p.deletedAt && !blocked.has(p.authorId)
+    );
+    if (typeFilter !== "ALL") {
+      posts = posts.filter((p) => p.resourceType === typeFilter);
+    }
+    if (subjectFilter !== "ALL") {
+      posts = posts.filter((p) => p.subject === subjectFilter);
+    }
+    if (q) {
+      posts = posts.filter((p) =>
+        `${p.title} ${p.summary} ${p.subject} ${p.authorName}`.toLowerCase().includes(q)
+      );
+    }
+    if (sort === "popular") {
+      posts.sort((a, b) => (b.upvotes?.length || 0) - (a.upvotes?.length || 0));
+    } else {
+      posts.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    }
+
+    const total = posts.length;
+    const offset = (page - 1) * limit;
+    const paged = posts
+      .slice(offset, offset + limit)
+      .map((p) => toCommunityPostDto(p, user.id));
+    res.json({ posts: paged, total, page, limit });
+  });
+
+  app.post("/api/community/posts", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const body = (req.body || {}) as {
+      resourceType?: CommunityResourceType;
+      resourceId?: string;
+      subject?: string;
+      title?: string;
+      summary?: string;
+    };
+    const allowedTypes: CommunityResourceType[] = ["deck", "plan", "document", "paper", "note"];
+    const resourceType: CommunityResourceType =
+      body.resourceType && allowedTypes.includes(body.resourceType)
+        ? body.resourceType
+        : "note";
+    const title = stripHtmlBrackets(String(body.title || "").trim()).slice(0, 120);
+    const summary = stripHtmlBrackets(String(body.summary || "").trim()).slice(0, 800);
+    const subject = stripHtmlBrackets(String(body.subject || "General").trim()).slice(0, 80) || "General";
+
+    if (title.length < 3 || summary.length < 5) {
+      res.status(400).json({ error: "Please provide a clear title and description." });
+      return;
+    }
+
+    const post: StoredCommunityPost = {
+      id: `cp-${crypto.randomUUID().slice(0, 8)}`,
+      authorId: user.id,
+      authorName: stripHtmlBrackets(user.name),
+      authorInitials: getInitials(user.name),
+      authorAvatarUrl: user.avatarUrl,
+      resourceType,
+      resourceId: body.resourceId ? String(body.resourceId).trim().slice(0, 80) : undefined,
+      subject,
+      title,
+      summary,
+      upvotes: [user.id],
+      comments: [],
+      createdAt: new Date().toISOString(),
+    };
+
+    if (!Array.isArray(db.communityPosts)) db.communityPosts = [];
+    db.communityPosts.unshift(post);
+    saveDb();
+    res.status(201).json({ post: toCommunityPostDto(post, user.id) });
+  });
+
+  app.post("/api/community/posts/:id/vote", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const post = (db.communityPosts || []).find((p) => p.id === req.params.id && !p.deletedAt);
+    if (!post) {
+      res.status(404).json({ error: "Community post not found." });
+      return;
+    }
+    if (!Array.isArray(post.upvotes)) post.upvotes = [];
+    if (post.upvotes.includes(user.id)) {
+      post.upvotes = post.upvotes.filter((uid) => uid !== user.id);
+    } else {
+      post.upvotes.push(user.id);
+    }
+    saveDb();
+    res.json({ post: toCommunityPostDto(post, user.id) });
+  });
+
+  app.post("/api/community/posts/:id/comments", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const post = (db.communityPosts || []).find((p) => p.id === req.params.id && !p.deletedAt);
+    if (!post) {
+      res.status(404).json({ error: "Community post not found." });
+      return;
+    }
+    const content = stripHtmlBrackets(
+      String((req.body as { content?: string })?.content || "").trim()
+    ).slice(0, 500);
+    if (content.length < 1) {
+      res.status(400).json({ error: "Comment cannot be empty." });
+      return;
+    }
+    if (!Array.isArray(post.comments)) post.comments = [];
+    post.comments.push({
+      id: `cc-${crypto.randomUUID().slice(0, 8)}`,
+      authorId: user.id,
+      authorName: stripHtmlBrackets(user.name),
+      authorInitials: getInitials(user.name),
+      authorAvatarUrl: user.avatarUrl,
+      content,
+      createdAt: new Date().toISOString(),
+    });
+    saveDb();
+    res.status(201).json({ post: toCommunityPostDto(post, user.id) });
+  });
+
+  app.delete("/api/community/posts/:id", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const post = (db.communityPosts || []).find((p) => p.id === req.params.id && !p.deletedAt);
+    if (!post) {
+      res.status(404).json({ error: "Community post not found." });
+      return;
+    }
+    if (post.authorId !== user.id && !isAdminRole(user.role)) {
+      res.status(403).json({ error: "You can only delete your own posts." });
+      return;
+    }
+    post.deletedAt = new Date().toISOString();
+    saveDb();
+    res.json({ ok: true, id: post.id });
+  });
+
+  app.get(
+    "/api/admin/community/posts",
+    requireAuth,
+    requireAdminPermission("reports.manage"),
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const q = String(req.query.q || "").trim().toLowerCase();
+      const flaggedOnly = String(req.query.flagged || "") === "true";
+      let posts = (db.communityPosts || []).filter((p) => !p.deletedAt);
+      if (flaggedOnly) posts = posts.filter((p) => Boolean(p.flagged));
+      if (q) {
+        posts = posts.filter((p) =>
+          `${p.title} ${p.summary} ${p.authorName} ${p.subject}`.toLowerCase().includes(q)
+        );
+      }
+      posts.sort((a, b) => Number(Boolean(b.flagged)) - Number(Boolean(a.flagged)) || b.createdAt.localeCompare(a.createdAt));
+      res.json({
+        posts: posts.map((p) => toCommunityPostDto(p, req.user!.id)),
+      });
+    }
+  );
+
+  app.delete(
+    "/api/admin/community/posts/:id",
+    requireAuth,
+    requireAdminPermission("reports.manage"),
+    (req: AuthedRequest, res: Response) => {
+      const db = getDb();
+      const post = (db.communityPosts || []).find((p) => p.id === req.params.id && !p.deletedAt);
+      if (!post) {
+        res.status(404).json({ error: "Community post not found." });
+        return;
+      }
+      post.deletedAt = new Date().toISOString();
+      logAuditEvent(req, {
+        event: "admin_delete_community_post",
+        category: "moderation",
+        targetType: "community_post",
+        targetId: post.id,
+        targetLabel: post.title,
+        details: `Author: ${post.authorId}`,
+      });
+      saveDb();
+      res.json({ ok: true, id: post.id });
+    }
+  );
 
   // --- Q6: Gamification — Achievements, Peer Battles & Real Leaderboard ---
   app.get("/api/achievements", requireAuth, (_req: AuthedRequest, res: Response) => {
@@ -7094,15 +7845,33 @@ async function startServer() {
         ? req.query.current.trim()
         : latestVersion;
     const latestChangelog = db.aboutMetadata?.changelog?.[0];
-    const hasNativeBinary = Boolean(resolveVerifiedNativeApk());
+    const verifiedApk = resolveVerifiedNativeApk();
+    let apkSha256: string | null = null;
+    if (verifiedApk) {
+      try {
+        apkSha256 = crypto
+          .createHash("sha256")
+          .update(fs.readFileSync(verifiedApk.path))
+          .digest("hex");
+      } catch {
+        apkSha256 = null;
+      }
+    }
+    const playStoreUrl = (process.env.PLAY_STORE_URL || "").trim() || null;
+    const appStoreUrl = (process.env.APP_STORE_URL || "").trim() || null;
     res.json({
       clientVersion,
       latestVersion,
       minSupportedVersion: "1.0.0",
       updateAvailable: clientVersion !== latestVersion,
+      hasNativeBinary: Boolean(verifiedApk),
+      apkSizeBytes: verifiedApk?.sizeBytes ?? null,
+      apkSha256,
+      playStoreUrl,
+      appStoreUrl,
       releaseNotesEn: latestChangelog?.notesEn || [],
       releaseNotesFr: latestChangelog?.notesFr || [],
-      downloadUrl: hasNativeBinary ? "/app-release.apk" : "https://mindora.dev/",
+      downloadUrl: verifiedApk ? "/app-release.apk" : "/download",
       checkedAt: new Date().toISOString(),
     });
   });
@@ -7220,7 +7989,7 @@ async function startServer() {
       res.status(400).json({ error: "FAQ question is required." });
       return;
     }
-    const allowedCats: FaqCategory[] = ["GCE", "Bac", "Account", "AI", "Payments", "Technical"];
+    const allowedCats: FaqCategory[] = ["GCE", "Bac", "Account", "AI", "Payments", "Technical", "Offline"];
     const category: FaqCategory = allowedCats.includes(body.category as FaqCategory)
       ? (body.category as FaqCategory)
       : "Account";
@@ -7255,7 +8024,7 @@ async function startServer() {
       return;
     }
     const patch = (req.body || {}) as Partial<FaqEntry>;
-    const allowedCats: FaqCategory[] = ["GCE", "Bac", "Account", "AI", "Payments", "Technical"];
+    const allowedCats: FaqCategory[] = ["GCE", "Bac", "Account", "AI", "Payments", "Technical", "Offline"];
     if (patch.category && allowedCats.includes(patch.category)) faq.category = patch.category;
     if (typeof patch.questionEn === "string") faq.questionEn = patch.questionEn.trim();
     if (typeof patch.questionFr === "string") faq.questionFr = patch.questionFr.trim();
@@ -7363,7 +8132,12 @@ async function startServer() {
     const reviews = db.reviews
       .filter((r) => r.status === "approved")
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    res.json({ reviews });
+    const totalCount = reviews.length;
+    const averageRating =
+      totalCount > 0
+        ? Math.round((reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / totalCount) * 10) / 10
+        : 0;
+    res.json({ reviews, totalCount, averageRating });
   });
 
   app.post("/api/reviews", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -7536,6 +8310,7 @@ async function startServer() {
       "dm_message",
       "document",
       "user",
+      "community_post",
     ];
     if (!body.targetType || !allowedTypes.includes(body.targetType) || !body.targetId?.trim()) {
       res.status(400).json({ error: "Valid targetType and targetId are required." });
@@ -7596,6 +8371,16 @@ async function startServer() {
         preview = `${targetUser.name} (${targetUser.level})`;
         reportedUserId = targetUser.id;
         reportedUserName = targetUser.name;
+      }
+    } else if (body.targetType === "community_post") {
+      const post = (db.communityPosts || []).find((p) => p.id === body.targetId);
+      if (post) {
+        preview = `${post.title} (${post.subject})`;
+        reportedUserId = post.authorId;
+        reportedUserName = post.authorName;
+        post.flagged = true;
+        post.flaggedReason = cleanReason;
+        post.flaggedAt = new Date().toISOString();
       }
     }
 
@@ -8568,11 +9353,121 @@ async function startServer() {
 
   app.delete("/api/ai/conversations/:id", requireAuth, (req: AuthedRequest, res: Response) => {
     const db = getDb();
+    const target = db.conversations.find(
+      (c) => c.id === req.params.id && c.userId === req.user!.id
+    );
+    if (target?.shareId && db.sharedChats[target.shareId]?.ownerId === req.user!.id) {
+      delete db.sharedChats[target.shareId];
+    }
     db.conversations = db.conversations.filter(
       (c) => !(c.id === req.params.id && c.userId === req.user!.id)
     );
+    db.aiFeedbacks = (db.aiFeedbacks || []).filter(
+      (f) => !(f.conversationId === req.params.id && f.userId === req.user!.id)
+    );
     saveDb();
     res.json({ ok: true });
+  });
+
+  // Lot 7.5 — RGPD purge of ALL AI conversations, shared links & AI feedback for the authenticated user
+  app.delete("/api/ai/conversations", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const removedIds = new Set(
+      db.conversations.filter((c) => c.userId === user.id).map((c) => c.id)
+    );
+    db.conversations = db.conversations.filter((c) => c.userId !== user.id);
+    for (const [shareId, snap] of Object.entries(db.sharedChats)) {
+      if (snap.ownerId === user.id) delete db.sharedChats[shareId];
+    }
+    db.aiFeedbacks = (db.aiFeedbacks || []).filter((f) => f.userId !== user.id);
+    logAuditEvent(req, {
+      event: "ai_history_purged_rgpd",
+      category: "rgpd",
+      targetType: "user",
+      targetId: user.id,
+      details: `Removed ${removedIds.size} AI conversations`,
+    });
+    saveDb();
+    res.json({ ok: true, removedCount: removedIds.size });
+  });
+
+  // Lot 7.4 — Persist 👍/👎 feedback on an AI response
+  app.post("/api/ai/feedback", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const body = (req.body || {}) as {
+      conversationId?: string;
+      messageId?: string;
+      rating?: string;
+      comment?: string;
+    };
+    const conversationId = String(body.conversationId || "").trim();
+    const messageId = String(body.messageId || "").trim();
+    const rating: AiMessageFeedback | null =
+      body.rating === "up" || body.rating === "down" ? body.rating : null;
+    const comment =
+      typeof body.comment === "string"
+        ? body.comment.replace(/[<>]/g, "").trim().slice(0, 400)
+        : undefined;
+
+    if (!conversationId || !messageId || !rating) {
+      res.status(400).json({ error: "conversationId, messageId, and rating (up|down) are required." });
+      return;
+    }
+
+    const conv = db.conversations.find((c) => c.id === conversationId && c.userId === user.id);
+    if (!conv) {
+      res.status(404).json({ error: "Conversation not found." });
+      return;
+    }
+    const msg = conv.messages.find((m) => m.id === messageId && m.role === "assistant");
+    if (!msg) {
+      res.status(404).json({ error: "AI message not found." });
+      return;
+    }
+
+    msg.feedback = rating;
+    msg.feedbackComment = comment || undefined;
+
+    if (!Array.isArray(db.aiFeedbacks)) db.aiFeedbacks = [];
+    const existingIdx = db.aiFeedbacks.findIndex(
+      (f) => f.userId === user.id && f.conversationId === conversationId && f.messageId === messageId
+    );
+    const record: AiFeedbackRecord = {
+      id: existingIdx >= 0 ? db.aiFeedbacks[existingIdx].id : `aifb-${crypto.randomUUID().slice(0, 8)}`,
+      userId: user.id,
+      conversationId,
+      messageId,
+      rating,
+      comment: comment || undefined,
+      subject: conv.subject,
+      createdAt: new Date().toISOString(),
+    };
+    if (existingIdx >= 0) db.aiFeedbacks[existingIdx] = record;
+    else db.aiFeedbacks.unshift(record);
+
+    saveDb();
+    res.json({ ok: true, feedback: record });
+  });
+
+  // Lot 7.7 — 5-minute Express Revision payload (10 critical cards, 3 key formulas, frequent mistakes)
+  app.get("/api/ai/express-revision", requireAuth, (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const isFr = String(req.query.lang || user.language) === "FR";
+    const preferredSubject =
+      typeof req.query.subject === "string" && req.query.subject.trim()
+        ? req.query.subject.trim()
+        : undefined;
+    const payload = buildExpressRevisionData({
+      studyPlans: db.studyPlans.filter((p) => p.userId === user.id),
+      decks: db.decks.filter((d) => d.userId === user.id),
+      mistakes: (db.mistakes || []).filter((m) => m.userId === user.id),
+      preferredSubject,
+      isFr,
+    });
+    res.json(payload);
   });
 
   app.post("/api/ai/conversations/:id/share", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -8776,7 +9671,64 @@ async function startServer() {
         : conv.messages.slice(-10).map((m) => ({ role: m.role, content: m.content }));
 
     try {
+      if (!process.env.GEMINI_API_KEY) {
+        res.status(503).json({
+          code: "AI_KEY_MISSING",
+          error:
+            language === "FR"
+              ? "La clé GEMINI_API_KEY n'est pas configurée sur le serveur. Utilisez le moteur mathématique local ou réessayez plus tard."
+              : "GEMINI_API_KEY is not configured on the server. Use the offline math engine or try again later.",
+        });
+        return;
+      }
+
       const ai = getAiClient();
+
+      // Lot 7.6 — Safe non-sensitive academic context (study plan, mistakes, progress)
+      const userPlans = db.studyPlans.filter((p) => p.userId === user.id);
+      const nextExamPlan = [...userPlans]
+        .filter((p) => p.examDate)
+        .sort((a, b) => a.examDate.localeCompare(b.examDate))[0];
+      const nextPendingTopic = nextExamPlan?.sessions.find(
+        (s) => s.status !== SessionStatus.COMPLETED && s.status !== SessionStatus.CANCELLED
+      );
+      const completedSessionsCount = userPlans.reduce(
+        (acc, p) => acc + p.sessions.filter((s) => s.status === SessionStatus.COMPLETED).length,
+        0
+      );
+      const userDecks = db.decks.filter((d) => d.userId === user.id);
+      const dueCardsCount = userDecks.reduce(
+        (acc, d) =>
+          acc + (d.cards || []).filter((c) => (c.nextReviewAt || 0) <= Date.now()).length,
+        0
+      );
+      const userMistakes = (db.mistakes || [])
+        .filter((m) => m.userId === user.id && m.status !== "mastered")
+        .slice(0, 3);
+      const contextLines: string[] = [];
+      if (nextExamPlan) {
+        contextLines.push(
+          `Active study plan: ${nextExamPlan.examName} (target date: ${nextExamPlan.examDate})${
+            nextPendingTopic ? `, next topic: ${nextPendingTopic.subject} - ${nextPendingTopic.topic}` : ""
+          }.`
+        );
+      }
+      contextLines.push(
+        `Progress snapshot: ${completedSessionsCount} completed study sessions, ${dueCardsCount} flashcards due.`
+      );
+      if (userMistakes.length > 0) {
+        contextLines.push(
+          `Recent weak spots to reinforce gently when relevant: ${userMistakes
+            .map((m) => `${m.subject} (${m.topic || "General"})`)
+            .join(", ")}.`
+        );
+      }
+      const studentContextBlock =
+        contextLines.length > 0
+          ? `\n\nSTUDENT ACADEMIC CONTEXT (no private personal identifiers; tailor examples & encouragement naturally):\n- ${contextLines.join(
+              "\n- "
+            )}`
+          : "";
 
       const styleGuide =
         mode === "socratic"
@@ -8806,7 +9758,7 @@ async function startServer() {
         `(System: ${user.educationSystem || "General"}, Level: ${user.level || "Student"}, Specialty: ${user.specialty || "General"}, Subject focus: ${subject}). ` +
         `Always reply naturally in ${language === "FR" ? "French" : "English"}. ` +
         `Never sound stiff or robotic; adapt to casual greetings warmly and concisely, and give crystal-clear step-by-step explanations with real examples on academic topics. ` +
-        `${styleGuide}${fewShotExamples}${ragInstruction}`;
+        `${styleGuide}${studentContextBlock}${fewShotExamples}${ragInstruction}`;
 
       const historyBlock =
         historyItems.length > 0
@@ -8834,16 +9786,35 @@ async function startServer() {
               ? "Document RAG"
               : "Mindora Tutor";
 
+      const withTimeout = async <T,>(promise: Promise<T>, ms = 45_000): Promise<T> => {
+        let timer: NodeJS.Timeout | undefined;
+        try {
+          return await Promise.race([
+            promise,
+            new Promise<T>((_, reject) => {
+              timer = setTimeout(() => {
+                const err = new Error("AI_TIMEOUT");
+                reject(err);
+              }, ms);
+            }),
+          ]);
+        } finally {
+          if (timer) clearTimeout(timer);
+        }
+      };
+
       if (body.stream) {
         res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
         res.setHeader("Cache-Control", "no-cache, no-transform");
         res.setHeader("Connection", "keep-alive");
 
-        const streamResp = await ai.models.generateContentStream({
-          model: MODEL_NAME,
-          contents: { parts },
-          config: { systemInstruction },
-        });
+        const streamResp = await withTimeout(
+          ai.models.generateContentStream({
+            model: MODEL_NAME,
+            contents: { parts },
+            config: { systemInstruction },
+          })
+        );
 
         let accumulated = "";
         for await (const chunk of streamResp) {
@@ -8854,10 +9825,24 @@ async function startServer() {
           }
         }
 
+        if (!accumulated.trim()) {
+          res.write(
+            `data: ${JSON.stringify({
+              code: "AI_EMPTY_RESPONSE",
+              error:
+                language === "FR"
+                  ? "Le tuteur IA a renvoyé une réponse vide. Réessayez en reformulant votre question."
+                  : "The AI Tutor returned an empty response. Please try again or rephrase your prompt.",
+            })}\n\n`
+          );
+          res.end();
+          return;
+        }
+
         const assistantMsg: AiMessage = {
           id: `msg-a-${crypto.randomUUID().slice(0, 8)}`,
           role: "assistant",
-          content: accumulated || "(Empty response)",
+          content: accumulated,
           timestamp: currentTimeHHMM(),
           toolUsed,
           mode,
@@ -8907,16 +9892,29 @@ async function startServer() {
         return;
       }
 
-      const response = await ai.models.generateContent({
-        model: MODEL_NAME,
-        contents: { parts },
-        config: { systemInstruction },
-      });
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model: MODEL_NAME,
+          contents: { parts },
+          config: { systemInstruction },
+        })
+      );
+
+      if (!response.text || !response.text.trim()) {
+        res.status(502).json({
+          code: "AI_EMPTY_RESPONSE",
+          error:
+            language === "FR"
+              ? "Le tuteur IA a renvoyé une réponse vide. Réessayez."
+              : "The AI Tutor returned an empty response. Please retry.",
+        });
+        return;
+      }
 
       const assistantMsg: AiMessage = {
         id: `msg-a-${crypto.randomUUID().slice(0, 8)}`,
         role: "assistant",
-        content: response.text || "",
+        content: response.text,
         timestamp: currentTimeHHMM(),
         toolUsed,
         mode,
@@ -8964,12 +9962,25 @@ async function startServer() {
       });
     } catch (err: unknown) {
       captureException(err, { route: "/api/ai/chat", userId: user.id, subject });
-      const errorMessage = err instanceof Error ? err.message : "Failed to contact Gemini AI Tutor.";
+      const rawMsg = err instanceof Error ? err.message : "Failed to contact Gemini AI Tutor.";
+      const isMissingKey = rawMsg.includes("GEMINI_API_KEY");
+      const isTimeout = rawMsg === "AI_TIMEOUT" || /timeout|aborted|deadline/i.test(rawMsg);
+      const code = isMissingKey ? "AI_KEY_MISSING" : isTimeout ? "AI_TIMEOUT" : "AI_ERROR";
+      const errorMessage = isMissingKey
+        ? language === "FR"
+          ? "La clé GEMINI_API_KEY n'est pas configurée sur le serveur."
+          : "GEMINI_API_KEY is not configured on the server."
+        : isTimeout
+          ? language === "FR"
+            ? "Le délai de réponse de l'IA a expiré. Cliquez sur Réessayer."
+            : "The AI Tutor timed out. Please tap Retry."
+          : rawMsg;
+      const status = isMissingKey ? 503 : isTimeout ? 504 : 500;
       if (res.headersSent) {
-        res.write(`data: ${JSON.stringify({ error: errorMessage })}\n\n`);
+        res.write(`data: ${JSON.stringify({ code, error: errorMessage })}\n\n`);
         res.end();
       } else {
-        res.status(500).json({ error: errorMessage });
+        res.status(status).json({ code, error: errorMessage });
       }
     }
   });
@@ -9081,6 +10092,34 @@ async function startServer() {
         if (!wsRooms.has(room)) wsRooms.set(room, new Set());
         wsRooms.get(room)!.add(meta);
 
+        // Track live online presence across sockets
+        if (!userPresenceSockets.has(auth.user.id)) {
+          userPresenceSockets.set(auth.user.id, new Set());
+        }
+        userPresenceSockets.get(auth.user.id)!.add(ws);
+        const connectedAtIso = touchUserPresence(auth.user.id, false);
+        broadcastPresenceAcrossRooms(auth.user.id, true, connectedAtIso);
+
+        // Mark pending DMs sent to this user as delivered
+        if (dmMatch) {
+          const convId = dmMatch[1];
+          let delivChanged = false;
+          for (const m of db.directMessages) {
+            if (m.conversationId === convId && m.senderId !== auth.user.id && !m.deliveredAt) {
+              m.deliveredAt = connectedAtIso;
+              delivChanged = true;
+            }
+          }
+          if (delivChanged) {
+            saveDb();
+            broadcastRoom(room, "dm:delivered", {
+              conversationId: convId,
+              recipientId: auth.user.id,
+              deliveredAt: connectedAtIso,
+            });
+          }
+        }
+
         ws.send(JSON.stringify({ event: "ws:connected", payload: { room, userId: auth.user.id } }));
 
         ws.on("message", (raw) => {
@@ -9093,6 +10132,8 @@ async function startServer() {
                 { userId: meta.userId, userName: meta.userName },
                 meta.userId
               );
+            } else if (msg.event === "presence:ping") {
+              touchUserPresence(meta.userId, false);
             }
           } catch {
             // Ignore malformed client WS frames
@@ -9102,6 +10143,15 @@ async function startServer() {
         ws.on("close", () => {
           wsRooms.get(room)?.delete(meta);
           if (wsRooms.get(room)?.size === 0) wsRooms.delete(room);
+          const uSockets = userPresenceSockets.get(meta.userId);
+          if (uSockets) {
+            uSockets.delete(ws);
+            if (uSockets.size === 0) {
+              userPresenceSockets.delete(meta.userId);
+              const leftAt = touchUserPresence(meta.userId, false);
+              broadcastPresenceAcrossRooms(meta.userId, false, leftAt);
+            }
+          }
         });
       });
     } catch {

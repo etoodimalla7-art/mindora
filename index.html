@@ -8,15 +8,17 @@
       name="description"
       content="Prépare tes examens GCE, Probatoire, BAC et Université avec un tuteur IA bilingue FR/EN, annales corrigées, fiches SM-2 et examens blancs chronométrés."
     />
+    <meta name="robots" content="index,follow" />
     <link rel="canonical" href="https://mindora.dev/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="MINDORA" />
+    <meta property="og:locale" content="fr_CM" />
     <meta property="og:title" content="MINDORA — Tuteur IA, Annales GCE/BAC &amp; Examens Blancs" />
     <meta
       property="og:description"
       content="Prépare tes examens GCE, Probatoire, BAC et Université avec un tuteur IA bilingue FR/EN, annales corrigées, fiches SM-2 et examens blancs chronométrés."
     />
-    <meta property="og:image" content="/mindora_logo.png" />
+    <meta property="og:image" content="https://mindora.dev/mindora_logo.png" />
     <meta property="og:url" content="https://mindora.dev/" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="MINDORA — Tuteur IA, Annales GCE/BAC &amp; Examens Blancs" />
@@ -24,15 +26,25 @@
       name="twitter:description"
       content="Prépare tes examens GCE, Probatoire, BAC et Université avec un tuteur IA bilingue FR/EN, annales corrigées, fiches SM-2 et examens blancs chronométrés."
     />
-    <meta name="twitter:image" content="/mindora_logo.png" />
+    <meta name="twitter:image" content="https://mindora.dev/mindora_logo.png" />
     <meta name="theme-color" content="#4f46e5" />
     <link rel="icon" type="image/png" href="/mindora_logo.png" />
+    <link rel="apple-touch-icon" href="/mindora_logo.png" />
+    <link rel="preload" as="image" type="image/webp" href="/screenshots/screenshot-01-dashboard.webp" fetchpriority="high" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
+      media="print"
+      onload="this.media='all'"
     />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -55,7 +67,7 @@
             "url": "https://mindora.dev",
             "potentialAction": {
               "@type": "SearchAction",
-              "target": "https://mindora.dev/help?q={search_term_string}",
+              "target": "https://mindora.dev/faq?q={search_term_string}",
               "query-input": "required name=search_term_string"
             }
           },
@@ -63,7 +75,7 @@
             "@type": "MobileApplication",
             "name": "MINDORA",
             "applicationCategory": "EducationalApplication",
-            "operatingSystem": "iOS, Android, Web",
+            "operatingSystem": "Android 8.0+, iOS 15.0+, Web",
             "offers": {
               "@type": "Offer",
               "price": "0",

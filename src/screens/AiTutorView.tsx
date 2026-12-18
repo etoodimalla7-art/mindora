@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BookMarked,
@@ -15,13 +15,19 @@ import {
   Mic,
   MicOff,
   Paperclip,
+  RotateCcw,
+  Search,
   Send,
   Share2,
   Sparkles,
   Square,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
   Volume2,
+  WifiOff,
   X,
+  Zap,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import {
@@ -65,6 +71,8 @@ export const AiTutorView: React.FC = () => {
     createConversation,
     selectConversation,
     deleteConversation,
+    clearAllConversations,
+    submitAiFeedback,
     shareConversation,
     revokeSharedConversation,
     sendAiMessage,
@@ -111,6 +119,12 @@ export const AiTutorView: React.FC = () => {
     id: string;
     title: string;
   } | null>(null);
+  const [confirmClearAll, setConfirmClearAll] = useState(false);
+  const [clearingAll, setClearingAll] = useState(false);
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historyVisibleCount, setHistoryVisibleCount] = useState(10);
+  const [downCommentMsgId, setDownCommentMsgId] = useState<string | null>(null);
+  const [downCommentDraft, setDownCommentDraft] = useState("");
 
   const [docUploadProgress, setDocUploadProgress] = useState<number | null>(null);
 
@@ -393,6 +407,30 @@ export const AiTutorView: React.FC = () => {
   const aiUsed = state.user.quotaSummary?.aiPromptsUsed ?? 0;
   const aiLimit = state.user.quotaSummary?.aiPromptsLimit ?? 15;
   const aiRemaining = Math.max(0, aiLimit - aiUsed);
+  const networkUnavailable = isOffline || backendOffline;
+
+  const filteredConversations = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase();
+    if (!q) return state.conversations;
+    return state.conversations.filter((conv) => {
+      if (`${conv.title} ${conv.subject} ${conv.lastMessagePreview || ""}`.toLowerCase().includes(q)) {
+        return true;
+      }
+      return conv.messages.some((m) => m.content.toLowerCase().includes(q));
+    });
+  }, [historyQuery, state.conversations]);
+
+  const pagedConversations = filteredConversations.slice(0, historyVisibleCount);
+  const hasMoreHistory = filteredConversations.length > historyVisibleCount;
+
+  const handleClearAllHistory = async () => {
+    setClearingAll(true);
+    await clearAllConversations();
+    setClearingAll(false);
+    setConfirmClearAll(false);
+    setHistoryQuery("");
+    setShowHistoryDrawer(false);
+  };
 
   return (
     <div className="flex min-w-0 h-[calc(100dvh-8.5rem)] flex-col md:h-[calc(100dvh-4rem)]">
@@ -401,6 +439,14 @@ export const AiTutorView: React.FC = () => {
         subtitle={`${s.ai.subtitle} · ${state.documents.length} ${isFr ? "cours" : "docs"} · ${aiRemaining}/${aiLimit} ${isFr ? "messages IA" : "AI prompts"}`}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/express-revision")}
+              className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">{isFr ? "Express 5 min" : "5m Express"}</span>
+            </button>
             <button
               type="button"
               onClick={() => navigate("/subscriptions")}
@@ -452,51 +498,98 @@ export const AiTutorView: React.FC = () => {
       <div className="flex min-h-0 flex-1 gap-4">
         {/* Desktop Conversation Sidebar */}
         <aside className="hidden w-64 shrink-0 flex-col rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2D3748] dark:bg-[#131824] lg:flex">
-          <p className="px-2 pb-2 text-xs font-bold uppercase tracking-wider text-slate-400">
-            {s.ai.history}
-          </p>
+          <div className="mb-2 flex items-center justify-between px-1">
+            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              {s.ai.history} ({filteredConversations.length})
+            </p>
+            {state.conversations.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setConfirmClearAll(true)}
+                title={isFr ? "Tout effacer (RGPD)" : "Clear all (GDPR)"}
+                aria-label={isFr ? "Tout effacer (RGPD)" : "Clear all (GDPR)"}
+                className="inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>{isFr ? "Purger" : "Clear"}</span>
+              </button>
+            )}
+          </div>
+          <div className="relative mb-2">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={historyQuery}
+              onChange={(e) => {
+                setHistoryQuery(e.target.value);
+                setHistoryVisibleCount(10);
+              }}
+              placeholder={isFr ? "Chercher (titre, matière)..." : "Search history..."}
+              className="min-h-[34px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            />
+          </div>
           <div className="flex-1 space-y-1 overflow-y-auto">
-            {state.conversations.length === 0 ? (
+            {pagedConversations.length === 0 ? (
               <p className="px-2 py-4 text-xs text-slate-400">
-                {isFr
-                  ? "Vos discussions apparaîtront ici."
-                  : "Your conversations will appear here."}
+                {historyQuery.trim()
+                  ? isFr
+                    ? "Aucun résultat."
+                    : "No matching chats."
+                  : isFr
+                    ? "Vos discussions apparaîtront ici."
+                    : "Your conversations will appear here."}
               </p>
             ) : (
-              state.conversations.map((conv) => (
-                <div
-                  key={conv.id}
-                  className={`group flex items-center justify-between rounded-xl px-3 py-2 text-xs transition ${
-                    conv.id === activeConv?.id
-                      ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
-                      : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                  }`}
-                >
+              <>
+                {pagedConversations.map((conv) => (
+                  <div
+                    key={conv.id}
+                    className={`group flex items-center justify-between rounded-xl px-3 py-2 text-xs transition ${
+                      conv.id === activeConv?.id
+                        ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => selectConversation(conv.id)}
+                      className="min-w-0 flex-1 text-left"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate font-semibold">{conv.title}</p>
+                        <span className="shrink-0 font-mono text-[10px] opacity-60 tabular-nums">
+                          {conv.updatedAt}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 truncate text-[10px] font-medium text-indigo-600/80 dark:text-indigo-300/80">
+                        {conv.subject}
+                      </p>
+                      <p className="mt-0.5 truncate text-[11px] opacity-75">
+                        {conv.lastMessagePreview || ""}
+                      </p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDeleteConv({ id: conv.id, title: conv.title })}
+                      aria-label={isFr ? "Supprimer la discussion" : "Delete conversation"}
+                      className="ml-1 inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-slate-400 opacity-80 transition active:scale-95 hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+                {hasMoreHistory && (
                   <button
                     type="button"
-                    onClick={() => selectConversation(conv.id)}
-                    className="min-w-0 flex-1 text-left"
+                    onClick={() => setHistoryVisibleCount((n) => n + 10)}
+                    className="mt-1 w-full rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-indigo-600 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#818CF8] dark:hover:bg-[#1E2433]"
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate font-semibold">{conv.title}</p>
-                      <span className="shrink-0 font-mono text-[10px] opacity-60 tabular-nums">
-                        {conv.updatedAt}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 truncate text-[11px] opacity-75">
-                      {conv.lastMessagePreview || conv.subject}
-                    </p>
+                    {isFr
+                      ? `Charger plus (${filteredConversations.length - historyVisibleCount})`
+                      : `Load more (${filteredConversations.length - historyVisibleCount})`}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmDeleteConv({ id: conv.id, title: conv.title })}
-                    aria-label={isFr ? "Supprimer la discussion" : "Delete conversation"}
-                    className="ml-1 inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-slate-400 opacity-80 transition active:scale-95 hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))
+                )}
+              </>
             )}
           </div>
         </aside>
@@ -647,37 +740,123 @@ export const AiTutorView: React.FC = () => {
                     )}
                   </div>
 
+                  {!isUser && !msg.isStreaming && msg.isError && msg.retryPrompt && (
+                    <div className="mt-1.5 flex items-center gap-2 px-1">
+                      <button
+                        type="button"
+                        disabled={isSending}
+                        onClick={() => handleSend(msg.retryPrompt)}
+                        className="btn-interactive inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-[#131824] dark:text-rose-300"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>{isFr ? "Réessayer" : "Retry"}</span>
+                      </button>
+                    </div>
+                  )}
+
                   {!isUser && !msg.isStreaming && !msg.isError && (
-                    <div className="mt-1 flex items-center gap-3 px-1 text-[11px] text-slate-500 dark:text-slate-400">
-                      <span>{msg.timestamp}</span>
-                      <button
-                        type="button"
-                        onClick={() => toggleSpeak(msg.id, msg.content)}
-                        className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400"
-                      >
-                        {speakingMsgId === msg.id ? (
-                          <>
-                            <Square className="h-3 w-3" />
-                            <span>{s.ai.stopAudio}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Volume2 className="h-3 w-3" />
-                            <span>{s.ai.listen}</span>
-                          </>
-                        )}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setReportTarget(msg.content);
-                          setReportReason("");
-                        }}
-                        className="inline-flex items-center gap-1 hover:text-rose-600"
-                      >
-                        <Flag className="h-3 w-3" />
-                        <span>{s.ai.report}</span>
-                      </button>
+                    <div className="mt-1 space-y-1.5 px-1">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span>{msg.timestamp}</span>
+                        <button
+                          type="button"
+                          onClick={() => toggleSpeak(msg.id, msg.content)}
+                          className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400"
+                        >
+                          {speakingMsgId === msg.id ? (
+                            <>
+                              <Square className="h-3 w-3" />
+                              <span>{s.ai.stopAudio}</span>
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="h-3 w-3" />
+                              <span>{s.ai.listen}</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={isFr ? "Bonne réponse" : "Helpful response"}
+                          onClick={() => {
+                            if (activeConv) {
+                              setDownCommentMsgId(null);
+                              submitAiFeedback(activeConv.id, msg.id, "up");
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition ${
+                            msg.feedback === "up"
+                              ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                              : "hover:text-emerald-600"
+                          }`}
+                        >
+                          <ThumbsUp className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={isFr ? "Réponse à améliorer" : "Needs improvement"}
+                          onClick={() => {
+                            if (activeConv) {
+                              setDownCommentMsgId(downCommentMsgId === msg.id ? null : msg.id);
+                              setDownCommentDraft(msg.feedbackComment || "");
+                            }
+                          }}
+                          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition ${
+                            msg.feedback === "down"
+                              ? "bg-rose-50 font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
+                              : "hover:text-rose-600"
+                          }`}
+                        >
+                          <ThumbsDown className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setReportTarget(msg.content);
+                            setReportReason("");
+                          }}
+                          className="inline-flex items-center gap-1 hover:text-rose-600"
+                        >
+                          <Flag className="h-3 w-3" />
+                          <span>{s.ai.report}</span>
+                        </button>
+                      </div>
+
+                      {downCommentMsgId === msg.id && activeConv && (
+                        <div className="flex max-w-md items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+                          <input
+                            type="text"
+                            maxLength={400}
+                            value={downCommentDraft}
+                            onChange={(e) => setDownCommentDraft(e.target.value)}
+                            placeholder={
+                              isFr
+                                ? "Pourquoi cette réponse n'était-elle pas idéale ? (optionnel)"
+                                : "What could be better? (optional)"
+                            }
+                            className="min-h-[34px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              submitAiFeedback(activeConv.id, msg.id, "down", downCommentDraft);
+                              setDownCommentMsgId(null);
+                              setDownCommentDraft("");
+                            }}
+                            className="min-h-[34px] rounded-lg bg-rose-600 px-2.5 text-[11px] font-semibold text-white hover:bg-rose-700"
+                          >
+                            {isFr ? "Envoyer" : "Send"}
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={isFr ? "Annuler" : "Cancel"}
+                            onClick={() => setDownCommentMsgId(null)}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-[#1E2433]"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -685,6 +864,32 @@ export const AiTutorView: React.FC = () => {
             })}
             <div ref={messagesEndRef} />
           </div>
+
+          {/* Offline Math Engine Fallback Banner */}
+          {networkUnavailable && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 bg-amber-50/90 px-4 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+              <div className="flex items-center gap-2">
+                <WifiOff className="h-3.5 w-3.5 shrink-0" />
+                <span>
+                  {isFr
+                    ? "Hors-ligne — le moteur mathématique local reste actif."
+                    : "Offline — local math engine remains active."}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {["(12*5)+8", "sqrt(144)+2^5", "sin(pi/2)"].map((expr) => (
+                  <button
+                    key={expr}
+                    type="button"
+                    onClick={() => handleSend(expr)}
+                    className="rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
+                  >
+                    {expr}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Attached Document Banner */}
           {attachedDoc && (
@@ -1065,43 +1270,96 @@ export const AiTutorView: React.FC = () => {
       {showHistoryDrawer && (
         <div className="fixed inset-0 z-50 flex bg-slate-950/50 lg:hidden">
           <div className="pt-safe pb-safe flex w-72 max-w-[85vw] flex-col bg-white p-4 dark:bg-slate-900">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">{s.ai.history}</h3>
-              <button
-                type="button"
-                aria-label={isFr ? "Fermer" : "Close"}
-                onClick={() => setShowHistoryDrawer(false)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500"
-              >
-                <X className="h-4 w-4" />
-              </button>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                {s.ai.history} ({filteredConversations.length})
+              </h3>
+              <div className="flex items-center gap-1">
+                {state.conversations.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmClearAll(true)}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400"
+                  >
+                    <Trash2 className="h-3 w-3" />
+                    <span>{isFr ? "Purger" : "Clear"}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={isFr ? "Fermer" : "Close"}
+                  onClick={() => setShowHistoryDrawer(false)}
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="relative mb-2">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={historyQuery}
+                onChange={(e) => {
+                  setHistoryQuery(e.target.value);
+                  setHistoryVisibleCount(10);
+                }}
+                placeholder={isFr ? "Chercher (titre, matière)..." : "Search history..."}
+                className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              />
             </div>
             <div className="flex-1 space-y-1.5 overflow-y-auto">
-              {state.conversations.map((conv) => (
-                <button
+              {pagedConversations.map((conv) => (
+                <div
                   key={conv.id}
-                  type="button"
-                  onClick={() => {
-                    selectConversation(conv.id);
-                    setShowHistoryDrawer(false);
-                  }}
-                  className={`w-full rounded-xl px-3 py-2.5 text-left text-xs ${
+                  className={`flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs ${
                     conv.id === activeConv?.id
                       ? "bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-[#818CF8]"
                       : "text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
                   }`}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="truncate font-semibold">{conv.title}</p>
-                    <span className="shrink-0 font-mono text-[10px] opacity-60 tabular-nums">
-                      {conv.updatedAt}
-                    </span>
-                  </div>
-                  <p className="mt-0.5 truncate text-[11px] opacity-75">
-                    {conv.lastMessagePreview || conv.subject}
-                  </p>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      selectConversation(conv.id);
+                      setShowHistoryDrawer(false);
+                    }}
+                    className="min-w-0 flex-1 px-1 py-1 text-left"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="truncate font-semibold">{conv.title}</p>
+                      <span className="shrink-0 font-mono text-[10px] opacity-60 tabular-nums">
+                        {conv.updatedAt}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 truncate text-[10px] text-indigo-600/80 dark:text-indigo-300/80">
+                      {conv.subject}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] opacity-75">
+                      {conv.lastMessagePreview || ""}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={isFr ? "Supprimer" : "Delete"}
+                    onClick={() => setConfirmDeleteConv({ id: conv.id, title: conv.title })}
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               ))}
+              {hasMoreHistory && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryVisibleCount((n) => n + 10)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 py-2 text-xs font-semibold text-indigo-600 dark:border-[#2D3748] dark:text-[#818CF8]"
+                >
+                  {isFr
+                    ? `Charger plus (${filteredConversations.length - historyVisibleCount})`
+                    : `Load more (${filteredConversations.length - historyVisibleCount})`}
+                </button>
+              )}
             </div>
           </div>
           <div className="flex-1" onClick={() => setShowHistoryDrawer(false)} />
@@ -1169,6 +1427,22 @@ export const AiTutorView: React.FC = () => {
             : ""
         }
         confirmLabel={s.common.delete}
+        cancelLabel={s.common.cancel}
+      />
+      <ConfirmActionModal
+        open={confirmClearAll}
+        onClose={() => {
+          if (!clearingAll) setConfirmClearAll(false);
+        }}
+        onConfirm={handleClearAllHistory}
+        busy={clearingAll}
+        title={isFr ? "Effacer tout l'historique IA (RGPD) ?" : "Clear all AI history (GDPR)?"}
+        description={
+          isFr
+            ? `Les ${state.conversations.length} conversations IA, leurs liens partagés et leurs avis seront supprimés définitivement. Pensez à exporter vos données dans Paramètres avant.`
+            : `All ${state.conversations.length} AI conversations, shared links, and feedback will be permanently erased. Export your data in Settings first if needed.`
+        }
+        confirmLabel={isFr ? "Tout effacer" : "Clear All"}
         cancelLabel={s.common.cancel}
       />
     </div>

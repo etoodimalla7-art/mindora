@@ -1,12 +1,17 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
+import { QRCodeSVG } from "qrcode.react";
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   CheckCircle2,
   ChevronDown,
+  Copy,
+  Download,
+  ExternalLink,
   FileDown,
+  Globe,
   Mail,
   MapPin,
   MessageCircle,
@@ -14,14 +19,28 @@ import {
   Search,
   Send,
   ShieldCheck,
+  Smartphone,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, FaqCategory, SubscriptionPlan } from "../types/mindora";
 import { siteStrings } from "../i18n/site";
 import { usePageSeo } from "../utils/seo";
-import { trackEvent } from "../utils/analytics";
-import { FeaturePhoneMockup } from "./PhoneMockups";
-import { PublicFooter, PublicNavbar } from "./PublicLayout";
+import { resolveApiUrl } from "../utils/apiBase";
+import {
+  COOKIE_CONSENT_EVENT,
+  CookieConsentValue,
+  getCookieConsent,
+  resetCookieConsent,
+  setCookieConsent,
+  trackEvent,
+} from "../utils/analytics";
+import { AppScreenshot, FEATURE_SCREENSHOT_MAP } from "./AppScreenshot";
+import {
+  ApkUnavailableModal,
+  IosNotifyModal,
+  PublicFooter,
+  PublicNavbar,
+} from "./PublicLayout";
 
 const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <MotionConfig reducedMotion="user">
@@ -173,6 +192,7 @@ export const FeaturesPage: React.FC = () => {
     description: copy.seo.features.description,
     path: "/features",
     language: state.language,
+    image: "/screenshots/screenshot-01-dashboard.webp",
   });
 
   useEffect(() => {
@@ -226,18 +246,535 @@ export const FeaturesPage: React.FC = () => {
                 </div>
 
                 <div className={`lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
-                  <FeaturePhoneMockup type={item.mockupType} isFr={isFr} />
+                  <AppScreenshot
+                    src={FEATURE_SCREENSHOT_MAP[item.mockupType].src}
+                    alt={
+                      isFr
+                        ? FEATURE_SCREENSHOT_MAP[item.mockupType].altFr
+                        : FEATURE_SCREENSHOT_MAP[item.mockupType].altEn
+                    }
+                  />
                 </div>
               </motion.div>
             );
           })}
         </div>
 
-        <div className="mx-auto mt-20 max-w-3xl px-4 text-center">
+        <div className="mx-auto mt-20 flex max-w-3xl flex-wrap justify-center gap-3 px-4 text-center">
+          <button
+            type="button"
+            onClick={() => navigate("/download")}
+            className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#4F46E5] px-7 text-sm font-semibold text-white transition hover:bg-[#4338CA]"
+          >
+            <Download className="h-4 w-4" />
+            <span>{copy.nav.download}</span>
+          </button>
           <button
             type="button"
             onClick={() => navigate("/register")}
+            className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-7 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+          >
+            <span>{copy.hero.ctaWebApp}</span>
+            <ArrowRight className="h-4 w-4" />
+          </button>
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+interface AppVersionPayload {
+  latestVersion: string;
+  hasNativeBinary: boolean;
+  apkSizeBytes: number | null;
+  apkSha256: string | null;
+  playStoreUrl: string | null;
+  appStoreUrl: string | null;
+  downloadUrl: string;
+}
+
+const formatBytesMb = (bytes: number | null): string | null => {
+  if (!bytes || !Number.isFinite(bytes)) return null;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+export const DownloadPage: React.FC = () => {
+  const { state, navigate, hasNativeApk, showToast } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const [iosModalOpen, setIosModalOpen] = useState(false);
+  const [apkModalOpen, setApkModalOpen] = useState(false);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [versionInfo, setVersionInfo] = useState<AppVersionPayload | null>(null);
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "download", lang: state.language });
+    fetch(resolveApiUrl("/api/app/version"))
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setVersionInfo(data as AppVersionPayload);
+      })
+      .catch(() => {});
+  }, [state.language]);
+
+  const faqSchema = useMemo(() => copy.download.faqItems, [copy.download.faqItems]);
+
+  usePageSeo({
+    title: copy.seo.download.title,
+    description: copy.seo.download.description,
+    path: "/download",
+    language: state.language,
+    image: "/screenshots/screenshot-01-dashboard.webp",
+    faqSchema,
+    appSchema: {},
+  });
+
+  const binaryReady = Boolean(versionInfo?.hasNativeBinary ?? hasNativeApk);
+  const playStoreUrl = versionInfo?.playStoreUrl || null;
+  const appStoreUrl = versionInfo?.appStoreUrl || null;
+  const sizeLabel = formatBytesMb(versionInfo?.apkSizeBytes ?? null);
+  const qrUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}${binaryReady ? "/app-release.apk" : "/download"}`
+      : `https://mindora.dev${binaryReady ? "/app-release.apk" : "/download"}`;
+
+  const screenshots = useMemo(
+    () => [
+      {
+        src: "/screenshots/screenshot-01-dashboard.webp",
+        label: isFr ? "Accueil" : "Home",
+        alt: isFr ? "Capture réelle de l'écran d'accueil MINDORA" : "Real MINDORA home screen",
+      },
+      {
+        src: "/screenshots/screenshot-02-ai-tutor.webp",
+        label: isFr ? "Tuteur IA" : "AI Tutor",
+        alt: isFr ? "Capture réelle du Tuteur IA MINDORA" : "Real MINDORA AI Tutor screen",
+      },
+      {
+        src: "/screenshots/screenshot-05-flashcards.webp",
+        label: "Flashcards SM-2",
+        alt: isFr ? "Capture réelle des flashcards SM-2" : "Real MINDORA SM-2 flashcards screen",
+      },
+      {
+        src: "/screenshots/screenshot-03-mock-exam.webp",
+        label: isFr ? "Quiz & Examens" : "Quiz & Mock Exams",
+        alt: isFr ? "Capture réelle d'un examen blanc MINDORA" : "Real MINDORA mock exam screen",
+      },
+      {
+        src: "/screenshots/screenshot-06-study-groups.webp",
+        label: isFr ? "Chat & Groupes" : "Chat & Groups",
+        alt: isFr ? "Capture réelle des groupes d'étude MINDORA" : "Real MINDORA study groups screen",
+      },
+      {
+        src: "/screenshots/screenshot-07-progress.webp",
+        label: isFr ? "Profil & Progression" : "Profile & Progress",
+        alt: isFr ? "Capture réelle du suivi de progression" : "Real MINDORA progress screen",
+      },
+    ],
+    [isFr]
+  );
+
+  const copySha = async () => {
+    if (!versionInfo?.apkSha256) return;
+    try {
+      await navigator.clipboard.writeText(versionInfo.apkSha256);
+      showToast(isFr ? "Empreinte SHA-256 copiée" : "SHA-256 checksum copied", "success");
+    } catch {
+      showToast(isFr ? "Copie impossible" : "Copy failed", "error");
+    }
+  };
+
+  return (
+    <PublicShell>
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] py-16 text-white lg:py-24">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+          <div className="space-y-6 lg:col-span-7">
+            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-100">
+              {isFr ? "Android 8+ · iOS 15+ · Web App" : "Android 8+ · iOS 15+ · Web App"}
+            </p>
+            <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl text-balance">
+              {copy.download.pageTitle}
+            </h1>
+            <p className="max-w-2xl text-base leading-relaxed text-indigo-100 sm:text-lg">
+              {copy.download.pageSubtitle}
+            </p>
+
+            {/* Store Buttons */}
+            <div className="grid gap-3 pt-2 sm:grid-cols-2">
+              {playStoreUrl ? (
+                <a
+                  href={playStoreUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent("apk_download_click", { store: "google_play" })}
+                  className="flex min-h-[64px] items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3 text-slate-900 shadow-lg transition hover:bg-indigo-50"
+                >
+                  <div>
+                    <span className="block text-[11px] font-semibold text-slate-500">
+                      {copy.download.playStoreSub}
+                    </span>
+                    <span className="font-display text-base font-extrabold text-[#4F46E5]">
+                      {copy.download.playStoreLabel}
+                    </span>
+                  </div>
+                  <ExternalLink className="h-4 w-4 shrink-0 text-[#4F46E5]" />
+                </a>
+              ) : (
+                <div className="flex min-h-[64px] flex-col justify-center rounded-2xl border border-white/25 bg-white/10 px-5 py-3 backdrop-blur-xs">
+                  <span className="font-display text-base font-bold text-white">
+                    {copy.download.playStoreLabel}
+                  </span>
+                  <span className="text-xs text-indigo-100">{copy.download.playStoreSoon}</span>
+                </div>
+              )}
+
+              {appStoreUrl ? (
+                <a
+                  href={appStoreUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent("apk_download_click", { store: "app_store" })}
+                  className="flex min-h-[64px] items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3 text-slate-900 shadow-lg transition hover:bg-indigo-50"
+                >
+                  <div>
+                    <span className="block text-[11px] font-semibold text-slate-500">
+                      {copy.download.appStoreSub}
+                    </span>
+                    <span className="font-display text-base font-extrabold text-[#4F46E5]">
+                      {copy.download.appStoreLabel}
+                    </span>
+                  </div>
+                  <ExternalLink className="h-4 w-4 shrink-0 text-[#4F46E5]" />
+                </a>
+              ) : (
+                <div className="flex min-h-[64px] items-center justify-between gap-2 rounded-2xl border border-white/25 bg-white/10 px-5 py-3 backdrop-blur-xs">
+                  <div>
+                    <span className="block font-display text-base font-bold text-white">
+                      {copy.download.appStoreLabel}
+                    </span>
+                    <span className="block text-xs text-indigo-100">{copy.download.appStoreSoon}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIosModalOpen(true)}
+                    className="min-h-[38px] shrink-0 rounded-xl bg-white/20 px-3 text-xs font-semibold text-white transition hover:bg-white/30"
+                  >
+                    {copy.download.iosNotifyCta}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Direct APK + QR */}
+            <div className="flex flex-col gap-4 rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-sm sm:flex-row sm:items-center">
+              <div className="shrink-0 self-start rounded-xl bg-white p-2.5 sm:self-center">
+                <QRCodeSVG value={qrUrl} size={104} level="M" />
+              </div>
+              <div className="min-w-0 flex-1 space-y-2">
+                <p className="font-display text-base font-bold text-white">
+                  {copy.download.androidTitle}
+                </p>
+                <p className="text-xs leading-relaxed text-indigo-100">
+                  {binaryReady ? copy.download.qrDesc : copy.download.apkPendingNote}
+                </p>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <a
+                    href="/app-release.apk"
+                    download="mindora-app-release.apk"
+                    onClick={(e) => {
+                      trackEvent("apk_download_click", {
+                        source: "download_page",
+                        hasNativeApk: binaryReady,
+                      });
+                      if (!binaryReady) {
+                        e.preventDefault();
+                        setApkModalOpen(true);
+                      }
+                    }}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-5 text-xs font-bold text-[#4F46E5] shadow-md transition hover:bg-indigo-50"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>{copy.download.androidCta}</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/register")}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/35 bg-indigo-950/30 px-4 text-xs font-semibold text-white transition hover:bg-indigo-950/50"
+                  >
+                    <Globe className="h-4 w-4" />
+                    <span>{isFr ? "Utiliser la Web App" : "Open Web App"}</span>
+                  </button>
+                </div>
+
+                {/* Metadata strip */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 font-mono text-[11px] text-indigo-100 tabular-nums">
+                  <span>
+                    {copy.download.versionLabel}: v{versionInfo?.latestVersion || "1.0.1"}
+                  </span>
+                  {sizeLabel && (
+                    <span>
+                      {copy.download.sizeLabel}: {sizeLabel}
+                    </span>
+                  )}
+                  {versionInfo?.apkSha256 && (
+                    <button
+                      type="button"
+                      onClick={copySha}
+                      className="inline-flex items-center gap-1 underline hover:text-white"
+                    >
+                      <Copy className="h-3 w-3" />
+                      <span>
+                        {copy.download.shaLabel}: {versionInfo.apkSha256.slice(0, 12)}…
+                      </span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <AppScreenshot
+              src="/screenshots/screenshot-01-dashboard.webp"
+              alt={isFr ? "Capture réelle de MINDORA sur Android" : "Real MINDORA Android screenshot"}
+              priority
+              className="max-w-[290px]"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* 3 steps */}
+      <section className="border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <h2 className="text-center font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            {copy.download.stepsTitle}
+          </h2>
+          <div className="mt-10 grid gap-6 md:grid-cols-3">
+            {copy.download.steps.map((step) => (
+              <div
+                key={step.number}
+                className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <span className="font-mono text-sm font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400">
+                  {step.number}
+                </span>
+                <h3 className="mt-3 font-display text-lg font-bold text-slate-900 dark:text-white">
+                  {step.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {step.description}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 6 Real Screenshots Gallery */}
+      <section className="py-16 lg:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto max-w-2xl text-center">
+            <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+              {copy.download.screenshotsTitle}
+            </h2>
+            <p className="mt-2 text-sm text-slate-600 dark:text-slate-400 sm:text-base">
+              {copy.download.screenshotsSubtitle}
+            </p>
+          </div>
+          <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
+            {screenshots.map((shot) => (
+              <AppScreenshot
+                key={shot.src}
+                src={shot.src}
+                alt={shot.alt}
+                caption={shot.label}
+                className="max-w-[200px]"
+              />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* System Requirements */}
+      <section className="border-t border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6">
+          <h2 className="text-center font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            {copy.download.requirementsTitle}
+          </h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-2.5">
+                <Smartphone className="h-5 w-5 text-emerald-600" />
+                <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                  Android
+                </h3>
+              </div>
+              <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+                {copy.download.requirementsAndroid.map((req) => (
+                  <li key={req} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                    <span>{req}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center gap-2.5">
+                <Smartphone className="h-5 w-5 text-[#4F46E5]" />
+                <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                  iOS & Web
+                </h3>
+              </div>
+              <ul className="mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-300">
+                {copy.download.requirementsIos.map((req) => (
+                  <li key={req} className="flex items-start gap-2">
+                    <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#4F46E5]" />
+                    <span>{req}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Download FAQ */}
+      <section className="py-16 lg:py-20">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+            {copy.download.faqTitle}
+          </h2>
+          <div className="mt-8 space-y-3">
+            {copy.download.faqItems.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div
+                  key={item.question}
+                  className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenFaq(isOpen ? null : idx)}
+                    className="flex min-h-[52px] w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-slate-900 dark:text-white"
+                  >
+                    <span>{item.question}</span>
+                    <ChevronDown
+                      className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                        isOpen ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  {isOpen && (
+                    <div className="border-t border-slate-100 px-5 pb-5 pt-3 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                      {item.answer}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <IosNotifyModal open={iosModalOpen} onClose={() => setIosModalOpen(false)} />
+      <ApkUnavailableModal open={apkModalOpen} onClose={() => setApkModalOpen(false)} />
+    </PublicShell>
+  );
+};
+
+export const HowItWorksPage: React.FC = () => {
+  const { state, navigate } = useMindora();
+  const copy = siteStrings(state.language);
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "how_it_works", lang: state.language });
+  }, [state.language]);
+
+  const howToSchema = useMemo(
+    () => ({
+      name: copy.howItWorks.pageTitle,
+      description: copy.howItWorks.pageSubtitle,
+      steps: copy.howItWorks.fullSteps.map((s) => ({
+        name: s.title,
+        text: `${s.description} ${s.detail}`,
+      })),
+    }),
+    [copy.howItWorks.fullSteps, copy.howItWorks.pageSubtitle, copy.howItWorks.pageTitle]
+  );
+
+  usePageSeo({
+    title: copy.seo.howItWorks.title,
+    description: copy.seo.howItWorks.description,
+    path: "/how-it-works",
+    language: state.language,
+    image: "/screenshots/screenshot-01-dashboard.webp",
+    howToSchema,
+  });
+
+  return (
+    <PublicShell>
+      <section className="border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40 lg:py-24">
+        <div className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl text-balance">
+            {copy.howItWorks.pageTitle}
+          </h1>
+          <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-400 sm:text-lg">
+            {copy.howItWorks.pageSubtitle}
+          </p>
+        </div>
+      </section>
+
+      <section className="py-16 lg:py-24">
+        <div className="mx-auto max-w-6xl space-y-20 px-4 sm:px-6 lg:px-8">
+          {copy.howItWorks.fullSteps.map((step, idx) => {
+            const reverse = idx % 2 === 1;
+            return (
+              <motion.div
+                key={step.number}
+                initial={{ opacity: 0, y: 18 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.4 }}
+                className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
+              >
+                <div className={`space-y-4 lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}>
+                  <span className="font-mono text-sm font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400">
+                    {step.number}
+                  </span>
+                  <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+                    {step.title}
+                  </h2>
+                  <p className="text-base leading-relaxed text-slate-700 dark:text-slate-300">
+                    {step.description}
+                  </p>
+                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    {step.detail}
+                  </p>
+                </div>
+                <div className={`lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
+                  <AppScreenshot src={step.screenshot} alt={step.alt} priority={idx === 0} />
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        <div className="mx-auto mt-20 flex max-w-3xl flex-wrap justify-center gap-3 px-4">
+          <button
+            type="button"
+            onClick={() => navigate("/download")}
             className="inline-flex h-12 items-center gap-2 rounded-xl bg-[#4F46E5] px-7 text-sm font-semibold text-white transition hover:bg-[#4338CA]"
+          >
+            <Download className="h-4 w-4" />
+            <span>{copy.nav.download}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/register")}
+            className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-7 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
           >
             <span>{copy.hero.ctaWebApp}</span>
             <ArrowRight className="h-4 w-4" />
@@ -423,17 +960,23 @@ export const PricingPage: React.FC = () => {
 };
 
 export const PublicHelpPage: React.FC = () => {
-  const { state, refreshPublicSiteData } = useMindora();
+  const { state, navigate, currentPath, refreshPublicSiteData } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
-  const [query, setQuery] = useState("");
+  const cleanPath = currentPath.split("?")[0];
+  const isFaqRoute = cleanPath === "/faq";
+  const initialQuery = useMemo(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("q") || "";
+  }, []);
+  const [query, setQuery] = useState(initialQuery);
   const [category, setCategory] = useState<"All" | FaqCategory>("All");
   const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
-    trackEvent("pageview", { page: "help", lang: state.language });
+    trackEvent("pageview", { page: isFaqRoute ? "faq" : "help", lang: state.language });
     refreshPublicSiteData();
-  }, [refreshPublicSiteData, state.language]);
+  }, [isFaqRoute, refreshPublicSiteData, state.language]);
 
   const faqs = useMemo(() => {
     return (state.faqEntries || []).filter((f) => {
@@ -459,14 +1002,34 @@ export const PublicHelpPage: React.FC = () => {
   );
 
   usePageSeo({
-    title: copy.seo.help.title,
-    description: copy.seo.help.description,
-    path: "/help",
+    title: isFaqRoute ? copy.seo.faq.title : copy.seo.help.title,
+    description: isFaqRoute ? copy.seo.faq.description : copy.seo.help.description,
+    path: isFaqRoute ? "/faq" : "/help",
     language: state.language,
     faqSchema,
   });
 
-  const categories: Array<"All" | FaqCategory> = ["All", "GCE", "Bac", "Payments", "Technical", "Account", "AI"];
+  const categories: Array<"All" | FaqCategory> = [
+    "All",
+    "GCE",
+    "Bac",
+    "Payments",
+    "Technical",
+    "Account",
+    "AI",
+    "Offline",
+  ];
+
+  const getCategoryLabel = (cat: "All" | FaqCategory) => {
+    if (cat === "All") return copy.help.allCategories;
+    if (isFr) {
+      if (cat === "Payments") return "Paiement";
+      if (cat === "Technical") return "Technique";
+      if (cat === "Account") return "Compte";
+      if (cat === "Offline") return "Hors-ligne";
+    }
+    return cat;
+  };
 
   return (
     <PublicShell>
@@ -494,15 +1057,30 @@ export const PublicHelpPage: React.FC = () => {
                 key={cat}
                 type="button"
                 onClick={() => setCategory(cat)}
-                className={`h-9 rounded-lg px-3.5 text-xs font-semibold transition ${
+                className={`min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition ${
                   category === cat
                     ? "bg-[#4F46E5] text-white"
                     : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                 }`}
               >
-                {cat === "All" ? copy.help.allCategories : cat}
+                {getCategoryLabel(cat)}
               </button>
             ))}
+          </div>
+
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={() => navigate(state.isAuthenticated ? "/support" : "/contact")}
+              className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[#4F46E5] underline underline-offset-4 hover:text-[#4338CA] dark:text-indigo-400"
+            >
+              <span>
+                {isFr
+                  ? "Tu ne trouves pas ta réponse ? Contacter le support"
+                  : "Still need help? Contact support"}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </section>
@@ -865,10 +1443,17 @@ export const ContactPage: React.FC = () => {
 };
 
 export const LegalPage: React.FC<{ variant: "privacy" | "terms" | "cookies" }> = ({ variant }) => {
-  const { state, goBack, navigate } = useMindora();
+  const { state, goBack, navigate, showToast } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
   const aboutLegal = state.aboutMetadata?.legal;
+  const [consent, setConsent] = useState<CookieConsentValue | null>(() => getCookieConsent());
+
+  useEffect(() => {
+    const onChange = () => setConsent(getCookieConsent());
+    window.addEventListener(COOKIE_CONSENT_EVENT, onChange);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, onChange);
+  }, []);
 
   const meta =
     variant === "privacy"
@@ -918,6 +1503,27 @@ export const LegalPage: React.FC<{ variant: "privacy" | "terms" | "cookies" }> =
     trackEvent("pageview", { page: variant, lang: state.language });
   }, [state.language, variant]);
 
+  const applyConsent = (value: "accepted" | "essential_only" | "reset") => {
+    if (value === "reset") {
+      resetCookieConsent();
+      setConsent(null);
+      showToast(isFr ? "Préférences réinitialisées" : "Preferences reset", "info");
+      return;
+    }
+    setCookieConsent(value);
+    setConsent(value);
+    showToast(
+      value === "accepted"
+        ? isFr
+          ? "Mesure d'audience anonymisée activée"
+          : "Privacy-friendly analytics enabled"
+        : isFr
+          ? "Cookies essentiels uniquement"
+          : "Essential cookies only",
+      "success"
+    );
+  };
+
   return (
     <PublicShell>
       <article className="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
@@ -963,6 +1569,61 @@ export const LegalPage: React.FC<{ variant: "privacy" | "terms" | "cookies" }> =
             </button>
           )}
         </div>
+
+        {variant === "cookies" && (
+          <div className="mt-6 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 dark:border-indigo-900 dark:bg-indigo-950/30">
+            <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+              {isFr ? "Gérer mes préférences de cookies" : "Manage your cookie preferences"}
+            </p>
+            <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+              {isFr ? "Statut actuel : " : "Current status: "}
+              <span className="font-semibold">
+                {consent === "accepted"
+                  ? isFr
+                    ? "Essentiels + mesure d'audience anonymisée"
+                    : "Essential + privacy-friendly analytics"
+                  : consent === "essential_only"
+                    ? isFr
+                      ? "Essentiels uniquement"
+                      : "Essential only"
+                    : isFr
+                      ? "En attente de choix"
+                      : "Not set yet"}
+              </span>
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => applyConsent("accepted")}
+                className={`min-h-[44px] rounded-xl px-4 text-xs font-semibold transition ${
+                  consent === "accepted"
+                    ? "bg-[#4F46E5] text-white"
+                    : "border border-indigo-300 bg-white text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"
+                }`}
+              >
+                {isFr ? "Accepter la mesure d'audience" : "Accept analytics"}
+              </button>
+              <button
+                type="button"
+                onClick={() => applyConsent("essential_only")}
+                className={`min-h-[44px] rounded-xl px-4 text-xs font-semibold transition ${
+                  consent === "essential_only"
+                    ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900"
+                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                }`}
+              >
+                {isFr ? "Essentiels uniquement" : "Essential only"}
+              </button>
+              <button
+                type="button"
+                onClick={() => applyConsent("reset")}
+                className="min-h-[44px] rounded-xl px-3 text-xs font-semibold text-slate-600 underline hover:text-slate-900 dark:text-slate-400 dark:hover:text-white"
+              >
+                {isFr ? "Réafficher la bannière" : "Show banner again"}
+              </button>
+            </div>
+          </div>
+        )}
 
         {meta.backendSummary && (
           <p className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">

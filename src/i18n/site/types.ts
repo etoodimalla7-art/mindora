@@ -23,6 +23,9 @@ export interface SiteDictionary {
     features: { title: string; description: string };
     pricing: { title: string; description: string };
     help: { title: string; description: string };
+    faq: { title: string; description: string };
+    download: { title: string; description: string };
+    howItWorks: { title: string; description: string };
     about: { title: string; description: string };
     privacy: { title: string; description: string };
     terms: { title: string; description: string };
@@ -32,6 +35,7 @@ export interface SiteDictionary {
   };
   nav: {
     features: string;
+    howItWorks: string;
     pricing: string;
     help: string;
     about: string;
@@ -57,10 +61,21 @@ export interface SiteDictionary {
   howItWorks: {
     title: string;
     subtitle: string;
+    pageTitle: string;
+    pageSubtitle: string;
+    viewAllCta: string;
     steps: Array<{
       number: string;
       title: string;
       description: string;
+    }>;
+    fullSteps: Array<{
+      number: string;
+      title: string;
+      description: string;
+      detail: string;
+      screenshot: string;
+      alt: string;
     }>;
   };
   features: {
@@ -74,6 +89,11 @@ export interface SiteDictionary {
   reviews: {
     title: string;
     subtitle: string;
+    averageLabel: string;
+    countLabel: string;
+    sortRecent: string;
+    sortHighest: string;
+    sortLowest: string;
     emptyTitle: string;
     emptyDescription: string;
     leaveReviewCta: string;
@@ -110,8 +130,17 @@ export interface SiteDictionary {
   download: {
     title: string;
     subtitle: string;
+    pageTitle: string;
+    pageSubtitle: string;
+    playStoreLabel: string;
+    playStoreSub: string;
+    playStoreSoon: string;
+    appStoreLabel: string;
+    appStoreSub: string;
+    appStoreSoon: string;
     androidTitle: string;
     androidCta: string;
+    apkPendingNote: string;
     iosTitle: string;
     iosCta: string;
     iosNotifyCta: string;
@@ -122,6 +151,18 @@ export interface SiteDictionary {
     iosSuccess: string;
     qrTitle: string;
     qrDesc: string;
+    stepsTitle: string;
+    steps: Array<{ number: string; title: string; description: string }>;
+    screenshotsTitle: string;
+    screenshotsSubtitle: string;
+    requirementsTitle: string;
+    requirementsAndroid: string[];
+    requirementsIos: string[];
+    faqTitle: string;
+    faqItems: Array<{ question: string; answer: string }>;
+    shaLabel: string;
+    versionLabel: string;
+    sizeLabel: string;
   };
   footer: {
     tagline: string;

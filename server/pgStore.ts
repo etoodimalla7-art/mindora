@@ -95,7 +95,11 @@ export async function initPgAndLoadState(): Promise<Record<string, unknown> | nu
       ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
       max: 10,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 3_000,
+    });
+    pgPool.on("error", (err) => {
+      pgReady = false;
+      console.warn(`[PG] Pool error: ${err instanceof Error ? err.message : "unknown"}`);
     });
     await pgPool.query(`
       CREATE TABLE IF NOT EXISTS mindora_state (
@@ -137,6 +141,10 @@ export async function initPgAndLoadState(): Promise<Record<string, unknown> | nu
     console.warn(
       `[PG] Connection/init failed, falling back to local JSON store: ${err instanceof Error ? err.message : "unknown"}`
     );
+    if (pgPool) {
+      await pgPool.end().catch(() => {});
+      pgPool = null;
+    }
     pgReady = false;
     return null;
   }
@@ -275,8 +283,10 @@ export async function initRedis(): Promise<void> {
   try {
     redisClient = new Redis(url, {
       lazyConnect: true,
-      maxRetriesPerRequest: 2,
-      connectTimeout: 5000,
+      maxRetriesPerRequest: 1,
+      connectTimeout: 2500,
+      enableOfflineQueue: false,
+      retryStrategy: () => null,
     });
     redisClient.on("error", (err) => {
       redisReady = false;
@@ -292,6 +302,10 @@ export async function initRedis(): Promise<void> {
     console.warn(
       `[REDIS] Connect failed, using DB OTP fallback: ${err instanceof Error ? err.message : "unknown"}`
     );
+    if (redisClient) {
+      redisClient.disconnect();
+      redisClient = null;
+    }
     redisReady = false;
   }
 }

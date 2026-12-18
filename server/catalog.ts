@@ -1196,6 +1196,30 @@ export const DEFAULT_FAQ_ENTRIES: FaqEntry[] = [
     answerFr:
       "Oui. Vos plannings, annales enregistrées, discussions de groupe en temps réel, messages directs et duels quiz sont synchronisés instantanément sur tous vos écrans.",
   },
+  {
+    id: "faq-offline-1",
+    category: "Offline",
+    displayOrder: 13,
+    isPublished: true,
+    questionEn: "Which MINDORA features work completely offline?",
+    questionFr: "Quelles fonctionnalités MINDORA fonctionnent complètement hors-ligne ?",
+    answerEn:
+      "Your SM-2 flashcard decks, downloaded GCE/BAC PDF past papers, saved favorites, Mistake Notebook, study planner schedule, and local offline calculator remain available without internet. Queued actions automatically sync once you reconnect.",
+    answerFr:
+      "Vos paquets de flashcards SM-2, annales PDF GCE/BAC téléchargées, favoris enregistrés, carnet d'erreurs, planning de révision et calculatrice locale restent disponibles sans connexion. Les actions en file d'attente se synchronisent dès le retour du réseau.",
+  },
+  {
+    id: "faq-offline-2",
+    category: "Offline",
+    displayOrder: 14,
+    isPublished: true,
+    questionEn: "How much storage do downloaded papers and flashcards take?",
+    questionFr: "Quel espace de stockage occupent les annales et les flashcards ?",
+    answerEn:
+      "The app itself is lightweight (under 25 MB on Android), flashcards take only a few kilobytes, and each PDF past paper is typically 0.5–4 MB. You can inspect usage and clear cached files anytime in Settings -> Storage.",
+    answerFr:
+      "L'application est légère (moins de 25 Mo sur Android), les fiches occupent quelques kilo-octets et chaque annale PDF pèse en moyenne 0,5 à 4 Mo. Vous pouvez consulter l'usage et vider le cache à tout moment dans Paramètres -> Stockage.",
+  },
 ];
 
 export const DEFAULT_ABOUT_METADATA: AboutMetadata = {

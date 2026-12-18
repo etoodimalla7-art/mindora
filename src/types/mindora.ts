@@ -13,6 +13,7 @@ export enum SessionStatus {
   SCHEDULED = "SCHEDULED",
   COMPLETED = "COMPLETED",
   MISSED = "MISSED",
+  CANCELLED = "CANCELLED",
 }
 
 export enum ExamStatus {
@@ -377,6 +378,8 @@ export interface StudySession {
   status: SessionStatus;
   notes?: string;
   completedAt?: string;
+  updatedAt?: string;
+  source?: "plan" | "manual" | "mistakes";
 }
 
 export interface StudyPlan {
@@ -504,6 +507,54 @@ export interface AiCitationDoc {
   excerpt: string;
 }
 
+export type AiMessageFeedback = "up" | "down";
+
+export type AiErrorKind = "missing_key" | "timeout" | "empty" | "quota" | "offline" | "generic";
+
+export interface AiFeedbackRecord {
+  id: string;
+  userId: string;
+  conversationId: string;
+  messageId: string;
+  rating: AiMessageFeedback;
+  comment?: string;
+  subject?: string;
+  createdAt: string;
+}
+
+export interface ExpressRevisionCard {
+  id: string;
+  deckId: string;
+  deckTitle: string;
+  subject: string;
+  front: string;
+  back: string;
+}
+
+export interface ExpressRevisionFormula {
+  id: string;
+  subject: string;
+  name: string;
+  expression: string;
+  note: string;
+}
+
+export interface ExpressRevisionPayload {
+  examName: string;
+  examDate?: string;
+  daysLeft?: number;
+  subject: string;
+  criticalCards: ExpressRevisionCard[];
+  keyFormulas: ExpressRevisionFormula[];
+  frequentMistakes: Array<{
+    id: string;
+    subject: string;
+    question: string;
+    correctAnswer: string;
+    explanation?: string;
+  }>;
+}
+
 export interface AiMessage {
   id: string;
   role: "user" | "assistant";
@@ -515,6 +566,10 @@ export interface AiMessage {
   attachedDocumentId?: string;
   citations?: string[];
   citationDocs?: AiCitationDoc[];
+  feedback?: AiMessageFeedback;
+  feedbackComment?: string;
+  errorKind?: AiErrorKind;
+  retryPrompt?: string;
   isStreaming?: boolean;
   isError?: boolean;
 }
@@ -548,6 +603,20 @@ export interface ReplyQuote {
   messageType: ChatMessageType;
 }
 
+export const CHAT_REACTION_EMOJIS = ["👍", "❤️", "😂", "🔥", "💡", "🙏"] as const;
+export type ChatReactionEmoji = (typeof CHAT_REACTION_EMOJIS)[number];
+
+export interface MessageReactionEntry {
+  emoji: string;
+  userId: string;
+  userName: string;
+}
+
+export interface UserPresenceStatus {
+  isOnline: boolean;
+  lastSeenAt?: string;
+}
+
 export interface GroupMemberSummary {
   userId: string;
   name: string;
@@ -556,6 +625,8 @@ export interface GroupMemberSummary {
   role: GroupRole;
   joinedAt: string;
   lastReadAt?: string;
+  isOnline?: boolean;
+  lastSeenAt?: string;
   notificationPref: "all" | "mentions" | "muted";
 }
 
@@ -578,6 +649,7 @@ export interface GroupMessage {
   flagged?: boolean;
   flaggedReason?: string;
   flaggedAt?: string;
+  reactions?: MessageReactionEntry[];
   readBy: string[];
   timestamp: string;
   isMe: boolean;
@@ -598,6 +670,7 @@ export interface StudyGroup {
   createdBy?: string;
   createdByName?: string;
   memberCount: number;
+  unreadCount?: number;
   joined: boolean;
   myRole?: GroupRole;
   myNotificationPref?: "all" | "mentions" | "muted";
@@ -622,6 +695,8 @@ export interface PeerProfileSummary {
   followersCount?: number;
   isFriend?: boolean;
   isFollowing?: boolean;
+  isOnline?: boolean;
+  lastSeenAt?: string;
 }
 
 export interface FriendScoreSummary {
@@ -656,6 +731,8 @@ export interface DirectMessage {
   flagged?: boolean;
   flaggedReason?: string;
   flaggedAt?: string;
+  reactions?: MessageReactionEntry[];
+  deliveredAt?: string;
   readAt?: string;
   timestamp: string;
   isMe: boolean;
@@ -667,6 +744,37 @@ export interface DirectConversation {
   lastMessage?: DirectMessage;
   lastMessageAt: string;
   unreadCount: number;
+  archived?: boolean;
+}
+
+export type CommunityResourceType = "deck" | "plan" | "document" | "paper" | "note";
+
+export interface CommunityComment {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorInitials: string;
+  authorAvatarUrl?: string;
+  content: string;
+  createdAt: string;
+}
+
+export interface CommunityPost {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorInitials: string;
+  authorAvatarUrl?: string;
+  resourceType: CommunityResourceType;
+  resourceId?: string;
+  subject: string;
+  title: string;
+  summary: string;
+  upvotesCount: number;
+  hasUpvoted: boolean;
+  comments: CommunityComment[];
+  flagged?: boolean;
+  createdAt: string;
 }
 
 export interface AchievementCatalogItem {
@@ -811,6 +919,7 @@ export interface NotificationPrefs {
   quietHoursEnd?: string;
   dailyStudyReminderEnabled?: boolean;
   dailyStudyReminderTime?: string;
+  sessionRemindersEnabled?: boolean;
 }
 
 export interface TicketReply {
@@ -849,7 +958,7 @@ export interface SupportContact {
   displayOrder: number;
 }
 
-export type FaqCategory = "GCE" | "Bac" | "Account" | "AI" | "Payments" | "Technical";
+export type FaqCategory = "GCE" | "Bac" | "Account" | "AI" | "Payments" | "Technical" | "Offline";
 
 export interface FaqEntry {
   id: string;
@@ -1014,7 +1123,13 @@ export interface QuizGenerateResponse {
   user?: UserProfile;
 }
 
-export type ReportTargetType = "group" | "group_message" | "dm_message" | "document" | "user";
+export type ReportTargetType =
+  | "group"
+  | "group_message"
+  | "dm_message"
+  | "document"
+  | "user"
+  | "community_post";
 export type ReportStatus = "pending" | "resolved" | "rejected";
 
 export interface ContentReport {

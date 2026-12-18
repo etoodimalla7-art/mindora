@@ -22,6 +22,21 @@ export const SITE_EN: SiteDictionary = {
       description:
         "Search the bilingual MINDORA FAQ, message our student support team in 1 click on WhatsApp or email, and resolve account or AI questions fast.",
     },
+    faq: {
+      title: "MINDORA FAQ — GCE, BAC, Payments, Offline & Account",
+      description:
+        "Answers about GCE/BAC/WAEC past papers, AI Tutor, credits, offline storage, and account privacy on MINDORA.",
+    },
+    download: {
+      title: "Download MINDORA — Android APK, Google Play & App Store",
+      description:
+        "Download MINDORA for Android 8+ (direct APK and QR code) or join the iOS 15+ waitlist. Real screenshots, system requirements, and offline FAQ.",
+    },
+    howItWorks: {
+      title: "How MINDORA Works — 5 Steps to Exam Readiness",
+      description:
+        "See how to download MINDORA, create your account, choose your exam (GCE, BAC, WAEC), study with AI, and track real progress.",
+    },
     about: {
       title: "About MINDORA — Exam Mastery Built for Cameroon",
       description:
@@ -55,8 +70,9 @@ export const SITE_EN: SiteDictionary = {
   },
   nav: {
     features: "Features",
+    howItWorks: "How it works",
     pricing: "Pricing",
-    help: "Help",
+    help: "Help & FAQ",
     about: "About",
     contact: "Contact",
     download: "Download",
@@ -80,24 +96,70 @@ export const SITE_EN: SiteDictionary = {
   howItWorks: {
     title: "How it works",
     subtitle: "Three focused steps tailored to your country, education system, and exam subjects.",
+    pageTitle: "How MINDORA works in 5 steps",
+    pageSubtitle:
+      "From download to verified exam readiness: a step-by-step path built for GCE, Probatoire, BAC, WAEC, and University candidates.",
+    viewAllCta: "See the full 5-step guide",
     steps: [
       {
         number: "01",
-        title: "Sign up in 2 min",
+        title: "Download",
+        description:
+          "Install MINDORA on Android 8+ (direct APK) or open the responsive Web App from any browser.",
+      },
+      {
+        number: "02",
+        title: "Create an account",
         description:
           "Select your country, education system (Anglophone, Francophone, Technical, or University), specialty, and subjects.",
       },
       {
-        number: "02",
-        title: "Learn with AI",
+        number: "03",
+        title: "Revise & succeed",
         description:
-          "Ask the AI Tutor, ground answers strictly in your PDF notes via Document RAG, and retain concepts with SM-2 cards.",
+          "Study with the AI Tutor, retain concepts with SM-2 cards, practice timed mock exams, and track real progress.",
+      },
+    ],
+    fullSteps: [
+      {
+        number: "01",
+        title: "Download MINDORA",
+        description: "Get the signed Android APK or launch the bilingual EN/FR Web App immediately.",
+        detail: "Lightweight and built to stay responsive even on low-bandwidth mobile connections.",
+        screenshot: "/screenshots/screenshot-01-dashboard.webp",
+        alt: "MINDORA mobile dashboard screenshot",
+      },
+      {
+        number: "02",
+        title: "Create your secure account",
+        description: "Fast 2-minute sign-up protected by 6-digit email OTP verification.",
+        detail: "Your email and phone number stay strictly private and are never shown to other students.",
+        screenshot: "/screenshots/screenshot-08-onboarding.webp",
+        alt: "MINDORA onboarding and account setup screenshot",
       },
       {
         number: "03",
-        title: "Ace your exams",
-        description:
-          "Practice under timed mock exam conditions and review official past papers with complete mark schemes.",
+        title: "Choose your exam & subjects",
+        description: "Pick GCE O/A-Level, BEPC, Probatoire, BAC (C, D, A4, TI...), WAEC, or University tracks.",
+        detail: "Official past papers, SM-2 decks, and peer study groups adapt immediately to your syllabus.",
+        screenshot: "/screenshots/screenshot-04-past-papers.webp",
+        alt: "MINDORA official past papers catalog screenshot",
+      },
+      {
+        number: "04",
+        title: "Revise with AI & SM-2 flashcards",
+        description: "Ask questions or snap an exercise photo for step-by-step explanations anchored in your PDF notes.",
+        detail: "Lock in formulas using SM-2 spaced repetition and drill weak topics with timed quizzes.",
+        screenshot: "/screenshots/screenshot-02-ai-tutor.webp",
+        alt: "MINDORA AI Tutor with cited sources screenshot",
+      },
+      {
+        number: "05",
+        title: "Track real exam progress",
+        description: "Monitor subject readiness, active streaks, study minutes, and your Mistake Notebook.",
+        detail: "Unlock server-verified achievements and challenge friends to timed 10-question quiz battles.",
+        screenshot: "/screenshots/screenshot-07-progress.webp",
+        alt: "MINDORA progress analytics screenshot",
       },
     ],
   },
@@ -153,11 +215,11 @@ export const SITE_EN: SiteDictionary = {
       },
       {
         id: "mock-exams",
-        title: "Mock Exams",
+        title: "Practice (Quizzes & Mock Exams)",
         shortDesc:
-          "Simulate real exam conditions with a live countdown timer, automated grading, and detailed feedback.",
+          "Simulate real GCE, BAC, or WAEC exams with a live countdown timer, automated grading, and detailed feedback.",
         longDesc:
-          "Build timed practice exams customized by subject, duration, and difficulty. Track progress under real exam pressure and inspect full step-by-step explanations after submission.",
+          "Build quick quizzes or timed practice exams customized by subject, duration, and difficulty (GCE, Probatoire, BAC, WAEC). Inspect full step-by-step explanations and review mistakes automatically inside your Mistake Notebook.",
         benefits: [
           "Real exam timer with resilient answer saving",
           "Immediate scoring with topic breakdown and explanations",
@@ -254,6 +316,11 @@ export const SITE_EN: SiteDictionary = {
   reviews: {
     title: "They trust us",
     subtitle: "Authentic student feedback published only after academic moderation.",
+    averageLabel: "Average rating",
+    countLabel: "verified reviews",
+    sortRecent: "Most recent",
+    sortHighest: "Highest rated",
+    sortLowest: "Lowest rated",
     emptyTitle: "Be the first to share your review",
     emptyDescription:
       "No public student reviews have been approved yet. Share your honest experience after trying MINDORA.",
@@ -370,8 +437,19 @@ export const SITE_EN: SiteDictionary = {
   download: {
     title: "Download MINDORA now",
     subtitle: "Free. Works offline. EN + FR.",
+    pageTitle: "Download MINDORA",
+    pageSubtitle:
+      "Take your AI tutor, GCE/BAC/WAEC past papers, and SM-2 flashcards anywhere — on Android, iOS (soon), and the Web.",
+    playStoreLabel: "Google Play",
+    playStoreSub: "Play Store listing",
+    playStoreSoon: "Coming soon",
+    appStoreLabel: "App Store",
+    appStoreSub: "iPhone & iPad",
+    appStoreSoon: "Coming soon",
     androidTitle: "Android App (.APK)",
     androidCta: "Download APK",
+    apkPendingNote:
+      "No signed Android APK binary is compiled on this server yet. You can use the MINDORA Web App right now or join the release waitlist.",
     iosTitle: "iOS App (iPhone & iPad)",
     iosCta: "Coming soon to iOS",
     iosNotifyCta: "Notify me",
@@ -382,7 +460,65 @@ export const SITE_EN: SiteDictionary = {
     iosSubmitCta: "Notify me at launch",
     iosSuccess: "You are on the list! We will email you as soon as iOS launches.",
     qrTitle: "Scan from your phone",
-    qrDesc: "Point your phone camera at this QR code to download the Android APK directly.",
+    qrDesc: "Point your phone camera at this QR code to open the Android download page.",
+    stepsTitle: "Start in 3 simple steps",
+    steps: [
+      {
+        number: "01",
+        title: "Download",
+        description: "Install the Android app (direct APK) or open the Web App with zero installation.",
+      },
+      {
+        number: "02",
+        title: "Create an account",
+        description: "Pick your country, target exam (GCE, BAC, WAEC, University), and subjects.",
+      },
+      {
+        number: "03",
+        title: "Revise",
+        description: "Ask the AI Tutor, review SM-2 flashcards, and take timed mock exams.",
+      },
+    ],
+    screenshotsTitle: "Real app screenshots",
+    screenshotsSubtitle: "Preview MINDORA on Home, AI Tutor, Flashcards, Mock Exams, Study Groups, and Progress.",
+    requirementsTitle: "System requirements",
+    requirementsAndroid: [
+      "Android 8.0 (Oreo) or newer",
+      "~25 MB free storage for the app binary",
+      "50 MB+ recommended for offline PDF past papers",
+      "Internet connection required for AI Tutor and live chat",
+    ],
+    requirementsIos: [
+      "iOS 15.0 or newer (iPhone & iPad)",
+      "App Store submission in preparation",
+      "Responsive Web App ready in Safari today",
+    ],
+    faqTitle: "Download, storage & offline FAQ",
+    faqItems: [
+      {
+        question: "How large is the MINDORA app?",
+        answer:
+          "The Android APK is under 25 MB. Flashcard decks take only a few kilobytes and each downloaded PDF past paper is typically 0.5–4 MB.",
+      },
+      {
+        question: "How can I manage storage space on my phone?",
+        answer:
+          "Open Settings → Storage to inspect exact usage (PDFs, flashcards, logs) and clear cached files without losing your account or saved favorites.",
+      },
+      {
+        question: "What works offline without internet?",
+        answer:
+          "SM-2 flashcards, downloaded PDF past papers, favorites, Mistake Notebook, study schedule, and the local calculator work offline. AI Tutor and live chat require internet.",
+      },
+      {
+        question: "How do I verify the direct APK file?",
+        answer:
+          "When a signed binary is published, the server verifies its Android signature and exposes its SHA-256 checksum so you can confirm file integrity before installing.",
+      },
+    ],
+    shaLabel: "SHA-256 Checksum",
+    versionLabel: "Version",
+    sizeLabel: "Size",
   },
   footer: {
     tagline:

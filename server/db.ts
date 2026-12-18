@@ -22,6 +22,7 @@ import {
   type AdminUserActivityPayload,
   type AdminUserSummary,
   type AiConversation,
+  type AiFeedbackRecord,
   type AnalyticsEventName,
   type AnalyticsEventRecord,
   type AnalyticsPeriod,
@@ -62,6 +63,10 @@ import {
   type PublicProfilePayload,
   type PublicReviewRecord,
   type PublicUserProfile,
+  type CommunityComment,
+  type CommunityPost,
+  type CommunityResourceType,
+  type MessageReactionEntry,
   type PublicUserStats,
   type QuotaConfig,
   type QuotaSummary,
@@ -125,11 +130,20 @@ export interface ServerUser extends UserProfile {
   lockedUntil?: number;
   activityDates: string[];
   lastActivityAt?: string;
+  lastSeenAt?: string;
   createdAt: string;
   aiMessageCount?: number;
   flashcardsReviewedCount?: number;
   dmsSentCount?: number;
   monthlyUsage?: QuotaUsagePeriod;
+}
+
+let onlineCheckerFn: ((userId: string) => boolean) | null = null;
+export function registerPresenceChecker(fn: (userId: string) => boolean): void {
+  onlineCheckerFn = fn;
+}
+export function isUserOnlineNow(userId: string): boolean {
+  return onlineCheckerFn ? onlineCheckerFn(userId) : false;
 }
 
 export interface SessionRecord {
@@ -190,6 +204,7 @@ export interface StoredGroupMessage {
   flaggedReason?: string;
   flaggedAt?: string;
   flaggedBy?: string;
+  reactions?: MessageReactionEntry[];
   readBy: string[];
   timestamp: string;
 }
@@ -223,6 +238,8 @@ export interface StoredDirectConversation {
   participantIds: [string, string];
   createdAt: string;
   lastMessageAt: string;
+  archivedBy?: string[];
+  deletedAtBy?: Record<string, string>;
 }
 
 export interface StoredDirectMessage {
@@ -246,8 +263,31 @@ export interface StoredDirectMessage {
   flaggedReason?: string;
   flaggedAt?: string;
   flaggedBy?: string;
+  reactions?: MessageReactionEntry[];
+  deliveredAt?: string;
   readAt?: string;
+  createdAtIso?: string;
   timestamp: string;
+}
+
+export interface StoredCommunityPost {
+  id: string;
+  authorId: string;
+  authorName: string;
+  authorInitials: string;
+  authorAvatarUrl?: string;
+  resourceType: CommunityResourceType;
+  resourceId?: string;
+  subject: string;
+  title: string;
+  summary: string;
+  upvotes: string[];
+  comments: CommunityComment[];
+  flagged?: boolean;
+  flaggedReason?: string;
+  flaggedAt?: string;
+  deletedAt?: string;
+  createdAt: string;
 }
 
 export interface StoredBattleQuestion extends BattleQuestion {
@@ -379,6 +419,8 @@ export interface MindoraDatabase {
   officialMockExams: OfficialMockExam[];
   paymentTransactions: PaymentTransaction[];
   quotaConfig: QuotaConfig;
+  communityPosts: StoredCommunityPost[];
+  aiFeedbacks: AiFeedbackRecord[];
 }
 
 const DEFAULT_DB: MindoraDatabase = {
@@ -420,6 +462,8 @@ const DEFAULT_DB: MindoraDatabase = {
   officialMockExams: structuredClone(DEFAULT_OFFICIAL_MOCK_EXAMS),
   paymentTransactions: [],
   quotaConfig: structuredClone(DEFAULT_QUOTA_CONFIG),
+  communityPosts: [],
+  aiFeedbacks: [],
 };
 
 function readDb(): MindoraDatabase {
@@ -465,6 +509,8 @@ function readDb(): MindoraDatabase {
     if (!Array.isArray(merged.analyticsEvents)) merged.analyticsEvents = [];
     if (!Array.isArray(merged.feedbacks)) merged.feedbacks = [];
     if (!Array.isArray(merged.mistakes)) merged.mistakes = [];
+    if (!Array.isArray(merged.communityPosts)) merged.communityPosts = [];
+    if (!Array.isArray(merged.aiFeedbacks)) merged.aiFeedbacks = [];
     if (!Array.isArray(merged.officialPastPapers) || merged.officialPastPapers.length === 0) {
       merged.officialPastPapers = structuredClone(OFFICIAL_PAST_PAPERS_CATALOG);
     }
@@ -1296,6 +1342,8 @@ export function toPeerSummary(
     followersCount,
     isFriend: viewerFriendIds.includes(user.id),
     isFollowing,
+    isOnline: isUserOnlineNow(user.id),
+    lastSeenAt: user.lastSeenAt || user.lastActivityAt,
   };
 }
 
@@ -1560,6 +1608,7 @@ export function toGroupMessageDto(m: StoredGroupMessage, viewerId: string): Grou
     flagged: Boolean(m.flagged),
     flaggedReason: m.flaggedReason,
     flaggedAt: m.flaggedAt,
+    reactions: Array.isArray(m.reactions) ? m.reactions : [],
     readBy: Array.isArray(m.readBy) ? m.readBy : [m.senderId],
     timestamp: m.timestamp,
     isMe: m.senderId === viewerId,
@@ -1594,6 +1643,8 @@ export function toStudyGroupDto(
           role: mRec?.role || (uid === group.createdBy ? "owner" : "member"),
           joinedAt: mRec?.joinedAt || group.createdAt,
           lastReadAt: mRec?.lastReadAt,
+          isOnline: isUserOnlineNow(uid),
+          lastSeenAt: u.lastSeenAt || u.lastActivityAt,
           notificationPref: mRec?.notificationPref || "all",
         } as GroupMemberSummary;
       })
@@ -1601,6 +1652,15 @@ export function toStudyGroupDto(
   }
 
   const viewerBlocked = new Set(Array.isArray(viewer?.blockedUserIds) ? viewer.blockedUserIds : []);
+  const visibleMessages = (group.messages || []).filter((m) => !viewerBlocked.has(m.senderId));
+  const unreadCount = joined
+    ? visibleMessages.filter(
+        (m) =>
+          !m.deletedAt &&
+          m.senderId !== viewerId &&
+          !(Array.isArray(m.readBy) && m.readBy.includes(viewerId))
+      ).length
+    : 0;
 
   return {
     id: group.id,
@@ -1618,6 +1678,7 @@ export function toStudyGroupDto(
     createdByName: group.createdByName || db.users[group.createdBy]?.name || "MINDORA",
     createdAt: group.createdAt,
     memberCount: group.memberIds.length,
+    unreadCount,
     joined,
     myRole: myMember?.role,
     myNotificationPref: myMember?.notificationPref || "all",
@@ -1625,9 +1686,7 @@ export function toStudyGroupDto(
     bannedUserIds: canModerate ? group.bannedUserIds || [] : undefined,
     suspended: Boolean(group.suspended),
     suspendedAt: group.suspendedAt,
-    messages: (group.messages || [])
-      .filter((m) => !viewerBlocked.has(m.senderId))
-      .map((m) => toGroupMessageDto(m, viewerId)),
+    messages: visibleMessages.map((m) => toGroupMessageDto(m, viewerId)),
   };
 }
 
@@ -1654,6 +1713,8 @@ export function toDirectMessageDto(m: StoredDirectMessage, viewerId: string): Di
     flagged: Boolean(m.flagged),
     flaggedReason: m.flaggedReason,
     flaggedAt: m.flaggedAt,
+    reactions: Array.isArray(m.reactions) ? m.reactions : [],
+    deliveredAt: m.deliveredAt,
     readAt: m.readAt,
     timestamp: m.timestamp,
     isMe: m.senderId === viewerId,
@@ -1674,7 +1735,16 @@ export function toDirectConversationDto(
   const peerUser = db.users[peerId];
   if (!peerUser) return null;
 
-  const msgs = db.directMessages.filter((m) => m.conversationId === conv.id);
+  const deletedCutoff = conv.deletedAtBy?.[viewerId];
+  const allMsgs = db.directMessages.filter((m) => m.conversationId === conv.id);
+  const msgs = deletedCutoff
+    ? allMsgs.filter((m) => (m.createdAtIso || "") > deletedCutoff)
+    : allMsgs;
+
+  if (deletedCutoff && msgs.length === 0) {
+    return null;
+  }
+
   const lastRaw = msgs[msgs.length - 1];
   const unreadCount = msgs.filter(
     (m) => m.senderId !== viewerId && !m.readAt && !m.deletedAt
@@ -1686,6 +1756,33 @@ export function toDirectConversationDto(
     lastMessage: lastRaw ? toDirectMessageDto(lastRaw, viewerId) : undefined,
     lastMessageAt: conv.lastMessageAt,
     unreadCount,
+    archived: Boolean(conv.archivedBy?.includes(viewerId)),
+  };
+}
+
+export function toCommunityPostDto(
+  post: StoredCommunityPost,
+  viewerId: string
+): CommunityPost {
+  const db = getDb();
+  const author = db.users[post.authorId];
+  const upvotes = Array.isArray(post.upvotes) ? post.upvotes : [];
+  return {
+    id: post.id,
+    authorId: post.authorId,
+    authorName: author ? stripHtmlBrackets(author.name) : post.authorName,
+    authorInitials: author ? getInitials(author.name) : post.authorInitials,
+    authorAvatarUrl: author?.avatarUrl || post.authorAvatarUrl,
+    resourceType: post.resourceType,
+    resourceId: post.resourceId,
+    subject: post.subject,
+    title: post.title,
+    summary: post.summary,
+    upvotesCount: upvotes.length,
+    hasUpvoted: upvotes.includes(viewerId),
+    comments: Array.isArray(post.comments) ? post.comments : [],
+    flagged: Boolean(post.flagged),
+    createdAt: post.createdAt,
   };
 }
 

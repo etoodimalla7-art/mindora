@@ -39,8 +39,11 @@ export const MindoraLogo: React.FC<{
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <img
-        src="/mindora_logo.png"
+        src="/mindora_logo.webp"
         alt="MINDORA"
+        width={48}
+        height={48}
+        decoding="async"
         className={`${dims} shrink-0 rounded-xl shadow-sm object-cover`}
       />
       {showText && (
@@ -57,7 +60,7 @@ export const MindoraLogo: React.FC<{
 };
 
 export const PageHeader: React.FC<{
-  title: string;
+  title: React.ReactNode;
   subtitle?: string;
   onBack?: () => void;
   actions?: React.ReactNode;

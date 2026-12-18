@@ -22,6 +22,21 @@ export const SITE_FR: SiteDictionary = {
       description:
         "Consulte la FAQ bilingue MINDORA, contacte directement l'équipe support sur WhatsApp ou par e-mail et résous tes questions en quelques minutes.",
     },
+    faq: {
+      title: "FAQ MINDORA — GCE, BAC, Paiements, Hors-ligne & Compte",
+      description:
+        "Toutes les réponses sur les annales GCE/BAC/WAEC, le Tuteur IA, les crédits, le mode hors-ligne et la sécurité de ton compte MINDORA.",
+    },
+    download: {
+      title: "Télécharger MINDORA — Android APK, Google Play & App Store",
+      description:
+        "Télécharge MINDORA pour Android 8+ (APK direct et QR code) ou inscris-toi à l'alerte iOS 15+. Captures réelles, prérequis et FAQ stockage/hors-ligne.",
+    },
+    howItWorks: {
+      title: "Comment ça marche — 5 étapes pour réussir avec MINDORA",
+      description:
+        "Découvre comment télécharger MINDORA, créer ton compte, choisir ton examen (GCE, BAC, WAEC), réviser avec l'IA et suivre ta progression réelle.",
+    },
     about: {
       title: "À propos de MINDORA — Mission éducative au Cameroun",
       description:
@@ -55,8 +70,9 @@ export const SITE_FR: SiteDictionary = {
   },
   nav: {
     features: "Fonctionnalités",
+    howItWorks: "Comment ça marche",
     pricing: "Tarifs",
-    help: "Aide",
+    help: "Aide & FAQ",
     about: "À propos",
     contact: "Contact",
     download: "Télécharger",
@@ -80,24 +96,70 @@ export const SITE_FR: SiteDictionary = {
   howItWorks: {
     title: "Comment ça marche ?",
     subtitle: "Un parcours simple en trois étapes, calibré sur ton système éducatif et tes matières.",
+    pageTitle: "Comment fonctionne MINDORA en 5 étapes",
+    pageSubtitle:
+      "Du téléchargement jusqu'au suivi de ta progression réelle : un parcours pensé pour les candidats GCE, Probatoire, BAC, WAEC et Université.",
+    viewAllCta: "Voir le guide détaillé en 5 étapes",
     steps: [
       {
         number: "01",
-        title: "Inscris-toi en 2 min",
+        title: "Télécharger",
+        description:
+          "Installe MINDORA sur Android 8+ (APK direct) ou ouvre immédiatement la Web App depuis n'importe quel navigateur.",
+      },
+      {
+        number: "02",
+        title: "Créer un compte",
         description:
           "Choisis ton pays, ton système (Francophone, Anglophone, Technique ou Université), ta filière et tes matières.",
       },
       {
-        number: "02",
-        title: "Apprends avec l'IA",
+        number: "03",
+        title: "Réviser",
         description:
-          "Pose tes questions au Tuteur IA, révise tes cours avec le mode RAG documentaire et mémorise tes fiches SM-2.",
+          "Révise avec le Tuteur IA, mémorise tes fiches SM-2, entraîne-toi sur les examens blancs et suis ta progression.",
+      },
+    ],
+    fullSteps: [
+      {
+        number: "01",
+        title: "Télécharger MINDORA",
+        description: "Récupère l'APK Android signé ou lance directement la Web App bilingue FR/EN.",
+        detail: "L'application est légère, rapide et conçue pour fonctionner même avec une connexion mobile limitée.",
+        screenshot: "/screenshots/screenshot-01-dashboard.webp",
+        alt: "Tableau de bord MINDORA sur mobile",
+      },
+      {
+        number: "02",
+        title: "Créer ton compte sécurisé",
+        description: "Inscription rapide en moins de 2 minutes avec vérification OTP par e-mail.",
+        detail: "Tes données personnelles (e-mail, téléphone) restent strictement privées et ne sont jamais exposées aux autres élèves.",
+        screenshot: "/screenshots/screenshot-08-onboarding.webp",
+        alt: "Écran d'inscription et configuration MINDORA",
       },
       {
         number: "03",
-        title: "Réussis tes examens",
-        description:
-          "Entraîne-toi sur des examens blancs chronométrés et des annales officielles avec corrigés détaillés.",
+        title: "Choisir ton examen et tes matières",
+        description: "Sélectionne GCE O/A-Level, BEPC, Probatoire, BAC (C, D, A4, TI...), WAEC ou Université.",
+        detail: "Les annales officielles, flashcards recommandées et groupes d'étude s'adaptent automatiquement à ta filière.",
+        screenshot: "/screenshots/screenshot-04-past-papers.webp",
+        alt: "Catalogue des annales officielles GCE et BAC",
+      },
+      {
+        number: "04",
+        title: "Réviser avec l'IA et les flashcards SM-2",
+        description: "Pose tes questions ou envoie une photo d'exercice au Tuteur IA ancré sur tes cours PDF.",
+        detail: "Mémorise les formules clés grâce à la répétition espacée SM-2 et teste-toi avec des quiz chronométrés.",
+        screenshot: "/screenshots/screenshot-02-ai-tutor.webp",
+        alt: "Tuteur IA MINDORA avec citations de cours",
+      },
+      {
+        number: "05",
+        title: "Suivre sa progression réelle",
+        description: "Analyse ton taux de préparation par matière, ta série quotidienne (streak) et ton carnet d'erreurs.",
+        detail: "Débloque des badges sur tes progrès réels et défie tes amis en duels chronométrés de 10 questions.",
+        screenshot: "/screenshots/screenshot-07-progress.webp",
+        alt: "Écran de progression et statistiques MINDORA",
       },
     ],
   },
@@ -153,11 +215,11 @@ export const SITE_FR: SiteDictionary = {
       },
       {
         id: "mock-exams",
-        title: "Mock Exams",
+        title: "S'entraîner (Quiz & Examens blancs)",
         shortDesc:
-          "Simule un examen dans les conditions réelles. Timer, correction automatique, feedback détaillé.",
+          "Simule un examen GCE, BAC ou WAEC dans les conditions réelles. Timer, correction automatique et feedback détaillé.",
         longDesc:
-          "Compose un examen blanc sur mesure par matière, durée et difficulté. Un chronomètre en direct encadre ton épreuve avant l'évaluation instantanée, le score sur 100 % et les explications de chaque erreur.",
+          "Compose un quiz rapide ou un examen blanc sur mesure par matière, durée et difficulté (GCE, Probatoire, BAC, WAEC). Un chronomètre en direct encadre ton épreuve avant la correction immédiate et l'ajout automatique au carnet d'erreurs.",
         benefits: [
           "Conditions réelles avec minuteur et sauvegarde automatique",
           "Correction immédiate avec barème et explications détaillées",
@@ -255,6 +317,11 @@ export const SITE_FR: SiteDictionary = {
     title: "Ils nous font confiance",
     subtitle:
       "Retours authentiques publiés par des étudiants vérifiés après modération.",
+    averageLabel: "Note moyenne",
+    countLabel: "avis vérifiés",
+    sortRecent: "Plus récents",
+    sortHighest: "Mieux notés",
+    sortLowest: "Notes croissantes",
     emptyTitle: "Sois le premier à donner ton avis",
     emptyDescription:
       "Aucun avis public n'a encore été validé. Partage ton expérience réelle sur MINDORA après ta session d'étude.",
@@ -370,12 +437,23 @@ export const SITE_FR: SiteDictionary = {
   },
   download: {
     title: "Télécharge MINDORA maintenant",
-    subtitle: "Gratuit. Fonctionne offline. FR + EN.",
+    subtitle: "Gratuit. Fonctionne hors-ligne. FR + EN.",
+    pageTitle: "Télécharger MINDORA",
+    pageSubtitle:
+      "Emporte ton tuteur IA, tes annales GCE/BAC/WAEC et tes fiches SM-2 partout avec toi — sur Android, iOS (bientôt) et Web.",
+    playStoreLabel: "Google Play",
+    playStoreSub: "Fiche Play Store",
+    playStoreSoon: "Bientôt disponible",
+    appStoreLabel: "App Store",
+    appStoreSub: "iPhone & iPad",
+    appStoreSoon: "Bientôt disponible",
     androidTitle: "Application Android (.APK)",
     androidCta: "Télécharger l'APK",
+    apkPendingNote:
+      "Aucun binaire APK signé n'est encore compilé sur ce serveur. En attendant, utilise immédiatement la Web App MINDORA ou inscris-toi aux alertes de sortie.",
     iosTitle: "Version iOS (iPhone & iPad)",
     iosCta: "Bientôt sur iOS",
-    iosNotifyCta: "Notifier moi",
+    iosNotifyCta: "Me notifier",
     iosModalTitle: "Être averti de la sortie iOS",
     iosModalDesc:
       "Laisse ton adresse e-mail pour recevoir une notification dès que l'application MINDORA pour iOS sera disponible sur l'App Store.",
@@ -383,7 +461,65 @@ export const SITE_FR: SiteDictionary = {
     iosSubmitCta: "M'avertir au lancement",
     iosSuccess: "C'est noté ! Tu recevras un e-mail dès la sortie sur iOS.",
     qrTitle: "Scanner depuis ton téléphone",
-    qrDesc: "Pointe l'appareil photo vers ce QR code pour télécharger directement l'APK Android.",
+    qrDesc: "Pointe l'appareil photo vers ce QR code pour accéder au téléchargement Android.",
+    stepsTitle: "Commence en 3 étapes simples",
+    steps: [
+      {
+        number: "01",
+        title: "Télécharger",
+        description: "Récupère l'application Android (APK direct) ou ouvre la version Web sans installation.",
+      },
+      {
+        number: "02",
+        title: "Créer un compte",
+        description: "Sélectionne ton pays, ton examen (GCE, BAC, WAEC, Université) et tes matières.",
+      },
+      {
+        number: "03",
+        title: "Réviser",
+        description: "Pose tes questions au Tuteur IA, révise tes fiches SM-2 et lance tes examens blancs.",
+      },
+    ],
+    screenshotsTitle: "Captures réelles de l'application",
+    screenshotsSubtitle: "Découvre l'interface mobile MINDORA sur Accueil, Tuteur IA, Flashcards, Quiz, Groupes et Progression.",
+    requirementsTitle: "Configuration requise",
+    requirementsAndroid: [
+      "Android 8.0 (Oreo) ou supérieur",
+      "~25 Mo d'espace libre pour l'application",
+      "50 Mo+ recommandés pour les annales PDF hors-ligne",
+      "Connexion requise pour le Tuteur IA et le chat temps réel",
+    ],
+    requirementsIos: [
+      "iOS 15.0 ou supérieur (iPhone & iPad)",
+      "Publication App Store en cours de préparation",
+      "Web App responsive compatible Safari dès maintenant",
+    ],
+    faqTitle: "FAQ téléchargement, stockage & hors-ligne",
+    faqItems: [
+      {
+        question: "Quelle est la taille de l'application MINDORA ?",
+        answer:
+          "L'APK Android pèse moins de 25 Mo. Les paquets de flashcards ne prennent que quelques kilo-octets et chaque annale PDF téléchargée occupe environ 0,5 à 4 Mo.",
+      },
+      {
+        question: "Comment gérer l'espace de stockage sur mon téléphone ?",
+        answer:
+          "Rends-toi dans Paramètres → Stockage pour consulter la répartition exacte (PDF, fiches, journaux) et vider le cache hors-ligne sans perdre ton compte ni tes favoris.",
+      },
+      {
+        question: "Que puis-je utiliser sans connexion internet ?",
+        answer:
+          "Tes fiches SM-2, tes annales PDF téléchargées, tes favoris, ton carnet d'erreurs, ton planning et la calculatrice locale fonctionnent hors-ligne. Le Tuteur IA et les chats nécessitent internet.",
+      },
+      {
+        question: "L'application est-elle sûre à installer hors Google Play ?",
+        answer:
+          "Oui : lorsque le build signé est disponible, le serveur vérifie sa signature Android et affiche l'empreinte SHA-256 pour que tu puisses contrôler l'intégrité du fichier.",
+      },
+    ],
+    shaLabel: "Empreinte SHA-256",
+    versionLabel: "Version",
+    sizeLabel: "Taille",
   },
   footer: {
     tagline:

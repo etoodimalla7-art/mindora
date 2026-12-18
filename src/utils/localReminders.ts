@@ -325,3 +325,94 @@ export async function triggerTestStudyReminder(params: {
 
   return "in_app";
 }
+
+const SESSION_REMINDER_ID_BASE = 10100;
+const SESSION_REMINDER_MAX = 40;
+
+export interface PlannerReminderSessionInput {
+  id: string;
+  subject: string;
+  topic: string;
+  scheduledDate: string;
+  scheduledTime: string;
+  status: string;
+}
+
+/**
+ * Schedules local device notifications for upcoming SCHEDULED planner sessions
+ * (next 7 days). Safe no-op on web browsers (handled by in-app reminder polling).
+ */
+export async function syncPlannerSessionReminders(params: {
+  enabled: boolean;
+  sessions: PlannerReminderSessionInput[];
+  isFr: boolean;
+}): Promise<{ scheduledCount: number; mode: "native" | "in_app" | "disabled" }> {
+  const nativeReady = isCapacitorNative() && isPluginAvailable("LocalNotifications");
+  const now = Date.now();
+  const maxAhead = now + 7 * 86_400_000;
+
+  const upcoming = params.enabled
+    ? params.sessions
+        .filter((s) => s.status === "SCHEDULED")
+        .map((s) => {
+          const [y, m, d] = (s.scheduledDate || "").split("-").map(Number);
+          const [hh, mm] = normalizeReminderTime(s.scheduledTime).split(":").map(Number);
+          if (!y || !m || !d) return null;
+          const when = new Date(y, m - 1, d, hh, mm, 0, 0).getTime();
+          if (!Number.isFinite(when) || when <= now + 15_000 || when > maxAhead) return null;
+          return { session: s, when };
+        })
+        .filter((x): x is { session: PlannerReminderSessionInput; when: number } => x !== null)
+        .sort((a, b) => a.when - b.when)
+        .slice(0, SESSION_REMINDER_MAX)
+    : [];
+
+  if (!nativeReady) {
+    return {
+      scheduledCount: upcoming.length,
+      mode: params.enabled ? "in_app" : "disabled",
+    };
+  }
+
+  try {
+    const idsToCancel = Array.from({ length: SESSION_REMINDER_MAX }, (_, idx) => ({
+      id: SESSION_REMINDER_ID_BASE + idx,
+    }));
+    await LocalNotifications.cancel({ notifications: idsToCancel }).catch(() => {});
+
+    if (!params.enabled || upcoming.length === 0) {
+      return { scheduledCount: 0, mode: params.enabled ? "native" : "disabled" };
+    }
+
+    const perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== "granted") {
+      return { scheduledCount: upcoming.length, mode: "in_app" };
+    }
+
+    await ensureReminderChannel(params.isFr);
+    await LocalNotifications.schedule({
+      notifications: upcoming.map((item, idx) => ({
+        id: SESSION_REMINDER_ID_BASE + idx,
+        title: params.isFr
+          ? `MINDORA · Séance : ${item.session.subject}`
+          : `MINDORA · Session: ${item.session.subject}`,
+        body: params.isFr
+          ? `${item.session.topic} commence maintenant (${item.session.scheduledTime}).`
+          : `${item.session.topic} starts now (${item.session.scheduledTime}).`,
+        channelId: CHANNEL_ID,
+        schedule: { at: new Date(item.when) },
+        extra: {
+          targetRoute: `/session/${item.session.id}`,
+          source: "planner_session_reminder",
+        },
+      })),
+    });
+    return { scheduledCount: upcoming.length, mode: "native" };
+  } catch {
+    return {
+      scheduledCount: upcoming.length,
+      mode: params.enabled ? "in_app" : "disabled",
+    };
+  }
+}
+

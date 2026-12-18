@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
   BookOpen,
+  CalendarPlus,
   CheckCircle2,
   Download,
   FileText,
@@ -399,10 +400,40 @@ export const MistakeNotebookView: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]">
             <p className="text-xs text-slate-600 dark:text-[#94A3B8]">
               {isFr
-                ? "Export hors-ligne (énoncés + corrections) :"
-                : "Offline export (questions + answers):"}
+                ? "Export hors-ligne ou planification ciblée :"
+                : "Offline export or targeted planning:"}
             </p>
             <div className="flex flex-wrap gap-2">
+              {pendingTotal > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const topMistake = state.mistakes.find((m) => m.status !== "mastered");
+                    const subject =
+                      subjectFilter !== "ALL"
+                        ? subjectFilter
+                        : topMistake?.subject || "";
+                    const topic = topMistake?.topic
+                      ? isFr
+                        ? `Erreurs : ${topMistake.topic}`
+                        : `Mistakes: ${topMistake.topic}`
+                      : isFr
+                        ? "Révision ciblée du carnet d'erreurs"
+                        : "Targeted mistake notebook review";
+                    navigate(
+                      `/planner?newSession=1&subject=${encodeURIComponent(
+                        subject
+                      )}&topic=${encodeURIComponent(topic)}&source=mistakes`
+                    );
+                  }}
+                  className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                >
+                  <CalendarPlus className="h-3.5 w-3.5" />
+                  <span>
+                    {isFr ? "Planifier dans le Planner" : "Schedule in Planner"}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 disabled={Boolean(exportingFormat)}
@@ -602,23 +633,42 @@ export const MistakeNotebookView: React.FC = () => {
                   <span className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
                     {item.examTitle} · {item.lastMissedAt.slice(0, 10)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => startTargetedReview([item])}
-                    className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-[#818CF8]"
-                  >
-                    {isMastered ? (
-                      <>
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>{isFr ? "Rejouer" : "Practice Again"}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Target className="h-3.5 w-3.5" />
-                        <span>{isFr ? "Corriger maintenant" : "Drill Now"}</span>
-                      </>
-                    )}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const topic = isFr
+                          ? `Erreur : ${item.topic}`
+                          : `Mistake: ${item.topic}`;
+                        navigate(
+                          `/planner?newSession=1&subject=${encodeURIComponent(
+                            item.subject
+                          )}&topic=${encodeURIComponent(topic)}&source=mistakes`
+                        );
+                      }}
+                      className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"
+                    >
+                      <CalendarPlus className="h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" />
+                      <span>{isFr ? "Planifier" : "Schedule"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => startTargetedReview([item])}
+                      className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                    >
+                      {isMastered ? (
+                        <>
+                          <Sparkles className="h-3.5 w-3.5" />
+                          <span>{isFr ? "Rejouer" : "Practice Again"}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Target className="h-3.5 w-3.5" />
+                          <span>{isFr ? "Corriger maintenant" : "Drill Now"}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
                 </div>
               </MindoraCard>
             );

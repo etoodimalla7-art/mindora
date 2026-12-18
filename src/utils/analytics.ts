@@ -3,12 +3,67 @@ import { ANALYTICS_EVENT_NAMES, AnalyticsEventName } from "../types/mindora";
 import { getAccessToken } from "./authStorage";
 import { getApiBaseUrl, isCapacitorNative, resolveApiUrl } from "./apiBase";
 
+export const COOKIE_CONSENT_KEY = "mindora_cookie_consent_v1";
+export const COOKIE_CONSENT_EVENT = "mindora:cookie-consent";
+export type CookieConsentValue = "accepted" | "essential_only";
+
 const ALLOWED_EVENTS = new Set<string>(ANALYTICS_EVENT_NAMES);
 
 let posthogBootstrapped = false;
 let posthogEnabled = false;
 let consoleFallbackLogged = false;
 let sessionIdMemory = "";
+
+export function getCookieConsent(): CookieConsentValue | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (val === "accepted" || val === "essential_only") return val;
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function hasAnalyticsConsent(): boolean {
+  return getCookieConsent() === "accepted";
+}
+
+export function setCookieConsent(value: CookieConsentValue): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(COOKIE_CONSENT_KEY, value);
+  } catch {
+    // Ignore storage error
+  }
+  if (value === "accepted") {
+    initAnalytics();
+  } else if (posthogEnabled) {
+    try {
+      posthog.opt_out_capturing();
+    } catch {
+      // Ignore opt-out error
+    }
+  }
+  window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_EVENT, { detail: value }));
+}
+
+export function resetCookieConsent(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(COOKIE_CONSENT_KEY);
+  } catch {
+    // Ignore storage error
+  }
+  if (posthogEnabled) {
+    try {
+      posthog.opt_out_capturing();
+    } catch {
+      // Ignore opt-out error
+    }
+  }
+  window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_EVENT, { detail: null }));
+}
 
 function getOrCreateSessionId(): string {
   if (sessionIdMemory) return sessionIdMemory;
@@ -51,7 +106,19 @@ export function isPostHogConfigured(): boolean {
 }
 
 export function initAnalytics(): void {
-  if (typeof window === "undefined" || posthogBootstrapped) return;
+  if (typeof window === "undefined") return;
+  if (!hasAnalyticsConsent()) return;
+
+  if (posthogBootstrapped) {
+    if (posthogEnabled) {
+      try {
+        posthog.opt_in_capturing();
+      } catch {
+        // Ignore opt-in error
+      }
+    }
+    return;
+  }
   posthogBootstrapped = true;
 
   const key = (import.meta.env?.VITE_POSTHOG_KEY || "").trim();
@@ -62,7 +129,7 @@ export function initAnalytics(): void {
     if (!consoleFallbackLogged) {
       consoleFallbackLogged = true;
       console.info(
-        "[Analytics] VITE_POSTHOG_KEY non configurée — events loggés en console et persistés via POST /api/analytics/events."
+        "[Analytics] Consentement actif — événements anonymisés envoyés via POST /api/analytics/events."
       );
     }
     return;
@@ -72,6 +139,7 @@ export function initAnalytics(): void {
     api_host: host,
     autocapture: false,
     capture_pageview: false,
+    respect_dnt: true,
     persistence: "localStorage",
     loaded: (ph) => {
       if (import.meta.env?.DEV) ph.debug();
@@ -105,6 +173,8 @@ export function trackEvent(
 ): void {
   if (typeof window === "undefined") return;
   if (!ALLOWED_EVENTS.has(eventName)) return;
+  // Strictly honor cookie consent before firing analytics
+  if (!hasAnalyticsConsent()) return;
 
   initAnalytics();
   const cleanProps = sanitizeProps(properties);
@@ -113,8 +183,6 @@ export function trackEvent(
 
   if (posthogEnabled) {
     posthog.capture(eventName, { ...cleanProps, sessionId });
-  } else {
-    console.info("[PostHog mock]", eventName, cleanProps);
   }
 
   const token = getAccessToken();
@@ -149,12 +217,11 @@ export function identifyUser(
   traits?: Record<string, unknown>
 ): void {
   if (typeof window === "undefined" || !userId) return;
+  if (!hasAnalyticsConsent()) return;
   initAnalytics();
   const cleanTraits = sanitizeProps(traits);
   if (posthogEnabled) {
     posthog.identify(userId, cleanTraits);
-  } else {
-    console.info("[PostHog mock identify]", userId, cleanTraits);
   }
 }
 

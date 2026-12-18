@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/PublicHomeView-B-ep_SIO.js","assets/PublicLayout-BqzJ7g0y.js","assets/PublicPages-N76FbmfF.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/PublicHomeView-C5mxDogk.js","assets/PublicLayout-CFi2zpa5.js","assets/PublicPages-DIfjVKWY.js"])))=>i.map(i=>d[i]);
 var __defProp = Object.defineProperty;
 var __typeError = (msg) => {
   throw TypeError(msg);
@@ -24404,7 +24404,7 @@ registerPlugin("CapacitorHttp", {
   web: () => new CapacitorHttpPluginWeb()
 });
 const App$1 = registerPlugin("App", {
-  web: () => __vitePreload(() => import("./web-Boyw_pCc.js"), true ? [] : void 0).then((m2) => new m2.AppWeb())
+  web: () => __vitePreload(() => import("./web-ZpUDfGB-.js"), true ? [] : void 0).then((m2) => new m2.AppWeb())
 });
 var Weekday;
 (function(Weekday2) {
@@ -24417,10 +24417,10 @@ var Weekday;
   Weekday2[Weekday2["Saturday"] = 7] = "Saturday";
 })(Weekday || (Weekday = {}));
 const LocalNotifications = registerPlugin("LocalNotifications", {
-  web: () => __vitePreload(() => import("./web-DiI14lit.js"), true ? [] : void 0).then((m2) => new m2.LocalNotificationsWeb())
+  web: () => __vitePreload(() => import("./web-C5N0zepJ.js"), true ? [] : void 0).then((m2) => new m2.LocalNotificationsWeb())
 });
 const Network = registerPlugin("Network", {
-  web: () => __vitePreload(() => import("./web--IdXr_qu.js"), true ? [] : void 0).then((m2) => new m2.NetworkWeb())
+  web: () => __vitePreload(() => import("./web-wnIV5puS.js"), true ? [] : void 0).then((m2) => new m2.NetworkWeb())
 });
 const PushNotifications = registerPlugin("PushNotifications", {});
 var AppLanguage = /* @__PURE__ */ ((AppLanguage2) => {
@@ -24438,6 +24438,7 @@ var SessionStatus = /* @__PURE__ */ ((SessionStatus2) => {
   SessionStatus2["SCHEDULED"] = "SCHEDULED";
   SessionStatus2["COMPLETED"] = "COMPLETED";
   SessionStatus2["MISSED"] = "MISSED";
+  SessionStatus2["CANCELLED"] = "CANCELLED";
   return SessionStatus2;
 })(SessionStatus || {});
 var ExamStatus = /* @__PURE__ */ ((ExamStatus2) => {
@@ -24552,6 +24553,7 @@ const ADMIN_ROLE_METADATA = {
     descFr: "Accès illimité incluant l'attribution des rôles RBAC et la révocation de sessions."
   }
 };
+const CHAT_REACTION_EMOJIS = ["👍", "❤️", "😂", "🔥", "💡", "🙏"];
 const Sm2Engine = {
   update(card, quality, nowMs = Date.now()) {
     const q2 = Math.max(0, Math.min(5, Math.round(quality)));
@@ -25845,7 +25847,7 @@ function triggerConfetti(intensity = "standard") {
   }
 }
 const Preferences = registerPlugin("Preferences", {
-  web: () => __vitePreload(() => import("./web-CIlV80wt.js"), true ? [] : void 0).then((m2) => new m2.PreferencesWeb())
+  web: () => __vitePreload(() => import("./web-BB_mbNkk.js"), true ? [] : void 0).then((m2) => new m2.PreferencesWeb())
 });
 const ACCESS_KEY = "mindora_access_token";
 const REFRESH_KEY = "mindora_refresh_token";
@@ -26096,7 +26098,7 @@ var define_process_env_default = {};
 const t$1 = "u" > typeof window ? window : void 0, i$1 = "u" > typeof globalThis ? globalThis : t$1, e$2 = null == i$1 ? void 0 : i$1.navigator, s$2 = null == i$1 ? void 0 : i$1.document, n$1 = null == i$1 ? void 0 : i$1.location, r$1 = null == i$1 ? void 0 : i$1.fetch, o$1 = (null == i$1 ? void 0 : i$1.XMLHttpRequest) && "withCredentials" in new i$1.XMLHttpRequest() ? i$1.XMLHttpRequest : void 0, l$2 = null == i$1 ? void 0 : i$1.AbortController, a$1 = null == i$1 ? void 0 : i$1.CompressionStream, h$2 = null == e$2 ? void 0 : e$2.userAgent, u$2 = "undefined" != typeof globalThis ? globalThis : t$1;
 u$2 && "undefined" == typeof self && (u$2.self = u$2), u$2 && "undefined" == typeof File && (u$2.File = function() {
 });
-const d$2 = null != t$1 ? t$1 : {}, c$1 = "0.16.13", v$1 = { DEBUG: false, LIB_VERSION: c$1, LIB_NAME: "browser-common", JS_SDK_VERSION: c$1 };
+const d$2 = null != t$1 ? t$1 : {}, c$1 = "0.16.14", v$1 = { DEBUG: false, LIB_VERSION: c$1, LIB_NAME: "browser-common", JS_SDK_VERSION: c$1 };
 var f$1 = (function(t3) {
   return t3.AnonymousId = "anonymous_id", t3.DistinctId = "distinct_id", t3.Props = "props", t3.EnablePersonProcessing = "enable_person_processing", t3.PersonMode = "person_mode", t3.FeatureFlagDetails = "feature_flag_details", t3.FeatureFlags = "feature_flags", t3.FeatureFlagPayloads = "feature_flag_payloads", t3.BootstrapFeatureFlagDetails = "bootstrap_feature_flag_details", t3.BootstrapFeatureFlags = "bootstrap_feature_flags", t3.BootstrapFeatureFlagPayloads = "bootstrap_feature_flag_payloads", t3.OverrideFeatureFlags = "override_feature_flags", t3.Queue = "queue", t3.AiQueue = "ai_queue", t3.AiCaptureQueue = "ai_capture_queue", t3.LogsQueue = "logs_queue", t3.OptedOut = "opted_out", t3.SessionId = "session_id", t3.SessionStartTimestamp = "session_start_timestamp", t3.SessionLastTimestamp = "session_timestamp", t3.PersonProperties = "person_properties", t3.GroupProperties = "group_properties", t3.InstalledAppBuild = "installed_app_build", t3.InstalledAppVersion = "installed_app_version", t3.SessionReplay = "session_replay", t3.PushRegistered = "push_registered", t3.SessionReplayEventTriggerActivatedSession = "session_replay_event_trigger_activated_session", t3.SessionReplayTriggerGroupsActivation = "session_replay_trigger_groups_activation", t3.SurveyLastSeenDate = "survey_last_seen_date", t3.SurveysInProgress = "surveys_in_progress", t3.SurveysSeen = "surveys_seen", t3.Surveys = "surveys", t3.RemoteConfig = "remote_config", t3.FlagsEndpointWasHit = "flags_endpoint_was_hit", t3.DeviceId = "device_id", t3;
 })({}), p$2 = (function(t3) {
@@ -27359,7 +27361,7 @@ const Xe = (t3, { debugEnabled: i4 } = {}) => {
     e2.has(t4) || (e2.add(t4), s2.critical(`You must initialize PostHog before calling ${t4}`));
   }, createLogger: (i5, e3) => Xe(`${t3} ${i5}`, e3) };
   return s2;
-}, Ze = Xe("[PostHog.js]"), ts = (t3, i4) => Ze.createLogger(t3, i4), is = { "conversations.js": "sha384-uZxNkIx1moz2DzjkQC0Z/JopBnCgWcgSE7nqA8XVLIsIJSDPxYpOWcfrGBwTnQoW", "crisp-chat-integration.js": "sha384-5ffpz6LE82Ec+4yY2nj4ZdUiwieY8hooMJ5DbCXXguDHa5aFQ52KXCqAC3drmnC5", "dead-clicks-autocapture.js": "sha384-WVt9uRkjUcii6W71vnNv9CZNotmXpTb8T+f2eKy3J+hcaqbfWEUyUQeUfLCj3KRS", "exception-autocapture.js": "sha384-vn1NzJe2Jv0c13Oj2jH/AyIDK3C0GoFJaVCXqCD/SBwwGftE9t8Lz7zHncSLZcBA", "intercom-integration.js": "sha384-rfiIEwOZK4mxiVE59aWIZDruUpSoOabeGTR7bNhNI461oTxvM+8kr95Tc30rGKay", "lazy-recorder.js": "sha384-r/BzYDDBHGkkRgzqDitJtX6L7ikz/1tR3Cv3xQ6wFJpAS3AQnMuEijhDyVpJQv4i", "logs.js": "sha384-avmQKqDR69nDAgaYo4mieXfXQncCAn+qky2Mmrg7eybEMFkggtrldIH65c6UT0j7", "metrics.js": "sha384-pYtyiDPhrIsN3+hKEsf0KdBwow1kkchTTXV3wmr/OxYy7Hlsp4esYwypS58Xyk/Z", "network-metrics.js": "sha384-CdFwbQ/oDO1vq+jpWrASgw2oTmP1+QG/69QM0EV+cutZGitrr9zBcBFqnOv8io+O", "recorder.js": "sha384-YEqK3IX3zgbRTWAzLHHq60qcv/6Zr8DYDld1T8Db6J3MiB0IY+7Qc0Q8+SzAf8gZ", "surveys.js": "sha384-QXw8tz79OuoXTKK7Vdu+TfIHYYfSXQ9rMilRGvcvpV6y4tKUYqh7CnOz5a53qpPS", "tracing-headers.js": "sha384-15MpeAsefevxRbRTRXHK7UF9QZbgZ5/Ljgyavym40pTr5Yx4USfyxPhu/FFR8Dy4", "web-vitals-soft-navs.js": "sha384-recN8i2tLQWaeNtCAnErAmFlgg4+33FAHvs8l84aE+SHr6oqLAPwhFVZdP4SfKT6", "web-vitals-with-attribution-soft-navs.js": "sha384-f9L4YQQre9lKeUzyvy2Kt4dHLIXECipeMmbr7SPQAOqLi+ZCHbh1I1g/OwsK/zrp", "web-vitals-with-attribution.js": "sha384-QVSLDmgzPE1K6g6gBB8QKx/YDQbI2ot0gAcajFIAkGf34SWA3oe6m+WzcmbzpVjD", "web-vitals.js": "sha384-wNvgQ2MIesvfVwpUOblaIO/5weiMjR0Ld1eSNtW14MURV24BwfW8Svo6TsBJ3Bk9", "web-experiments.js": "sha384-f754Abh1sYSzU1pojiUCPB7hjM4rWqwl9gDbdRoldOkBUCG0ycF60r9V+H9dqI3q", "webmcp.js": "sha384-bfKjSdrA1abPHistMmBht5W26DBbwhBEGkbEJGQDY74w/Zba6uyOb+oYZNX1eop4" }, es = /^sha384-[A-Za-z0-9+/]{64}$/;
+}, Ze = Xe("[PostHog.js]"), ts = (t3, i4) => Ze.createLogger(t3, i4), is = { "conversations.js": "sha384-uZxNkIx1moz2DzjkQC0Z/JopBnCgWcgSE7nqA8XVLIsIJSDPxYpOWcfrGBwTnQoW", "crisp-chat-integration.js": "sha384-5ffpz6LE82Ec+4yY2nj4ZdUiwieY8hooMJ5DbCXXguDHa5aFQ52KXCqAC3drmnC5", "dead-clicks-autocapture.js": "sha384-WVt9uRkjUcii6W71vnNv9CZNotmXpTb8T+f2eKy3J+hcaqbfWEUyUQeUfLCj3KRS", "exception-autocapture.js": "sha384-vn1NzJe2Jv0c13Oj2jH/AyIDK3C0GoFJaVCXqCD/SBwwGftE9t8Lz7zHncSLZcBA", "intercom-integration.js": "sha384-rfiIEwOZK4mxiVE59aWIZDruUpSoOabeGTR7bNhNI461oTxvM+8kr95Tc30rGKay", "lazy-recorder.js": "sha384-3OvLVop8Tia1Rj5N8VYLKnH7R8AKUvayi/YHumCe+XIyV/vqsSue1PJ/kf8zfDms", "logs.js": "sha384-avmQKqDR69nDAgaYo4mieXfXQncCAn+qky2Mmrg7eybEMFkggtrldIH65c6UT0j7", "metrics.js": "sha384-gbto79pZ3QF7rCavmzObt2yCnYiZujGnJxO45KHy68+3Lbe3b8Qh4s1OnfrKtwMy", "network-metrics.js": "sha384-CdFwbQ/oDO1vq+jpWrASgw2oTmP1+QG/69QM0EV+cutZGitrr9zBcBFqnOv8io+O", "recorder.js": "sha384-YEqK3IX3zgbRTWAzLHHq60qcv/6Zr8DYDld1T8Db6J3MiB0IY+7Qc0Q8+SzAf8gZ", "surveys.js": "sha384-QFbDFLivFDVgWV0HCLOv7wid5DMrDi8R9+OHdIpMsqc6V0c1237pphH52yy1pxJs", "tracing-headers.js": "sha384-15MpeAsefevxRbRTRXHK7UF9QZbgZ5/Ljgyavym40pTr5Yx4USfyxPhu/FFR8Dy4", "web-vitals-soft-navs.js": "sha384-recN8i2tLQWaeNtCAnErAmFlgg4+33FAHvs8l84aE+SHr6oqLAPwhFVZdP4SfKT6", "web-vitals-with-attribution-soft-navs.js": "sha384-f9L4YQQre9lKeUzyvy2Kt4dHLIXECipeMmbr7SPQAOqLi+ZCHbh1I1g/OwsK/zrp", "web-vitals-with-attribution.js": "sha384-QVSLDmgzPE1K6g6gBB8QKx/YDQbI2ot0gAcajFIAkGf34SWA3oe6m+WzcmbzpVjD", "web-vitals.js": "sha384-wNvgQ2MIesvfVwpUOblaIO/5weiMjR0Ld1eSNtW14MURV24BwfW8Svo6TsBJ3Bk9", "web-experiments.js": "sha384-f754Abh1sYSzU1pojiUCPB7hjM4rWqwl9gDbdRoldOkBUCG0ycF60r9V+H9dqI3q", "webmcp.js": "sha384-bfKjSdrA1abPHistMmBht5W26DBbwhBEGkbEJGQDY74w/Zba6uyOb+oYZNX1eop4" }, es = /^sha384-[A-Za-z0-9+/]{64}$/;
 let ss;
 const ns = (t3) => {
   var i4;
@@ -27478,7 +27480,7 @@ ss = Fs$1, d$2.__PosthogExtensions__.loadExternalDependency = Fs$1, d$2.__Postho
   if (t3.config.require_subresource_integrity) return Cs(e2, `Site apps can't be integrity-verified, so ${i4} is not loaded with require_subresource_integrity`);
   const s2 = t3.requestRouter.endpointFor("api", i4);
   Os$1(t3, s2, e2);
-}, v$1.DEBUG = false, v$1.LIB_VERSION = "1.467.0", v$1.LIB_NAME = "web";
+}, v$1.DEBUG = false, v$1.LIB_VERSION = "1.467.1", v$1.LIB_NAME = "web";
 var As = v$1;
 function Ms(t3, i4) {
   let e2 = `$survey_${i4}/${t3.id}`;
@@ -35988,11 +35990,56 @@ function resolveWsUrl(path) {
   return `${proto}//${host}${path}`;
 }
 const __vite_import_meta_env__$1 = {};
+const COOKIE_CONSENT_KEY = "mindora_cookie_consent_v1";
+const COOKIE_CONSENT_EVENT = "mindora:cookie-consent";
 const ALLOWED_EVENTS = new Set(ANALYTICS_EVENT_NAMES);
 let posthogBootstrapped = false;
 let posthogEnabled = false;
 let consoleFallbackLogged = false;
 let sessionIdMemory = "";
+function getCookieConsent() {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.localStorage.getItem(COOKIE_CONSENT_KEY);
+    if (val === "accepted" || val === "essential_only") return val;
+    return null;
+  } catch {
+    return null;
+  }
+}
+function hasAnalyticsConsent() {
+  return getCookieConsent() === "accepted";
+}
+function setCookieConsent(value) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(COOKIE_CONSENT_KEY, value);
+  } catch {
+  }
+  if (value === "accepted") {
+    initAnalytics();
+  } else if (posthogEnabled) {
+    try {
+      mv.opt_out_capturing();
+    } catch {
+    }
+  }
+  window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_EVENT, { detail: value }));
+}
+function resetCookieConsent() {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem(COOKIE_CONSENT_KEY);
+  } catch {
+  }
+  if (posthogEnabled) {
+    try {
+      mv.opt_out_capturing();
+    } catch {
+    }
+  }
+  window.dispatchEvent(new CustomEvent(COOKIE_CONSENT_EVENT, { detail: null }));
+}
 function getOrCreateSessionId() {
   if (sessionIdMemory) return sessionIdMemory;
   try {
@@ -36022,7 +36069,17 @@ function getOrCreateAnonymousId() {
   }
 }
 function initAnalytics() {
-  if (typeof window === "undefined" || posthogBootstrapped) return;
+  if (typeof window === "undefined") return;
+  if (!hasAnalyticsConsent()) return;
+  if (posthogBootstrapped) {
+    if (posthogEnabled) {
+      try {
+        mv.opt_in_capturing();
+      } catch {
+      }
+    }
+    return;
+  }
   posthogBootstrapped = true;
   const key = ((__vite_import_meta_env__$1 == null ? void 0 : __vite_import_meta_env__$1.VITE_POSTHOG_KEY) || "").trim();
   const host = ((__vite_import_meta_env__$1 == null ? void 0 : __vite_import_meta_env__$1.VITE_POSTHOG_HOST) || "https://app.posthog.com").trim();
@@ -36031,7 +36088,7 @@ function initAnalytics() {
     if (!consoleFallbackLogged) {
       consoleFallbackLogged = true;
       console.info(
-        "[Analytics] VITE_POSTHOG_KEY non configurée — events loggés en console et persistés via POST /api/analytics/events."
+        "[Analytics] Consentement actif — événements anonymisés envoyés via POST /api/analytics/events."
       );
     }
     return;
@@ -36040,6 +36097,7 @@ function initAnalytics() {
     api_host: host,
     autocapture: false,
     capture_pageview: false,
+    respect_dnt: true,
     persistence: "localStorage",
     loaded: (ph2) => {
     }
@@ -36065,14 +36123,13 @@ function sanitizeProps(props) {
 function trackEvent(eventName, properties) {
   if (typeof window === "undefined") return;
   if (!ALLOWED_EVENTS.has(eventName)) return;
+  if (!hasAnalyticsConsent()) return;
   initAnalytics();
   const cleanProps = sanitizeProps(properties);
   const sessionId = getOrCreateSessionId();
   const anonymousId = getOrCreateAnonymousId();
   if (posthogEnabled) {
     mv.capture(eventName, { ...cleanProps, sessionId });
-  } else {
-    console.info("[PostHog mock]", eventName, cleanProps);
   }
   const token = getAccessToken();
   const headers = {
@@ -36099,12 +36156,11 @@ function trackEvent(eventName, properties) {
 }
 function identifyUser(userId, traits) {
   if (typeof window === "undefined" || !userId) return;
+  if (!hasAnalyticsConsent()) return;
   initAnalytics();
   const cleanTraits = sanitizeProps(traits);
   if (posthogEnabled) {
     mv.identify(userId, cleanTraits);
-  } else {
-    console.info("[PostHog mock identify]", userId, cleanTraits);
   }
 }
 function resetAnalytics() {
@@ -36129,10 +36185,10 @@ var Encoding;
   Encoding2["UTF16"] = "utf16";
 })(Encoding || (Encoding = {}));
 const Filesystem = registerPlugin("Filesystem", {
-  web: () => __vitePreload(() => import("./web-tI63I6cv.js"), true ? [] : void 0).then((m2) => new m2.FilesystemWeb())
+  web: () => __vitePreload(() => import("./web-CoO8nw92.js"), true ? [] : void 0).then((m2) => new m2.FilesystemWeb())
 });
 const SplashScreen = registerPlugin("SplashScreen", {
-  web: () => __vitePreload(() => import("./web-CS5mmPkz.js"), true ? [] : void 0).then((m2) => new m2.SplashScreenWeb())
+  web: () => __vitePreload(() => import("./web-BX1xunlj.js"), true ? [] : void 0).then((m2) => new m2.SplashScreenWeb())
 });
 const MindoraRuntime = registerPlugin("MindoraRuntime");
 let cachedFirebaseAvailablePromise = null;
@@ -46959,6 +47015,26 @@ async function enqueueOfflineMutation(item) {
 async function replaceOfflineOutbox(items) {
   await prefSet(OFFLINE_OUTBOX_KEY, JSON.stringify(items));
 }
+function extractPendingPlannerIds(queue) {
+  const sessionIds = /* @__PURE__ */ new Set();
+  const planIds = /* @__PURE__ */ new Set();
+  for (const m2 of queue) {
+    if (m2.type === "session_status" || m2.type === "session_delete") {
+      sessionIds.add(m2.sessionId);
+    } else if (m2.type === "session_create") {
+      sessionIds.add(m2.tempSessionId);
+      if (m2.planId) planIds.add(m2.planId);
+    } else if (m2.type === "plan_create") {
+      planIds.add(m2.tempPlanId);
+    } else if (m2.type === "plan_delete") {
+      planIds.add(m2.planId);
+    }
+  }
+  return {
+    sessionIds: Array.from(sessionIds),
+    planIds: Array.from(planIds)
+  };
+}
 async function saveOfflineDecksSnapshot(decks) {
   await prefSet(OFFLINE_DECKS_CACHE_KEY, JSON.stringify(decks));
 }
@@ -47856,6 +47932,61 @@ async function triggerTestStudyReminder(params) {
   }
   return "in_app";
 }
+const SESSION_REMINDER_ID_BASE = 10100;
+const SESSION_REMINDER_MAX = 40;
+async function syncPlannerSessionReminders(params) {
+  const nativeReady = isCapacitorNative() && isPluginAvailable("LocalNotifications");
+  const now2 = Date.now();
+  const maxAhead = now2 + 7 * 864e5;
+  const upcoming = params.enabled ? params.sessions.filter((s2) => s2.status === "SCHEDULED").map((s2) => {
+    const [y2, m2, d2] = (s2.scheduledDate || "").split("-").map(Number);
+    const [hh2, mm] = normalizeReminderTime(s2.scheduledTime).split(":").map(Number);
+    if (!y2 || !m2 || !d2) return null;
+    const when = new Date(y2, m2 - 1, d2, hh2, mm, 0, 0).getTime();
+    if (!Number.isFinite(when) || when <= now2 + 15e3 || when > maxAhead) return null;
+    return { session: s2, when };
+  }).filter((x2) => x2 !== null).sort((a2, b2) => a2.when - b2.when).slice(0, SESSION_REMINDER_MAX) : [];
+  if (!nativeReady) {
+    return {
+      scheduledCount: upcoming.length,
+      mode: params.enabled ? "in_app" : "disabled"
+    };
+  }
+  try {
+    const idsToCancel = Array.from({ length: SESSION_REMINDER_MAX }, (_2, idx) => ({
+      id: SESSION_REMINDER_ID_BASE + idx
+    }));
+    await LocalNotifications.cancel({ notifications: idsToCancel }).catch(() => {
+    });
+    if (!params.enabled || upcoming.length === 0) {
+      return { scheduledCount: 0, mode: params.enabled ? "native" : "disabled" };
+    }
+    const perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== "granted") {
+      return { scheduledCount: upcoming.length, mode: "in_app" };
+    }
+    await ensureReminderChannel(params.isFr);
+    await LocalNotifications.schedule({
+      notifications: upcoming.map((item, idx) => ({
+        id: SESSION_REMINDER_ID_BASE + idx,
+        title: params.isFr ? `MINDORA · Séance : ${item.session.subject}` : `MINDORA · Session: ${item.session.subject}`,
+        body: params.isFr ? `${item.session.topic} commence maintenant (${item.session.scheduledTime}).` : `${item.session.topic} starts now (${item.session.scheduledTime}).`,
+        channelId: CHANNEL_ID,
+        schedule: { at: new Date(item.when) },
+        extra: {
+          targetRoute: `/session/${item.session.id}`,
+          source: "planner_session_reminder"
+        }
+      }))
+    });
+    return { scheduledCount: upcoming.length, mode: "native" };
+  } catch {
+    return {
+      scheduledCount: upcoming.length,
+      mode: params.enabled ? "in_app" : "disabled"
+    };
+  }
+}
 const UI_PREF_KEY = "mindora_ui_prefs_v2";
 const OFFLINE_WORKSPACE_CACHE_KEY = "mindora_offline_workspace_v1";
 const EMPTY_USER = {
@@ -47977,7 +48108,8 @@ function buildEmptyState() {
       quietHoursStart: "22:00",
       quietHoursEnd: "07:00",
       dailyStudyReminderEnabled: true,
-      dailyStudyReminderTime: "18:00"
+      dailyStudyReminderTime: "18:00",
+      sessionRemindersEnabled: true
     },
     supportTickets: [],
     supportContacts: [],
@@ -48291,6 +48423,46 @@ const MindoraProvider = ({ children }) => {
   const [localReminderMode, setLocalReminderMode] = reactExports.useState(
     () => isCapacitorNative() && isPluginAvailable("LocalNotifications") ? "native" : "in_app"
   );
+  const [pendingPlannerSessionIds, setPendingPlannerSessionIds] = reactExports.useState([]);
+  const [pendingPlannerPlanIds, setPendingPlannerPlanIds] = reactExports.useState([]);
+  const [presenceMap, setPresenceMap] = reactExports.useState({});
+  const refreshPendingPlannerSyncIds = reactExports.useCallback(async () => {
+    const queue = await getOfflineOutbox();
+    const ids = extractPendingPlannerIds(queue);
+    setPendingPlannerSessionIds(ids.sessionIds);
+    setPendingPlannerPlanIds(ids.planIds);
+  }, []);
+  reactExports.useEffect(() => {
+    refreshPendingPlannerSyncIds().catch(() => {
+    });
+  }, [refreshPendingPlannerSyncIds]);
+  const updatePresenceEntry = reactExports.useCallback((userId, status) => {
+    if (!userId) return;
+    setPresenceMap((prev) => ({ ...prev, [userId]: status }));
+  }, []);
+  const refreshPresence = reactExports.useCallback(async (userIds) => {
+    const unique = Array.from(new Set(userIds.filter(Boolean))).slice(0, 100);
+    if (unique.length === 0) return;
+    try {
+      const res = await apiFetch(
+        `/api/presence?ids=${encodeURIComponent(unique.join(","))}`
+      );
+      if (res.presence) {
+        setPresenceMap((prev) => ({ ...prev, ...res.presence }));
+      }
+    } catch {
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    if (!state.isAuthenticated || isOffline) return;
+    const sendHb = () => {
+      apiFetch("/api/presence/heartbeat", { method: "POST" }).catch(() => {
+      });
+    };
+    sendHb();
+    const id2 = window.setInterval(sendHb, 45e3);
+    return () => window.clearInterval(id2);
+  }, [isOffline, state.isAuthenticated]);
   const currentPath = historyStack[historyStack.length - 1] || (isCapacitorNative() ? welcomeOnboardingDone ? "/login" : "/welcome" : "/welcome");
   reactExports.useEffect(() => {
     historyStackRef.current = historyStack;
@@ -48796,10 +48968,17 @@ const MindoraProvider = ({ children }) => {
     }
   }, [refreshWorkspace]);
   const flushOfflineOutbox = reactExports.useCallback(async () => {
+    var _a3, _b2;
     const queue = await getOfflineOutbox();
-    if (queue.length === 0) return;
+    if (queue.length === 0) {
+      setPendingPlannerSessionIds([]);
+      setPendingPlannerPlanIds([]);
+      return;
+    }
     const remaining = [];
     let syncedCount = 0;
+    const planIdMap = /* @__PURE__ */ new Map();
+    const sessionIdMap = /* @__PURE__ */ new Map();
     for (const mut of queue) {
       try {
         if (mut.type === "flashcard_review") {
@@ -48808,11 +48987,63 @@ const MindoraProvider = ({ children }) => {
             body: JSON.stringify({ quality: mut.quality })
           });
           syncedCount += 1;
-        } else if (mut.type === "session_status") {
-          await apiFetch(`/api/sessions/${mut.sessionId}`, {
-            method: "PATCH",
-            body: JSON.stringify({ status: mut.status, notes: mut.notes })
+        } else if (mut.type === "plan_create") {
+          const res = await apiFetch("/api/plans", {
+            method: "POST",
+            body: JSON.stringify({
+              title: mut.title,
+              examName: mut.examName,
+              examDate: mut.examDate,
+              subjects: mut.subjects,
+              dailyMinutes: mut.dailyMinutes
+            })
           });
+          if ((_a3 = res == null ? void 0 : res.plan) == null ? void 0 : _a3.id) {
+            planIdMap.set(mut.tempPlanId, res.plan.id);
+          }
+          syncedCount += 1;
+        } else if (mut.type === "plan_delete") {
+          const resolvedPlanId = planIdMap.get(mut.planId) || mut.planId;
+          await apiFetch(`/api/plans/${resolvedPlanId}`, { method: "DELETE" });
+          syncedCount += 1;
+        } else if (mut.type === "session_create") {
+          const resolvedPlanId = mut.planId ? planIdMap.get(mut.planId) || mut.planId : void 0;
+          const res = await apiFetch("/api/sessions", {
+            method: "POST",
+            body: JSON.stringify({
+              planId: (resolvedPlanId == null ? void 0 : resolvedPlanId.startsWith("local-plan-")) ? void 0 : resolvedPlanId,
+              subject: mut.subject,
+              topic: mut.topic,
+              scheduledDate: mut.scheduledDate,
+              scheduledTime: mut.scheduledTime,
+              durationMinutes: mut.durationMinutes,
+              notes: mut.notes,
+              source: mut.source
+            })
+          });
+          if ((_b2 = res == null ? void 0 : res.session) == null ? void 0 : _b2.id) {
+            sessionIdMap.set(mut.tempSessionId, res.session.id);
+          }
+          syncedCount += 1;
+        } else if (mut.type === "session_status") {
+          const resolvedSessId = sessionIdMap.get(mut.sessionId) || mut.sessionId;
+          await apiFetch(`/api/sessions/${resolvedSessId}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              status: mut.status,
+              notes: mut.notes,
+              scheduledDate: mut.scheduledDate,
+              scheduledTime: mut.scheduledTime,
+              durationMinutes: mut.durationMinutes,
+              topic: mut.topic,
+              subject: mut.subject,
+              updatedAt: mut.updatedAt || new Date(mut.createdAt).toISOString()
+            })
+          });
+          syncedCount += 1;
+        } else if (mut.type === "session_delete") {
+          const resolvedSessId = sessionIdMap.get(mut.sessionId) || mut.sessionId;
+          await apiFetch(`/api/sessions/${resolvedSessId}`, { method: "DELETE" });
           syncedCount += 1;
         } else if (mut.type === "favorite_toggle") {
           await apiFetch("/api/users/me/favorites/toggle", {
@@ -48856,6 +49087,9 @@ const MindoraProvider = ({ children }) => {
       }
     }
     await replaceOfflineOutbox(remaining);
+    const ids = extractPendingPlannerIds(remaining);
+    setPendingPlannerSessionIds(ids.sessionIds);
+    setPendingPlannerPlanIds(ids.planIds);
     if (syncedCount > 0) {
       refreshWorkspace().catch(() => {
       });
@@ -49853,18 +50087,330 @@ const MindoraProvider = ({ children }) => {
         );
         return res.plan.id;
       } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          const tempPlanId = `local-plan-${Date.now()}`;
+          const chosenSubjects = input.subjects.length > 0 ? input.subjects : [state.user.subjects[0] || "Mathematics"];
+          const slots = ["17:00", "18:30", "19:30", "09:00", "16:00"];
+          const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+          const sessions2 = Array.from({ length: 7 }, (_2, day) => {
+            const dt2 = /* @__PURE__ */ new Date();
+            dt2.setDate(dt2.getDate() + day);
+            const subj = chosenSubjects[day % chosenSubjects.length];
+            return {
+              id: `local-sess-${Date.now()}-${day}`,
+              planId: tempPlanId,
+              subject: subj,
+              topic: `${subj} · ${state.language === AppLanguage.FR ? "Séance" : "Session"} ${day + 1}`,
+              scheduledDate: `${dt2.getFullYear()}-${String(dt2.getMonth() + 1).padStart(2, "0")}-${String(dt2.getDate()).padStart(2, "0")}`,
+              scheduledTime: slots[day % slots.length],
+              durationMinutes: Math.max(25, Math.min(90, Math.round(input.dailyMinutes / 2))),
+              status: SessionStatus.SCHEDULED,
+              source: "plan",
+              updatedAt: nowIso
+            };
+          });
+          const localPlan = {
+            id: tempPlanId,
+            title: input.title,
+            examName: input.examName,
+            examDate: input.examDate,
+            subjects: chosenSubjects,
+            dailyMinutes: input.dailyMinutes,
+            totalSessions: sessions2.length,
+            completedSessions: 0,
+            createdAt: nowIso.slice(0, 10),
+            sessions: sessions2
+          };
+          await enqueueOfflineMutation({
+            type: "plan_create",
+            tempPlanId,
+            title: input.title,
+            examName: input.examName,
+            examDate: input.examDate,
+            subjects: chosenSubjects,
+            dailyMinutes: input.dailyMinutes
+          });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => ({
+            ...prev,
+            studyPlans: [localPlan, ...prev.studyPlans]
+          }));
+          showToast(
+            state.language === AppLanguage.FR ? "Planning créé hors-ligne (en attente de synchro)." : "Plan created offline (pending sync).",
+            "info"
+          );
+          return tempPlanId;
+        }
         showToast(err instanceof Error ? err.message : "Failed to create study plan.", "error");
         return null;
       }
     },
-    [showToast, state.language]
+    [backendOffline, isOffline, refreshPendingPlannerSyncIds, showToast, state.language, state.user.subjects]
   );
-  const completeStudySession = reactExports.useCallback(
-    async (sessionId, notes) => {
+  const createStudySession = reactExports.useCallback(
+    async (input) => {
+      var _a3;
+      const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+      try {
+        const res = await apiFetch("/api/sessions", {
+          method: "POST",
+          body: JSON.stringify(input)
+        });
+        setState((prev) => {
+          const exists = prev.studyPlans.some((p2) => p2.id === res.plan.id);
+          return {
+            ...prev,
+            progress: res.progress,
+            studyPlans: exists ? prev.studyPlans.map((p2) => p2.id === res.plan.id ? res.plan : p2) : [res.plan, ...prev.studyPlans]
+          };
+        });
+        showToast(
+          state.language === AppLanguage.FR ? "Séance ajoutée au planning !" : "Session added to your planner!",
+          "success"
+        );
+        return res.session;
+      } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          const tempSessionId = `local-sess-${Date.now()}`;
+          const targetPlanId = input.planId || ((_a3 = state.studyPlans.find((p2) => p2.examName === "Targeted Revision")) == null ? void 0 : _a3.id) || `local-plan-targeted-${Date.now()}`;
+          const localSession = {
+            id: tempSessionId,
+            planId: targetPlanId,
+            subject: input.subject,
+            topic: input.topic,
+            scheduledDate: input.scheduledDate,
+            scheduledTime: input.scheduledTime,
+            durationMinutes: input.durationMinutes,
+            status: SessionStatus.SCHEDULED,
+            notes: input.notes,
+            source: input.source || "manual",
+            updatedAt: nowIso
+          };
+          await enqueueOfflineMutation({
+            type: "session_create",
+            tempSessionId,
+            planId: input.planId,
+            subject: input.subject,
+            topic: input.topic,
+            scheduledDate: input.scheduledDate,
+            scheduledTime: input.scheduledTime,
+            durationMinutes: input.durationMinutes,
+            notes: input.notes,
+            source: input.source || "manual",
+            updatedAt: nowIso
+          });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => {
+            const exists = prev.studyPlans.some((p2) => p2.id === targetPlanId);
+            if (exists) {
+              return {
+                ...prev,
+                studyPlans: prev.studyPlans.map((p2) => {
+                  if (p2.id !== targetPlanId) return p2;
+                  const sessions2 = [...p2.sessions, localSession].sort(
+                    (a2, b2) => `${a2.scheduledDate} ${a2.scheduledTime}`.localeCompare(
+                      `${b2.scheduledDate} ${b2.scheduledTime}`
+                    )
+                  );
+                  return {
+                    ...p2,
+                    sessions: sessions2,
+                    totalSessions: sessions2.length,
+                    completedSessions: sessions2.filter((s2) => s2.status === SessionStatus.COMPLETED).length
+                  };
+                })
+              };
+            }
+            const newPlan = {
+              id: targetPlanId,
+              title: input.source === "mistakes" ? state.language === AppLanguage.FR ? "Révisions ciblées (Erreurs)" : "Targeted Revision (Mistakes)" : state.language === AppLanguage.FR ? "Séances libres" : "Custom Sessions",
+              examName: "Targeted Revision",
+              examDate: state.user.targetExamDate || input.scheduledDate,
+              subjects: [input.subject],
+              dailyMinutes: input.durationMinutes,
+              totalSessions: 1,
+              completedSessions: 0,
+              createdAt: nowIso.slice(0, 10),
+              sessions: [localSession]
+            };
+            return { ...prev, studyPlans: [newPlan, ...prev.studyPlans] };
+          });
+          showToast(
+            state.language === AppLanguage.FR ? "Séance enregistrée hors-ligne (en attente de synchro)." : "Session saved offline (pending sync).",
+            "info"
+          );
+          return localSession;
+        }
+        showToast(err instanceof Error ? err.message : "Failed to create session.", "error");
+        return null;
+      }
+    },
+    [
+      backendOffline,
+      isOffline,
+      refreshPendingPlannerSyncIds,
+      showToast,
+      state.language,
+      state.studyPlans,
+      state.user.targetExamDate
+    ]
+  );
+  const updateStudySession = reactExports.useCallback(
+    async (sessionId, patch) => {
+      const updatedAt = (/* @__PURE__ */ new Date()).toISOString();
       try {
         const res = await apiFetch(`/api/sessions/${sessionId}`, {
           method: "PATCH",
-          body: JSON.stringify({ status: SessionStatus.COMPLETED, notes })
+          body: JSON.stringify({ ...patch, updatedAt })
+        });
+        setState((prev) => ({
+          ...prev,
+          user: res.user,
+          progress: res.progress,
+          studyPlans: prev.studyPlans.map((plan) => {
+            const sessions2 = plan.sessions.map((s2) => s2.id === sessionId ? res.session : s2);
+            return {
+              ...plan,
+              sessions: sessions2,
+              totalSessions: sessions2.length,
+              completedSessions: sessions2.filter((s2) => s2.status === SessionStatus.COMPLETED).length
+            };
+          })
+        }));
+        handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
+        return true;
+      } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          const currentSess = state.studyPlans.flatMap((p2) => p2.sessions).find((s2) => s2.id === sessionId);
+          await enqueueOfflineMutation({
+            type: "session_status",
+            sessionId,
+            status: patch.status || (currentSess == null ? void 0 : currentSess.status) || SessionStatus.SCHEDULED,
+            notes: patch.notes,
+            scheduledDate: patch.scheduledDate,
+            scheduledTime: patch.scheduledTime,
+            durationMinutes: patch.durationMinutes,
+            topic: patch.topic,
+            subject: patch.subject,
+            updatedAt
+          });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => ({
+            ...prev,
+            studyPlans: prev.studyPlans.map((plan) => {
+              const sessions2 = plan.sessions.map(
+                (s2) => s2.id === sessionId ? {
+                  ...s2,
+                  ...patch,
+                  completedAt: patch.status === SessionStatus.COMPLETED ? updatedAt.slice(0, 10) : patch.status ? void 0 : s2.completedAt,
+                  updatedAt
+                } : s2
+              );
+              return {
+                ...plan,
+                sessions: sessions2,
+                totalSessions: sessions2.length,
+                completedSessions: sessions2.filter((s2) => s2.status === SessionStatus.COMPLETED).length
+              };
+            })
+          }));
+          showToast(
+            state.language === AppLanguage.FR ? "Modification enregistrée hors-ligne (en attente de synchro)." : "Changes saved offline (pending sync).",
+            "info"
+          );
+          return true;
+        }
+        showToast(err instanceof Error ? err.message : "Failed to update session.", "error");
+        return false;
+      }
+    },
+    [
+      backendOffline,
+      handleAchievementRewards,
+      isOffline,
+      refreshPendingPlannerSyncIds,
+      showToast,
+      state.language,
+      state.studyPlans
+    ]
+  );
+  const rescheduleStudySession = reactExports.useCallback(
+    async (sessionId, scheduledDate, scheduledTime) => {
+      const ok = await updateStudySession(sessionId, {
+        scheduledDate,
+        ...scheduledTime ? { scheduledTime } : {},
+        status: SessionStatus.SCHEDULED
+      });
+      if (ok) {
+        showToast(
+          state.language === AppLanguage.FR ? `Séance reportée au ${scheduledDate}${scheduledTime ? ` à ${scheduledTime}` : ""}` : `Session rescheduled to ${scheduledDate}${scheduledTime ? ` at ${scheduledTime}` : ""}`,
+          "success"
+        );
+      }
+      return ok;
+    },
+    [showToast, state.language, updateStudySession]
+  );
+  const deleteStudySession = reactExports.useCallback(
+    async (sessionId) => {
+      try {
+        const res = await apiFetch(
+          `/api/sessions/${sessionId}`,
+          { method: "DELETE" }
+        );
+        setState((prev) => ({
+          ...prev,
+          progress: res.progress,
+          studyPlans: prev.studyPlans.map((plan) => {
+            const sessions2 = plan.sessions.filter((s2) => s2.id !== sessionId);
+            return {
+              ...plan,
+              sessions: sessions2,
+              totalSessions: sessions2.length,
+              completedSessions: sessions2.filter((s2) => s2.status === SessionStatus.COMPLETED).length
+            };
+          })
+        }));
+        showToast(
+          state.language === AppLanguage.FR ? "Séance supprimée" : "Session deleted",
+          "info"
+        );
+        return true;
+      } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          await enqueueOfflineMutation({ type: "session_delete", sessionId });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => ({
+            ...prev,
+            studyPlans: prev.studyPlans.map((plan) => {
+              const sessions2 = plan.sessions.filter((s2) => s2.id !== sessionId);
+              return {
+                ...plan,
+                sessions: sessions2,
+                totalSessions: sessions2.length,
+                completedSessions: sessions2.filter((s2) => s2.status === SessionStatus.COMPLETED).length
+              };
+            })
+          }));
+          showToast(
+            state.language === AppLanguage.FR ? "Suppression en attente de synchro." : "Deletion queued offline.",
+            "info"
+          );
+          return true;
+        }
+        showToast(err instanceof Error ? err.message : "Failed to delete session.", "error");
+        return false;
+      }
+    },
+    [backendOffline, isOffline, refreshPendingPlannerSyncIds, showToast, state.language]
+  );
+  const completeStudySession = reactExports.useCallback(
+    async (sessionId, notes) => {
+      const updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      try {
+        const res = await apiFetch(`/api/sessions/${sessionId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: SessionStatus.COMPLETED, notes, updatedAt })
         });
         const wasFirstSession = state.progress.completedSessions === 0;
         const streakIncreased = res.user.streakDays > state.user.streakDays;
@@ -49899,8 +50445,10 @@ const MindoraProvider = ({ children }) => {
             type: "session_status",
             sessionId,
             status: SessionStatus.COMPLETED,
-            notes
+            notes,
+            updatedAt
           });
+          await refreshPendingPlannerSyncIds();
           setState((prev) => ({
             ...prev,
             progress: {
@@ -49909,7 +50457,13 @@ const MindoraProvider = ({ children }) => {
             },
             studyPlans: prev.studyPlans.map((plan) => {
               const sessions2 = plan.sessions.map(
-                (s2) => s2.id === sessionId ? { ...s2, status: SessionStatus.COMPLETED, notes } : s2
+                (s2) => s2.id === sessionId ? {
+                  ...s2,
+                  status: SessionStatus.COMPLETED,
+                  notes,
+                  completedAt: updatedAt.slice(0, 10),
+                  updatedAt
+                } : s2
               );
               return {
                 ...plan,
@@ -49931,6 +50485,7 @@ const MindoraProvider = ({ children }) => {
       backendOffline,
       handleAchievementRewards,
       isOffline,
+      refreshPendingPlannerSyncIds,
       showToast,
       state.language,
       state.progress.completedSessions,
@@ -49939,10 +50494,11 @@ const MindoraProvider = ({ children }) => {
   );
   const markSessionStatus = reactExports.useCallback(
     async (sessionId, status) => {
+      const updatedAt = (/* @__PURE__ */ new Date()).toISOString();
       try {
         const res = await apiFetch(`/api/sessions/${sessionId}`, {
           method: "PATCH",
-          body: JSON.stringify({ status })
+          body: JSON.stringify({ status, updatedAt })
         });
         setState((prev) => ({
           ...prev,
@@ -49961,12 +50517,13 @@ const MindoraProvider = ({ children }) => {
         }));
       } catch (err) {
         if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
-          await enqueueOfflineMutation({ type: "session_status", sessionId, status });
+          await enqueueOfflineMutation({ type: "session_status", sessionId, status, updatedAt });
+          await refreshPendingPlannerSyncIds();
           setState((prev) => ({
             ...prev,
             studyPlans: prev.studyPlans.map((plan) => {
               const sessions2 = plan.sessions.map(
-                (s2) => s2.id === sessionId ? { ...s2, status } : s2
+                (s2) => s2.id === sessionId ? { ...s2, status, updatedAt } : s2
               );
               return {
                 ...plan,
@@ -49984,7 +50541,7 @@ const MindoraProvider = ({ children }) => {
         showToast(err instanceof Error ? err.message : "Failed to update session.", "error");
       }
     },
-    [backendOffline, isOffline, showToast, state.language]
+    [backendOffline, isOffline, refreshPendingPlannerSyncIds, showToast, state.language]
   );
   const deleteStudyPlan = reactExports.useCallback(
     async (planId) => {
@@ -49999,10 +50556,23 @@ const MindoraProvider = ({ children }) => {
         }));
         showToast(state.language === AppLanguage.FR ? "Planning supprimé" : "Study plan deleted", "info");
       } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          await enqueueOfflineMutation({ type: "plan_delete", planId });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => ({
+            ...prev,
+            studyPlans: prev.studyPlans.filter((p2) => p2.id !== planId)
+          }));
+          showToast(
+            state.language === AppLanguage.FR ? "Suppression enregistrée hors-ligne (en attente de synchro)." : "Deletion queued offline (pending sync).",
+            "info"
+          );
+          return;
+        }
         showToast(err instanceof Error ? err.message : "Failed to delete plan.", "error");
       }
     },
-    [showToast, state.language]
+    [backendOffline, isOffline, refreshPendingPlannerSyncIds, showToast, state.language]
   );
   reactExports.useEffect(() => {
     const unsubDl = subscribeDownloadTasks(setDownloadTasks);
@@ -50818,6 +51388,73 @@ const MindoraProvider = ({ children }) => {
     },
     [showToast]
   );
+  const clearAllConversations = reactExports.useCallback(async () => {
+    try {
+      await apiFetch("/api/ai/conversations", { method: "DELETE" });
+      setState((prev) => ({
+        ...prev,
+        conversations: [],
+        activeConversationId: ""
+      }));
+      showToast(
+        state.language === AppLanguage.FR ? "Historique IA intégralement effacé (RGPD)." : "All AI conversations permanently cleared.",
+        "success"
+      );
+      return true;
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : state.language === AppLanguage.FR ? "Impossible d'effacer l'historique IA." : "Unable to clear AI history.",
+        "error"
+      );
+      return false;
+    }
+  }, [showToast, state.language]);
+  const submitAiFeedback = reactExports.useCallback(
+    async (conversationId, messageId, rating, comment) => {
+      const cleanComment = (comment == null ? void 0 : comment.trim().slice(0, 400)) || void 0;
+      setState((prev) => ({
+        ...prev,
+        conversations: prev.conversations.map(
+          (c2) => c2.id === conversationId ? {
+            ...c2,
+            messages: c2.messages.map(
+              (m2) => m2.id === messageId ? { ...m2, feedback: rating, feedbackComment: cleanComment } : m2
+            )
+          } : c2
+        )
+      }));
+      if (isOffline || backendOffline || conversationId.startsWith("conv-local-")) {
+        showToast(
+          state.language === AppLanguage.FR ? "Merci pour votre retour (enregistré localement)." : "Thanks for your feedback (saved locally).",
+          "info"
+        );
+        return true;
+      }
+      try {
+        await apiFetch("/api/ai/feedback", {
+          method: "POST",
+          body: JSON.stringify({
+            conversationId,
+            messageId,
+            rating,
+            comment: cleanComment
+          })
+        });
+        showToast(
+          state.language === AppLanguage.FR ? "Merci pour votre avis sur cette réponse." : "Thanks for rating this reply.",
+          "success"
+        );
+        return true;
+      } catch {
+        showToast(
+          state.language === AppLanguage.FR ? "Avis conservé localement." : "Feedback kept locally.",
+          "info"
+        );
+        return false;
+      }
+    },
+    [backendOffline, isOffline, showToast, state.language]
+  );
   const shareConversation = reactExports.useCallback(
     async (id2) => {
       try {
@@ -50986,7 +51623,9 @@ While offline, you can:
           content: fallback.text,
           toolUsed: fallback.tool,
           isStreaming: false,
-          isError: fallback.isError
+          isError: fallback.isError,
+          errorKind: fallback.isError ? "offline" : void 0,
+          retryPrompt: fallback.isError ? userText : void 0
         };
         setState((prev) => ({
           ...prev,
@@ -51086,9 +51725,12 @@ While offline, you can:
             }
           }
         }
+        if (!finalizedMessage && !accumulated.trim()) {
+          throw new Error("AI_EMPTY_RESPONSE");
+        }
         const resolvedMsg = finalizedMessage || {
           ...placeholderAssistant,
-          content: accumulated || "(Empty response)",
+          content: accumulated,
           isStreaming: false
         };
         const resolvedPreview = finalizedPreview || resolvedMsg.content.replace(/\s+/g, " ").trim().slice(0, 80);
@@ -51115,7 +51757,24 @@ While offline, you can:
         });
       } catch (err) {
         const rawMsg = err instanceof Error ? err.message : "Failed to reach AI Tutor.";
-        const fallback = isNetworkOrHtmlError(err) || rawMsg.includes("503") || rawMsg.includes("502") ? buildOfflineFallbackReply(rawMsg) : mathCheck.ok ? buildOfflineFallbackReply(rawMsg) : { text: rawMsg, isError: true, tool: placeholderAssistant.toolUsed || "Mindora Tutor" };
+        const isFr = state.language === AppLanguage.FR;
+        let errorKind = "generic";
+        let displayMsg = rawMsg;
+        if (/GEMINI_API_KEY|AI_KEY_MISSING/i.test(rawMsg)) {
+          errorKind = "missing_key";
+          displayMsg = isFr ? "La clé GEMINI_API_KEY n'est pas configurée côté serveur. Le moteur mathématique local reste disponible." : "GEMINI_API_KEY is missing on the server. The offline math engine remains available.";
+        } else if (/AI_TIMEOUT|timeout|timed out|deadline/i.test(rawMsg)) {
+          errorKind = "timeout";
+          displayMsg = isFr ? "Le délai de réponse de l'IA a expiré. Cliquez sur « Réessayer »." : "The AI Tutor timed out. Tap Retry to send again.";
+        } else if (/AI_EMPTY_RESPONSE|empty response/i.test(rawMsg)) {
+          errorKind = "empty";
+          displayMsg = isFr ? "L'IA a renvoyé une réponse vide. Reformulez ou cliquez sur « Réessayer »." : "The AI Tutor returned an empty response. Rephrase or tap Retry.";
+        } else if (/quota|402|limit/i.test(rawMsg)) {
+          errorKind = "quota";
+        } else if (isNetworkOrHtmlError(err) || rawMsg.includes("503") || rawMsg.includes("502")) {
+          errorKind = "offline";
+        }
+        const fallback = errorKind === "offline" || mathCheck.ok ? buildOfflineFallbackReply(displayMsg) : { text: displayMsg, isError: true, tool: placeholderAssistant.toolUsed || "Mindora Tutor" };
         setState((prev) => ({
           ...prev,
           conversations: prev.conversations.map(
@@ -51128,14 +51787,16 @@ While offline, you can:
                   content: fallback.text,
                   toolUsed: fallback.tool,
                   isStreaming: false,
-                  isError: fallback.isError
+                  isError: fallback.isError,
+                  errorKind: fallback.isError ? errorKind : void 0,
+                  retryPrompt: fallback.isError ? userText : void 0
                 } : m2
               )
             } : c2
           )
         }));
         if (fallback.isError) {
-          showToast(rawMsg, "error");
+          showToast(displayMsg, "error");
         }
       }
     },
@@ -51534,9 +52195,65 @@ Reported AI Output:
     [showToast]
   );
   const markGroupReadAll = reactExports.useCallback(async (groupId) => {
+    setState((prev) => ({
+      ...prev,
+      studyGroups: prev.studyGroups.map(
+        (g2) => g2.id === groupId ? { ...g2, unreadCount: 0 } : g2
+      )
+    }));
     await apiFetch(`/api/study-groups/${groupId}/read-all`, { method: "POST" }).catch(() => {
     });
   }, []);
+  const toggleGroupReaction = reactExports.useCallback(
+    async (groupId, messageId, emoji) => {
+      try {
+        const res = await apiFetch(
+          `/api/study-groups/${groupId}/messages/${messageId}/reactions`,
+          { method: "POST", body: JSON.stringify({ emoji }) }
+        );
+        setState((prev) => ({
+          ...prev,
+          studyGroups: prev.studyGroups.map(
+            (g2) => g2.id !== groupId ? g2 : {
+              ...g2,
+              messages: g2.messages.map(
+                (m2) => m2.id === messageId ? { ...m2, reactions: res.reactions } : m2
+              )
+            }
+          )
+        }));
+        return res.reactions;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update reaction.", "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+  const fetchGroupMessagesPage = reactExports.useCallback(
+    async (groupId, opts) => {
+      try {
+        const params = new URLSearchParams();
+        if (opts == null ? void 0 : opts.limit) params.set("limit", String(opts.limit));
+        if (opts == null ? void 0 : opts.before) params.set("before", opts.before);
+        if (opts == null ? void 0 : opts.q) params.set("q", opts.q);
+        if (opts == null ? void 0 : opts.sender) params.set("sender", opts.sender);
+        if (opts == null ? void 0 : opts.date) params.set("date", opts.date);
+        if (opts == null ? void 0 : opts.filter) params.set("filter", opts.filter);
+        const qs2 = params.toString();
+        const res = await apiFetch(`/api/study-groups/${groupId}/messages${qs2 ? `?${qs2}` : ""}`);
+        return {
+          messages: res.messages || [],
+          hasMore: Boolean(res.hasMore),
+          nextBefore: res.nextBefore,
+          totalCount: res.totalCount || 0
+        };
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
   const applyRealtimeGroupMessage = reactExports.useCallback(
     (groupId, msg, action, extra) => {
       setState((prev) => ({
@@ -51571,6 +52288,14 @@ Reported AI Output:
               ...g2,
               messages: g2.messages.map(
                 (m2) => m2.readBy.includes(extra.readByUserId) ? m2 : { ...m2, readBy: [...m2.readBy, extra.readByUserId] }
+              )
+            };
+          }
+          if (action === "reaction" && (extra == null ? void 0 : extra.messageId) && extra.reactions) {
+            return {
+              ...g2,
+              messages: g2.messages.map(
+                (m2) => m2.id === extra.messageId ? { ...m2, reactions: extra.reactions } : m2
               )
             };
           }
@@ -51696,22 +52421,43 @@ Reported AI Output:
     },
     [showToast]
   );
-  const fetchDmMessages = reactExports.useCallback(async (conversationId) => {
-    try {
-      const res = await apiFetch(
-        `/api/dm/conversations/${conversationId}/messages`
-      );
-      setState((prev) => ({
-        ...prev,
-        directConversations: prev.directConversations.some((c2) => c2.id === res.conversation.id) ? prev.directConversations.map(
-          (c2) => c2.id === res.conversation.id ? res.conversation : c2
-        ) : [res.conversation, ...prev.directConversations]
-      }));
-      return res;
-    } catch {
-      return null;
-    }
-  }, []);
+  const fetchDmMessages = reactExports.useCallback(
+    async (conversationId, opts) => {
+      var _a3;
+      try {
+        const params = new URLSearchParams();
+        if (opts == null ? void 0 : opts.limit) params.set("limit", String(opts.limit));
+        if (opts == null ? void 0 : opts.before) params.set("before", opts.before);
+        if (opts == null ? void 0 : opts.q) params.set("q", opts.q);
+        if (opts == null ? void 0 : opts.sender) params.set("sender", opts.sender);
+        if (opts == null ? void 0 : opts.date) params.set("date", opts.date);
+        if (opts == null ? void 0 : opts.filter) params.set("filter", opts.filter);
+        const qs2 = params.toString();
+        const res = await apiFetch(`/api/dm/conversations/${conversationId}/messages${qs2 ? `?${qs2}` : ""}`);
+        if (res.conversation) {
+          setState((prev) => ({
+            ...prev,
+            directConversations: prev.directConversations.some((c2) => c2.id === res.conversation.id) ? prev.directConversations.map(
+              (c2) => c2.id === res.conversation.id ? res.conversation : c2
+            ) : [res.conversation, ...prev.directConversations]
+          }));
+          if ((_a3 = res.conversation.peer) == null ? void 0 : _a3.id) {
+            setPresenceMap((prev) => ({
+              ...prev,
+              [res.conversation.peer.id]: {
+                isOnline: Boolean(res.conversation.peer.isOnline),
+                lastSeenAt: res.conversation.peer.lastSeenAt
+              }
+            }));
+          }
+        }
+        return res;
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
   const sendDmMessage = reactExports.useCallback(
     async (conversationId, input) => {
       try {
@@ -51779,6 +52525,146 @@ Reported AI Output:
       }
     );
   }, []);
+  const toggleDmReaction = reactExports.useCallback(
+    async (conversationId, messageId, emoji) => {
+      try {
+        const res = await apiFetch(
+          `/api/dm/conversations/${conversationId}/messages/${messageId}/reactions`,
+          { method: "POST", body: JSON.stringify({ emoji }) }
+        );
+        return res.reactions;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update reaction.", "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+  const archiveDmConversation = reactExports.useCallback(
+    async (conversationId, archived) => {
+      try {
+        const res = await apiFetch(
+          `/api/dm/conversations/${conversationId}/archive`,
+          { method: "POST", body: JSON.stringify({ archived }) }
+        );
+        setState((prev) => ({
+          ...prev,
+          directConversations: prev.directConversations.map(
+            (c2) => c2.id === conversationId ? { ...res.conversation || c2, archived } : c2
+          )
+        }));
+        showToast(
+          state.language === AppLanguage.FR ? archived ? "Conversation archivée." : "Conversation désarchivée." : archived ? "Conversation archived." : "Conversation restored.",
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Action failed.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+  const deleteDmConversation = reactExports.useCallback(
+    async (conversationId) => {
+      try {
+        await apiFetch(`/api/dm/conversations/${conversationId}`, { method: "DELETE" });
+        setState((prev) => ({
+          ...prev,
+          directConversations: prev.directConversations.filter((c2) => c2.id !== conversationId)
+        }));
+        showToast(
+          state.language === AppLanguage.FR ? "Conversation supprimée." : "Conversation deleted.",
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete conversation.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+  const fetchCommunityPosts = reactExports.useCallback(
+    async (opts) => {
+      try {
+        const params = new URLSearchParams();
+        if (opts == null ? void 0 : opts.type) params.set("type", opts.type);
+        if (opts == null ? void 0 : opts.subject) params.set("subject", opts.subject);
+        if (opts == null ? void 0 : opts.q) params.set("q", opts.q);
+        if (opts == null ? void 0 : opts.sort) params.set("sort", opts.sort);
+        if (opts == null ? void 0 : opts.page) params.set("page", String(opts.page));
+        if (opts == null ? void 0 : opts.limit) params.set("limit", String(opts.limit));
+        const qs2 = params.toString();
+        return await apiFetch(
+          `/api/community/posts${qs2 ? `?${qs2}` : ""}`
+        );
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+  const createCommunityPost = reactExports.useCallback(
+    async (input) => {
+      try {
+        const res = await apiFetch("/api/community/posts", {
+          method: "POST",
+          body: JSON.stringify(input)
+        });
+        showToast(
+          state.language === AppLanguage.FR ? "Publié dans la communauté !" : "Shared to the community!",
+          "success"
+        );
+        return res.post;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to publish post.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+  const voteCommunityPost = reactExports.useCallback(async (postId) => {
+    try {
+      const res = await apiFetch(`/api/community/posts/${postId}/vote`, {
+        method: "POST"
+      });
+      return res.post;
+    } catch {
+      return null;
+    }
+  }, []);
+  const commentCommunityPost = reactExports.useCallback(
+    async (postId, content) => {
+      try {
+        const res = await apiFetch(
+          `/api/community/posts/${postId}/comments`,
+          { method: "POST", body: JSON.stringify({ content }) }
+        );
+        return res.post;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to add comment.", "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+  const deleteCommunityPost = reactExports.useCallback(
+    async (postId) => {
+      try {
+        await apiFetch(`/api/community/posts/${postId}`, { method: "DELETE" });
+        showToast(
+          state.language === AppLanguage.FR ? "Publication supprimée." : "Post deleted.",
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete post.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
   const createBattle = reactExports.useCallback(
     async (opponentId, subject, questionCount = 10) => {
       if (isOffline || backendOffline) {
@@ -53181,6 +54067,37 @@ Reported AI Output:
     },
     [showToast, state.language]
   );
+  const adminFetchReviews = reactExports.useCallback(async () => {
+    try {
+      const res = await apiFetch("/api/admin/reviews");
+      return Array.isArray(res == null ? void 0 : res.reviews) ? res.reviews : [];
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to load reviews.", "error");
+      return null;
+    }
+  }, [showToast]);
+  const adminUpdateReviewStatus = reactExports.useCallback(
+    async (id2, status) => {
+      try {
+        const res = await apiFetch(
+          `/api/admin/reviews/${encodeURIComponent(id2)}/status`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ status })
+          }
+        );
+        showToast(
+          state.language === AppLanguage.FR ? "Statut de l'avis mis à jour" : "Review status updated",
+          "success"
+        );
+        return res.review;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update review.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
   const adminFetchOfficialPastPapers = reactExports.useCallback(async () => {
     try {
       const res = await apiFetch("/api/admin/past-papers");
@@ -53493,8 +54410,12 @@ Reported AI Output:
     [state.notifications]
   );
   const unreadDmCount = reactExports.useMemo(
-    () => state.directConversations.reduce((acc, c2) => acc + (c2.unreadCount || 0), 0),
+    () => state.directConversations.filter((c2) => !c2.archived).reduce((acc, c2) => acc + (c2.unreadCount || 0), 0),
     [state.directConversations]
+  );
+  const unreadGroupCount = reactExports.useMemo(
+    () => state.studyGroups.filter((g2) => g2.joined).reduce((acc, g2) => acc + (g2.unreadCount || 0), 0),
+    [state.studyGroups]
   );
   const { totalDueFlashcards, totalFlashcards } = reactExports.useMemo(() => {
     let due = 0;
@@ -53600,6 +54521,23 @@ Reported AI Output:
     state.notificationPrefs.dailyStudyReminderTime,
     todaySessions.length,
     totalDueFlashcards
+  ]);
+  reactExports.useEffect(() => {
+    if (!state.isAuthenticated) return;
+    const enabled = state.notificationPrefs.sessionRemindersEnabled !== false && state.notificationPrefs.studyReminders !== false;
+    const allSessions = state.studyPlans.flatMap((p2) => p2.sessions || []);
+    syncPlannerSessionReminders({
+      enabled,
+      sessions: allSessions,
+      isFr: state.language === AppLanguage.FR
+    }).catch(() => {
+    });
+  }, [
+    state.isAuthenticated,
+    state.language,
+    state.notificationPrefs.sessionRemindersEnabled,
+    state.notificationPrefs.studyReminders,
+    state.studyPlans
   ]);
   reactExports.useEffect(() => {
     if (!isCapacitorNative() || !isPluginAvailable("LocalNotifications")) return;
@@ -53841,6 +54779,8 @@ Reported AI Output:
     checkForUpdates,
     unreadNotificationCount,
     unreadDmCount,
+    unreadGroupCount,
+    presenceMap,
     totalDueFlashcards,
     totalFlashcards,
     examReadinessPercent,
@@ -53871,7 +54811,14 @@ Reported AI Output:
     verifyEmailChangeOtp,
     addCustomSubject,
     deleteCustomSubject,
+    pendingPlannerSessionIds,
+    pendingPlannerPlanIds,
+    syncPendingChanges: flushOfflineOutbox,
     createStudyPlan,
+    createStudySession,
+    updateStudySession,
+    rescheduleStudySession,
+    deleteStudySession,
     completeStudySession,
     markSessionStatus,
     deleteStudyPlan,
@@ -53902,6 +54849,8 @@ Reported AI Output:
     createConversation,
     selectConversation,
     deleteConversation,
+    clearAllConversations,
+    submitAiFeedback,
     shareConversation,
     revokeSharedConversation,
     importSharedConversation,
@@ -53925,6 +54874,8 @@ Reported AI Output:
     editGroupMessage,
     deleteGroupMessage,
     markGroupReadAll,
+    toggleGroupReaction,
+    fetchGroupMessagesPage,
     applyRealtimeGroupMessage,
     searchPeers,
     toggleFriendPeer,
@@ -53936,8 +54887,18 @@ Reported AI Output:
     sendDmMessage,
     editDmMessage,
     deleteDmMessage,
+    toggleDmReaction,
+    archiveDmConversation,
+    deleteDmConversation,
     markDmConversationRead,
     refreshDirectConversations,
+    updatePresenceEntry,
+    refreshPresence,
+    fetchCommunityPosts,
+    createCommunityPost,
+    voteCommunityPost,
+    commentCommunityPost,
+    deleteCommunityPost,
     createBattle,
     fetchBattle,
     acceptBattle,
@@ -54018,6 +54979,8 @@ Reported AI Output:
     submitFeedback,
     adminFetchFeedbacks,
     adminUpdateFeedback,
+    adminFetchReviews,
+    adminUpdateReviewStatus,
     adminFetchOfficialPastPapers,
     adminCreateOfficialPastPaper,
     adminUpdateOfficialPastPaper,
@@ -54150,7 +55113,7 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Z = [
+const __iconNode$2a = [
   [
     "path",
     {
@@ -54159,71 +55122,105 @@ const __iconNode$1Z = [
     }
   ]
 ];
-const Activity = createLucideIcon("activity", __iconNode$1Z);
+const Activity = createLucideIcon("activity", __iconNode$2a);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Y = [
+const __iconNode$29 = [
+  ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
+  ["path", { d: "M4 8v11a2 2 0 0 0 2 2h2", key: "tvwodi" }],
+  ["path", { d: "M20 8v11a2 2 0 0 1-2 2h-2", key: "1gkqxj" }],
+  ["path", { d: "m9 15 3-3 3 3", key: "1pd0qc" }],
+  ["path", { d: "M12 12v9", key: "192myk" }]
+];
+const ArchiveRestore = createLucideIcon("archive-restore", __iconNode$29);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$28 = [
+  ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
+  ["path", { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", key: "1s80jp" }],
+  ["path", { d: "M10 12h4", key: "a56b0p" }]
+];
+const Archive = createLucideIcon("archive", __iconNode$28);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$27 = [["path", { d: "M9 18v-6H5l7-7 7 7h-4v6H9z", key: "1x06kx" }]];
+const ArrowBigUp = createLucideIcon("arrow-big-up", __iconNode$27);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$26 = [
   ["path", { d: "M12 5v14", key: "s699le" }],
   ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$1Y);
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$26);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1X = [
+const __iconNode$25 = [
   ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
   ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$1X);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$25);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1W = [
+const __iconNode$24 = [
   ["path", { d: "M5 12h14", key: "1ays0h" }],
   ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
 ];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$1W);
+const ArrowRight = createLucideIcon("arrow-right", __iconNode$24);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1V = [
+const __iconNode$23 = [
   ["path", { d: "m21 16-4 4-4-4", key: "f6ql7i" }],
   ["path", { d: "M17 20V4", key: "1ejh1v" }],
   ["path", { d: "m3 8 4-4 4 4", key: "11wl7u" }],
   ["path", { d: "M7 4v16", key: "1glfcx" }]
 ];
-const ArrowUpDown = createLucideIcon("arrow-up-down", __iconNode$1V);
+const ArrowUpDown = createLucideIcon("arrow-up-down", __iconNode$23);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1U = [
+const __iconNode$22 = [
   ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
   ["path", { d: "M12 19V5", key: "x0mq9r" }]
 ];
-const ArrowUp = createLucideIcon("arrow-up", __iconNode$1U);
+const ArrowUp = createLucideIcon("arrow-up", __iconNode$22);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1T = [
+const __iconNode$21 = [
   [
     "path",
     {
@@ -54233,25 +55230,25 @@ const __iconNode$1T = [
   ],
   ["circle", { cx: "12", cy: "8", r: "6", key: "1vp47v" }]
 ];
-const Award = createLucideIcon("award", __iconNode$1T);
+const Award = createLucideIcon("award", __iconNode$21);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1S = [
+const __iconNode$20 = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
 ];
-const Ban = createLucideIcon("ban", __iconNode$1S);
+const Ban = createLucideIcon("ban", __iconNode$20);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1R = [
+const __iconNode$1$ = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -54263,14 +55260,14 @@ const __iconNode$1R = [
   ["path", { d: "m2 2 20 20", key: "1ooewy" }],
   ["path", { d: "M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05", key: "1hqiys" }]
 ];
-const BellOff = createLucideIcon("bell-off", __iconNode$1R);
+const BellOff = createLucideIcon("bell-off", __iconNode$1$);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Q = [
+const __iconNode$1_ = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
   [
@@ -54282,14 +55279,14 @@ const __iconNode$1Q = [
   ],
   ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
 ];
-const BellRing = createLucideIcon("bell-ring", __iconNode$1Q);
+const BellRing = createLucideIcon("bell-ring", __iconNode$1_);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1P = [
+const __iconNode$1Z = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -54299,14 +55296,14 @@ const __iconNode$1P = [
     }
   ]
 ];
-const Bell = createLucideIcon("bell", __iconNode$1P);
+const Bell = createLucideIcon("bell", __iconNode$1Z);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1O = [
+const __iconNode$1Y = [
   ["path", { d: "M10 2v8l3-3 3 3V2", key: "sqw3rj" }],
   [
     "path",
@@ -54316,14 +55313,14 @@ const __iconNode$1O = [
     }
   ]
 ];
-const BookMarked = createLucideIcon("book-marked", __iconNode$1O);
+const BookMarked = createLucideIcon("book-marked", __iconNode$1Y);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1N = [
+const __iconNode$1X = [
   ["path", { d: "M12 21V7", key: "gj6g52" }],
   ["path", { d: "m16 12 2 2 4-4", key: "mdajum" }],
   [
@@ -54334,14 +55331,14 @@ const __iconNode$1N = [
     }
   ]
 ];
-const BookOpenCheck = createLucideIcon("book-open-check", __iconNode$1N);
+const BookOpenCheck = createLucideIcon("book-open-check", __iconNode$1X);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1M = [
+const __iconNode$1W = [
   ["path", { d: "M12 7v14", key: "1akyts" }],
   [
     "path",
@@ -54351,14 +55348,14 @@ const __iconNode$1M = [
     }
   ]
 ];
-const BookOpen = createLucideIcon("book-open", __iconNode$1M);
+const BookOpen = createLucideIcon("book-open", __iconNode$1W);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1L = [
+const __iconNode$1V = [
   ["path", { d: "m8 2 1.88 1.88", key: "fmnt4t" }],
   ["path", { d: "M14.12 3.88 16 2", key: "qol33r" }],
   ["path", { d: "M9 7.13v-1a3.003 3.003 0 1 1 6 0v1", key: "d7y7pr" }],
@@ -54377,14 +55374,14 @@ const __iconNode$1L = [
   ["path", { d: "M22 13h-4", key: "1jl80f" }],
   ["path", { d: "M17.2 17c2.1.1 3.8 1.9 3.8 4", key: "k3fwyw" }]
 ];
-const Bug = createLucideIcon("bug", __iconNode$1L);
+const Bug = createLucideIcon("bug", __iconNode$1V);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1K = [
+const __iconNode$1U = [
   ["rect", { width: "16", height: "20", x: "4", y: "2", rx: "2", key: "1nb95v" }],
   ["line", { x1: "8", x2: "16", y1: "6", y2: "6", key: "x4nwl0" }],
   ["line", { x1: "16", x2: "16", y1: "14", y2: "18", key: "wjye3r" }],
@@ -54396,14 +55393,14 @@ const __iconNode$1K = [
   ["path", { d: "M12 18h.01", key: "mhygvu" }],
   ["path", { d: "M8 18h.01", key: "lrp35t" }]
 ];
-const Calculator = createLucideIcon("calculator", __iconNode$1K);
+const Calculator = createLucideIcon("calculator", __iconNode$1U);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1J = [
+const __iconNode$1T = [
   ["path", { d: "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5", key: "1osxxc" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M8 2v4", key: "1cmpym" }],
@@ -54411,27 +55408,61 @@ const __iconNode$1J = [
   ["path", { d: "M17.5 17.5 16 16.3V14", key: "akvzfd" }],
   ["circle", { cx: "16", cy: "16", r: "6", key: "qoo3c4" }]
 ];
-const CalendarClock = createLucideIcon("calendar-clock", __iconNode$1J);
+const CalendarClock = createLucideIcon("calendar-clock", __iconNode$1T);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1I = [
+const __iconNode$1S = [
+  ["path", { d: "M8 2v4", key: "1cmpym" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }],
+  ["path", { d: "M8 14h.01", key: "6423bh" }],
+  ["path", { d: "M12 14h.01", key: "1etili" }],
+  ["path", { d: "M16 14h.01", key: "1gbofw" }],
+  ["path", { d: "M8 18h.01", key: "lrp35t" }],
+  ["path", { d: "M12 18h.01", key: "mhygvu" }],
+  ["path", { d: "M16 18h.01", key: "kzsmim" }]
+];
+const CalendarDays = createLucideIcon("calendar-days", __iconNode$1S);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1R = [
+  ["path", { d: "M16 19h6", key: "xwg31i" }],
+  ["path", { d: "M16 2v4", key: "4m81vk" }],
+  ["path", { d: "M19 16v6", key: "tddt3s" }],
+  ["path", { d: "M21 12.598V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8.5", key: "1glfrc" }],
+  ["path", { d: "M3 10h18", key: "8toen8" }],
+  ["path", { d: "M8 2v4", key: "1cmpym" }]
+];
+const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$1R);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1Q = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
   ["path", { d: "M3 10h18", key: "8toen8" }]
 ];
-const Calendar = createLucideIcon("calendar", __iconNode$1I);
+const Calendar = createLucideIcon("calendar", __iconNode$1Q);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1H = [
+const __iconNode$1P = [
   [
     "path",
     {
@@ -54441,27 +55472,27 @@ const __iconNode$1H = [
   ],
   ["circle", { cx: "12", cy: "13", r: "3", key: "1vg3eu" }]
 ];
-const Camera = createLucideIcon("camera", __iconNode$1H);
+const Camera = createLucideIcon("camera", __iconNode$1P);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1G = [
+const __iconNode$1O = [
   ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
   ["path", { d: "M18 17V9", key: "2bz60n" }],
   ["path", { d: "M13 17V5", key: "1frdt8" }],
   ["path", { d: "M8 17v-3", key: "17ska0" }]
 ];
-const ChartColumn = createLucideIcon("chart-column", __iconNode$1G);
+const ChartColumn = createLucideIcon("chart-column", __iconNode$1O);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1F = [
+const __iconNode$1N = [
   [
     "path",
     {
@@ -54471,7 +55502,85 @@ const __iconNode$1F = [
   ],
   ["path", { d: "M21.21 15.89A10 10 0 1 1 8 2.83", key: "k2fpak" }]
 ];
-const ChartPie = createLucideIcon("chart-pie", __iconNode$1F);
+const ChartPie = createLucideIcon("chart-pie", __iconNode$1N);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1M = [
+  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
+  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
+];
+const CheckCheck = createLucideIcon("check-check", __iconNode$1M);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1L = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check = createLucideIcon("check", __iconNode$1L);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1K = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown = createLucideIcon("chevron-down", __iconNode$1K);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1J = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+const ChevronLeft = createLucideIcon("chevron-left", __iconNode$1J);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1I = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+const ChevronRight = createLucideIcon("chevron-right", __iconNode$1I);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1H = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
+  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+];
+const CircleAlert = createLucideIcon("circle-alert", __iconNode$1H);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1G = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+];
+const CircleCheck = createLucideIcon("circle-check", __iconNode$1G);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1F = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3", key: "1u773s" }],
+  ["path", { d: "M12 17h.01", key: "p32p05" }]
+];
+const CircleHelp = createLucideIcon("circle-help", __iconNode$1F);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -54479,42 +55588,58 @@ const ChartPie = createLucideIcon("chart-pie", __iconNode$1F);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1E = [
-  ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
-  ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
+  ["path", { d: "m9 9 6 6", key: "z0biqf" }]
 ];
-const CheckCheck = createLucideIcon("check-check", __iconNode$1E);
+const CircleX = createLucideIcon("circle-x", __iconNode$1E);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1D = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check = createLucideIcon("check", __iconNode$1D);
+const __iconNode$1D = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+const Circle = createLucideIcon("circle", __iconNode$1D);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1C = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown = createLucideIcon("chevron-down", __iconNode$1C);
+const __iconNode$1C = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
+];
+const Clock = createLucideIcon("clock", __iconNode$1C);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1B = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
-const ChevronLeft = createLucideIcon("chevron-left", __iconNode$1B);
+const __iconNode$1B = [
+  ["path", { d: "m2 2 20 20", key: "1ooewy" }],
+  ["path", { d: "M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193", key: "yfwify" }],
+  [
+    "path",
+    { d: "M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07", key: "jlfiyv" }
+  ]
+];
+const CloudOff = createLucideIcon("cloud-off", __iconNode$1B);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1A = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-const ChevronRight = createLucideIcon("chevron-right", __iconNode$1A);
+const __iconNode$1A = [
+  ["circle", { cx: "8", cy: "8", r: "6", key: "3yglwk" }],
+  ["path", { d: "M18.09 10.37A6 6 0 1 1 10.34 18", key: "t5s6rm" }],
+  ["path", { d: "M7 6h1v4", key: "1obek4" }],
+  ["path", { d: "m16.71 13.88.7.71-2.82 2.82", key: "1rbuyh" }]
+];
+const Coins = createLucideIcon("coins", __iconNode$1A);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -54522,11 +55647,10 @@ const ChevronRight = createLucideIcon("chevron-right", __iconNode$1A);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1z = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
-  ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
 ];
-const CircleAlert = createLucideIcon("circle-alert", __iconNode$1z);
+const Copy = createLucideIcon("copy", __iconNode$1z);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -54534,10 +55658,10 @@ const CircleAlert = createLucideIcon("circle-alert", __iconNode$1z);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1y = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
+  ["rect", { width: "20", height: "14", x: "2", y: "5", rx: "2", key: "ynyp8z" }],
+  ["line", { x1: "2", x2: "22", y1: "10", y2: "10", key: "1b3vmo" }]
 ];
-const CircleCheck = createLucideIcon("circle-check", __iconNode$1y);
+const CreditCard = createLucideIcon("credit-card", __iconNode$1y);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -54545,84 +55669,6 @@ const CircleCheck = createLucideIcon("circle-check", __iconNode$1y);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1x = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3", key: "1u773s" }],
-  ["path", { d: "M12 17h.01", key: "p32p05" }]
-];
-const CircleHelp = createLucideIcon("circle-help", __iconNode$1x);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1w = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
-  ["path", { d: "m9 9 6 6", key: "z0biqf" }]
-];
-const CircleX = createLucideIcon("circle-x", __iconNode$1w);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1v = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
-const Circle = createLucideIcon("circle", __iconNode$1v);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1u = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
-];
-const Clock = createLucideIcon("clock", __iconNode$1u);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1t = [
-  ["circle", { cx: "8", cy: "8", r: "6", key: "3yglwk" }],
-  ["path", { d: "M18.09 10.37A6 6 0 1 1 10.34 18", key: "t5s6rm" }],
-  ["path", { d: "M7 6h1v4", key: "1obek4" }],
-  ["path", { d: "m16.71 13.88.7.71-2.82 2.82", key: "1rbuyh" }]
-];
-const Coins = createLucideIcon("coins", __iconNode$1t);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1s = [
-  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
-  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
-];
-const Copy = createLucideIcon("copy", __iconNode$1s);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1r = [
-  ["rect", { width: "20", height: "14", x: "2", y: "5", rx: "2", key: "ynyp8z" }],
-  ["line", { x1: "2", x2: "22", y1: "10", y2: "10", key: "1b3vmo" }]
-];
-const CreditCard = createLucideIcon("credit-card", __iconNode$1r);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1q = [
   [
     "path",
     {
@@ -54632,7 +55678,103 @@ const __iconNode$1q = [
   ],
   ["path", { d: "M5 21h14", key: "11awu3" }]
 ];
-const Crown = createLucideIcon("crown", __iconNode$1q);
+const Crown = createLucideIcon("crown", __iconNode$1x);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1w = [
+  ["path", { d: "M12 15V3", key: "m9g1x1" }],
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
+  ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
+];
+const Download = createLucideIcon("download", __iconNode$1w);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1v = [
+  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
+  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
+  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
+];
+const ExternalLink = createLucideIcon("external-link", __iconNode$1v);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1u = [
+  [
+    "path",
+    {
+      d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
+      key: "1nclc0"
+    }
+  ],
+  ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
+];
+const Eye = createLucideIcon("eye", __iconNode$1u);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1t = [
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  [
+    "path",
+    { d: "M4.268 21a2 2 0 0 0 1.727 1H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3", key: "ms7g94" }
+  ],
+  ["path", { d: "m9 18-1.5-1.5", key: "1j6qii" }],
+  ["circle", { cx: "5", cy: "14", r: "3", key: "ufru5t" }]
+];
+const FileSearch = createLucideIcon("file-search", __iconNode$1t);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1s = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
+];
+const FileText = createLucideIcon("file-text", __iconNode$1s);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1r = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
+  ["path", { d: "M12 12v6", key: "3ahymv" }],
+  ["path", { d: "m15 15-3-3-3 3", key: "15xj92" }]
+];
+const FileUp = createLucideIcon("file-up", __iconNode$1r);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1q = [
+  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
+  ["path", { d: "M12 9v4", key: "juzpu7" }],
+  ["path", { d: "M12 17h.01", key: "p32p05" }]
+];
+const FileWarning = createLucideIcon("file-warning", __iconNode$1q);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -54640,11 +55782,10 @@ const Crown = createLucideIcon("crown", __iconNode$1q);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1p = [
-  ["path", { d: "M12 15V3", key: "m9g1x1" }],
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
-  ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
+  ["path", { d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z", key: "i9b6wo" }],
+  ["line", { x1: "4", x2: "4", y1: "22", y2: "15", key: "1cm3nv" }]
 ];
-const Download = createLucideIcon("download", __iconNode$1p);
+const Flag = createLucideIcon("flag", __iconNode$1p);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -54652,11 +55793,15 @@ const Download = createLucideIcon("download", __iconNode$1p);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$1o = [
-  ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
-  ["path", { d: "M10 14 21 3", key: "gplh6r" }],
-  ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
+  [
+    "path",
+    {
+      d: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z",
+      key: "96xj49"
+    }
+  ]
 ];
-const ExternalLink = createLucideIcon("external-link", __iconNode$1o);
+const Flame = createLucideIcon("flame", __iconNode$1o);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -54667,105 +55812,6 @@ const __iconNode$1n = [
   [
     "path",
     {
-      d: "M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0",
-      key: "1nclc0"
-    }
-  ],
-  ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
-];
-const Eye = createLucideIcon("eye", __iconNode$1n);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1m = [
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  [
-    "path",
-    { d: "M4.268 21a2 2 0 0 0 1.727 1H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3", key: "ms7g94" }
-  ],
-  ["path", { d: "m9 18-1.5-1.5", key: "1j6qii" }],
-  ["circle", { cx: "5", cy: "14", r: "3", key: "ufru5t" }]
-];
-const FileSearch = createLucideIcon("file-search", __iconNode$1m);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1l = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M10 9H8", key: "b1mrlr" }],
-  ["path", { d: "M16 13H8", key: "t4e002" }],
-  ["path", { d: "M16 17H8", key: "z1uh3a" }]
-];
-const FileText = createLucideIcon("file-text", __iconNode$1l);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1k = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
-  ["path", { d: "M12 12v6", key: "3ahymv" }],
-  ["path", { d: "m15 15-3-3-3 3", key: "15xj92" }]
-];
-const FileUp = createLucideIcon("file-up", __iconNode$1k);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1j = [
-  ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
-  ["path", { d: "M12 9v4", key: "juzpu7" }],
-  ["path", { d: "M12 17h.01", key: "p32p05" }]
-];
-const FileWarning = createLucideIcon("file-warning", __iconNode$1j);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1i = [
-  ["path", { d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z", key: "i9b6wo" }],
-  ["line", { x1: "4", x2: "4", y1: "22", y2: "15", key: "1cm3nv" }]
-];
-const Flag = createLucideIcon("flag", __iconNode$1i);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1h = [
-  [
-    "path",
-    {
-      d: "M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z",
-      key: "96xj49"
-    }
-  ]
-];
-const Flame = createLucideIcon("flame", __iconNode$1h);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1g = [
-  [
-    "path",
-    {
       d: "M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z",
       key: "1kt360"
     }
@@ -54773,14 +55819,14 @@ const __iconNode$1g = [
   ["path", { d: "M12 10v6", key: "1bos4e" }],
   ["path", { d: "m9 13 3-3 3 3", key: "1pxg3c" }]
 ];
-const FolderUp = createLucideIcon("folder-up", __iconNode$1g);
+const FolderUp = createLucideIcon("folder-up", __iconNode$1n);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1f = [
+const __iconNode$1m = [
   [
     "path",
     {
@@ -54791,14 +55837,14 @@ const __iconNode$1f = [
   ["path", { d: "m16.5 3.5 5 5", key: "15e6fa" }],
   ["path", { d: "m21.5 3.5-5 5", key: "m0lwru" }]
 ];
-const FunnelX = createLucideIcon("funnel-x", __iconNode$1f);
+const FunnelX = createLucideIcon("funnel-x", __iconNode$1m);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1e = [
+const __iconNode$1l = [
   [
     "path",
     {
@@ -54807,26 +55853,26 @@ const __iconNode$1e = [
     }
   ]
 ];
-const Funnel = createLucideIcon("funnel", __iconNode$1e);
+const Funnel = createLucideIcon("funnel", __iconNode$1l);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1d = [
+const __iconNode$1k = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", key: "13o1zl" }],
   ["path", { d: "M2 12h20", key: "9i4pu4" }]
 ];
-const Globe = createLucideIcon("globe", __iconNode$1d);
+const Globe = createLucideIcon("globe", __iconNode$1k);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1c = [
+const __iconNode$1j = [
   [
     "path",
     {
@@ -54837,14 +55883,14 @@ const __iconNode$1c = [
   ["path", { d: "M22 10v6", key: "1lu8f3" }],
   ["path", { d: "M6 12.5V16a6 3 0 0 0 12 0v-3.5", key: "1r8lef" }]
 ];
-const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1c);
+const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1j);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1b = [
+const __iconNode$1i = [
   ["circle", { cx: "9", cy: "12", r: "1", key: "1vctgf" }],
   ["circle", { cx: "9", cy: "5", r: "1", key: "hp0tcf" }],
   ["circle", { cx: "9", cy: "19", r: "1", key: "fkjjf6" }],
@@ -54852,14 +55898,14 @@ const __iconNode$1b = [
   ["circle", { cx: "15", cy: "5", r: "1", key: "19l28e" }],
   ["circle", { cx: "15", cy: "19", r: "1", key: "f4zoj3" }]
 ];
-const GripVertical = createLucideIcon("grip-vertical", __iconNode$1b);
+const GripVertical = createLucideIcon("grip-vertical", __iconNode$1i);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1a = [
+const __iconNode$1h = [
   ["line", { x1: "22", x2: "2", y1: "12", y2: "12", key: "1y58io" }],
   [
     "path",
@@ -54871,14 +55917,14 @@ const __iconNode$1a = [
   ["line", { x1: "6", x2: "6.01", y1: "16", y2: "16", key: "sgf278" }],
   ["line", { x1: "10", x2: "10.01", y1: "16", y2: "16", key: "1l4acy" }]
 ];
-const HardDrive = createLucideIcon("hard-drive", __iconNode$1a);
+const HardDrive = createLucideIcon("hard-drive", __iconNode$1h);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$19 = [
+const __iconNode$1g = [
   [
     "path",
     {
@@ -54887,26 +55933,26 @@ const __iconNode$19 = [
     }
   ]
 ];
-const Heart = createLucideIcon("heart", __iconNode$19);
+const Heart = createLucideIcon("heart", __iconNode$1g);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$18 = [
+const __iconNode$1f = [
   ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
   ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
   ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
 ];
-const History = createLucideIcon("history", __iconNode$18);
+const History = createLucideIcon("history", __iconNode$1f);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$17 = [
+const __iconNode$1e = [
   ["path", { d: "M5 22h14", key: "ehvnwv" }],
   ["path", { d: "M5 2h14", key: "pdyrp9" }],
   [
@@ -54921,14 +55967,14 @@ const __iconNode$17 = [
     { d: "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2", key: "1vvvr6" }
   ]
 ];
-const Hourglass = createLucideIcon("hourglass", __iconNode$17);
+const Hourglass = createLucideIcon("hourglass", __iconNode$1e);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$16 = [
+const __iconNode$1d = [
   ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8", key: "5wwlr5" }],
   [
     "path",
@@ -54938,40 +55984,40 @@ const __iconNode$16 = [
     }
   ]
 ];
-const House = createLucideIcon("house", __iconNode$16);
+const House = createLucideIcon("house", __iconNode$1d);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$15 = [
+const __iconNode$1c = [
   ["path", { d: "M16 5h6", key: "1vod17" }],
   ["path", { d: "M19 2v6", key: "4bpg5p" }],
   ["path", { d: "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5", key: "1ue2ih" }],
   ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }],
   ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
 ];
-const ImagePlus = createLucideIcon("image-plus", __iconNode$15);
+const ImagePlus = createLucideIcon("image-plus", __iconNode$1c);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$14 = [
+const __iconNode$1b = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "M12 16v-4", key: "1dtifu" }],
   ["path", { d: "M12 8h.01", key: "e9boi3" }]
 ];
-const Info = createLucideIcon("info", __iconNode$14);
+const Info = createLucideIcon("info", __iconNode$1b);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$13 = [
+const __iconNode$1a = [
   [
     "path",
     {
@@ -54981,14 +56027,14 @@ const __iconNode$13 = [
   ],
   ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor", key: "w0ekpg" }]
 ];
-const KeyRound = createLucideIcon("key-round", __iconNode$13);
+const KeyRound = createLucideIcon("key-round", __iconNode$1a);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$12 = [
+const __iconNode$19 = [
   ["path", { d: "M10 8h.01", key: "1r9ogq" }],
   ["path", { d: "M12 12h.01", key: "1mp3jc" }],
   ["path", { d: "M14 8h.01", key: "1primd" }],
@@ -54999,14 +56045,14 @@ const __iconNode$12 = [
   ["path", { d: "M8 12h.01", key: "czm47f" }],
   ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }]
 ];
-const Keyboard = createLucideIcon("keyboard", __iconNode$12);
+const Keyboard = createLucideIcon("keyboard", __iconNode$19);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$11 = [
+const __iconNode$18 = [
   ["path", { d: "m5 8 6 6", key: "1wu5hv" }],
   ["path", { d: "m4 14 6-6 2-3", key: "1k1g8d" }],
   ["path", { d: "M2 5h12", key: "or177f" }],
@@ -55014,14 +56060,14 @@ const __iconNode$11 = [
   ["path", { d: "m22 22-5-10-5 10", key: "don7ne" }],
   ["path", { d: "M14 18h6", key: "1m8k6r" }]
 ];
-const Languages = createLucideIcon("languages", __iconNode$11);
+const Languages = createLucideIcon("languages", __iconNode$18);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$10 = [
+const __iconNode$17 = [
   [
     "path",
     {
@@ -55044,14 +56090,14 @@ const __iconNode$10 = [
     }
   ]
 ];
-const Layers = createLucideIcon("layers", __iconNode$10);
+const Layers = createLucideIcon("layers", __iconNode$17);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$$ = [
+const __iconNode$16 = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m4.93 4.93 4.24 4.24", key: "1ymg45" }],
   ["path", { d: "m14.83 9.17 4.24-4.24", key: "1cb5xl" }],
@@ -55059,14 +56105,14 @@ const __iconNode$$ = [
   ["path", { d: "m9.17 14.83-4.24 4.24", key: "bqpfvv" }],
   ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }]
 ];
-const LifeBuoy = createLucideIcon("life-buoy", __iconNode$$);
+const LifeBuoy = createLucideIcon("life-buoy", __iconNode$16);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$_ = [
+const __iconNode$15 = [
   [
     "path",
     {
@@ -55077,7 +56123,87 @@ const __iconNode$_ = [
   ["path", { d: "M9 18h6", key: "x1upvd" }],
   ["path", { d: "M10 22h4", key: "ceow96" }]
 ];
-const Lightbulb = createLucideIcon("lightbulb", __iconNode$_);
+const Lightbulb = createLucideIcon("lightbulb", __iconNode$15);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$14 = [
+  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
+  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
+  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
+];
+const Link2 = createLucideIcon("link-2", __iconNode$14);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$13 = [
+  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
+  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
+  ["path", { d: "M13 6h8", key: "15sg57" }],
+  ["path", { d: "M13 12h8", key: "h98zly" }],
+  ["path", { d: "M13 18h8", key: "oe0vm4" }]
+];
+const ListChecks = createLucideIcon("list-checks", __iconNode$13);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$12 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
+const LoaderCircle = createLucideIcon("loader-circle", __iconNode$12);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$11 = [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+];
+const Lock = createLucideIcon("lock", __iconNode$11);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$10 = [
+  ["path", { d: "m16 17 5-5-5-5", key: "1bji2h" }],
+  ["path", { d: "M21 12H9", key: "dn1m92" }],
+  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
+];
+const LogOut = createLucideIcon("log-out", __iconNode$10);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$$ = [
+  ["path", { d: "M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8", key: "12jkf8" }],
+  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }],
+  ["path", { d: "m16 19 2 2 4-4", key: "1b14m6" }]
+];
+const MailCheck = createLucideIcon("mail-check", __iconNode$$);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$_ = [
+  ["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7", key: "132q7q" }],
+  ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "2", key: "izxlao" }]
+];
+const Mail = createLucideIcon("mail", __iconNode$_);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55085,86 +56211,6 @@ const Lightbulb = createLucideIcon("lightbulb", __iconNode$_);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$Z = [
-  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
-  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
-  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
-];
-const Link2 = createLucideIcon("link-2", __iconNode$Z);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Y = [
-  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
-  ["path", { d: "M13 6h8", key: "15sg57" }],
-  ["path", { d: "M13 12h8", key: "h98zly" }],
-  ["path", { d: "M13 18h8", key: "oe0vm4" }]
-];
-const ListChecks = createLucideIcon("list-checks", __iconNode$Y);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$X = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
-const LoaderCircle = createLucideIcon("loader-circle", __iconNode$X);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$W = [
-  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
-  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
-];
-const Lock = createLucideIcon("lock", __iconNode$W);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$V = [
-  ["path", { d: "m16 17 5-5-5-5", key: "1bji2h" }],
-  ["path", { d: "M21 12H9", key: "dn1m92" }],
-  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
-];
-const LogOut = createLucideIcon("log-out", __iconNode$V);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$U = [
-  ["path", { d: "M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8", key: "12jkf8" }],
-  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }],
-  ["path", { d: "m16 19 2 2 4-4", key: "1b14m6" }]
-];
-const MailCheck = createLucideIcon("mail-check", __iconNode$U);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$T = [
-  ["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7", key: "132q7q" }],
-  ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "2", key: "izxlao" }]
-];
-const Mail = createLucideIcon("mail", __iconNode$T);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$S = [
   [
     "path",
     {
@@ -55174,46 +56220,46 @@ const __iconNode$S = [
   ],
   ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }]
 ];
-const MapPin = createLucideIcon("map-pin", __iconNode$S);
+const MapPin = createLucideIcon("map-pin", __iconNode$Z);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$R = [
+const __iconNode$Y = [
   ["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", key: "vv11sd" }]
 ];
-const MessageCircle = createLucideIcon("message-circle", __iconNode$R);
+const MessageCircle = createLucideIcon("message-circle", __iconNode$Y);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$Q = [
+const __iconNode$X = [
   ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }],
   ["path", { d: "M12 7v6", key: "lw1j43" }],
   ["path", { d: "M9 10h6", key: "9gxzsh" }]
 ];
-const MessageSquarePlus = createLucideIcon("message-square-plus", __iconNode$Q);
+const MessageSquarePlus = createLucideIcon("message-square-plus", __iconNode$X);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$P = [
+const __iconNode$W = [
   ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }]
 ];
-const MessageSquare = createLucideIcon("message-square", __iconNode$P);
+const MessageSquare = createLucideIcon("message-square", __iconNode$W);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$O = [
+const __iconNode$V = [
   ["line", { x1: "2", x2: "22", y1: "2", y2: "22", key: "a6p6uj" }],
   ["path", { d: "M18.89 13.23A7.12 7.12 0 0 0 19 12v-2", key: "80xlxr" }],
   ["path", { d: "M5 10v2a7 7 0 0 0 12 5", key: "p2k8kg" }],
@@ -55221,48 +56267,48 @@ const __iconNode$O = [
   ["path", { d: "M9 9v3a3 3 0 0 0 5.12 2.12", key: "r2i35w" }],
   ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "x3vr5v" }]
 ];
-const MicOff = createLucideIcon("mic-off", __iconNode$O);
+const MicOff = createLucideIcon("mic-off", __iconNode$V);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$N = [
+const __iconNode$U = [
   ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z", key: "131961" }],
   ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2", key: "1vc78b" }],
   ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "x3vr5v" }]
 ];
-const Mic = createLucideIcon("mic", __iconNode$N);
+const Mic = createLucideIcon("mic", __iconNode$U);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$M = [
+const __iconNode$T = [
   ["rect", { width: "20", height: "14", x: "2", y: "3", rx: "2", key: "48i651" }],
   ["line", { x1: "8", x2: "16", y1: "21", y2: "21", key: "1svkeh" }],
   ["line", { x1: "12", x2: "12", y1: "17", y2: "21", key: "vw1qmm" }]
 ];
-const Monitor = createLucideIcon("monitor", __iconNode$M);
+const Monitor = createLucideIcon("monitor", __iconNode$T);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$L = [
+const __iconNode$S = [
   ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", key: "a7tn18" }]
 ];
-const Moon = createLucideIcon("moon", __iconNode$L);
+const Moon = createLucideIcon("moon", __iconNode$S);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$K = [
+const __iconNode$R = [
   ["path", { d: "M13.234 20.252 21 12.3", key: "1cbrk9" }],
   [
     "path",
@@ -55272,25 +56318,25 @@ const __iconNode$K = [
     }
   ]
 ];
-const Paperclip = createLucideIcon("paperclip", __iconNode$K);
+const Paperclip = createLucideIcon("paperclip", __iconNode$R);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$J = [
+const __iconNode$Q = [
   ["rect", { x: "14", y: "4", width: "4", height: "16", rx: "1", key: "zuxfzm" }],
   ["rect", { x: "6", y: "4", width: "4", height: "16", rx: "1", key: "1okwgv" }]
 ];
-const Pause = createLucideIcon("pause", __iconNode$J);
+const Pause = createLucideIcon("pause", __iconNode$Q);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$I = [
+const __iconNode$P = [
   ["path", { d: "M12 20h9", key: "t2du7b" }],
   [
     "path",
@@ -55300,14 +56346,14 @@ const __iconNode$I = [
     }
   ]
 ];
-const PenLine = createLucideIcon("pen-line", __iconNode$I);
+const PenLine = createLucideIcon("pen-line", __iconNode$P);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$H = [
+const __iconNode$O = [
   [
     "path",
     {
@@ -55316,33 +56362,33 @@ const __iconNode$H = [
     }
   ]
 ];
-const Phone = createLucideIcon("phone", __iconNode$H);
+const Phone = createLucideIcon("phone", __iconNode$O);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$G = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
-const Play = createLucideIcon("play", __iconNode$G);
+const __iconNode$N = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
+const Play = createLucideIcon("play", __iconNode$N);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$F = [
+const __iconNode$M = [
   ["path", { d: "M5 12h14", key: "1ays0h" }],
   ["path", { d: "M12 5v14", key: "s699le" }]
 ];
-const Plus = createLucideIcon("plus", __iconNode$F);
+const Plus = createLucideIcon("plus", __iconNode$M);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$E = [
+const __iconNode$L = [
   ["rect", { width: "5", height: "5", x: "3", y: "3", rx: "1", key: "1tu5fj" }],
   ["rect", { width: "5", height: "5", x: "16", y: "3", rx: "1", key: "1v8r4q" }],
   ["rect", { width: "5", height: "5", x: "3", y: "16", rx: "1", key: "1x03jg" }],
@@ -55356,7 +56402,91 @@ const __iconNode$E = [
   ["path", { d: "M21 12v.01", key: "1lwtk9" }],
   ["path", { d: "M12 21v-1", key: "1880an" }]
 ];
-const QrCode = createLucideIcon("qr-code", __iconNode$E);
+const QrCode = createLucideIcon("qr-code", __iconNode$L);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$K = [
+  ["path", { d: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9", key: "1vaf9d" }],
+  ["path", { d: "M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5", key: "u1ii0m" }],
+  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }],
+  ["path", { d: "M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5", key: "1j5fej" }],
+  ["path", { d: "M19.1 4.9C23 8.8 23 15.1 19.1 19", key: "10b0cb" }]
+];
+const Radio = createLucideIcon("radio", __iconNode$K);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$J = [
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+];
+const RefreshCw = createLucideIcon("refresh-cw", __iconNode$J);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$I = [
+  ["path", { d: "M20 18v-2a4 4 0 0 0-4-4H4", key: "5vmcpk" }],
+  ["path", { d: "m9 17-5-5 5-5", key: "nvlc11" }]
+];
+const Reply = createLucideIcon("reply", __iconNode$I);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$H = [
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
+];
+const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$H);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$G = [
+  ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
+];
+const RotateCw = createLucideIcon("rotate-cw", __iconNode$G);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$F = [
+  ["path", { d: "m13.5 8.5-5 5", key: "1cs55j" }],
+  ["path", { d: "m8.5 8.5 5 5", key: "a8mexj" }],
+  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
+  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
+];
+const SearchX = createLucideIcon("search-x", __iconNode$F);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$E = [
+  ["path", { d: "m21 21-4.34-4.34", key: "14j7rj" }],
+  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
+];
+const Search = createLucideIcon("search", __iconNode$E);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55364,90 +56494,6 @@ const QrCode = createLucideIcon("qr-code", __iconNode$E);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$D = [
-  ["path", { d: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9", key: "1vaf9d" }],
-  ["path", { d: "M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5", key: "u1ii0m" }],
-  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }],
-  ["path", { d: "M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5", key: "1j5fej" }],
-  ["path", { d: "M19.1 4.9C23 8.8 23 15.1 19.1 19", key: "10b0cb" }]
-];
-const Radio = createLucideIcon("radio", __iconNode$D);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$C = [
-  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-  ["path", { d: "M8 16H3v5", key: "1cv678" }]
-];
-const RefreshCw = createLucideIcon("refresh-cw", __iconNode$C);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$B = [
-  ["path", { d: "M20 18v-2a4 4 0 0 0-4-4H4", key: "5vmcpk" }],
-  ["path", { d: "m9 17-5-5 5-5", key: "nvlc11" }]
-];
-const Reply = createLucideIcon("reply", __iconNode$B);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$A = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
-];
-const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$A);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$z = [
-  ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
-];
-const RotateCw = createLucideIcon("rotate-cw", __iconNode$z);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$y = [
-  ["path", { d: "m13.5 8.5-5 5", key: "1cs55j" }],
-  ["path", { d: "m8.5 8.5 5 5", key: "a8mexj" }],
-  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }],
-  ["path", { d: "m21 21-4.3-4.3", key: "1qie3q" }]
-];
-const SearchX = createLucideIcon("search-x", __iconNode$y);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$x = [
-  ["path", { d: "m21 21-4.34-4.34", key: "14j7rj" }],
-  ["circle", { cx: "11", cy: "11", r: "8", key: "4ej97u" }]
-];
-const Search = createLucideIcon("search", __iconNode$x);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$w = [
   [
     "path",
     {
@@ -55457,14 +56503,14 @@ const __iconNode$w = [
   ],
   ["path", { d: "m21.854 2.147-10.94 10.939", key: "12cjpa" }]
 ];
-const Send = createLucideIcon("send", __iconNode$w);
+const Send = createLucideIcon("send", __iconNode$D);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$v = [
+const __iconNode$C = [
   [
     "path",
     {
@@ -55483,14 +56529,14 @@ const __iconNode$v = [
   ["path", { d: "M6 18h.01", key: "uhywen" }],
   ["path", { d: "m13 6-4 6h6l-4 6", key: "14hqih" }]
 ];
-const ServerCrash = createLucideIcon("server-crash", __iconNode$v);
+const ServerCrash = createLucideIcon("server-crash", __iconNode$C);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$u = [
+const __iconNode$B = [
   [
     "path",
     {
@@ -55500,28 +56546,28 @@ const __iconNode$u = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Settings = createLucideIcon("settings", __iconNode$u);
+const Settings = createLucideIcon("settings", __iconNode$B);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$t = [
+const __iconNode$A = [
   ["circle", { cx: "18", cy: "5", r: "3", key: "gq8acd" }],
   ["circle", { cx: "6", cy: "12", r: "3", key: "w7nqdw" }],
   ["circle", { cx: "18", cy: "19", r: "3", key: "1xt0gg" }],
   ["line", { x1: "8.59", x2: "15.42", y1: "13.51", y2: "17.49", key: "47mynk" }],
   ["line", { x1: "15.41", x2: "8.59", y1: "6.51", y2: "10.49", key: "1n3mei" }]
 ];
-const Share2 = createLucideIcon("share-2", __iconNode$t);
+const Share2 = createLucideIcon("share-2", __iconNode$A);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$s = [
+const __iconNode$z = [
   [
     "path",
     {
@@ -55532,14 +56578,14 @@ const __iconNode$s = [
   ["path", { d: "M12 8v4", key: "1got3b" }],
   ["path", { d: "M12 16h.01", key: "1drbdi" }]
 ];
-const ShieldAlert = createLucideIcon("shield-alert", __iconNode$s);
+const ShieldAlert = createLucideIcon("shield-alert", __iconNode$z);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$r = [
+const __iconNode$y = [
   [
     "path",
     {
@@ -55549,14 +56595,14 @@ const __iconNode$r = [
   ],
   ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const ShieldCheck = createLucideIcon("shield-check", __iconNode$r);
+const ShieldCheck = createLucideIcon("shield-check", __iconNode$y);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$q = [
+const __iconNode$x = [
   [
     "path",
     {
@@ -55565,14 +56611,32 @@ const __iconNode$q = [
     }
   ]
 ];
-const Shield = createLucideIcon("shield", __iconNode$q);
+const Shield = createLucideIcon("shield", __iconNode$x);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$p = [
+const __iconNode$w = [
+  ["line", { x1: "21", x2: "14", y1: "4", y2: "4", key: "obuewd" }],
+  ["line", { x1: "10", x2: "3", y1: "4", y2: "4", key: "1q6298" }],
+  ["line", { x1: "21", x2: "12", y1: "12", y2: "12", key: "1iu8h1" }],
+  ["line", { x1: "8", x2: "3", y1: "12", y2: "12", key: "ntss68" }],
+  ["line", { x1: "21", x2: "16", y1: "20", y2: "20", key: "14d8ph" }],
+  ["line", { x1: "12", x2: "3", y1: "20", y2: "20", key: "m0wm8r" }],
+  ["line", { x1: "14", x2: "14", y1: "2", y2: "6", key: "14e1ph" }],
+  ["line", { x1: "8", x2: "8", y1: "10", y2: "14", key: "1i6ji0" }],
+  ["line", { x1: "16", x2: "16", y1: "18", y2: "22", key: "1lctlv" }]
+];
+const SlidersHorizontal = createLucideIcon("sliders-horizontal", __iconNode$w);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$v = [
   ["line", { x1: "4", x2: "4", y1: "21", y2: "14", key: "1p332r" }],
   ["line", { x1: "4", x2: "4", y1: "10", y2: "3", key: "gb41h5" }],
   ["line", { x1: "12", x2: "12", y1: "21", y2: "12", key: "hf2csr" }],
@@ -55583,25 +56647,40 @@ const __iconNode$p = [
   ["line", { x1: "10", x2: "14", y1: "8", y2: "8", key: "1yglbp" }],
   ["line", { x1: "18", x2: "22", y1: "16", y2: "16", key: "1jxqpz" }]
 ];
-const SlidersVertical = createLucideIcon("sliders-vertical", __iconNode$p);
+const SlidersVertical = createLucideIcon("sliders-vertical", __iconNode$v);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$o = [
+const __iconNode$u = [
   ["rect", { width: "14", height: "20", x: "5", y: "2", rx: "2", ry: "2", key: "1yt0o3" }],
   ["path", { d: "M12 18h.01", key: "mhygvu" }]
 ];
-const Smartphone = createLucideIcon("smartphone", __iconNode$o);
+const Smartphone = createLucideIcon("smartphone", __iconNode$u);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$n = [
+const __iconNode$t = [
+  ["path", { d: "M22 11v1a10 10 0 1 1-9-10", key: "ew0xw9" }],
+  ["path", { d: "M8 14s1.5 2 4 2 4-2 4-2", key: "1y1vjs" }],
+  ["line", { x1: "9", x2: "9.01", y1: "9", y2: "9", key: "yxxnd0" }],
+  ["line", { x1: "15", x2: "15.01", y1: "9", y2: "9", key: "1p4y9e" }],
+  ["path", { d: "M16 5h6", key: "1vod17" }],
+  ["path", { d: "M19 2v6", key: "4bpg5p" }]
+];
+const SmilePlus = createLucideIcon("smile-plus", __iconNode$t);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$s = [
   [
     "path",
     {
@@ -55614,24 +56693,51 @@ const __iconNode$n = [
   ["path", { d: "M4 17v2", key: "vumght" }],
   ["path", { d: "M5 18H3", key: "zchphs" }]
 ];
-const Sparkles = createLucideIcon("sparkles", __iconNode$n);
+const Sparkles = createLucideIcon("sparkles", __iconNode$s);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$m = [
+const __iconNode$r = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
 ];
-const Square = createLucideIcon("square", __iconNode$m);
+const Square = createLucideIcon("square", __iconNode$r);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$l = [
+const __iconNode$q = [
+  [
+    "path",
+    {
+      d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
+      key: "r04s7s"
+    }
+  ]
+];
+const Star = createLucideIcon("star", __iconNode$q);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$p = [
+  ["path", { d: "M16 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V8Z", key: "qazsjp" }],
+  ["path", { d: "M15 3v4a2 2 0 0 0 2 2h4", key: "40519r" }]
+];
+const StickyNote = createLucideIcon("sticky-note", __iconNode$p);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$o = [
   ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }],
   ["path", { d: "M12 2v2", key: "tus03m" }],
   ["path", { d: "M12 20v2", key: "1lh1kg" }],
@@ -55642,14 +56748,14 @@ const __iconNode$l = [
   ["path", { d: "m6.34 17.66-1.41 1.41", key: "1m8zz5" }],
   ["path", { d: "m19.07 4.93-1.41 1.41", key: "1shlcs" }]
 ];
-const Sun = createLucideIcon("sun", __iconNode$l);
+const Sun = createLucideIcon("sun", __iconNode$o);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$k = [
+const __iconNode$n = [
   ["polyline", { points: "14.5 17.5 3 6 3 3 6 3 17.5 14.5", key: "1hfsw2" }],
   ["line", { x1: "13", x2: "19", y1: "19", y2: "13", key: "1vrmhu" }],
   ["line", { x1: "16", x2: "20", y1: "16", y2: "20", key: "1bron3" }],
@@ -55659,7 +56765,53 @@ const __iconNode$k = [
   ["line", { x1: "7", x2: "4", y1: "17", y2: "20", key: "pidxm4" }],
   ["line", { x1: "3", x2: "5", y1: "19", y2: "21", key: "1pehsh" }]
 ];
-const Swords = createLucideIcon("swords", __iconNode$k);
+const Swords = createLucideIcon("swords", __iconNode$n);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$m = [
+  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
+  ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
+  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
+];
+const Target = createLucideIcon("target", __iconNode$m);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$l = [
+  ["path", { d: "M17 14V2", key: "8ymqnk" }],
+  [
+    "path",
+    {
+      d: "M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z",
+      key: "m61m77"
+    }
+  ]
+];
+const ThumbsDown = createLucideIcon("thumbs-down", __iconNode$l);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$k = [
+  ["path", { d: "M7 10v12", key: "1qc93n" }],
+  [
+    "path",
+    {
+      d: "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z",
+      key: "emmmcr"
+    }
+  ]
+];
+const ThumbsUp = createLucideIcon("thumbs-up", __iconNode$k);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55667,11 +56819,13 @@ const Swords = createLucideIcon("swords", __iconNode$k);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$j = [
-  ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
-  ["circle", { cx: "12", cy: "12", r: "6", key: "1vlfrh" }],
-  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }]
+  ["path", { d: "M3 6h18", key: "d0wm0j" }],
+  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
+  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
+  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
+  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
 ];
-const Target = createLucideIcon("target", __iconNode$j);
+const Trash2 = createLucideIcon("trash-2", __iconNode$j);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55679,13 +56833,10 @@ const Target = createLucideIcon("target", __iconNode$j);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$i = [
-  ["path", { d: "M3 6h18", key: "d0wm0j" }],
-  ["path", { d: "M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6", key: "4alrt4" }],
-  ["path", { d: "M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2", key: "v07s0e" }],
-  ["line", { x1: "10", x2: "10", y1: "11", y2: "17", key: "1uufr5" }],
-  ["line", { x1: "14", x2: "14", y1: "11", y2: "17", key: "xtxkd" }]
+  ["path", { d: "M16 7h6v6", key: "box55l" }],
+  ["path", { d: "m22 7-8.5 8.5-5-5L2 17", key: "1t1m79" }]
 ];
-const Trash2 = createLucideIcon("trash-2", __iconNode$i);
+const TrendingUp = createLucideIcon("trending-up", __iconNode$i);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55693,17 +56844,6 @@ const Trash2 = createLucideIcon("trash-2", __iconNode$i);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$h = [
-  ["path", { d: "M16 7h6v6", key: "box55l" }],
-  ["path", { d: "m22 7-8.5 8.5-5-5L2 17", key: "1t1m79" }]
-];
-const TrendingUp = createLucideIcon("trending-up", __iconNode$h);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$g = [
   [
     "path",
     {
@@ -55714,14 +56854,14 @@ const __iconNode$g = [
   ["path", { d: "M12 9v4", key: "juzpu7" }],
   ["path", { d: "M12 17h.01", key: "p32p05" }]
 ];
-const TriangleAlert = createLucideIcon("triangle-alert", __iconNode$g);
+const TriangleAlert = createLucideIcon("triangle-alert", __iconNode$h);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$f = [
+const __iconNode$g = [
   ["path", { d: "M6 9H4.5a2.5 2.5 0 0 1 0-5H6", key: "17hqa7" }],
   ["path", { d: "M18 9h1.5a2.5 2.5 0 0 0 0-5H18", key: "lmptdp" }],
   ["path", { d: "M4 22h16", key: "57wxv0" }],
@@ -55729,7 +56869,19 @@ const __iconNode$f = [
   ["path", { d: "M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22", key: "1np0yb" }],
   ["path", { d: "M18 2H6v7a6 6 0 0 0 12 0V2Z", key: "u46fv3" }]
 ];
-const Trophy = createLucideIcon("trophy", __iconNode$f);
+const Trophy = createLucideIcon("trophy", __iconNode$g);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$f = [
+  ["path", { d: "M12 3v12", key: "1x0j5s" }],
+  ["path", { d: "m17 8-5-5-5 5", key: "7q97r8" }],
+  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }]
+];
+const Upload = createLucideIcon("upload", __iconNode$f);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55737,11 +56889,11 @@ const Trophy = createLucideIcon("trophy", __iconNode$f);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$e = [
-  ["path", { d: "M12 3v12", key: "1x0j5s" }],
-  ["path", { d: "m17 8-5-5-5 5", key: "7q97r8" }],
-  ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }]
+  ["path", { d: "m16 11 2 2 4-4", key: "9rsbq5" }],
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
 ];
-const Upload = createLucideIcon("upload", __iconNode$e);
+const UserCheck = createLucideIcon("user-check", __iconNode$e);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55749,18 +56901,6 @@ const Upload = createLucideIcon("upload", __iconNode$e);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$d = [
-  ["path", { d: "m16 11 2 2 4-4", key: "9rsbq5" }],
-  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
-  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
-];
-const UserCheck = createLucideIcon("user-check", __iconNode$d);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$c = [
   ["path", { d: "M10 15H6a4 4 0 0 0-4 4v2", key: "1nfge6" }],
   ["path", { d: "m14.305 16.53.923-.382", key: "1itpsq" }],
   ["path", { d: "m15.228 13.852-.923-.383", key: "eplpkm" }],
@@ -55773,7 +56913,19 @@ const __iconNode$c = [
   ["circle", { cx: "18", cy: "15", r: "3", key: "gjjjvw" }],
   ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
 ];
-const UserCog = createLucideIcon("user-cog", __iconNode$c);
+const UserCog = createLucideIcon("user-cog", __iconNode$d);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$c = [
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
+  ["line", { x1: "22", x2: "16", y1: "11", y2: "11", key: "1shjgl" }]
+];
+const UserMinus = createLucideIcon("user-minus", __iconNode$c);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55783,9 +56935,10 @@ const UserCog = createLucideIcon("user-cog", __iconNode$c);
 const __iconNode$b = [
   ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
   ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
+  ["line", { x1: "19", x2: "19", y1: "8", y2: "14", key: "1bvyxn" }],
   ["line", { x1: "22", x2: "16", y1: "11", y2: "11", key: "1shjgl" }]
 ];
-const UserMinus = createLucideIcon("user-minus", __iconNode$b);
+const UserPlus = createLucideIcon("user-plus", __iconNode$b);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55795,10 +56948,10 @@ const UserMinus = createLucideIcon("user-minus", __iconNode$b);
 const __iconNode$a = [
   ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
   ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-  ["line", { x1: "19", x2: "19", y1: "8", y2: "14", key: "1bvyxn" }],
-  ["line", { x1: "22", x2: "16", y1: "11", y2: "11", key: "1shjgl" }]
+  ["line", { x1: "17", x2: "22", y1: "8", y2: "13", key: "3nzzx3" }],
+  ["line", { x1: "22", x2: "17", y1: "8", y2: "13", key: "1swrse" }]
 ];
-const UserPlus = createLucideIcon("user-plus", __iconNode$a);
+const UserX = createLucideIcon("user-x", __iconNode$a);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55806,12 +56959,10 @@ const UserPlus = createLucideIcon("user-plus", __iconNode$a);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$9 = [
-  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
-  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }],
-  ["line", { x1: "17", x2: "22", y1: "8", y2: "13", key: "3nzzx3" }],
-  ["line", { x1: "22", x2: "17", y1: "8", y2: "13", key: "1swrse" }]
+  ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
+  ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
 ];
-const UserX = createLucideIcon("user-x", __iconNode$9);
+const User = createLucideIcon("user", __iconNode$9);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55819,10 +56970,12 @@ const UserX = createLucideIcon("user-x", __iconNode$9);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$8 = [
-  ["path", { d: "M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2", key: "975kel" }],
-  ["circle", { cx: "12", cy: "7", r: "4", key: "17ys0d" }]
+  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
+  ["path", { d: "M16 3.128a4 4 0 0 1 0 7.744", key: "16gr8j" }],
+  ["path", { d: "M22 21v-2a4 4 0 0 0-3-3.87", key: "kshegd" }],
+  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
 ];
-const User = createLucideIcon("user", __iconNode$8);
+const Users = createLucideIcon("users", __iconNode$8);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55830,12 +56983,17 @@ const User = createLucideIcon("user", __iconNode$8);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$7 = [
-  ["path", { d: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", key: "1yyitq" }],
-  ["path", { d: "M16 3.128a4 4 0 0 1 0 7.744", key: "16gr8j" }],
-  ["path", { d: "M22 21v-2a4 4 0 0 0-3-3.87", key: "kshegd" }],
-  ["circle", { cx: "9", cy: "7", r: "4", key: "nufk8" }]
+  [
+    "path",
+    {
+      d: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
+      key: "uqj9uw"
+    }
+  ],
+  ["path", { d: "M16 9a5 5 0 0 1 0 6", key: "1q6k2b" }],
+  ["path", { d: "M19.364 18.364a9 9 0 0 0 0-12.728", key: "ijwkga" }]
 ];
-const Users = createLucideIcon("users", __iconNode$7);
+const Volume2 = createLucideIcon("volume-2", __iconNode$7);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55850,10 +57008,10 @@ const __iconNode$6 = [
       key: "uqj9uw"
     }
   ],
-  ["path", { d: "M16 9a5 5 0 0 1 0 6", key: "1q6k2b" }],
-  ["path", { d: "M19.364 18.364a9 9 0 0 0 0-12.728", key: "ijwkga" }]
+  ["line", { x1: "22", x2: "16", y1: "9", y2: "15", key: "1ewh16" }],
+  ["line", { x1: "16", x2: "22", y1: "9", y2: "15", key: "5ykzw1" }]
 ];
-const Volume2 = createLucideIcon("volume-2", __iconNode$6);
+const VolumeX = createLucideIcon("volume-x", __iconNode$6);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55861,24 +57019,6 @@ const Volume2 = createLucideIcon("volume-2", __iconNode$6);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$5 = [
-  [
-    "path",
-    {
-      d: "M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z",
-      key: "uqj9uw"
-    }
-  ],
-  ["line", { x1: "22", x2: "16", y1: "9", y2: "15", key: "1ewh16" }],
-  ["line", { x1: "16", x2: "22", y1: "9", y2: "15", key: "5ykzw1" }]
-];
-const VolumeX = createLucideIcon("volume-x", __iconNode$5);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$4 = [
   ["path", { d: "M12 20h.01", key: "zekei9" }],
   ["path", { d: "M8.5 16.429a5 5 0 0 1 7 0", key: "1bycff" }],
   ["path", { d: "M5 12.859a10 10 0 0 1 5.17-2.69", key: "1dl1wf" }],
@@ -55887,7 +57027,18 @@ const __iconNode$4 = [
   ["path", { d: "M22 8.82a15 15 0 0 0-11.288-3.764", key: "z3jwby" }],
   ["path", { d: "m2 2 20 20", key: "1ooewy" }]
 ];
-const WifiOff = createLucideIcon("wifi-off", __iconNode$4);
+const WifiOff = createLucideIcon("wifi-off", __iconNode$5);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$4 = [
+  ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
+  ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
+];
+const X = createLucideIcon("x", __iconNode$4);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55895,10 +57046,15 @@ const WifiOff = createLucideIcon("wifi-off", __iconNode$4);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$3 = [
-  ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
-  ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
+  [
+    "path",
+    {
+      d: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
+      key: "cbrjhi"
+    }
+  ]
 ];
-const X = createLucideIcon("x", __iconNode$3);
+const Wrench = createLucideIcon("wrench", __iconNode$3);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -55909,12 +57065,12 @@ const __iconNode$2 = [
   [
     "path",
     {
-      d: "M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z",
-      key: "cbrjhi"
+      d: "M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z",
+      key: "1xq2db"
     }
   ]
 ];
-const Wrench = createLucideIcon("wrench", __iconNode$2);
+const Zap = createLucideIcon("zap", __iconNode$2);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56135,8 +57291,11 @@ const MindoraLogo = ({ size = "md", showText = true, lightText = false }) => {
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       "img",
       {
-        src: "/mindora_logo.png",
+        src: "/mindora_logo.webp",
         alt: "MINDORA",
+        width: 48,
+        height: 48,
+        decoding: "async",
         className: `${dims} shrink-0 rounded-xl shadow-sm object-cover`
       }
     ),
@@ -57377,9 +58536,11 @@ const LayoutShell = ({ children }) => {
     dismissStorageQuotaWarning,
     unreadNotificationCount,
     unreadDmCount,
+    unreadGroupCount,
     navigate,
     setLanguage
   } = useMindora();
+  const totalUnreadChatCount = unreadDmCount + unreadGroupCount;
   const s2 = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const routePath = currentPath.split("?")[0];
@@ -57401,6 +58562,7 @@ const LayoutShell = ({ children }) => {
         "/documents",
         "/contribute",
         "/groups",
+        "/community",
         "/achievements",
         "/battles",
         "/leaderboard"
@@ -57411,7 +58573,7 @@ const LayoutShell = ({ children }) => {
       label: s2.nav.messages,
       icon: MessageCircle,
       match: ["/messages"],
-      badge: unreadDmCount
+      badge: totalUnreadChatCount
     },
     {
       path: "/profile",
@@ -57575,6 +58737,11 @@ const LayoutShell = ({ children }) => {
               perm: "messages.moderate"
             },
             {
+              path: "/admin/community",
+              label: isFr ? "Communauté" : "Community",
+              perm: "reports.manage"
+            },
+            {
               path: "/admin/reports",
               label: isFr ? "Signal." : "Reports",
               perm: "reports.manage"
@@ -57613,6 +58780,11 @@ const LayoutShell = ({ children }) => {
               path: "/admin/about",
               label: isFr ? "À propos" : "About",
               perm: "faq.manage"
+            },
+            {
+              path: "/admin/reviews",
+              label: isFr ? "Avis" : "Reviews",
+              perm: "content.manage"
             }
           ].filter((adm) => !adm.perm || hasAdminPermission(state.user.role, adm.perm)).map((adm) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
@@ -57666,7 +58838,7 @@ const LayoutShell = ({ children }) => {
               className: "relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(MessageCircle, { className: "h-4 w-4" }),
-                unreadDmCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums", children: unreadDmCount })
+                totalUnreadChatCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums", children: totalUnreadChatCount })
               ]
             }
           ),
@@ -59772,7 +60944,45 @@ const HomeView = () => {
             ]
           }
         )
-      ] }) })
+      ] }) }),
+      (() => {
+        const examSoon = daysUntilExam !== null && daysUntilExam >= 0 && daysUntilExam <= 7;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          MindoraCard,
+          {
+            onClick: () => navigate("/express-revision"),
+            className: `flex flex-wrap items-center justify-between gap-3 p-4 transition ${examSoon ? "border-amber-300 bg-amber-50/80 dark:border-amber-700/70 dark:bg-amber-950/30" : "border-indigo-100 bg-indigo-50/50 dark:border-indigo-900/60 dark:bg-indigo-950/25"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-1 items-center gap-3", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "div",
+                  {
+                    className: `flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${examSoon ? "bg-amber-400 text-slate-950" : "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"}`,
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Zap, { className: "h-5 w-5" })
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "truncate font-display text-sm font-bold text-slate-900 dark:text-white", children: [
+                    isFr ? "Révision Express (5 min)" : "5-Minute Express Revision",
+                    examSoon ? isFr ? ` · J-${daysUntilExam}` : ` · ${daysUntilExam}d left` : ""
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "line-clamp-2 text-xs text-slate-600 dark:text-[#94A3B8]", children: examSoon ? isFr ? "Examen imminent : 10 cartes critiques, 3 formules clés et vos erreurs fréquentes." : "Exam coming up: 10 critical cards, 3 key formulas, and your frequent mistakes." : isFr ? "10 cartes critiques, 3 formules clés et vos erreurs fréquentes avec minuteur." : "10 critical cards, 3 key formulas, and frequent mistakes with a timer." })
+                ] })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "span",
+                {
+                  className: `inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${examSoon ? "bg-amber-400 text-slate-950" : "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"}`,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Lancer" : "Start" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-3.5 w-3.5" })
+                  ]
+                }
+              )
+            ]
+          }
+        );
+      })()
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "space-y-3 border-t border-slate-200/70 pt-6 dark:border-[#2D3748]/80", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
@@ -60916,10 +62126,10 @@ const StudySessionFocusView = ({ sessionId }) => {
   ] });
 };
 const Browser = registerPlugin("Browser", {
-  web: () => __vitePreload(() => import("./web-CM1Azfeh.js"), true ? [] : void 0).then((m2) => new m2.BrowserWeb())
+  web: () => __vitePreload(() => import("./web-B3owPyK5.js"), true ? [] : void 0).then((m2) => new m2.BrowserWeb())
 });
 const SpeechRecognition = registerPlugin("SpeechRecognition", {
-  web: () => __vitePreload(() => import("./web--74gVLT2.js"), true ? [] : void 0).then((m2) => new m2.SpeechRecognitionWeb())
+  web: () => __vitePreload(() => import("./web-CfrlMJxL.js"), true ? [] : void 0).then((m2) => new m2.SpeechRecognitionWeb())
 });
 var QueueStrategy;
 (function(QueueStrategy2) {
@@ -60927,7 +62137,7 @@ var QueueStrategy;
   QueueStrategy2[QueueStrategy2["Add"] = 1] = "Add";
 })(QueueStrategy || (QueueStrategy = {}));
 const TextToSpeech = registerPlugin("TextToSpeech", {
-  web: () => __vitePreload(() => import("./web-CQIqiPSf.js"), true ? [] : void 0).then((m2) => new m2.TextToSpeechWeb())
+  web: () => __vitePreload(() => import("./web-DtJqbs1A.js"), true ? [] : void 0).then((m2) => new m2.TextToSpeechWeb())
 });
 const AiTutorView = () => {
   var _a3, _b2;
@@ -60937,6 +62147,8 @@ const AiTutorView = () => {
     createConversation,
     selectConversation,
     deleteConversation,
+    clearAllConversations,
+    submitAiFeedback,
     shareConversation,
     revokeSharedConversation,
     sendAiMessage,
@@ -60974,6 +62186,12 @@ const AiTutorView = () => {
   const [reportTarget, setReportTarget] = reactExports.useState(null);
   const [reportReason, setReportReason] = reactExports.useState("");
   const [confirmDeleteConv, setConfirmDeleteConv] = reactExports.useState(null);
+  const [confirmClearAll, setConfirmClearAll] = reactExports.useState(false);
+  const [clearingAll, setClearingAll] = reactExports.useState(false);
+  const [historyQuery, setHistoryQuery] = reactExports.useState("");
+  const [historyVisibleCount, setHistoryVisibleCount] = reactExports.useState(10);
+  const [downCommentMsgId, setDownCommentMsgId] = reactExports.useState(null);
+  const [downCommentDraft, setDownCommentDraft] = reactExports.useState("");
   const [docUploadProgress, setDocUploadProgress] = reactExports.useState(null);
   const messagesEndRef = reactExports.useRef(null);
   const fileInputRef = reactExports.useRef(null);
@@ -61235,6 +62453,27 @@ const AiTutorView = () => {
   const aiUsed = ((_a3 = state.user.quotaSummary) == null ? void 0 : _a3.aiPromptsUsed) ?? 0;
   const aiLimit = ((_b2 = state.user.quotaSummary) == null ? void 0 : _b2.aiPromptsLimit) ?? 15;
   const aiRemaining = Math.max(0, aiLimit - aiUsed);
+  const networkUnavailable = isOffline || backendOffline;
+  const filteredConversations = reactExports.useMemo(() => {
+    const q2 = historyQuery.trim().toLowerCase();
+    if (!q2) return state.conversations;
+    return state.conversations.filter((conv) => {
+      if (`${conv.title} ${conv.subject} ${conv.lastMessagePreview || ""}`.toLowerCase().includes(q2)) {
+        return true;
+      }
+      return conv.messages.some((m2) => m2.content.toLowerCase().includes(q2));
+    });
+  }, [historyQuery, state.conversations]);
+  const pagedConversations = filteredConversations.slice(0, historyVisibleCount);
+  const hasMoreHistory = filteredConversations.length > historyVisibleCount;
+  const handleClearAllHistory = async () => {
+    setClearingAll(true);
+    await clearAllConversations();
+    setClearingAll(false);
+    setConfirmClearAll(false);
+    setHistoryQuery("");
+    setShowHistoryDrawer(false);
+  };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 h-[calc(100dvh-8.5rem)] flex-col md:h-[calc(100dvh-4rem)]", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       PageHeader,
@@ -61242,6 +62481,18 @@ const AiTutorView = () => {
         title: s2.ai.title,
         subtitle: `${s2.ai.subtitle} · ${state.documents.length} ${isFr ? "cours" : "docs"} · ${aiRemaining}/${aiLimit} ${isFr ? "messages IA" : "AI prompts"}`,
         actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/express-revision"),
+              className: "btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Zap, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: isFr ? "Express 5 min" : "5m Express" })
+              ]
+            }
+          ),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
@@ -61306,41 +62557,90 @@ const AiTutorView = () => {
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-0 flex-1 gap-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "hidden w-64 shrink-0 flex-col rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2D3748] dark:bg-[#131824] lg:flex", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-2 pb-2 text-xs font-bold uppercase tracking-wider text-slate-400", children: s2.ai.history }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 space-y-1 overflow-y-auto", children: state.conversations.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-2 py-4 text-xs text-slate-400", children: isFr ? "Vos discussions apparaîtront ici." : "Your conversations will appear here." }) : state.conversations.map((conv) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "div",
-          {
-            className: `group flex items-center justify-between rounded-xl px-3 py-2 text-xs transition ${conv.id === (activeConv == null ? void 0 : activeConv.id) ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`,
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
-                {
-                  type: "button",
-                  onClick: () => selectConversation(conv.id),
-                  className: "min-w-0 flex-1 text-left",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-semibold", children: conv.title }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-mono text-[10px] opacity-60 tabular-nums", children: conv.updatedAt })
-                    ] }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-[11px] opacity-75", children: conv.lastMessagePreview || conv.subject })
-                  ]
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  type: "button",
-                  onClick: () => setConfirmDeleteConv({ id: conv.id, title: conv.title }),
-                  "aria-label": isFr ? "Supprimer la discussion" : "Delete conversation",
-                  className: "ml-1 inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-slate-400 opacity-80 transition active:scale-95 hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
-                }
-              )
-            ]
-          },
-          conv.id
-        )) })
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-2 flex items-center justify-between px-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-bold uppercase tracking-wider text-slate-400", children: [
+            s2.ai.history,
+            " (",
+            filteredConversations.length,
+            ")"
+          ] }),
+          state.conversations.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setConfirmClearAll(true),
+              title: isFr ? "Tout effacer (RGPD)" : "Clear all (GDPR)",
+              "aria-label": isFr ? "Tout effacer (RGPD)" : "Clear all (GDPR)",
+              className: "inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3 w-3" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Purger" : "Clear" })
+              ]
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative mb-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "search",
+              value: historyQuery,
+              onChange: (e2) => {
+                setHistoryQuery(e2.target.value);
+                setHistoryVisibleCount(10);
+              },
+              placeholder: isFr ? "Chercher (titre, matière)..." : "Search history...",
+              className: "min-h-[34px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 space-y-1 overflow-y-auto", children: pagedConversations.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-2 py-4 text-xs text-slate-400", children: historyQuery.trim() ? isFr ? "Aucun résultat." : "No matching chats." : isFr ? "Vos discussions apparaîtront ici." : "Your conversations will appear here." }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          pagedConversations.map((conv) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
+            {
+              className: `group flex items-center justify-between rounded-xl px-3 py-2 text-xs transition ${conv.id === (activeConv == null ? void 0 : activeConv.id) ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => selectConversation(conv.id),
+                    className: "min-w-0 flex-1 text-left",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-semibold", children: conv.title }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-mono text-[10px] opacity-60 tabular-nums", children: conv.updatedAt })
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-[10px] font-medium text-indigo-600/80 dark:text-indigo-300/80", children: conv.subject }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-[11px] opacity-75", children: conv.lastMessagePreview || "" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setConfirmDeleteConv({ id: conv.id, title: conv.title }),
+                    "aria-label": isFr ? "Supprimer la discussion" : "Delete conversation",
+                    className: "ml-1 inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-slate-400 opacity-80 transition active:scale-95 hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100",
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
+                  }
+                )
+              ]
+            },
+            conv.id
+          )),
+          hasMoreHistory && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setHistoryVisibleCount((n2) => n2 + 10),
+              className: "mt-1 w-full rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-indigo-600 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#818CF8] dark:hover:bg-[#1E2433]",
+              children: isFr ? `Charger plus (${filteredConversations.length - historyVisibleCount})` : `Load more (${filteredConversations.length - historyVisibleCount})`
+            }
+          )
+        ] }) })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[#2D3748]", children: [
@@ -61458,38 +62758,119 @@ const AiTutorView = () => {
                       ]
                     }
                   ),
-                  !isUser && !msg.isStreaming && !msg.isError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex items-center gap-3 px-1 text-[11px] text-slate-500 dark:text-slate-400", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: msg.timestamp }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "button",
-                      {
-                        type: "button",
-                        onClick: () => toggleSpeak(msg.id, msg.content),
-                        className: "inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400",
-                        children: speakingMsgId === msg.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx(Square, { className: "h-3 w-3" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.stopAudio })
-                        ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx(Volume2, { className: "h-3 w-3" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.listen })
-                        ] })
-                      }
-                    ),
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                      "button",
-                      {
-                        type: "button",
-                        onClick: () => {
-                          setReportTarget(msg.content);
-                          setReportReason("");
-                        },
-                        className: "inline-flex items-center gap-1 hover:text-rose-600",
-                        children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3 w-3" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.report })
-                        ]
-                      }
-                    )
+                  !isUser && !msg.isStreaming && msg.isError && msg.retryPrompt && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 flex items-center gap-2 px-1", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      disabled: isSending,
+                      onClick: () => handleSend(msg.retryPrompt),
+                      className: "btn-interactive inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-[#131824] dark:text-rose-300",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3.5 w-3.5" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réessayer" : "Retry" })
+                      ]
+                    }
+                  ) }),
+                  !isUser && !msg.isStreaming && !msg.isError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 space-y-1.5 px-1", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: msg.timestamp }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: () => toggleSpeak(msg.id, msg.content),
+                          className: "inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400",
+                          children: speakingMsgId === msg.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Square, { className: "h-3 w-3" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.stopAudio })
+                          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Volume2, { className: "h-3 w-3" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.listen })
+                          ] })
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          "aria-label": isFr ? "Bonne réponse" : "Helpful response",
+                          onClick: () => {
+                            if (activeConv) {
+                              setDownCommentMsgId(null);
+                              submitAiFeedback(activeConv.id, msg.id, "up");
+                            }
+                          },
+                          className: `inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition ${msg.feedback === "up" ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : "hover:text-emerald-600"}`,
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThumbsUp, { className: "h-3 w-3" })
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          "aria-label": isFr ? "Réponse à améliorer" : "Needs improvement",
+                          onClick: () => {
+                            if (activeConv) {
+                              setDownCommentMsgId(downCommentMsgId === msg.id ? null : msg.id);
+                              setDownCommentDraft(msg.feedbackComment || "");
+                            }
+                          },
+                          className: `inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition ${msg.feedback === "down" ? "bg-rose-50 font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" : "hover:text-rose-600"}`,
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThumbsDown, { className: "h-3 w-3" })
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: () => {
+                            setReportTarget(msg.content);
+                            setReportReason("");
+                          },
+                          className: "inline-flex items-center gap-1 hover:text-rose-600",
+                          children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3 w-3" }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.report })
+                          ]
+                        }
+                      )
+                    ] }),
+                    downCommentMsgId === msg.id && activeConv && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex max-w-md items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-[#2D3748] dark:bg-[#0A0E1A]", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "input",
+                        {
+                          type: "text",
+                          maxLength: 400,
+                          value: downCommentDraft,
+                          onChange: (e2) => setDownCommentDraft(e2.target.value),
+                          placeholder: isFr ? "Pourquoi cette réponse n'était-elle pas idéale ? (optionnel)" : "What could be better? (optional)",
+                          className: "min-h-[34px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: () => {
+                            submitAiFeedback(activeConv.id, msg.id, "down", downCommentDraft);
+                            setDownCommentMsgId(null);
+                            setDownCommentDraft("");
+                          },
+                          className: "min-h-[34px] rounded-lg bg-rose-600 px-2.5 text-[11px] font-semibold text-white hover:bg-rose-700",
+                          children: isFr ? "Envoyer" : "Send"
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          "aria-label": isFr ? "Annuler" : "Cancel",
+                          onClick: () => setDownCommentMsgId(null),
+                          className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-[#1E2433]",
+                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
+                        }
+                      )
+                    ] })
                   ] })
                 ]
               },
@@ -61497,6 +62878,22 @@ const AiTutorView = () => {
             );
           }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: messagesEndRef })
+        ] }),
+        networkUnavailable && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 bg-amber-50/90 px-4 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(WifiOff, { className: "h-3.5 w-3.5 shrink-0" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Hors-ligne — le moteur mathématique local reste actif." : "Offline — local math engine remains active." })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap items-center gap-1.5", children: ["(12*5)+8", "sqrt(144)+2^5", "sin(pi/2)"].map((expr) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleSend(expr),
+              className: "rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200",
+              children: expr
+            },
+            expr
+          )) })
         ] }),
         attachedDoc && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-3 border-t border-slate-100 bg-indigo-50/70 px-4 py-2 text-xs dark:border-slate-800 dark:bg-indigo-950/30", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 truncate text-indigo-700 dark:text-indigo-300", children: [
@@ -61875,38 +63272,103 @@ const AiTutorView = () => {
     ),
     showHistoryDrawer && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "fixed inset-0 z-50 flex bg-slate-950/50 lg:hidden", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pt-safe pb-safe flex w-72 max-w-[85vw] flex-col bg-white p-4 dark:bg-slate-900", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-3 flex items-center justify-between", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-bold text-slate-900 dark:text-white", children: s2.ai.history }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-3 flex items-center justify-between gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("h3", { className: "font-display text-sm font-bold text-slate-900 dark:text-white", children: [
+            s2.ai.history,
+            " (",
+            filteredConversations.length,
+            ")"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1", children: [
+            state.conversations.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => setConfirmClearAll(true),
+                className: "inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3 w-3" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Purger" : "Clear" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                "aria-label": isFr ? "Fermer" : "Close",
+                onClick: () => setShowHistoryDrawer(false),
+                className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative mb-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
+            "input",
             {
-              type: "button",
-              "aria-label": isFr ? "Fermer" : "Close",
-              onClick: () => setShowHistoryDrawer(false),
-              className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500",
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
+              type: "search",
+              value: historyQuery,
+              onChange: (e2) => {
+                setHistoryQuery(e2.target.value);
+                setHistoryVisibleCount(10);
+              },
+              placeholder: isFr ? "Chercher (titre, matière)..." : "Search history...",
+              className: "min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             }
           )
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 space-y-1.5 overflow-y-auto", children: state.conversations.map((conv) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => {
-              selectConversation(conv.id);
-              setShowHistoryDrawer(false);
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 space-y-1.5 overflow-y-auto", children: [
+          pagedConversations.map((conv) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
+            {
+              className: `flex items-center gap-1 rounded-xl px-2 py-1.5 text-xs ${conv.id === (activeConv == null ? void 0 : activeConv.id) ? "bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-[#818CF8]" : "text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      selectConversation(conv.id);
+                      setShowHistoryDrawer(false);
+                    },
+                    className: "min-w-0 flex-1 px-1 py-1 text-left",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-semibold", children: conv.title }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-mono text-[10px] opacity-60 tabular-nums", children: conv.updatedAt })
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-[10px] text-indigo-600/80 dark:text-indigo-300/80", children: conv.subject }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-[11px] opacity-75", children: conv.lastMessagePreview || "" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    "aria-label": isFr ? "Supprimer" : "Delete",
+                    onClick: () => setConfirmDeleteConv({ id: conv.id, title: conv.title }),
+                    className: "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600",
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
+                  }
+                )
+              ]
             },
-            className: `w-full rounded-xl px-3 py-2.5 text-left text-xs ${conv.id === (activeConv == null ? void 0 : activeConv.id) ? "bg-indigo-50 font-semibold text-indigo-700 dark:bg-indigo-950 dark:text-[#818CF8]" : "text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"}`,
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-semibold", children: conv.title }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-mono text-[10px] opacity-60 tabular-nums", children: conv.updatedAt })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-[11px] opacity-75", children: conv.lastMessagePreview || conv.subject })
-            ]
-          },
-          conv.id
-        )) })
+            conv.id
+          )),
+          hasMoreHistory && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setHistoryVisibleCount((n2) => n2 + 10),
+              className: "mt-1 w-full rounded-xl border border-slate-200 py-2 text-xs font-semibold text-indigo-600 dark:border-[#2D3748] dark:text-[#818CF8]",
+              children: isFr ? `Charger plus (${filteredConversations.length - historyVisibleCount})` : `Load more (${filteredConversations.length - historyVisibleCount})`
+            }
+          )
+        ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1", onClick: () => setShowHistoryDrawer(false) })
     ] }),
@@ -61972,6 +63434,21 @@ const AiTutorView = () => {
         title: isFr ? "Supprimer cette discussion ?" : "Delete this conversation?",
         description: confirmDeleteConv ? isFr ? `La discussion « ${confirmDeleteConv.title} » et tous ses messages seront supprimés définitivement.` : `Conversation "${confirmDeleteConv.title}" and all its messages will be permanently deleted.` : "",
         confirmLabel: s2.common.delete,
+        cancelLabel: s2.common.cancel
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ConfirmActionModal,
+      {
+        open: confirmClearAll,
+        onClose: () => {
+          if (!clearingAll) setConfirmClearAll(false);
+        },
+        onConfirm: handleClearAllHistory,
+        busy: clearingAll,
+        title: isFr ? "Effacer tout l'historique IA (RGPD) ?" : "Clear all AI history (GDPR)?",
+        description: isFr ? `Les ${state.conversations.length} conversations IA, leurs liens partagés et leurs avis seront supprimés définitivement. Pensez à exporter vos données dans Paramètres avant.` : `All ${state.conversations.length} AI conversations, shared links, and feedback will be permanently erased. Export your data in Settings first if needed.`,
+        confirmLabel: isFr ? "Tout effacer" : "Clear All",
         cancelLabel: s2.common.cancel
       }
     )
@@ -62052,14 +63529,1502 @@ const SharedChatView = ({ shareId }) => {
     )) })
   ] }) });
 };
-function futureIsoDate(daysAhead) {
-  const dt2 = new Date(Date.now() + daysAhead * 864e5);
-  return dt2.toISOString().slice(0, 10);
+const FORMULA_BANK = [
+  {
+    keywords: ["math", "alg", "calc", "analyse", "géométrie", "mathématiques"],
+    formulas: [
+      {
+        id: "m-quad",
+        nameEn: "Quadratic Formula",
+        nameFr: "Formule quadratique (Discriminant)",
+        expression: "Δ = b² − 4ac ; x = (−b ± √Δ) / (2a)",
+        noteEn: "2 real roots if Δ > 0, 1 double root if Δ = 0, complex roots if Δ < 0.",
+        noteFr: "2 racines réelles si Δ > 0, 1 racine double si Δ = 0, complexes si Δ < 0."
+      },
+      {
+        id: "m-deriv",
+        nameEn: "Product & Quotient Rules",
+        nameFr: "Dérivée d'un produit & quotient",
+        expression: "(uv)' = u'v + uv'  |  (u/v)' = (u'v − uv') / v²",
+        noteEn: "Always verify v ≠ 0 before applying the quotient rule.",
+        noteFr: "Toujours vérifier v ≠ 0 avant de dériver un quotient."
+      },
+      {
+        id: "m-trig",
+        nameEn: "Pythagorean Identity",
+        nameFr: "Identité trigonométrique fondamentale",
+        expression: "sin²(x) + cos²(x) = 1  |  tan(x) = sin(x)/cos(x)",
+        noteEn: "Fast check for simplifying trig equations and integrals.",
+        noteFr: "Indispensable pour simplifier les équations et primitives."
+      }
+    ]
+  },
+  {
+    keywords: ["phys", "physique", "mécanique", "mechanics", "elec"],
+    formulas: [
+      {
+        id: "p-newton",
+        nameEn: "Newton's Second Law",
+        nameFr: "2ᵉ loi de Newton (PFD)",
+        expression: "ΣF = m · a",
+        noteEn: "Project vectors onto each axis and keep units in SI (N, kg, m/s²).",
+        noteFr: "Projeter chaque force sur les axes en unités SI (N, kg, m/s²)."
+      },
+      {
+        id: "p-energy",
+        nameEn: "Kinetic & Potential Energy",
+        nameFr: "Énergie cinétique & potentielle",
+        expression: "Ec = ½mv²  |  Ep = mgh  |  Em = Ec + Ep",
+        noteEn: "Without friction, mechanical energy Em stays conserved.",
+        noteFr: "Sans frottements, l'énergie mécanique Em se conserve."
+      },
+      {
+        id: "p-ohm",
+        nameEn: "Ohm's Law & Electric Power",
+        nameFr: "Loi d'Ohm & puissance électrique",
+        expression: "U = R · I  |  P = U · I = R · I²",
+        noteEn: "Check series vs parallel equivalent resistance first.",
+        noteFr: "Vérifier d'abord le montage en série ou en dérivation."
+      }
+    ]
+  },
+  {
+    keywords: ["chem", "chimie", "mole", "stoich"],
+    formulas: [
+      {
+        id: "c-mol",
+        nameEn: "Amount of Substance",
+        nameFr: "Quantité de matière",
+        expression: "n = m / M  |  n = C · V  |  n = V / Vm",
+        noteEn: "Convert volumes to litres (L) and masses to grams (g).",
+        noteFr: "Convertir les volumes en litres (L) et les masses en grammes (g)."
+      },
+      {
+        id: "c-ideal",
+        nameEn: "Ideal Gas Law",
+        nameFr: "Équation des gaz parfaits",
+        expression: "P · V = n · R · T",
+        noteEn: "Use Kelvin for T: T(K) = T(°C) + 273.15.",
+        noteFr: "Température toujours en Kelvin : T(K) = T(°C) + 273,15."
+      },
+      {
+        id: "c-ph",
+        nameEn: "pH Definition",
+        nameFr: "Définition du pH",
+        expression: "pH = −log₁₀([H₃O⁺])  |  [H₃O⁺] = 10^(−pH)",
+        noteEn: "At 25°C, neutral solution has pH = 7 and [H₃O⁺][OH⁻] = 10⁻¹⁴.",
+        noteFr: "À 25 °C, solution neutre : pH = 7 et Ke = 10⁻¹⁴."
+      }
+    ]
+  },
+  {
+    keywords: ["bio", "svt", "biology", "life"],
+    formulas: [
+      {
+        id: "b-photo",
+        nameEn: "Photosynthesis Equation",
+        nameFr: "Équation de la photosynthèse",
+        expression: "6CO₂ + 6H₂O + lumière → C₆H₁₂O₆ + 6O₂",
+        noteEn: "Occurs in chloroplasts (light & Calvin cycle phases).",
+        noteFr: "Se déroule dans les chloroplastes (phase claire + cycle de Calvin)."
+      },
+      {
+        id: "b-resp",
+        nameEn: "Cellular Respiration",
+        nameFr: "Respiration cellulaire",
+        expression: "C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + ATP",
+        noteEn: "Main energy release occurs in mitochondria.",
+        noteFr: "Production principale d'ATP dans les mitochondries."
+      },
+      {
+        id: "b-mag",
+        nameEn: "Microscope Magnification",
+        nameFr: "Grandissement / Échelle",
+        expression: "G = Taille image / Taille réelle",
+        noteEn: "Convert both measurements to the exact same unit first.",
+        noteFr: "Toujours convertir les deux tailles dans la même unité."
+      }
+    ]
+  },
+  {
+    keywords: ["econ", "éco", "commerce", "account", "comptabilité"],
+    formulas: [
+      {
+        id: "e-elas",
+        nameEn: "Price Elasticity of Demand",
+        nameFr: "Élasticité-prix de la demande",
+        expression: "Ed = (%ΔQ) / (%ΔP)",
+        noteEn: "|Ed| > 1 elastic, |Ed| < 1 inelastic.",
+        noteFr: "|Ed| > 1 demande élastique, |Ed| < 1 inélastique."
+      },
+      {
+        id: "e-gdp",
+        nameEn: "GDP Expenditure Approach",
+        nameFr: "PIB (approche dépense)",
+        expression: "Y = C + I + G + (X − M)",
+        noteEn: "Sum of consumption, investment, gov spending, and net exports.",
+        noteFr: "Consommation + Investissement + Dépenses publiques + Exportations nettes."
+      },
+      {
+        id: "e-margin",
+        nameEn: "Profit & Margin Rate",
+        nameFr: "Résultat & taux de marge",
+        expression: "Profit = CA − Coûts  |  Taux = (Profit / CA) × 100",
+        noteEn: "Always verify fixed vs variable costs.",
+        noteFr: "Distinguer les charges fixes des charges variables."
+      }
+    ]
+  }
+];
+const GENERAL_FORMULAS = [
+  {
+    id: "g-plan",
+    nameEn: "5-Minute Exam Triage",
+    nameFr: "Méthode Triage 5 minutes",
+    expression: "1. Lire tout  →  2. Points faciles  →  3. Problèmes longs",
+    noteEn: "Secure easy marks first to build momentum and save time.",
+    noteFr: "Assurer d'abord les points rapides pour garder du temps sur le reste."
+  },
+  {
+    id: "g-check",
+    nameEn: "Sanity-Check Rule",
+    nameFr: "Règle de vérification",
+    expression: "Unité + Signe + Ordre de grandeur",
+    noteEn: "Catch 80% of silly mistakes in 10 seconds before handing in.",
+    noteFr: "Évite l'essentiel des erreurs d'inattention avant de rendre la copie."
+  },
+  {
+    id: "g-struct",
+    nameEn: "Answer Structure (PEEL)",
+    nameFr: "Structure de réponse claire",
+    expression: "Idée clé → Formule / Preuve → Calcul / Exemple → Conclusion",
+    noteEn: "Show intermediate steps clearly to earn partial credit.",
+    noteFr: "Toujours détailler les étapes pour obtenir les points intermédiaires."
+  }
+];
+function getKeyFormulasForSubject(subject, isFr) {
+  const lower = subject.toLowerCase();
+  const matched = FORMULA_BANK.find(
+    (group) => group.keywords.some((kw) => lower.includes(kw))
+  );
+  const chosen = matched ? matched.formulas : GENERAL_FORMULAS;
+  return chosen.map((f2) => ({
+    id: f2.id,
+    subject,
+    name: isFr ? f2.nameFr : f2.nameEn,
+    expression: f2.expression,
+    note: isFr ? f2.noteFr : f2.noteEn
+  }));
 }
+function buildExpressRevisionData(params) {
+  var _a3, _b2, _c2;
+  const { studyPlans, decks, mistakes, preferredSubject, isFr } = params;
+  const now2 = /* @__PURE__ */ new Date();
+  now2.setHours(0, 0, 0, 0);
+  const scoredPlans = studyPlans.map((plan) => {
+    const target = new Date(plan.examDate);
+    target.setHours(0, 0, 0, 0);
+    const diff = Number.isNaN(target.getTime()) ? 9999 : Math.round((target.getTime() - now2.getTime()) / 864e5);
+    return { plan, diff };
+  }).filter((x2) => x2.diff >= 0).sort((a2, b2) => a2.diff - b2.diff);
+  const upcomingPlan = (_a3 = scoredPlans[0]) == null ? void 0 : _a3.plan;
+  const daysLeft = scoredPlans[0] && scoredPlans[0].diff < 9999 ? scoredPlans[0].diff : void 0;
+  const nextPendingSession = upcomingPlan == null ? void 0 : upcomingPlan.sessions.find(
+    (s2) => s2.status !== SessionStatus.COMPLETED && s2.status !== SessionStatus.CANCELLED
+  );
+  const focusSubject = preferredSubject || (nextPendingSession == null ? void 0 : nextPendingSession.subject) || (upcomingPlan == null ? void 0 : upcomingPlan.subjects[0]) || ((_b2 = mistakes[0]) == null ? void 0 : _b2.subject) || ((_c2 = decks[0]) == null ? void 0 : _c2.subject) || (isFr ? "Mathématiques" : "Mathematics");
+  const allCards = [];
+  for (const deck of decks) {
+    const subjMatch = deck.subject.toLowerCase() === focusSubject.toLowerCase();
+    for (const c2 of deck.cards || []) {
+      const isDue = typeof c2.nextReviewAt === "number" && c2.nextReviewAt <= Date.now();
+      const score = (isDue ? 50 : 0) + (subjMatch ? 30 : 0) + Math.max(0, 3 - (c2.easeFactor || 2.5)) * 20 + (c2.repetitions === 0 ? 15 : 0);
+      allCards.push({
+        score,
+        card: {
+          id: c2.id,
+          deckId: deck.id,
+          deckTitle: deck.title,
+          subject: deck.subject,
+          front: c2.front,
+          back: c2.back
+        }
+      });
+    }
+  }
+  const criticalCards = allCards.sort((a2, b2) => b2.score - a2.score).slice(0, 10).map((x2) => x2.card);
+  const frequentMistakes = [...mistakes].sort((a2, b2) => {
+    const aMatch = a2.subject.toLowerCase() === focusSubject.toLowerCase() ? 1 : 0;
+    const bMatch = b2.subject.toLowerCase() === focusSubject.toLowerCase() ? 1 : 0;
+    if (aMatch !== bMatch) return bMatch - aMatch;
+    const aDone = a2.status === "mastered" ? 1 : 0;
+    const bDone = b2.status === "mastered" ? 1 : 0;
+    if (aDone !== bDone) return aDone - bDone;
+    if ((b2.errorCount || 0) !== (a2.errorCount || 0)) return (b2.errorCount || 0) - (a2.errorCount || 0);
+    return (b2.lastMissedAt || "").localeCompare(a2.lastMissedAt || "");
+  }).slice(0, 5).map((m2) => ({
+    id: m2.id,
+    subject: m2.subject,
+    question: m2.prompt,
+    correctAnswer: m2.correctAnswer,
+    explanation: m2.explanation
+  }));
+  return {
+    examName: (upcomingPlan == null ? void 0 : upcomingPlan.examName) || (isFr ? "Révision Express" : "Express Revision"),
+    examDate: upcomingPlan == null ? void 0 : upcomingPlan.examDate,
+    daysLeft,
+    subject: focusSubject,
+    criticalCards,
+    keyFormulas: getKeyFormulasForSubject(focusSubject, isFr),
+    frequentMistakes
+  };
+}
+function formatTimer(secondsLeft) {
+  const m2 = Math.floor(secondsLeft / 60);
+  const s2 = secondsLeft % 60;
+  return `${String(m2).padStart(2, "0")}:${String(s2).padStart(2, "0")}`;
+}
+const ExpressRevisionView = () => {
+  const { state, isOffline, backendOffline, goBack, navigate } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const [subjectOverride, setSubjectOverride] = reactExports.useState("");
+  const [data, setData] = reactExports.useState(
+    () => buildExpressRevisionData({
+      studyPlans: state.studyPlans,
+      decks: state.decks,
+      mistakes: state.mistakes,
+      isFr
+    })
+  );
+  const [flippedIds, setFlippedIds] = reactExports.useState({});
+  const [tab, setTab] = reactExports.useState("cards");
+  const [secondsLeft, setSecondsLeft] = reactExports.useState(300);
+  const [running, setRunning] = reactExports.useState(false);
+  const loadData = reactExports.useCallback(async () => {
+    const localFallback = buildExpressRevisionData({
+      studyPlans: state.studyPlans,
+      decks: state.decks,
+      mistakes: state.mistakes,
+      preferredSubject: subjectOverride || void 0,
+      isFr
+    });
+    setData(localFallback);
+    if (isOffline || backendOffline) return;
+    try {
+      const params = new URLSearchParams();
+      params.set("lang", isFr ? "FR" : "EN");
+      if (subjectOverride) params.set("subject", subjectOverride);
+      const token = getAccessToken();
+      const res = await fetch(
+        resolveApiUrl(`/api/ai/express-revision?${params.toString()}`),
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          credentials: "include"
+        }
+      );
+      if (res.ok) {
+        const remote = await res.json();
+        setData(remote);
+      }
+    } catch {
+    }
+  }, [backendOffline, isFr, isOffline, state.decks, state.mistakes, state.studyPlans, subjectOverride]);
+  reactExports.useEffect(() => {
+    loadData();
+  }, [loadData]);
+  reactExports.useEffect(() => {
+    if (!running || secondsLeft <= 0) {
+      if (secondsLeft <= 0 && running) setRunning(false);
+      return;
+    }
+    const id2 = window.setInterval(() => {
+      setSecondsLeft((prev) => Math.max(0, prev - 1));
+    }, 1e3);
+    return () => window.clearInterval(id2);
+  }, [running, secondsLeft]);
+  const subjectOptions = reactExports.useMemo(() => {
+    const all = Array.from(/* @__PURE__ */ new Set([...state.user.subjects, ...state.settings.mergedSubjects]));
+    return [
+      { value: "", label: isFr ? "Auto (prochain examen)" : "Auto (next exam)" },
+      ...all.map((sub) => ({ value: sub, label: sub }))
+    ];
+  }, [isFr, state.settings.mergedSubjects, state.user.subjects]);
+  const progressPct = Math.round((300 - secondsLeft) / 300 * 100);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-4xl space-y-6 pb-8", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      PageHeader,
+      {
+        title: isFr ? "Révision Express (5 min)" : "5-Minute Express Revision",
+        subtitle: isFr ? `${data.examName}${typeof data.daysLeft === "number" ? data.daysLeft === 0 ? " · Aujourd'hui !" : ` · J-${data.daysLeft}` : ""} — 10 cartes critiques, 3 formules clés et vos erreurs fréquentes en ${data.subject}.` : `${data.examName}${typeof data.daysLeft === "number" ? data.daysLeft === 0 ? " · Today!" : ` · ${data.daysLeft}d left` : ""} — 10 critical cards, 3 key formulas, and frequent mistakes in ${data.subject}.`,
+        onBack: goBack,
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/ai"),
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3.5 w-3.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Tuteur IA" : "AI Tutor" })
+            ]
+          }
+        )
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Zap, { className: "h-7 w-7" }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-3xl font-extrabold tracking-tight text-slate-900 tabular-nums dark:text-white", children: formatTimer(secondsLeft) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 h-1.5 w-40 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "div",
+            {
+              className: "h-full rounded-full bg-amber-500 transition-all duration-300",
+              style: { width: `${progressPct}%` }
+            }
+          ) })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setRunning((r2) => !r2),
+            className: "btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400",
+            children: [
+              running ? /* @__PURE__ */ jsxRuntimeExports.jsx(Pause, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: running ? isFr ? "Pause" : "Pause" : isFr ? "Démarrer" : "Start" })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              setRunning(false);
+              setSecondsLeft(300);
+            },
+            "aria-label": isFr ? "Réinitialiser le chrono" : "Reset timer",
+            className: "btn-interactive inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8]",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-4 w-4" })
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-48", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            value: subjectOverride,
+            sheetTitle: isFr ? "Choisir une matière" : "Focus subject",
+            searchable: true,
+            options: subjectOptions,
+            onSelect: (val) => setSubjectOverride(val),
+            buttonClassName: "mt-0 min-h-[42px] rounded-xl text-xs font-semibold dark:bg-[#0A0E1A]"
+          }
+        ) })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: [
+      {
+        id: "cards",
+        label: isFr ? `10 cartes critiques (${data.criticalCards.length})` : `10 Critical Cards (${data.criticalCards.length})`,
+        icon: Layers
+      },
+      {
+        id: "formulas",
+        label: isFr ? `3 formules clés (${data.keyFormulas.length})` : `3 Key Formulas (${data.keyFormulas.length})`,
+        icon: BookOpen
+      },
+      {
+        id: "mistakes",
+        label: isFr ? `Erreurs fréquentes (${data.frequentMistakes.length})` : `Frequent Mistakes (${data.frequentMistakes.length})`,
+        icon: CircleAlert
+      }
+    ].map((item) => {
+      const Icon2 = item.icon;
+      const active = tab === item.id;
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => setTab(item.id),
+          className: `btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${active ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#94A3B8]"}`,
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-3.5 w-3.5" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item.label })
+          ]
+        },
+        item.id
+      );
+    }) }),
+    tab === "cards" && (data.criticalCards.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        illustration: "flashcards",
+        title: isFr ? "Aucune carte disponible" : "No flashcards yet",
+        description: isFr ? "Créez un paquet de flashcards pour qu'il apparaisse automatiquement dans la révision express." : "Create a flashcard deck to populate your 5-minute express revision.",
+        action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/flashcards"),
+            className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white",
+            children: isFr ? "Ouvrir les Flashcards" : "Open Flashcards"
+          }
+        )
+      }
+    ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-3 sm:grid-cols-2", children: data.criticalCards.map((card, idx) => {
+      const flipped = Boolean(flippedIds[card.id]);
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        MindoraCard,
+        {
+          onClick: () => setFlippedIds((prev) => ({ ...prev, [card.id]: !prev[card.id] })),
+          className: "cursor-pointer space-y-2 transition hover:border-indigo-400",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-[11px] font-semibold", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-indigo-600 dark:text-[#818CF8]", children: [
+                "#",
+                idx + 1,
+                " · ",
+                card.subject
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-slate-400", children: flipped ? isFr ? "Réponse (tap pour retourner)" : "Answer (tap to flip)" : isFr ? "Question (tap pour voir)" : "Question (tap to reveal)" })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "min-h-[3.25rem] whitespace-pre-wrap text-sm font-semibold text-slate-900 dark:text-white", children: flipped ? card.back : card.front }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-400", children: card.deckTitle })
+          ]
+        },
+        card.id
+      );
+    }) })),
+    tab === "formulas" && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: data.keyFormulas.map((f2, idx) => /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]", children: [
+        isFr ? `Formule ${idx + 1}` : `Formula ${idx + 1}`,
+        " · ",
+        f2.name
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl bg-slate-50 px-4 py-3 font-mono text-sm font-bold text-slate-900 dark:bg-[#0A0E1A] dark:text-white", children: f2.expression }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 dark:text-slate-300", children: f2.note })
+    ] }, f2.id)) }),
+    tab === "mistakes" && (data.frequentMistakes.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        illustration: "planner",
+        title: isFr ? "Aucune erreur enregistrée" : "No mistakes recorded yet",
+        description: isFr ? "Faites un examen blanc ou un quiz : vos erreurs à revoir avant l'examen s'afficheront ici." : "Take a mock exam or quiz to automatically collect frequent mistakes here.",
+        action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/mock-exams"),
+            className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white",
+            children: isFr ? "Faire un examen blanc" : "Start Mock Exam"
+          }
+        )
+      }
+    ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+      data.frequentMistakes.map((m2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-rose-600 dark:text-rose-400", children: m2.subject }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold text-slate-900 dark:text-white", children: m2.question }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300", children: [
+          isFr ? "Bonne réponse :" : "Correct answer:",
+          " ",
+          m2.correctAnswer
+        ] }),
+        m2.explanation && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 dark:text-slate-300", children: m2.explanation })
+      ] }, m2.id)),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate("/mistakes"),
+          className: "btn-interactive inline-flex min-h-[42px] items-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+          children: isFr ? "Ouvrir le carnet d'erreurs complet →" : "Open full mistake notebook →"
+        }
+      ) })
+    ] }))
+  ] });
+};
+function toLocalIsoDate(date = /* @__PURE__ */ new Date()) {
+  const y2 = date.getFullYear();
+  const m2 = String(date.getMonth() + 1).padStart(2, "0");
+  const d2 = String(date.getDate()).padStart(2, "0");
+  return `${y2}-${m2}-${d2}`;
+}
+function parseIsoDate(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+  if (!match) return /* @__PURE__ */ new Date();
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0);
+}
+function addDaysIso(iso, days) {
+  const d2 = parseIsoDate(iso);
+  d2.setDate(d2.getDate() + days);
+  return toLocalIsoDate(d2);
+}
+function addMonthsIso(iso, months) {
+  const d2 = parseIsoDate(iso);
+  d2.setDate(1);
+  d2.setMonth(d2.getMonth() + months);
+  return toLocalIsoDate(d2);
+}
+function getWeekDates(anchorIso) {
+  const d2 = parseIsoDate(anchorIso);
+  const dow = (d2.getDay() + 6) % 7;
+  const start = new Date(d2);
+  start.setDate(d2.getDate() - dow);
+  return Array.from({ length: 7 }, (_2, i4) => {
+    const day = new Date(start);
+    day.setDate(start.getDate() + i4);
+    return toLocalIsoDate(day);
+  });
+}
+function getMonthGridDates(anchorIso) {
+  const d2 = parseIsoDate(anchorIso);
+  const year = d2.getFullYear();
+  const month = d2.getMonth();
+  const firstOfMonth = new Date(year, month, 1, 12, 0, 0);
+  const startOffset = (firstOfMonth.getDay() + 6) % 7;
+  const start = new Date(year, month, 1 - startOffset, 12, 0, 0);
+  return Array.from({ length: 42 }, (_2, idx) => {
+    const cell = new Date(start);
+    cell.setDate(start.getDate() + idx);
+    return {
+      iso: toLocalIsoDate(cell),
+      day: cell.getDate(),
+      inCurrentMonth: cell.getMonth() === month
+    };
+  });
+}
+function formatPeriodLabel(anchorIso, view, isFr) {
+  const locale = isFr ? "fr-FR" : "en-US";
+  const d2 = parseIsoDate(anchorIso);
+  if (view === "day") {
+    return d2.toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  }
+  if (view === "week") {
+    const week = getWeekDates(anchorIso);
+    const start = parseIsoDate(week[0]);
+    const end = parseIsoDate(week[6]);
+    const startTxt = start.toLocaleDateString(locale, { day: "numeric", month: "short" });
+    const endTxt = end.toLocaleDateString(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    });
+    return `${startTxt} – ${endTxt}`;
+  }
+  return d2.toLocaleDateString(locale, { month: "long", year: "numeric" });
+}
+function flattenSessions(plans) {
+  const out = [];
+  for (const plan of plans) {
+    for (const s2 of plan.sessions || []) {
+      out.push({
+        ...s2,
+        planTitle: plan.title,
+        examName: plan.examName
+      });
+    }
+  }
+  return out.sort((a2, b2) => {
+    const cmp = a2.scheduledDate.localeCompare(b2.scheduledDate);
+    if (cmp !== 0) return cmp;
+    return (a2.scheduledTime || "00:00").localeCompare(b2.scheduledTime || "00:00");
+  });
+}
+function computeWindow(sessions2) {
+  let completed = 0;
+  let missed = 0;
+  let cancelled = 0;
+  let scheduled = 0;
+  for (const s2 of sessions2) {
+    if (s2.status === SessionStatus.COMPLETED) completed += 1;
+    else if (s2.status === SessionStatus.MISSED) missed += 1;
+    else if (s2.status === SessionStatus.CANCELLED) cancelled += 1;
+    else scheduled += 1;
+  }
+  const planned = completed + missed + scheduled;
+  const ratePercent = planned > 0 ? Math.round(completed / planned * 100) : 0;
+  return { planned, completed, missed, cancelled, scheduled, ratePercent };
+}
+function computePlannerAdherenceStats(plans, todayIso = toLocalIsoDate(), isFr = false) {
+  const allSessions = plans.flatMap((p2) => p2.sessions || []);
+  const start7 = addDaysIso(todayIso, -6);
+  const start30 = addDaysIso(todayIso, -29);
+  const in7 = allSessions.filter(
+    (s2) => s2.scheduledDate >= start7 && s2.scheduledDate <= todayIso
+  );
+  const in30 = allSessions.filter(
+    (s2) => s2.scheduledDate >= start30 && s2.scheduledDate <= todayIso
+  );
+  const completedDates = /* @__PURE__ */ new Set();
+  for (const s2 of allSessions) {
+    if (s2.status === SessionStatus.COMPLETED) {
+      completedDates.add((s2.completedAt || s2.scheduledDate || "").slice(0, 10));
+    }
+  }
+  let streakDays = 0;
+  let cursor = completedDates.has(todayIso) ? todayIso : addDaysIso(todayIso, -1);
+  while (completedDates.has(cursor) && streakDays < 3650) {
+    streakDays += 1;
+    cursor = addDaysIso(cursor, -1);
+  }
+  const locale = isFr ? "fr-FR" : "en-US";
+  const dailyBars7 = Array.from({ length: 7 }, (_2, i4) => {
+    const iso = addDaysIso(start7, i4);
+    const daySessions = allSessions.filter(
+      (s2) => s2.scheduledDate === iso && s2.status !== SessionStatus.CANCELLED
+    );
+    const d2 = parseIsoDate(iso);
+    const label = d2.toLocaleDateString(locale, { weekday: "short" }).replace(".", "").slice(0, 3);
+    return {
+      iso,
+      label,
+      planned: daySessions.length,
+      completed: daySessions.filter((s2) => s2.status === SessionStatus.COMPLETED).length
+    };
+  });
+  return {
+    days7: computeWindow(in7),
+    days30: computeWindow(in30),
+    all: computeWindow(allSessions),
+    streakDays,
+    dailyBars7
+  };
+}
+const PLANNER_TIME_SLOTS = [
+  "06:30",
+  "07:00",
+  "08:00",
+  "09:00",
+  "10:00",
+  "11:00",
+  "12:00",
+  "14:00",
+  "15:00",
+  "16:00",
+  "17:00",
+  "18:00",
+  "19:00",
+  "20:00",
+  "21:00",
+  "21:30"
+];
+const DURATION_OPTIONS = [30, 45, 60, 90];
+function weekdayHeaders(isFr) {
+  return isFr ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"];
+}
+function formatShortDate(iso, isFr) {
+  const d2 = parseIsoDate(iso);
+  return d2.toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+    weekday: "short",
+    day: "numeric",
+    month: "short"
+  });
+}
+const InlineMonthCalendar = ({
+  selectedDate,
+  onSelectDate,
+  isFr,
+  minDate
+}) => {
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const [cursorIso, setCursorIso] = reactExports.useState(selectedDate || todayIso);
+  reactExports.useEffect(() => {
+    if (selectedDate) {
+      setCursorIso(selectedDate);
+    }
+  }, [selectedDate]);
+  const cells = reactExports.useMemo(() => getMonthGridDates(cursorIso), [cursorIso]);
+  const monthLabel = reactExports.useMemo(
+    () => parseIsoDate(cursorIso).toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+      month: "long",
+      year: "numeric"
+    }),
+    [cursorIso, isFr]
+  );
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]/70", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          "aria-label": isFr ? "Mois précédent" : "Previous month",
+          onClick: () => setCursorIso((prev) => addMonthsIso(prev, -1)),
+          className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "h-4 w-4" })
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold capitalize text-slate-900 dark:text-white", children: monthLabel }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          "aria-label": isFr ? "Mois suivant" : "Next month",
+          onClick: () => setCursorIso((prev) => addMonthsIso(prev, 1)),
+          className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400", children: weekdayHeaders(isFr).map((h2, i4) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "py-1", children: h2 }, `${h2}-${i4}`)) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1", children: cells.map((cell) => {
+      const isSelected = cell.iso === selectedDate;
+      const isToday = cell.iso === todayIso;
+      const disabled = Boolean(minDate && cell.iso < minDate);
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          disabled,
+          onClick: () => {
+            triggerHaptic(8);
+            onSelectDate(cell.iso);
+          },
+          className: `inline-flex h-10 w-full items-center justify-center rounded-xl text-xs font-semibold tabular-nums transition ${isSelected ? "bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8] dark:text-[#0A0E1A]" : isToday ? "border border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : cell.inCurrentMonth ? "text-slate-800 hover:bg-white dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]" : "text-slate-300 dark:text-slate-600"} ${disabled ? "cursor-not-allowed opacity-35" : ""}`,
+          children: cell.day
+        },
+        cell.iso
+      );
+    }) })
+  ] });
+};
+const DatePickerSheet = ({
+  open,
+  onClose,
+  title,
+  subtitle,
+  value,
+  onSelect,
+  isFr,
+  minDate
+}) => {
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const quickChoices = [
+    { label: isFr ? "Aujourd'hui" : "Today", iso: todayIso },
+    { label: isFr ? "Demain" : "Tomorrow", iso: addDaysIso(todayIso, 1) },
+    { label: isFr ? "+3 jours" : "+3 days", iso: addDaysIso(todayIso, 3) },
+    { label: isFr ? "+7 jours" : "+7 days", iso: addDaysIso(todayIso, 7) }
+  ].filter((q2) => !minDate || q2.iso >= minDate);
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ResponsiveModal,
+    {
+      open,
+      onClose,
+      title,
+      subtitle,
+      maxWidthClass: "max-w-md",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: quickChoices.map((q2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              triggerHaptic(8);
+              onSelect(q2.iso);
+              onClose();
+            },
+            className: `min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${value === q2.iso ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"}`,
+            children: q2.label
+          },
+          q2.label
+        )) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          InlineMonthCalendar,
+          {
+            selectedDate: value || todayIso,
+            minDate,
+            isFr,
+            onSelectDate: (iso) => {
+              onSelect(iso);
+              onClose();
+            }
+          }
+        )
+      ] })
+    }
+  );
+};
+const RescheduleSessionSheet = ({
+  session,
+  onClose,
+  onReschedule,
+  isFr
+}) => {
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const [date, setDate] = reactExports.useState(todayIso);
+  const [time2, setTime2] = reactExports.useState("18:00");
+  const [showCalendar, setShowCalendar] = reactExports.useState(false);
+  const [busy, setBusy] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    if (!session) return;
+    setDate(session.scheduledDate || todayIso);
+    setTime2(session.scheduledTime || "18:00");
+    setShowCalendar(false);
+  }, [session, todayIso]);
+  const timeOptions = reactExports.useMemo(() => {
+    const set = new Set(PLANNER_TIME_SLOTS);
+    if (time2) set.add(time2);
+    return Array.from(set).sort().map((slot) => ({ value: slot, label: slot }));
+  }, [time2]);
+  const quickApply = async (targetIso) => {
+    if (!session || busy) return;
+    setBusy(true);
+    await onReschedule(session.id, targetIso, time2);
+    setBusy(false);
+    onClose();
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ResponsiveModal,
+    {
+      open: Boolean(session),
+      onClose,
+      title: isFr ? "Reporter la séance" : "Reschedule Session",
+      subtitle: session ? `${session.subject} · ${session.topic}` : void 0,
+      maxWidthClass: "max-w-md",
+      children: session && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-slate-600 dark:text-[#94A3B8]", children: isFr ? "Report rapide en 1 tap" : "1-tap quick reschedule" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2", children: [
+            { label: isFr ? "Demain" : "Tomorrow", iso: addDaysIso(todayIso, 1) },
+            { label: isFr ? "Dans 3 j" : "In 3 days", iso: addDaysIso(todayIso, 3) },
+            { label: isFr ? "Dans 7 j" : "In 7 days", iso: addDaysIso(todayIso, 7) }
+          ].map((opt) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: busy,
+              onClick: () => quickApply(opt.iso),
+              className: "btn-interactive flex min-h-[56px] flex-col items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50/70 px-2 py-2 text-center hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-[#818CF8]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-indigo-700 dark:text-[#818CF8]", children: opt.label }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-0.5 text-[10px] font-medium text-indigo-600/80 dark:text-indigo-300/80", children: formatShortDate(opt.iso, isFr) })
+              ]
+            },
+            opt.label
+          )) })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Heure de la séance" : "Session time",
+            sheetTitle: isFr ? "Choisir l'horaire" : "Choose time",
+            value: time2,
+            options: timeOptions,
+            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4" }),
+            onSelect: setTime2
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Date personnalisée" : "Custom date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => setShowCalendar((prev) => !prev),
+                className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatShortDate(date, isFr) })
+                ]
+              }
+            )
+          ] }),
+          showCalendar && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            InlineMonthCalendar,
+            {
+              selectedDate: date,
+              isFr,
+              onSelectDate: (iso) => setDate(iso)
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: onClose,
+              className: "btn-interactive min-h-[46px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]",
+              children: isFr ? "Fermer" : "Cancel"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: busy,
+              onClick: () => quickApply(date),
+              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarClock, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Confirmer le report" : "Confirm reschedule" })
+              ]
+            }
+          )
+        ] })
+      ] })
+    }
+  );
+};
+const CreateSessionSheet = ({
+  open,
+  onClose,
+  subjects,
+  initial,
+  onSubmit,
+  isFr
+}) => {
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const availableSubjects = reactExports.useMemo(() => {
+    const list = subjects.length > 0 ? [...subjects] : ["Mathematics", "Physics", "English"];
+    if ((initial == null ? void 0 : initial.subject) && !list.includes(initial.subject)) {
+      list.unshift(initial.subject);
+    }
+    return list;
+  }, [initial == null ? void 0 : initial.subject, subjects]);
+  const [subject, setSubject] = reactExports.useState(availableSubjects[0]);
+  const [topic, setTopic] = reactExports.useState("");
+  const [scheduledDate, setScheduledDate] = reactExports.useState(todayIso);
+  const [scheduledTime, setScheduledTime] = reactExports.useState("18:00");
+  const [durationMinutes, setDurationMinutes] = reactExports.useState(45);
+  const [notes, setNotes] = reactExports.useState("");
+  const [showCalendar, setShowCalendar] = reactExports.useState(false);
+  const [busy, setBusy] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    if (!open) return;
+    setSubject((initial == null ? void 0 : initial.subject) || availableSubjects[0] || "Mathematics");
+    setTopic((initial == null ? void 0 : initial.topic) || "");
+    setScheduledDate((initial == null ? void 0 : initial.scheduledDate) || todayIso);
+    setScheduledTime((initial == null ? void 0 : initial.scheduledTime) || "18:00");
+    setDurationMinutes((initial == null ? void 0 : initial.durationMinutes) || 45);
+    setNotes((initial == null ? void 0 : initial.notes) || "");
+    setShowCalendar(false);
+  }, [availableSubjects, initial, open, todayIso]);
+  const timeOptions = reactExports.useMemo(() => {
+    const set = new Set(PLANNER_TIME_SLOTS);
+    if (scheduledTime) set.add(scheduledTime);
+    return Array.from(set).sort().map((slot) => ({ value: slot, label: slot }));
+  }, [scheduledTime]);
+  const handleSave = async (e2) => {
+    e2.preventDefault();
+    if (!topic.trim() || busy) return;
+    setBusy(true);
+    await onSubmit({
+      planId: initial == null ? void 0 : initial.planId,
+      subject,
+      topic: topic.trim(),
+      scheduledDate,
+      scheduledTime,
+      durationMinutes,
+      notes: notes.trim() || void 0,
+      source: (initial == null ? void 0 : initial.source) || "manual"
+    });
+    setBusy(false);
+    onClose();
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ResponsiveModal,
+    {
+      open,
+      onClose,
+      title: (initial == null ? void 0 : initial.source) === "mistakes" ? isFr ? "Planifier une révision ciblée" : "Schedule Mistake Review" : isFr ? "Ajouter une séance" : "Add Study Session",
+      subtitle: (initial == null ? void 0 : initial.source) === "mistakes" ? isFr ? "Créez une séance dédiée aux notions ratées dans votre carnet d'erreurs." : "Create a focused session targeting concepts from your Mistake Notebook." : isFr ? "Fonctionne même hors-ligne — synchronisation automatique au retour du réseau." : "Works offline — automatically synced when back online.",
+      maxWidthClass: "max-w-md",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSave, className: "space-y-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Matière" : "Subject",
+            sheetTitle: isFr ? "Choisir la matière" : "Select subject",
+            value: subject,
+            searchable: availableSubjects.length > 6,
+            searchPlaceholder: isFr ? "Rechercher..." : "Search...",
+            options: availableSubjects.map((sub) => ({ value: sub, label: sub })),
+            onSelect: setSubject
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Objectif / chapitre" : "Topic / Goal" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              required: true,
+              enterKeyHint: "done",
+              value: topic,
+              onChange: (e2) => setTopic(e2.target.value),
+              placeholder: isFr ? "Ex : Corriger mes erreurs sur les dérivées" : "e.g. Review missed calculus rules",
+              className: "mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Date" : "Date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => setShowCalendar((prev) => !prev),
+                className: "inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-400 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatShortDate(scheduledDate, isFr) })
+                ]
+              }
+            )
+          ] }),
+          showCalendar && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            InlineMonthCalendar,
+            {
+              selectedDate: scheduledDate,
+              isFr,
+              onSelectDate: (iso) => {
+                setScheduledDate(iso);
+                setShowCalendar(false);
+              }
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Heure" : "Time",
+            sheetTitle: isFr ? "Choisir l'horaire" : "Select time",
+            value: scheduledTime,
+            options: timeOptions,
+            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4" }),
+            onSelect: setScheduledTime
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Durée" : "Duration" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 grid grid-cols-4 gap-2", children: DURATION_OPTIONS.map((mins) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setDurationMinutes(mins),
+              className: `min-h-[44px] rounded-xl border text-xs font-bold tabular-nums transition ${durationMinutes === mins ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"}`,
+              children: [
+                mins,
+                "m"
+              ]
+            },
+            mins
+          )) })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Notes (optionnel)" : "Notes (optional)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "textarea",
+            {
+              rows: 2,
+              value: notes,
+              onChange: (e2) => setNotes(e2.target.value),
+              placeholder: isFr ? "Points clés à revoir, page ou chapitre..." : "Key areas to revise, page or chapter...",
+              className: "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: onClose,
+              className: "btn-interactive min-h-[46px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]",
+              children: isFr ? "Annuler" : "Cancel"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "submit",
+              disabled: busy || !topic.trim(),
+              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Enregistrer la séance" : "Save session" })
+              ]
+            }
+          )
+        ] })
+      ] })
+    }
+  );
+};
+const PlannerAdherenceCard = ({ stats, isFr }) => {
+  const [windowKey, setWindowKey] = reactExports.useState("days7");
+  const current = stats[windowKey];
+  const maxBarPlanned = Math.max(1, ...stats.dailyBars7.map((b2) => Math.max(b2.planned, b2.completed)));
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4 p-4 sm:p-5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-0.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Adhérence au planning" : "Plan Adherence" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-display text-2xl font-bold text-slate-900 tabular-nums dark:text-white", children: [
+            current.ratePercent,
+            "%"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 tabular-nums dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "h-3.5 w-3.5" }),
+            stats.streakDays,
+            " ",
+            isFr ? "j consécutifs" : stats.streakDays === 1 ? "day streak" : "days streak"
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-[#0A0E1A]", children: [
+        { key: "days7", label: isFr ? "7 j" : "7d" },
+        { key: "days30", label: isFr ? "30 j" : "30d" },
+        { key: "all", label: isFr ? "Tout" : "All" }
+      ].map((tab) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => setWindowKey(tab.key),
+          className: `min-h-[36px] rounded-xl px-3 text-xs font-bold transition ${windowKey === tab.key ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]" : "text-slate-600 dark:text-[#94A3B8]"}`,
+          children: tab.label
+        },
+        tab.key
+      )) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2 text-center sm:grid-cols-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-emerald-50/70 px-2 py-2 dark:bg-emerald-950/30", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-300", children: current.completed }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-emerald-700/80 dark:text-emerald-300/80", children: isFr ? "Faites" : "Done" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-indigo-50/70 px-2 py-2 dark:bg-indigo-950/30", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-indigo-700 tabular-nums dark:text-[#818CF8]", children: current.planned }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-indigo-700/80 dark:text-[#818CF8]/80", children: isFr ? "Planifiées" : "Planned" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-rose-50/70 px-2 py-2 dark:bg-rose-950/30", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-rose-700 tabular-nums dark:text-rose-300", children: current.missed }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-rose-700/80 dark:text-rose-300/80", children: isFr ? "Manquées" : "Missed" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "col-span-3 rounded-xl bg-slate-100/80 px-2 py-2 sm:col-span-1 dark:bg-[#1E2433]/70", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: current.cancelled }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Annulées" : "Cancelled" })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-[11px] text-slate-500 dark:text-[#94A3B8]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Rythme des 7 derniers jours" : "Last 7 days pace" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block h-2 w-2 rounded-xs bg-emerald-500" }),
+            isFr ? "Faites" : "Done"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block h-2 w-2 rounded-xs bg-slate-200 dark:bg-slate-700" }),
+            isFr ? "Prévues" : "Planned"
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-2 pt-1", children: stats.dailyBars7.map((bar) => {
+        const plannedPct = Math.round(bar.planned / maxBarPlanned * 100);
+        const completedPct = Math.round(bar.completed / maxBarPlanned * 100);
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex h-16 w-full max-w-[34px] items-end justify-center overflow-hidden rounded-lg bg-slate-100 dark:bg-[#0A0E1A]", children: [
+            bar.planned > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: "w-full rounded-t-md bg-indigo-200 transition-all dark:bg-indigo-900/70",
+                style: { height: `${Math.max(12, plannedPct)}%` }
+              }
+            ),
+            bar.completed > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: "absolute bottom-0 left-0 right-0 rounded-t-md bg-emerald-500 transition-all",
+                style: { height: `${Math.max(12, completedPct)}%` }
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] font-semibold capitalize text-slate-500 dark:text-[#94A3B8]", children: bar.label }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-[10px] font-bold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: [
+            bar.completed,
+            "/",
+            bar.planned
+          ] })
+        ] }, bar.iso);
+      }) })
+    ] }),
+    current.planned === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-[#94A3B8]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3 w-3 shrink-0" }),
+      isFr ? "Ajoutez ou terminez une séance pour suivre votre taux d'adhérence." : "Add or complete a session to start tracking adherence."
+    ] })
+  ] });
+};
+function futureIsoDate(daysAhead) {
+  return addDaysIso(toLocalIsoDate(), daysAhead);
+}
+function sessionStatusBadge(status, isFr) {
+  if (status === SessionStatus.COMPLETED) {
+    return {
+      label: isFr ? "Fait" : "Done",
+      className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300",
+      dotClass: "bg-emerald-500"
+    };
+  }
+  if (status === SessionStatus.CANCELLED) {
+    return {
+      label: isFr ? "Annulée" : "Cancelled",
+      className: "border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-300",
+      dotClass: "bg-slate-400"
+    };
+  }
+  if (status === SessionStatus.MISSED) {
+    return {
+      label: isFr ? "Manquée" : "Missed",
+      className: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300",
+      dotClass: "bg-rose-500"
+    };
+  }
+  return {
+    label: isFr ? "Planifiée" : "Scheduled",
+    className: "border-indigo-200 bg-indigo-50 text-indigo-700 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-[#818CF8]",
+    dotClass: "bg-indigo-500"
+  };
+}
+const SessionRowCard = ({
+  session,
+  planTitle,
+  isFr,
+  isPendingSync,
+  onStartFocus,
+  onToggleDone,
+  onReschedule,
+  onCancel,
+  onDelete
+}) => {
+  const isDone = session.status === SessionStatus.COMPLETED;
+  const isCancelled = session.status === SessionStatus.CANCELLED;
+  const badge = sessionStatusBadge(session.status, isFr);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: `space-y-3 p-4 ${isCancelled ? "opacity-75" : ""}`, children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-start justify-between gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-1.5 text-[11px] font-semibold", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-indigo-600 dark:text-[#818CF8]", children: session.subject }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-slate-300 dark:text-slate-600", children: "·" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-slate-500 dark:text-[#94A3B8]", children: [
+            session.scheduledDate,
+            " · ",
+            session.scheduledTime
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-0.5 text-slate-500 dark:text-[#94A3B8]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3 w-3" }),
+            session.durationMinutes,
+            "m"
+          ] }),
+          session.source === "mistakes" && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Target, { className: "h-2.5 w-2.5" }),
+            isFr ? "Erreurs" : "Mistakes"
+          ] }),
+          session.source === "manual" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#94A3B8]", children: isFr ? "Libre" : "Manual" }),
+          isPendingSync && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(CloudOff, { className: "h-2.5 w-2.5" }),
+            isFr ? "En attente de synchro" : "Pending sync"
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "p",
+          {
+            className: `font-display text-base font-bold break-words ${isDone ? "text-emerald-700 line-through dark:text-emerald-400" : isCancelled ? "text-slate-500 line-through dark:text-slate-400" : "text-slate-900 dark:text-white"}`,
+            children: session.topic
+          }
+        ),
+        (planTitle || session.notes) && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-slate-500 dark:text-[#94A3B8] break-words", children: [
+          planTitle ? `${planTitle}` : "",
+          planTitle && session.notes ? " · " : "",
+          session.notes || ""
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "span",
+        {
+          className: `shrink-0 rounded-lg border px-2 py-1 text-[11px] font-bold ${badge.className}`,
+          children: badge.label
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 dark:border-[#2D3748]", children: [
+      !isDone && !isCancelled && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: onStartFocus,
+          className: "btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "h-3.5 w-3.5" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Focus" : "Focus" })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: onToggleDone,
+          className: `btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${isDone ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"}`,
+          children: isDone ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3.5 w-3.5" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réouvrir" : "Reopen" })
+          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Fait" : "Done" })
+          ] })
+        }
+      ),
+      !isDone && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: onReschedule,
+          className: "btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-[#818CF8]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarClock, { className: "h-3.5 w-3.5" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Reporter" : "Reschedule" })
+          ]
+        }
+      ),
+      !isDone && !isCancelled && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: onCancel,
+          className: "btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Ban, { className: "h-3.5 w-3.5" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Annulé" : "Cancel" })
+          ]
+        }
+      ),
+      isCancelled && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: onToggleDone,
+          className: "btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3.5 w-3.5" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Restaurer" : "Restore" })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          "aria-label": isFr ? "Supprimer la séance" : "Delete session",
+          onClick: onDelete,
+          className: "btn-interactive ml-auto inline-flex h-[42px] w-[42px] items-center justify-center rounded-xl text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+        }
+      )
+    ] })
+  ] });
+};
 const PlannerListView = () => {
-  const { state, navigate, refreshWorkspace } = useMindora();
+  const {
+    state,
+    currentPath,
+    isOffline,
+    backendOffline,
+    pendingPlannerSessionIds,
+    pendingPlannerPlanIds,
+    syncPendingChanges,
+    navigate,
+    refreshWorkspace,
+    createStudySession,
+    rescheduleStudySession,
+    completeStudySession,
+    markSessionStatus,
+    deleteStudySession,
+    showToast
+  } = useMindora();
   const s2 = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const [viewMode, setViewMode] = reactExports.useState("day");
+  const [anchorIso, setAnchorIso] = reactExports.useState(todayIso);
+  const [selectedDayIso, setSelectedDayIso] = reactExports.useState(todayIso);
+  const [showHistory, setShowHistory] = reactExports.useState(false);
+  const [syncingNow, setSyncingNow] = reactExports.useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = reactExports.useState(null);
+  const [deleteTarget, setDeleteTarget] = reactExports.useState(null);
+  const [deletingSession, setDeletingSession] = reactExports.useState(false);
+  const [createOpen, setCreateOpen] = reactExports.useState(false);
+  const [createInitial, setCreateInitial] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    const queryStr = currentPath.split("?")[1] || "";
+    if (!queryStr) return;
+    const params = new URLSearchParams(queryStr);
+    if (params.get("newSession") === "1") {
+      setCreateInitial({
+        subject: params.get("subject") || void 0,
+        topic: params.get("topic") || void 0,
+        notes: params.get("notes") || void 0,
+        scheduledDate: params.get("date") || todayIso,
+        source: params.get("source") === "mistakes" ? "mistakes" : "manual"
+      });
+      setCreateOpen(true);
+    }
+  }, [currentPath, todayIso]);
+  const allSessions = reactExports.useMemo(
+    () => flattenSessions(state.studyPlans),
+    [state.studyPlans]
+  );
+  const sessionsByDate = reactExports.useMemo(() => {
+    const map = /* @__PURE__ */ new Map();
+    for (const sess of allSessions) {
+      const list = map.get(sess.scheduledDate) || [];
+      list.push(sess);
+      map.set(sess.scheduledDate, list);
+    }
+    return map;
+  }, [allSessions]);
+  const adherenceStats = reactExports.useMemo(
+    () => computePlannerAdherenceStats(state.studyPlans, todayIso, isFr),
+    [isFr, state.studyPlans, todayIso]
+  );
+  const daySessions = reactExports.useMemo(
+    () => sessionsByDate.get(anchorIso) || [],
+    [anchorIso, sessionsByDate]
+  );
+  const dayActiveCount = daySessions.filter(
+    (sess) => sess.status !== SessionStatus.CANCELLED
+  ).length;
+  const dayDoneCount = daySessions.filter(
+    (sess) => sess.status === SessionStatus.COMPLETED
+  ).length;
+  const dayPct = dayActiveCount > 0 ? Math.round(dayDoneCount / dayActiveCount * 100) : 0;
+  const upcomingSessions = reactExports.useMemo(
+    () => allSessions.filter(
+      (sess) => sess.status === SessionStatus.SCHEDULED && sess.scheduledDate >= todayIso
+    ).slice(0, 5),
+    [allSessions, todayIso]
+  );
+  const historySessions = reactExports.useMemo(
+    () => allSessions.filter(
+      (sess) => sess.status === SessionStatus.COMPLETED || sess.status === SessionStatus.CANCELLED
+    ).slice().reverse(),
+    [allSessions]
+  );
+  const weekDates = reactExports.useMemo(() => getWeekDates(anchorIso), [anchorIso]);
+  const monthCells = reactExports.useMemo(() => getMonthGridDates(anchorIso), [anchorIso]);
+  const monthSelectedSessions = reactExports.useMemo(
+    () => sessionsByDate.get(selectedDayIso) || [],
+    [selectedDayIso, sessionsByDate]
+  );
+  const pendingTotal = pendingPlannerSessionIds.length + pendingPlannerPlanIds.length;
   const templates = [
     {
       id: "exam30",
@@ -62083,39 +65048,419 @@ const PlannerListView = () => {
       icon: GraduationCap
     }
   ];
-  const totalSessionsAll = state.studyPlans.reduce((sum, p2) => sum + p2.totalSessions, 0);
-  const completedSessionsAll = state.studyPlans.reduce((sum, p2) => sum + p2.completedSessions, 0);
-  const overallPct = totalSessionsAll > 0 ? Math.round(completedSessionsAll / totalSessionsAll * 100) : 0;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PullToRefresh, { onRefresh: refreshWorkspace, className: "space-y-6", children: [
+  const shiftPeriod = (dir) => {
+    if (viewMode === "day") {
+      const next = addDaysIso(anchorIso, dir);
+      setAnchorIso(next);
+      setSelectedDayIso(next);
+    } else if (viewMode === "week") {
+      setAnchorIso(addDaysIso(anchorIso, dir * 7));
+    } else {
+      const next = addMonthsIso(anchorIso, dir);
+      setAnchorIso(next);
+      setSelectedDayIso(next);
+    }
+  };
+  const goToToday = () => {
+    setAnchorIso(todayIso);
+    setSelectedDayIso(todayIso);
+  };
+  const handleManualSync = async () => {
+    if (syncingNow) return;
+    setSyncingNow(true);
+    await syncPendingChanges();
+    setSyncingNow(false);
+    showToast(
+      isFr ? "Synchronisation vérifiée." : "Sync checked.",
+      "info"
+    );
+  };
+  const toggleSessionDone = async (sess) => {
+    if (sess.status === SessionStatus.COMPLETED || sess.status === SessionStatus.CANCELLED) {
+      await markSessionStatus(sess.id, SessionStatus.SCHEDULED);
+    } else {
+      await completeStudySession(sess.id);
+    }
+  };
+  const renderSessionCard = (sess) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+    SessionRowCard,
+    {
+      session: sess,
+      planTitle: sess.planTitle,
+      isFr,
+      isPendingSync: pendingPlannerSessionIds.includes(sess.id),
+      onStartFocus: () => navigate(`/session/${sess.id}`),
+      onToggleDone: () => toggleSessionDone(sess),
+      onReschedule: () => setRescheduleTarget(sess),
+      onCancel: () => markSessionStatus(sess.id, SessionStatus.CANCELLED),
+      onDelete: () => setDeleteTarget(sess)
+    },
+    sess.id
+  );
+  const weekdayShortHeaders = isFr ? ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"] : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PullToRefresh, { onRefresh: refreshWorkspace, className: "space-y-5", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       PageHeader,
       {
         title: s2.planner.title,
-        subtitle: s2.planner.subtitle,
-        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        subtitle: isFr ? "Planifiez vos séances en vue Jour, Semaine ou Mois, reportez en 1 tap et suivez votre assiduité." : "Manage sessions in Day, Week, or Month view, reschedule in 1 tap, and track adherence.",
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/express-revision"),
+              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Zap, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Express 5 min" : "5-min Express" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => {
+                setCreateInitial({ scheduledDate: viewMode === "month" ? selectedDayIso : anchorIso });
+                setCreateOpen(true);
+              },
+              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-[#818CF8]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Séance" : "Session" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/planner/create"),
+              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarDays, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.planner.newPlan })
+              ]
+            }
+          )
+        ] })
+      }
+    ),
+    (isOffline || backendOffline || pendingTotal > 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(CloudOff, { className: "mt-0.5 h-4 w-4 shrink-0" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-bold", children: pendingTotal > 0 ? isFr ? `En attente de synchro (${pendingTotal} modification${pendingTotal > 1 ? "s" : ""})` : `Pending sync (${pendingTotal} change${pendingTotal > 1 ? "s" : ""})` : isFr ? "Mode hors-ligne actif" : "Offline mode active" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 opacity-90", children: isFr ? "Vos actions sont enregistrées localement. Règle de conflit : dernier arrivé gagne au retour du réseau." : "Changes are saved locally. Conflict rule: last write wins once back online." })
+        ] })
+      ] }),
+      pendingTotal > 0 && !isOffline && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          disabled: syncingNow,
+          onClick: handleManualSync,
+          className: "btn-interactive inline-flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-[#131824] dark:text-amber-200",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `h-3.5 w-3.5 ${syncingNow ? "animate-spin" : ""}` }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Synchroniser" : "Sync now" })
+          ]
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(PlannerAdherenceCard, { stats: adherenceStats, isFr }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4 p-4 sm:p-5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-[#0A0E1A]", children: [
+          { id: "day", label: isFr ? "Jour" : "Day" },
+          { id: "week", label: isFr ? "Semaine" : "Week" },
+          { id: "month", label: isFr ? "Mois" : "Month" }
+        ].map((tab) => /* @__PURE__ */ jsxRuntimeExports.jsx(
           "button",
           {
             type: "button",
-            onClick: () => navigate("/planner/create"),
-            className: "btn-interactive inline-flex min-h-[48px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            onClick: () => setViewMode(tab.id),
+            className: `min-h-[40px] rounded-xl px-4 text-xs font-bold transition ${viewMode === tab.id ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]" : "text-slate-600 dark:text-[#94A3B8]"}`,
+            children: tab.label
+          },
+          tab.id
+        )) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              "aria-label": isFr ? "Période précédente" : "Previous period",
+              onClick: () => shiftPeriod(-1),
+              className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "h-4 w-4" })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: goToToday,
+              className: "min-h-[40px] rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]",
+              children: isFr ? "Aujourd'hui" : "Today"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              "aria-label": isFr ? "Période suivante" : "Next period",
+              onClick: () => shiftPeriod(1),
+              className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-base font-bold capitalize text-slate-900 dark:text-white", children: formatPeriodLabel(anchorIso, viewMode, isFr) }),
+      viewMode === "day" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 rounded-xl bg-slate-50 p-3 dark:bg-[#0A0E1A]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs font-semibold", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-slate-600 dark:text-[#94A3B8]", children: [
+              isFr ? "Progression du jour" : "Daily progress",
+              " · ",
+              dayDoneCount,
+              "/",
+              dayActiveCount
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]", children: [
+              dayPct,
+              "%"
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(ProgressBar, { value: dayPct })
+        ] }),
+        daySessions.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 p-6 text-center dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-7 w-7 text-slate-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold text-slate-800 dark:text-white", children: isFr ? "Aucune séance ce jour" : "No sessions scheduled for this day" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Ajoutez une séance rapide ou générez un planning d'examen." : "Add a quick session or generate a full exam plan." })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => {
+                setCreateInitial({ scheduledDate: anchorIso });
+                setCreateOpen(true);
+              },
+              className: "btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ajouter une séance" : "Add session" })
+              ]
+            }
+          )
+        ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: daySessions.map(renderSessionCard) }),
+        upcomingSessions.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2 border-t border-slate-100 pt-4 dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Prochaines échéances" : "Upcoming deadlines" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "divide-y divide-slate-100 rounded-2xl border border-slate-100 dark:divide-[#2D3748] dark:border-[#2D3748]", children: upcomingSessions.map((sess) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
+            {
+              className: "flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-xs",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-semibold text-slate-900 dark:text-white", children: sess.topic }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[11px] text-slate-500 dark:text-[#94A3B8]", children: [
+                    sess.subject,
+                    " · ",
+                    formatShortDate(sess.scheduledDate, isFr),
+                    " ·",
+                    " ",
+                    sess.scheduledTime
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setRescheduleTarget(sess),
+                    className: "inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarClock, { className: "h-3 w-3 text-indigo-600 dark:text-[#818CF8]" }),
+                      isFr ? "Reporter" : "Move"
+                    ]
+                  }
+                )
+              ]
+            },
+            sess.id
+          )) })
+        ] })
+      ] }),
+      viewMode === "week" && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-2.5 md:grid-cols-7", children: weekDates.map((iso, idx) => {
+        const items = sessionsByDate.get(iso) || [];
+        const isToday = iso === todayIso;
+        const d2 = parseIsoDate(iso);
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: `flex min-h-[120px] flex-col gap-2 rounded-2xl border p-2.5 ${isToday ? "border-indigo-400 bg-indigo-50/40 dark:border-[#818CF8] dark:bg-indigo-950/25" : "border-slate-200 bg-slate-50/50 dark:border-[#2D3748] dark:bg-[#0A0E1A]/60"}`,
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.planner.newPlan })
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setAnchorIso(iso);
+                    setSelectedDayIso(iso);
+                    setViewMode("day");
+                  },
+                  className: "flex items-center justify-between gap-1 text-left",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-bold uppercase text-slate-500 dark:text-[#94A3B8]", children: weekdayShortHeaders[idx] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "span",
+                      {
+                        className: `inline-flex h-7 w-7 items-center justify-center rounded-lg font-mono text-xs font-bold tabular-nums ${isToday ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "text-slate-800 dark:text-white"}`,
+                        children: d2.getDate()
+                      }
+                    )
+                  ]
+                }
+              ),
+              items.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "py-2 text-center text-[11px] text-slate-400", children: "—" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-1.5", children: items.map((sess) => {
+                const badge = sessionStatusBadge(sess.status, isFr);
+                return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setRescheduleTarget(sess),
+                    className: `w-full rounded-xl border p-2 text-left transition hover:brightness-95 ${badge.className}`,
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-1 text-[10px] font-bold tabular-nums", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: sess.scheduledTime }),
+                        pendingPlannerSessionIds.includes(sess.id) && /* @__PURE__ */ jsxRuntimeExports.jsx(CloudOff, { className: "h-3 w-3 shrink-0" })
+                      ] }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 line-clamp-2 text-[11px] font-semibold leading-tight", children: sess.topic })
+                    ]
+                  },
+                  sess.id
+                );
+              }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setCreateInitial({ scheduledDate: iso });
+                    setCreateOpen(true);
+                  },
+                  className: "mt-auto inline-flex min-h-[30px] items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-[10px] font-semibold text-slate-500 hover:border-indigo-400 hover:text-indigo-600 dark:border-[#2D3748] dark:text-[#94A3B8]",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3 w-3" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ajouter" : "Add" })
+                  ]
+                }
+              )
             ]
-          }
-        )
-      }
-    ),
-    state.studyPlans.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5", children: [
+          },
+          iso
+        );
+      }) }),
+      viewMode === "month" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-500 dark:text-[#94A3B8]", children: weekdayShortHeaders.map((h2) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "py-1", children: h2 }, h2)) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1", children: monthCells.map((cell) => {
+          const items = sessionsByDate.get(cell.iso) || [];
+          const isToday = cell.iso === todayIso;
+          const isSelected = cell.iso === selectedDayIso;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setSelectedDayIso(cell.iso),
+              className: `flex min-h-[54px] flex-col items-center justify-start gap-1 rounded-xl border p-1.5 transition ${isSelected ? "border-indigo-600 bg-indigo-50 dark:border-[#818CF8] dark:bg-indigo-950/50" : isToday ? "border-indigo-300 bg-white dark:border-indigo-800 dark:bg-[#1E2433]" : "border-transparent bg-slate-50/70 hover:bg-slate-100 dark:bg-[#0A0E1A]/60 dark:hover:bg-[#1E2433]/60"} ${cell.inCurrentMonth ? "" : "opacity-40"}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "span",
+                  {
+                    className: `font-mono text-xs font-bold tabular-nums ${isSelected || isToday ? "text-indigo-700 dark:text-[#818CF8]" : "text-slate-800 dark:text-[#E2E8F0]"}`,
+                    children: cell.day
+                  }
+                ),
+                items.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-center gap-0.5", children: [
+                  items.slice(0, 4).map((sess) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "span",
+                    {
+                      className: `h-1.5 w-1.5 rounded-full ${sessionStatusBadge(sess.status, isFr).dotClass}`
+                    },
+                    sess.id
+                  )),
+                  items.length > 4 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[9px] font-bold text-slate-500", children: [
+                    "+",
+                    items.length - 4
+                  ] })
+                ] })
+              ]
+            },
+            cell.iso
+          );
+        }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm font-bold capitalize text-slate-900 dark:text-white", children: [
+              formatShortDate(selectedDayIso, isFr),
+              " (",
+              monthSelectedSessions.length,
+              ")"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  setCreateInitial({ scheduledDate: selectedDayIso });
+                  setCreateOpen(true);
+                },
+                className: "inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-[#818CF8]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Séance" : "Session" })
+                ]
+              }
+            )
+          ] }),
+          monthSelectedSessions.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Aucune séance prévue à cette date." : "No sessions scheduled on this date." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: monthSelectedSessions.map(renderSessionCard) })
+        ] })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-3 p-4 sm:p-5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => setShowHistory((prev) => !prev),
+          className: "flex w-full items-center justify-between gap-2 text-left",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2 font-display text-sm font-bold text-slate-900 dark:text-white", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(History, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
+              isFr ? "Historique (faites & annulées)" : "History (done & cancelled)",
+              " (",
+              historySessions.length,
+              ")"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-indigo-600 dark:text-[#818CF8]", children: showHistory ? isFr ? "Masquer" : "Hide" : isFr ? "Afficher" : "Show" })
+          ]
+        }
+      ),
+      showHistory && (historySessions.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Aucune séance terminée ou annulée pour le moment." : "No completed or cancelled sessions yet." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3 pt-1", children: historySessions.slice(0, 15).map(renderSessionCard) }))
+    ] }),
+    state.studyPlans.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         EmptyState,
         {
           illustration: "planner",
           title: isFr ? "Aucun planning actif" : "No active study plan yet",
-          description: isFr ? "Choisissez un modèle ci-dessous ou créez votre propre programme de révision adapté à votre examen." : "Pick a template below or build a custom revision plan tailored to your target exam date."
+          description: isFr ? "Choisissez un modèle ci-dessous ou ajoutez des séances libres pour démarrer." : "Pick a template below or add standalone sessions to get started."
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4 p-4 sm:p-5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
@@ -62126,7 +65471,7 @@ const PlannerListView = () => {
             {
               type: "button",
               onClick: () => navigate("/planner/create"),
-              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              className: "btn-interactive inline-flex min-h-[42px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.planner.createCustomPlan })
@@ -62166,29 +65511,16 @@ const PlannerListView = () => {
           );
         }) })
       ] })
-    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-2.5 p-4 sm:p-5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 text-xs font-semibold", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-slate-700 dark:text-[#E2E8F0]", children: [
-            state.studyPlans.length,
-            " ",
-            isFr ? "programme(s)" : "plan(s)",
-            " · ",
-            completedSessionsAll,
-            "/",
-            totalSessionsAll,
-            " ",
-            s2.planner.sessions.toLowerCase()
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]", children: [
-            overallPct,
-            "%"
-          ] })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(ProgressBar, { value: overallPct })
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("h2", { className: "font-display text-base font-bold text-slate-900 dark:text-white", children: [
+        isFr ? "Mes plannings d'examen" : "My Study Plans",
+        " (",
+        state.studyPlans.length,
+        ")"
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-4 md:grid-cols-2", children: state.studyPlans.map((plan) => {
         const pct = plan.totalSessions > 0 ? Math.round(plan.completedSessions / plan.totalSessions * 100) : 0;
+        const isPlanPending = pendingPlannerPlanIds.includes(plan.id);
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
           MindoraCard,
           {
@@ -62197,12 +65529,18 @@ const PlannerListView = () => {
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-3", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "truncate text-xs font-semibold text-indigo-600 dark:text-[#818CF8]", children: [
-                    plan.examName,
-                    " · ",
-                    plan.examDate
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex flex-wrap items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-[#818CF8]", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "truncate", children: [
+                      plan.examName,
+                      " · ",
+                      plan.examDate
+                    ] }),
+                    isPlanPending && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(CloudOff, { className: "h-2.5 w-2.5" }),
+                      isFr ? "En attente" : "Pending"
+                    ] })
                   ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "mt-1 truncate font-display text-lg font-bold text-slate-900 dark:text-white", children: plan.title })
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "mt-1 truncate font-display text-lg font-bold text-slate-900 dark:text-white", children: plan.title })
                 ] }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "shrink-0 font-mono text-sm font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]", children: [
                   pct,
@@ -62232,7 +65570,59 @@ const PlannerListView = () => {
           plan.id
         );
       }) })
-    ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      RescheduleSessionSheet,
+      {
+        session: rescheduleTarget,
+        onClose: () => setRescheduleTarget(null),
+        isFr,
+        onReschedule: async (sessionId, scheduledDate, scheduledTime) => {
+          await rescheduleStudySession(sessionId, scheduledDate, scheduledTime);
+        }
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      CreateSessionSheet,
+      {
+        open: createOpen,
+        onClose: () => {
+          setCreateOpen(false);
+          setCreateInitial(null);
+          if (currentPath.includes("newSession=1")) {
+            navigate("/planner");
+          }
+        },
+        subjects: state.settings.mergedSubjects,
+        initial: createInitial,
+        isFr,
+        onSubmit: async (payload) => {
+          const created = await createStudySession(payload);
+          if (created) {
+            setAnchorIso(created.scheduledDate);
+            setSelectedDayIso(created.scheduledDate);
+          }
+        }
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ConfirmActionModal,
+      {
+        open: Boolean(deleteTarget),
+        onClose: () => setDeleteTarget(null),
+        busy: deletingSession,
+        title: isFr ? "Supprimer cette séance ?" : "Delete this session?",
+        description: deleteTarget ? isFr ? `La séance « ${deleteTarget.topic} » (${deleteTarget.scheduledDate}) sera supprimée.` : `"${deleteTarget.topic}" (${deleteTarget.scheduledDate}) will be removed.` : "",
+        confirmLabel: s2.common.delete,
+        onConfirm: async () => {
+          if (!deleteTarget) return;
+          setDeletingSession(true);
+          await deleteStudySession(deleteTarget.id);
+          setDeletingSession(false);
+          setDeleteTarget(null);
+        }
+      }
+    )
   ] });
 };
 const PlannerCreateView = () => {
@@ -62243,6 +65633,7 @@ const PlannerCreateView = () => {
   const [title, setTitle] = reactExports.useState("");
   const [examName, setExamName] = reactExports.useState(state.user.educationSystem || "Final Exams");
   const [examDate, setExamDate] = reactExports.useState(state.user.targetExamDate || futureIsoDate(30));
+  const [dateSheetOpen, setDateSheetOpen] = reactExports.useState(false);
   const [dailyMinutes, setDailyMinutes] = reactExports.useState(90);
   const [submitting, setSubmitting] = reactExports.useState(false);
   const [selectedSubjects, setSelectedSubjects] = reactExports.useState(
@@ -62333,15 +65724,20 @@ const PlannerCreateView = () => {
           )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-slate-300", children: s2.planner.examDate }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "input",
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs font-semibold text-slate-700 dark:text-slate-300", children: s2.planner.examDate }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
             {
-              type: "date",
-              required: true,
-              value: examDate,
-              onChange: (e2) => setExamDate(e2.target.value),
-              className: "mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              type: "button",
+              onClick: () => setDateSheetOpen(true),
+              className: "mt-1.5 flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm font-medium text-slate-900 hover:border-indigo-400 dark:border-slate-700 dark:bg-slate-950 dark:text-white",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatShortDate(examDate, isFr) })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-xs text-slate-400 tabular-nums", children: examDate })
+              ]
             }
           )
         ] })
@@ -62408,46 +65804,204 @@ const PlannerCreateView = () => {
           }
         )
       ] })
-    ] }) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      DatePickerSheet,
+      {
+        open: dateSheetOpen,
+        onClose: () => setDateSheetOpen(false),
+        title: isFr ? "Choisir la date d'examen" : "Choose target exam date",
+        value: examDate,
+        minDate: toLocalIsoDate(),
+        isFr,
+        onSelect: setExamDate
+      }
+    )
   ] });
 };
 const PlannerDetailView = ({ planId }) => {
   const {
     state,
+    pendingPlannerSessionIds,
+    pendingPlannerPlanIds,
     goBack,
     navigate,
+    createStudySession,
+    rescheduleStudySession,
     completeStudySession,
     markSessionStatus,
+    deleteStudySession,
     deleteStudyPlan
   } = useMindora();
   const s2 = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const [filterTab, setFilterTab] = reactExports.useState("all");
   const [confirmDeleteOpen, setConfirmDeleteOpen] = reactExports.useState(false);
   const [deletingPlan, setDeletingPlan] = reactExports.useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = reactExports.useState(null);
+  const [deleteTarget, setDeleteTarget] = reactExports.useState(null);
+  const [deletingSession, setDeletingSession] = reactExports.useState(false);
+  const [createOpen, setCreateOpen] = reactExports.useState(false);
   const plan = state.studyPlans.find((p2) => p2.id === planId);
   if (!plan) {
-    return /* @__PURE__ */ jsxRuntimeExports.jsx(PageHeader, { title: "Plan not found", onBack: goBack });
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(PageHeader, { title: isFr ? "Planning introuvable" : "Plan not found", onBack: goBack }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "planner",
+          title: isFr ? "Ce planning n'existe plus" : "This study plan no longer exists",
+          description: isFr ? "Retournez au Planner pour consulter vos séances ou créer un nouveau programme." : "Return to the Planner to view your sessions or create a new schedule.",
+          action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/planner"),
+              className: "btn-interactive min-h-[46px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white",
+              children: isFr ? "Retour au Planner" : "Back to Planner"
+            }
+          )
+        }
+      )
+    ] });
   }
-  const pct = plan.totalSessions > 0 ? Math.round(plan.completedSessions / plan.totalSessions * 100) : 0;
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
+  const nonCancelled = plan.sessions.filter(
+    (sess) => sess.status !== SessionStatus.CANCELLED
+  ).length;
+  const pct = nonCancelled > 0 ? Math.round(plan.completedSessions / nonCancelled * 100) : 0;
+  const visibleSessions = plan.sessions.filter((sess) => {
+    if (filterTab === "active") {
+      return sess.status === SessionStatus.SCHEDULED || sess.status === SessionStatus.MISSED;
+    }
+    if (filterTab === "history") {
+      return sess.status === SessionStatus.COMPLETED || sess.status === SessionStatus.CANCELLED;
+    }
+    return true;
+  });
+  const isPlanPending = pendingPlannerPlanIds.includes(plan.id);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       PageHeader,
       {
         title: plan.title,
-        subtitle: `${plan.examName} · ${plan.examDate} · ${plan.completedSessions}/${plan.totalSessions} ${s2.planner.sessions.toLowerCase()}`,
+        subtitle: `${plan.examName} · ${plan.examDate} · ${plan.completedSessions}/${nonCancelled} ${s2.planner.sessions.toLowerCase()}`,
         onBack: () => navigate("/planner"),
-        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => setConfirmDeleteOpen(true),
-            className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/50",
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.common.delete })
-            ]
-          }
-        )
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setCreateOpen(true),
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-[#818CF8]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Séance" : "Session" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setConfirmDeleteOpen(true),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 dark:border-rose-900 dark:hover:bg-rose-950/50",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.common.delete })
+              ]
+            }
+          )
+        ] })
+      }
+    ),
+    isPlanPending && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CloudOff, { className: "h-4 w-4 shrink-0" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "En attente de synchro — dernier arrivé gagne au retour du réseau." : "Pending sync — last write wins once back online." })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-2 p-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2 text-xs font-semibold", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: plan.subjects.join(" · ") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "shrink-0 font-mono text-indigo-600 tabular-nums dark:text-[#818CF8]", children: [
+          pct,
+          "%"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ProgressBar, { value: pct })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-[#131824]", children: [
+      { id: "all", label: isFr ? `Toutes (${plan.sessions.length})` : `All (${plan.sessions.length})` },
+      {
+        id: "active",
+        label: isFr ? "À faire" : "Active"
+      },
+      {
+        id: "history",
+        label: isFr ? "Historique" : "History"
+      }
+    ].map((tab) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "button",
+      {
+        type: "button",
+        onClick: () => setFilterTab(tab.id),
+        className: `min-h-[42px] rounded-xl px-2 text-xs font-bold transition ${filterTab === tab.id ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]" : "text-slate-600 dark:text-[#94A3B8]"}`,
+        children: tab.label
+      },
+      tab.id
+    )) }),
+    visibleSessions.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraCard, { className: "p-6 text-center text-xs text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Aucune séance dans ce filtre." : "No sessions in this filter." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: visibleSessions.map((session) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+      SessionRowCard,
+      {
+        session,
+        isFr,
+        isPendingSync: pendingPlannerSessionIds.includes(session.id),
+        onStartFocus: () => navigate(`/session/${session.id}`),
+        onToggleDone: () => session.status === SessionStatus.COMPLETED || session.status === SessionStatus.CANCELLED ? markSessionStatus(session.id, SessionStatus.SCHEDULED) : completeStudySession(session.id),
+        onReschedule: () => setRescheduleTarget(session),
+        onCancel: () => markSessionStatus(session.id, SessionStatus.CANCELLED),
+        onDelete: () => setDeleteTarget(session)
+      },
+      session.id
+    )) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      RescheduleSessionSheet,
+      {
+        session: rescheduleTarget,
+        onClose: () => setRescheduleTarget(null),
+        isFr,
+        onReschedule: async (sessionId, scheduledDate, scheduledTime) => {
+          await rescheduleStudySession(sessionId, scheduledDate, scheduledTime);
+        }
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      CreateSessionSheet,
+      {
+        open: createOpen,
+        onClose: () => setCreateOpen(false),
+        subjects: plan.subjects.length > 0 ? plan.subjects : state.settings.mergedSubjects,
+        initial: { planId: plan.id, scheduledDate: toLocalIsoDate() },
+        isFr,
+        onSubmit: async (payload) => {
+          await createStudySession(payload);
+        }
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ConfirmActionModal,
+      {
+        open: Boolean(deleteTarget),
+        onClose: () => setDeleteTarget(null),
+        busy: deletingSession,
+        title: isFr ? "Supprimer cette séance ?" : "Delete this session?",
+        description: deleteTarget ? isFr ? `La séance « ${deleteTarget.topic} » sera supprimée de ce planning.` : `"${deleteTarget.topic}" will be removed from this plan.` : "",
+        confirmLabel: s2.common.delete,
+        onConfirm: async () => {
+          if (!deleteTarget) return;
+          setDeletingSession(true);
+          await deleteStudySession(deleteTarget.id);
+          setDeletingSession(false);
+          setDeleteTarget(null);
+        }
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -62467,84 +66021,7 @@ const PlannerDetailView = ({ planId }) => {
           navigate("/planner");
         }
       }
-    ),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2 text-xs font-semibold", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: plan.subjects.join(" · ") }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "shrink-0 font-mono text-indigo-600 tabular-nums dark:text-indigo-400", children: [
-          pct,
-          "%"
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(ProgressBar, { value: pct })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: plan.sessions.map((session) => {
-      const isDone = session.status === SessionStatus.COMPLETED;
-      const isMissed = session.status === SessionStatus.MISSED;
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraCard, { className: "p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-semibold text-slate-500 dark:text-slate-400", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-indigo-600 dark:text-indigo-400", children: session.subject }),
-            " ",
-            "· ",
-            session.scheduledDate,
-            " · ",
-            session.scheduledTime,
-            " ·",
-            " ",
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3 w-3" }),
-              session.durationMinutes,
-              "m"
-            ] })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "p",
-            {
-              className: `mt-1 font-display text-base font-bold break-words ${isDone ? "text-emerald-700 line-through dark:text-emerald-400" : "text-slate-900 dark:text-white"}`,
-              children: session.topic
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
-          !isDone && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => navigate(`/session/${session.id}`),
-              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Play, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.planner.startFocus })
-              ]
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => isDone ? markSessionStatus(session.id, SessionStatus.SCHEDULED) : completeStudySession(session.id),
-              className: `btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold ${isDone ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"}`,
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isDone ? s2.planner.completed : s2.planner.markComplete })
-              ]
-            }
-          ),
-          !isDone && !isMissed && /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              title: s2.planner.missed,
-              "aria-label": s2.planner.missed,
-              onClick: () => markSessionStatus(session.id, SessionStatus.MISSED),
-              className: "btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:hover:bg-rose-950/40",
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "h-4 w-4" })
-            }
-          )
-        ] })
-      ] }) }, session.id);
-    }) })
+    )
   ] });
 };
 var __webpack_require__ = {};
@@ -84606,8 +88083,9 @@ const ShareResourceModal = ({
   resourceTitle,
   resourceSubtitle
 }) => {
-  const { state, shareResourceToPeers } = useMindora();
+  const { state, shareResourceToPeers, createCommunityPost } = useMindora();
   const isFr = state.language === AppLanguage.FR;
+  const [publishingPublic, setPublishingPublic] = reactExports.useState(false);
   const [tab, setTab] = reactExports.useState("friends");
   const [query, setQuery] = reactExports.useState("");
   const [selectedFriends, setSelectedFriends] = reactExports.useState([]);
@@ -84804,28 +88282,56 @@ const ShareResourceModal = ({
             }
           )
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              onClick: onClose,
-              className: "btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]",
-              children: isFr ? "Annuler" : "Cancel"
-            }
-          ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
-              type: "submit",
-              disabled: totalSelected === 0 || sending,
-              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              type: "button",
+              disabled: publishingPublic || sending,
+              onClick: async () => {
+                var _a3;
+                setPublishingPublic(true);
+                const mappedType = resourceType === "flashcard_deck" ? "deck" : resourceType === "past_paper" ? "paper" : "document";
+                const post = await createCommunityPost({
+                  resourceType: mappedType,
+                  resourceId,
+                  subject: ((_a3 = resourceSubtitle == null ? void 0 : resourceSubtitle.split("·")[0]) == null ? void 0 : _a3.trim()) || state.user.subjects[0] || "General",
+                  title: resourceTitle,
+                  summary: note.trim() || (isFr ? `Ressource partagée : ${resourceTitle}` : `Shared resource: ${resourceTitle}`)
+                });
+                setPublishingPublic(false);
+                if (post) onClose();
+              },
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300",
               children: [
-                sending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? `Envoyer (${totalSelected})` : `Send (${totalSelected})` })
+                publishingPublic ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Publier à la communauté" : "Post to Community" })
               ]
             }
-          )
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: onClose,
+                className: "btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]",
+                children: isFr ? "Annuler" : "Cancel"
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "submit",
+                disabled: totalSelected === 0 || sending,
+                className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+                children: [
+                  sending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? `Envoyer (${totalSelected})` : `Send (${totalSelected})` })
+                ]
+              }
+            )
+          ] })
         ] })
       ] })
     }
@@ -86946,7 +90452,7 @@ function formatNextReviewLabel(nextReviewAt, dueCount, isFr, nowMs = Date.now())
   return isFr ? `Dans ${days} j` : `In ${days}d`;
 }
 const Share = registerPlugin("Share", {
-  web: () => __vitePreload(() => import("./web-D3noblMa.js"), true ? [] : void 0).then((m2) => new m2.ShareWeb())
+  web: () => __vitePreload(() => import("./web-CU2XPtVB.js"), true ? [] : void 0).then((m2) => new m2.ShareWeb())
 });
 function uint8ToBase64(bytes) {
   let binary = "";
@@ -89637,18 +93143,49 @@ const MockExamResultsView = ({ examId }) => {
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-slate-600 dark:text-[#94A3B8]", children: isFr ? "Rejouez uniquement ces questions pour combler vos lacunes." : "Drill only the missed questions to close knowledge gaps." })
         ] })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "button",
-        {
-          type: "button",
-          onClick: () => navigate("/mistakes"),
-          className: "btn-interactive inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Target, { className: "h-4 w-4" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réviser mes erreurs" : "Review Mistakes" })
-          ]
-        }
-      )
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/mistakes"),
+            className: "btn-interactive inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Target, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réviser mes erreurs" : "Review Mistakes" })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              const topicSummary = Array.from(
+                new Set(
+                  exam.questions.filter(
+                    (q2) => {
+                      var _a3;
+                      return ((_a3 = q2.userAnswer) == null ? void 0 : _a3.trim().toLowerCase()) !== q2.correctAnswer.trim().toLowerCase();
+                    }
+                  ).map((q2) => q2.topic).filter(Boolean)
+                )
+              ).slice(0, 2).join(", ");
+              const label = topicSummary ? `${isFr ? "Erreurs" : "Mistakes"}: ${topicSummary}` : `${isFr ? "Corriger" : "Review"} ${exam.title}`;
+              navigate(
+                `/planner?newSession=1&subject=${encodeURIComponent(
+                  exam.subject
+                )}&topic=${encodeURIComponent(label)}&source=mistakes`
+              );
+            },
+            className: "btn-interactive inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-[#131824] dark:text-[#818CF8]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarPlus, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Planifier sur mes erreurs" : "Schedule Error Review" })
+            ]
+          }
+        )
+      ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-4", children: exam.questions.map((q2, idx) => {
       var _a3;
@@ -89977,8 +93514,29 @@ const MistakeNotebookView = () => {
       ] }),
       state.mistakes.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(ProgressBar, { value: masteryPct, colorClass: "bg-emerald-500" }),
       state.mistakes.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 dark:text-[#94A3B8]", children: isFr ? "Export hors-ligne (énoncés + corrections) :" : "Offline export (questions + answers):" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 dark:text-[#94A3B8]", children: isFr ? "Export hors-ligne ou planification ciblée :" : "Offline export or targeted planning:" }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+          pendingTotal > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => {
+                const topMistake = state.mistakes.find((m2) => m2.status !== "mastered");
+                const subject = subjectFilter !== "ALL" ? subjectFilter : (topMistake == null ? void 0 : topMistake.subject) || "";
+                const topic = (topMistake == null ? void 0 : topMistake.topic) ? isFr ? `Erreurs : ${topMistake.topic}` : `Mistakes: ${topMistake.topic}` : isFr ? "Révision ciblée du carnet d'erreurs" : "Targeted mistake notebook review";
+                navigate(
+                  `/planner?newSession=1&subject=${encodeURIComponent(
+                    subject
+                  )}&topic=${encodeURIComponent(topic)}&source=mistakes`
+                );
+              },
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarPlus, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Planifier dans le Planner" : "Schedule in Planner" })
+              ]
+            }
+          ),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
@@ -90140,21 +93698,42 @@ const MistakeNotebookView = () => {
             " · ",
             item.lastMissedAt.slice(0, 10)
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              onClick: () => startTargetedReview([item]),
-              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-[#818CF8]",
-              children: isMastered ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Rejouer" : "Practice Again" })
-              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Target, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Corriger maintenant" : "Drill Now" })
-              ] })
-            }
-          )
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  const topic = isFr ? `Erreur : ${item.topic}` : `Mistake: ${item.topic}`;
+                  navigate(
+                    `/planner?newSession=1&subject=${encodeURIComponent(
+                      item.subject
+                    )}&topic=${encodeURIComponent(topic)}&source=mistakes`
+                  );
+                },
+                className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarPlus, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Planifier" : "Schedule" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => startTargetedReview([item]),
+                className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-[#818CF8]",
+                children: isMastered ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Rejouer" : "Practice Again" })
+                ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Target, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Corriger maintenant" : "Drill Now" })
+                ] })
+              }
+            )
+          ] })
         ] })
       ] }, item.id);
     }) })
@@ -93508,27 +97087,52 @@ function requireBrowser() {
 }
 var browserExports = requireBrowser();
 const QRCode = /* @__PURE__ */ getDefaultExportFromCjs(browserExports);
+function groupReactions(reactions, myUserId) {
+  const map = /* @__PURE__ */ new Map();
+  for (const r2 of reactions || []) {
+    const existing = map.get(r2.emoji) || { emoji: r2.emoji, users: [], reactedByMe: false };
+    existing.users.push({ userId: r2.userId, userName: r2.userName });
+    if (myUserId && r2.userId === myUserId) existing.reactedByMe = true;
+    map.set(r2.emoji, existing);
+  }
+  return Array.from(map.values());
+}
+function isSafeMediaUrl(url) {
+  if (!url) return false;
+  return url.startsWith("/api/uploads/") || url.startsWith("/api/past-papers/") || url.startsWith("https://");
+}
 const ChatMessageList = ({
   messages,
   language,
+  currentUserId,
   typingUsers,
   emptyText,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
   onReply,
   onEdit,
   onDelete,
+  onReact,
   onReport,
   onBlockUser,
   canModerate = false
 }) => {
   const isFr = language === AppLanguage.FR;
   const endRef = reactExports.useRef(null);
+  const prevCountRef = reactExports.useRef(0);
   const [editingId, setEditingId] = reactExports.useState(null);
   const [editDraft, setEditDraft] = reactExports.useState("");
   const [savingEdit, setSavingEdit] = reactExports.useState(false);
+  const [reactionPickerFor, setReactionPickerFor] = reactExports.useState(null);
+  const [reactionDetail, setReactionDetail] = reactExports.useState(null);
   reactExports.useEffect(() => {
     var _a3;
-    (_a3 = endRef.current) == null ? void 0 : _a3.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, typingUsers.length]);
+    if (messages.length > prevCountRef.current && !loadingMore) {
+      (_a3 = endRef.current) == null ? void 0 : _a3.scrollIntoView({ behavior: "smooth" });
+    }
+    prevCountRef.current = messages.length;
+  }, [loadingMore, messages.length, typingUsers.length]);
   const startEdit = (m2) => {
     setEditingId(m2.id);
     setEditDraft(m2.content);
@@ -93541,9 +97145,24 @@ const ChatMessageList = ({
     setEditingId(null);
     setEditDraft("");
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 space-y-3 overflow-y-auto p-4", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex-1 space-y-3 overflow-y-auto p-4", children: [
+    hasMore && onLoadMore && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-center pb-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "button",
+      {
+        type: "button",
+        disabled: loadingMore,
+        onClick: onLoadMore,
+        className: "btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]",
+        children: [
+          loadingMore && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: loadingMore ? isFr ? "Chargement..." : "Loading..." : isFr ? "Charger les messages plus anciens" : "Load older messages" })
+        ]
+      }
+    ) }),
     messages.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-full min-h-[200px] items-center justify-center text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "max-w-sm text-xs text-slate-500 dark:text-slate-400", children: emptyText }) }) : messages.map((m2) => {
       const isDeleted = Boolean(m2.deletedAt);
+      const grouped = groupReactions(m2.reactions, currentUserId);
+      const safeUrl = isSafeMediaUrl(m2.mediaUrl) ? m2.mediaUrl : void 0;
       return /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "div",
         {
@@ -93561,152 +97180,274 @@ const ChatMessageList = ({
                 ")"
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `flex max-w-[85%] items-end gap-1.5 sm:max-w-[72%] ${m2.isMe ? "flex-row-reverse" : "flex-row"}`, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "div",
-                {
-                  className: `rounded-2xl px-3.5 py-2.5 text-sm ${isDeleted ? "border border-slate-200 bg-slate-50 italic text-slate-400 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-500" : m2.isMe ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100"}`,
-                  children: [
-                    m2.replyPreview && !isDeleted && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                      "div",
-                      {
-                        className: `mb-2 rounded-lg border-l-2 px-2.5 py-1 text-xs ${m2.isMe ? "border-indigo-200 bg-indigo-700/60 text-indigo-100" : "border-indigo-500 bg-white/80 text-slate-600 dark:bg-slate-900/70 dark:text-slate-300"}`,
-                        children: [
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold", children: m2.replyPreview.senderName }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "line-clamp-1 opacity-90", children: m2.replyPreview.content })
-                        ]
-                      }
-                    ),
-                    isDeleted ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Message supprimé" : "Message deleted" }) : editingId === m2.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "input",
-                        {
-                          type: "text",
-                          enterKeyHint: "done",
-                          value: editDraft,
-                          onChange: (e2) => setEditDraft(e2.target.value),
-                          onKeyDown: (e2) => {
-                            if (e2.key === "Enter") {
-                              e2.preventDefault();
-                              commitEdit();
-                            }
-                          },
-                          className: "w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-xs text-slate-900 outline-none"
-                        }
-                      ),
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-1.5", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(
-                          "button",
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: `flex max-w-[88%] items-end gap-1.5 sm:max-w-[74%] ${m2.isMe ? "flex-row-reverse" : "flex-row"}`,
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "div",
+                    {
+                      className: `rounded-2xl px-3.5 py-2.5 text-sm ${isDeleted ? "border border-slate-200 bg-slate-50 italic text-slate-400 dark:border-slate-800 dark:bg-slate-800/40 dark:text-slate-500" : m2.isMe ? "bg-indigo-600 text-white" : "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100"}`,
+                      children: [
+                        m2.replyPreview && !isDeleted && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                          "div",
                           {
-                            type: "button",
-                            onClick: () => setEditingId(null),
-                            className: "rounded px-2 py-0.5 text-[11px] font-semibold text-indigo-100 hover:underline",
-                            children: isFr ? "Annuler" : "Cancel"
+                            className: `mb-2 rounded-lg border-l-2 px-2.5 py-1 text-xs ${m2.isMe ? "border-indigo-200 bg-indigo-700/60 text-indigo-100" : "border-indigo-500 bg-white/80 text-slate-600 dark:bg-slate-900/70 dark:text-slate-300"}`,
+                            children: [
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold", children: m2.replyPreview.senderName }),
+                              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "line-clamp-1 opacity-90", children: m2.replyPreview.content })
+                            ]
                           }
                         ),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(
-                          "button",
+                        isDeleted ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Message supprimé" : "Message deleted" }) : editingId === m2.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(
+                            "input",
+                            {
+                              type: "text",
+                              enterKeyHint: "done",
+                              value: editDraft,
+                              onChange: (e2) => setEditDraft(e2.target.value),
+                              onKeyDown: (e2) => {
+                                if (e2.key === "Enter") {
+                                  e2.preventDefault();
+                                  commitEdit();
+                                }
+                              },
+                              className: "w-full rounded-lg border border-indigo-300 bg-white px-2.5 py-1 text-xs text-slate-900 outline-none"
+                            }
+                          ),
+                          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-1.5", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(
+                              "button",
+                              {
+                                type: "button",
+                                onClick: () => setEditingId(null),
+                                className: "rounded px-2 py-0.5 text-[11px] font-semibold text-indigo-100 hover:underline",
+                                children: isFr ? "Annuler" : "Cancel"
+                              }
+                            ),
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(
+                              "button",
+                              {
+                                type: "button",
+                                onClick: commitEdit,
+                                className: "rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-indigo-700",
+                                children: isFr ? "Valider" : "Save"
+                              }
+                            )
+                          ] })
+                        ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+                          m2.messageType === "image" && safeUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: safeUrl, target: "_blank", rel: "noreferrer", className: "block", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                              "img",
+                              {
+                                src: safeUrl,
+                                alt: m2.mediaName || "Image attachment",
+                                className: "max-h-60 rounded-xl object-cover"
+                              }
+                            ) }),
+                            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                              "a",
+                              {
+                                href: safeUrl,
+                                download: m2.mediaName || "image",
+                                className: `inline-flex items-center gap-1 text-[10px] font-semibold underline-offset-2 hover:underline ${m2.isMe ? "text-indigo-100" : "text-indigo-600 dark:text-[#818CF8]"}`,
+                                children: [
+                                  /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-3 w-3" }),
+                                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Télécharger" : "Download" })
+                                ]
+                              }
+                            )
+                          ] }),
+                          m2.messageType === "audio" && safeUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-1", children: [
+                            /* @__PURE__ */ jsxRuntimeExports.jsx(
+                              "audio",
+                              {
+                                controls: true,
+                                preload: "metadata",
+                                src: safeUrl,
+                                className: "h-9 max-w-[230px]"
+                              }
+                            ),
+                            typeof m2.mediaDurationSec === "number" && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[11px] opacity-80 tabular-nums", children: [
+                              isFr ? "Note vocale" : "Voice note",
+                              " · ",
+                              m2.mediaDurationSec,
+                              "s"
+                            ] })
+                          ] }),
+                          m2.messageType === "document" && safeUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                            "a",
+                            {
+                              href: safeUrl,
+                              download: m2.mediaName || "document",
+                              target: "_blank",
+                              rel: "noreferrer",
+                              className: `flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${m2.isMe ? "border-indigo-400 bg-indigo-700/50 text-white" : "border-slate-200 bg-white text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-300"}`,
+                              children: [
+                                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex min-w-0 items-center gap-2", children: [
+                                  /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-4 w-4 shrink-0" }),
+                                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: m2.mediaName || "Document" })
+                                ] }),
+                                /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-3.5 w-3.5 shrink-0 opacity-80" })
+                              ]
+                            }
+                          ),
+                          m2.content && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words leading-relaxed", children: m2.content })
+                        ] }),
+                        m2.isMe && !isDeleted && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 flex items-center justify-end gap-1", children: m2.isReadByPeer ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "span",
                           {
-                            type: "button",
-                            onClick: commitEdit,
-                            className: "rounded bg-white px-2 py-0.5 text-[11px] font-semibold text-indigo-700",
-                            children: isFr ? "Valider" : "Save"
+                            className: "inline-flex items-center gap-0.5 text-[10px] text-emerald-300",
+                            title: isFr ? "Lu" : "Read",
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx(CheckCheck, { className: "h-3.5 w-3.5", "aria-label": isFr ? "Lu" : "Read" })
                           }
-                        )
-                      ] })
-                    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-                      m2.messageType === "image" && m2.mediaUrl && /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: m2.mediaUrl, target: "_blank", rel: "noreferrer", className: "block", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "img",
-                        {
-                          src: m2.mediaUrl,
-                          alt: m2.mediaName || "Image attachment",
-                          className: "max-h-60 rounded-xl object-cover"
-                        }
-                      ) }),
-                      m2.messageType === "audio" && m2.mediaUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-1", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("audio", { controls: true, preload: "metadata", src: m2.mediaUrl, className: "h-9 max-w-[230px]" }),
-                        typeof m2.mediaDurationSec === "number" && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[11px] opacity-80 tabular-nums", children: [
-                          isFr ? "Note vocale" : "Voice note",
-                          " · ",
-                          m2.mediaDurationSec,
-                          "s"
-                        ] })
-                      ] }),
-                      m2.messageType === "document" && m2.mediaUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                        "a",
-                        {
-                          href: m2.mediaUrl,
-                          target: "_blank",
-                          rel: "noreferrer",
-                          className: `flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${m2.isMe ? "border-indigo-400 bg-indigo-700/50 text-white" : "border-slate-200 bg-white text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-300"}`,
-                          children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-4 w-4 shrink-0" }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: m2.mediaName || "Document" })
-                          ]
-                        }
-                      ),
-                      m2.content && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words leading-relaxed", children: m2.content })
-                    ] }),
-                    m2.isMe && !isDeleted && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 flex justify-end", children: m2.isReadByPeer ? /* @__PURE__ */ jsxRuntimeExports.jsx(CheckCheck, { className: "h-3.5 w-3.5 text-emerald-300", "aria-label": "Read" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5 text-indigo-200", "aria-label": "Sent" }) })
+                        ) : m2.deliveredAt ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "span",
+                          {
+                            className: "inline-flex items-center gap-0.5 text-[10px] text-indigo-200",
+                            title: isFr ? "Livré" : "Delivered",
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                              CheckCheck,
+                              {
+                                className: "h-3.5 w-3.5",
+                                "aria-label": isFr ? "Livré" : "Delivered"
+                              }
+                            )
+                          }
+                        ) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "span",
+                          {
+                            className: "inline-flex items-center gap-0.5 text-[10px] text-indigo-200/80",
+                            title: isFr ? "Envoyé" : "Sent",
+                            children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5", "aria-label": isFr ? "Envoyé" : "Sent" })
+                          }
+                        ) })
+                      ]
+                    }
+                  ),
+                  !isDeleted && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-0.5 opacity-100 transition md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100", children: [
+                    onReact && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => setReactionPickerFor((prev) => prev === m2.id ? null : m2.id),
+                        title: isFr ? "Réagir" : "React",
+                        "aria-label": isFr ? "Réagir" : "React",
+                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-500 dark:hover:bg-slate-800",
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(SmilePlus, { className: "h-3.5 w-3.5" })
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => onReply(m2),
+                        title: isFr ? "Répondre" : "Reply",
+                        "aria-label": isFr ? "Répondre" : "Reply",
+                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800",
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Reply, { className: "h-3.5 w-3.5" })
+                      }
+                    ),
+                    m2.isMe && m2.messageType === "text" && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => startEdit(m2),
+                        title: isFr ? "Modifier" : "Edit",
+                        "aria-label": isFr ? "Modifier" : "Edit",
+                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800",
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(PenLine, { className: "h-3.5 w-3.5" })
+                      }
+                    ),
+                    (m2.isMe || canModerate) && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => onDelete(m2.id),
+                        title: isFr ? "Supprimer" : "Delete",
+                        "aria-label": isFr ? "Supprimer" : "Delete",
+                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800",
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
+                      }
+                    ),
+                    !m2.isMe && onReport && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => onReport(m2),
+                        title: isFr ? "Signaler ce message" : "Report message",
+                        "aria-label": isFr ? "Signaler ce message" : "Report message",
+                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-600 dark:hover:bg-slate-800",
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3.5 w-3.5" })
+                      }
+                    ),
+                    !m2.isMe && m2.senderId && onBlockUser && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => onBlockUser(m2),
+                        title: isFr ? "Bloquer cet utilisateur" : "Block user",
+                        "aria-label": isFr ? "Bloquer cet utilisateur" : "Block user",
+                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800",
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ban, { className: "h-3.5 w-3.5" })
+                      }
+                    )
+                  ] })
+                ]
+              }
+            ),
+            reactionPickerFor === m2.id && onReact && !isDeleted && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1 shadow-md dark:border-[#2D3748] dark:bg-[#1E2433]", children: [
+              CHAT_REACTION_EMOJIS.map((emoji) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: async () => {
+                    setReactionPickerFor(null);
+                    await onReact(m2.id, emoji);
+                  },
+                  className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-slate-100 dark:hover:bg-slate-700",
+                  children: emoji
+                },
+                emoji
+              )),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  "aria-label": isFr ? "Fermer" : "Close",
+                  onClick: () => setReactionPickerFor(null),
+                  className: "inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
+                }
+              )
+            ] }),
+            grouped.length > 0 && !isDeleted && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1 flex flex-wrap items-center gap-1", children: grouped.map((g2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => onReact == null ? void 0 : onReact(m2.id, g2.emoji),
+                  title: g2.users.map((u2) => u2.userName).join(", "),
+                  className: `inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold tabular-nums transition ${g2.reactedByMe ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"}`,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: g2.emoji }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: g2.users.length })
                   ]
                 }
               ),
-              !isDeleted && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1 opacity-100 md:opacity-0 transition md:group-hover:opacity-100 md:group-focus-within:opacity-100", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => onReply(m2),
-                    title: isFr ? "Répondre" : "Reply",
-                    className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Reply, { className: "h-3.5 w-3.5" })
-                  }
-                ),
-                m2.isMe && m2.messageType === "text" && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => startEdit(m2),
-                    title: isFr ? "Modifier" : "Edit",
-                    className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(PenLine, { className: "h-3.5 w-3.5" })
-                  }
-                ),
-                (m2.isMe || canModerate) && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => onDelete(m2.id),
-                    title: isFr ? "Supprimer" : "Delete",
-                    "aria-label": isFr ? "Supprimer" : "Delete",
-                    className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
-                  }
-                ),
-                !m2.isMe && onReport && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => onReport(m2),
-                    title: isFr ? "Signaler ce message" : "Report message",
-                    "aria-label": isFr ? "Signaler ce message" : "Report message",
-                    className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-600 dark:hover:bg-slate-800",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3.5 w-3.5" })
-                  }
-                ),
-                !m2.isMe && m2.senderId && onBlockUser && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => onBlockUser(m2),
-                    title: isFr ? "Bloquer cet utilisateur" : "Block user",
-                    "aria-label": isFr ? "Bloquer cet utilisateur" : "Block user",
-                    className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ban, { className: "h-3.5 w-3.5" })
-                  }
-                )
-              ] })
-            ] })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  "aria-label": isFr ? "Voir qui a réagi" : "See who reacted",
+                  onClick: () => setReactionDetail({ emoji: g2.emoji, users: g2.users }),
+                  className: "ml-0.5 text-[10px] font-medium text-slate-400 hover:text-indigo-600 dark:hover:text-[#818CF8]",
+                  children: "?"
+                }
+              )
+            ] }, g2.emoji)) })
           ]
         },
         m2.id
@@ -93717,13 +97458,60 @@ const ChatMessageList = ({
       " ",
       isFr ? "est en train d'écrire..." : "is typing..."
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: endRef })
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: endRef }),
+    reactionDetail && /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        role: "dialog",
+        "aria-modal": "false",
+        className: "fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4",
+        onClick: () => setReactionDetail(null),
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            onClick: (e2) => e2.stopPropagation(),
+            className: "w-full max-w-xs space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl dark:border-[#2D3748] dark:bg-[#131824]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm font-bold text-slate-900 dark:text-white", children: [
+                  reactionDetail.emoji,
+                  " ",
+                  isFr ? "Réactions" : "Reactions",
+                  " (",
+                  reactionDetail.users.length,
+                  ")"
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    "aria-label": isFr ? "Fermer" : "Close",
+                    onClick: () => setReactionDetail(null),
+                    className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]",
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
+                  }
+                )
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "max-h-52 space-y-1.5 overflow-y-auto text-xs text-slate-700 dark:text-[#E2E8F0]", children: reactionDetail.users.map((u2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "li",
+                {
+                  className: "rounded-xl bg-slate-50 px-3 py-2 font-medium dark:bg-[#1E2433]",
+                  children: u2.userName
+                },
+                u2.userId
+              )) })
+            ]
+          }
+        )
+      }
+    )
   ] });
 };
 const MAX_CHAT_MEDIA_BYTES = 8 * 1024 * 1024;
 const ChatComposer = ({
   language,
   placeholder,
+  isOffline = false,
   replyTo,
   onCancelReply,
   onUploadMedia,
@@ -93737,6 +97525,7 @@ const ChatComposer = ({
   const [uploadProgress, setUploadProgress] = reactExports.useState(0);
   const [uploadingName, setUploadingName] = reactExports.useState("");
   const [uploadError, setUploadError] = reactExports.useState("");
+  const [pendingAttachment, setPendingAttachment] = reactExports.useState(null);
   const [recording, setRecording] = reactExports.useState(false);
   const [recordSeconds, setRecordSeconds] = reactExports.useState(0);
   const imgInputRef = reactExports.useRef(null);
@@ -93752,21 +97541,92 @@ const ChatComposer = ({
       if (recorderRef.current && recorderRef.current.state === "recording") {
         recorderRef.current.stop();
       }
+      if (pendingAttachment == null ? void 0 : pendingAttachment.previewUrl) {
+        URL.revokeObjectURL(pendingAttachment.previewUrl);
+      }
     };
-  }, []);
+  }, [pendingAttachment]);
+  const clearPendingAttachment = () => {
+    if (pendingAttachment == null ? void 0 : pendingAttachment.previewUrl) {
+      URL.revokeObjectURL(pendingAttachment.previewUrl);
+    }
+    setPendingAttachment(null);
+  };
   const handleTextChange = (val) => {
     setText(val);
-    if (!onTypingChange) return;
+    if (!onTypingChange || isOffline) return;
     onTypingChange(true);
     if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = window.setTimeout(() => {
       onTypingChange(false);
     }, 1500);
   };
-  const handleSendText = async (e2) => {
+  const uploadAndSendAttachment = async (att) => {
+    setUploading(true);
+    setUploadProgress(5);
+    setUploadingName(att.file.name);
+    await new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        if (typeof reader.result === "string") {
+          const uploaded = await onUploadMedia(
+            {
+              filename: att.file.name,
+              mimeType: att.file.type || (att.kind === "image" ? "image/png" : "application/pdf"),
+              dataBase64: reader.result
+            },
+            (pct) => setUploadProgress(pct)
+          );
+          if (uploaded) {
+            await onSend({
+              content: text.trim(),
+              messageType: att.kind,
+              mediaUrl: uploaded.url,
+              mediaName: uploaded.mediaName,
+              mediaMime: uploaded.mediaMime,
+              replyToId: replyTo == null ? void 0 : replyTo.id
+            });
+            setText("");
+            onCancelReply();
+            clearPendingAttachment();
+          } else {
+            setUploadError(
+              isFr ? "Échec de l'envoi du fichier. Réessayez." : "Failed to upload file. Please retry."
+            );
+          }
+        }
+        setUploading(false);
+        setUploadProgress(0);
+        setUploadingName("");
+        resolve();
+      };
+      reader.onerror = () => {
+        setUploading(false);
+        setUploadProgress(0);
+        setUploadingName("");
+        setUploadError(
+          isFr ? "Impossible de lire le fichier sélectionné." : "Unable to read selected file."
+        );
+        resolve();
+      };
+      reader.readAsDataURL(att.file);
+    });
+  };
+  const handleSendSubmit = async (e2) => {
     e2.preventDefault();
+    if (isOffline) {
+      setUploadError(
+        isFr ? "Hors-ligne : reconnectez-vous pour envoyer un message ou un fichier." : "Offline: reconnect to send messages or attachments."
+      );
+      return;
+    }
+    if (sending || uploading) return;
+    if (pendingAttachment) {
+      await uploadAndSendAttachment(pendingAttachment);
+      return;
+    }
     const clean = text.trim();
-    if (!clean || sending) return;
+    if (!clean) return;
     setSending(true);
     if (onTypingChange) onTypingChange(false);
     await onSend({
@@ -93778,7 +97638,7 @@ const ChatComposer = ({
     onCancelReply();
     setSending(false);
   };
-  const handleFileUpload = async (e2, kind) => {
+  const handleSelectFile = (e2, kind) => {
     var _a3;
     const file = (_a3 = e2.target.files) == null ? void 0 : _a3[0];
     e2.target.value = "";
@@ -93798,51 +97658,13 @@ const ChatComposer = ({
       );
       return;
     }
-    setUploading(true);
-    setUploadProgress(5);
-    setUploadingName(file.name);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      if (typeof reader.result === "string") {
-        const uploaded = await onUploadMedia(
-          {
-            filename: file.name,
-            mimeType: file.type || (kind === "image" ? "image/png" : "application/pdf"),
-            dataBase64: reader.result
-          },
-          (pct) => setUploadProgress(pct)
-        );
-        if (uploaded) {
-          await onSend({
-            content: text.trim(),
-            messageType: kind,
-            mediaUrl: uploaded.url,
-            mediaName: uploaded.mediaName,
-            mediaMime: uploaded.mediaMime,
-            replyToId: replyTo == null ? void 0 : replyTo.id
-          });
-          setText("");
-          onCancelReply();
-        } else {
-          setUploadError(
-            isFr ? "Échec de l'envoi du fichier. Réessayez." : "Failed to upload file. Please retry."
-          );
-        }
-      }
-      setUploading(false);
-      setUploadProgress(0);
-      setUploadingName("");
-    };
-    reader.onerror = () => {
-      setUploading(false);
-      setUploadProgress(0);
-      setUploadingName("");
-      setUploadError(isFr ? "Impossible de lire le fichier sélectionné." : "Unable to read selected file.");
-    };
-    reader.readAsDataURL(file);
+    clearPendingAttachment();
+    const previewUrl = kind === "image" ? URL.createObjectURL(file) : void 0;
+    setPendingAttachment({ kind, file, previewUrl });
   };
   const toggleVoiceRecording = async () => {
     var _a3, _b2;
+    if (isOffline) return;
     if (recording) {
       (_a3 = recorderRef.current) == null ? void 0 : _a3.stop();
       return;
@@ -93916,7 +97738,17 @@ const ChatComposer = ({
       setRecording(false);
     }
   };
+  const formattedFileSize = reactExports.useMemo(() => {
+    if (!pendingAttachment) return "";
+    const kb = pendingAttachment.file.size / 1024;
+    if (kb < 1024) return `${Math.round(kb)} Ko`;
+    return `${(kb / 1024).toFixed(1)} Mo`;
+  }, [pendingAttachment]);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900", children: [
+    isOffline && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(WifiOff, { className: "h-3.5 w-3.5 shrink-0" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Mode hors-ligne : vous pouvez consulter l'historique chargé, l'envoi reprendra dès le retour du réseau." : "Offline mode: cached history remains readable; sending resumes when online." })
+    ] }),
     uploadError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: uploadError }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -93927,6 +97759,36 @@ const ChatComposer = ({
           "aria-label": isFr ? "Fermer" : "Dismiss",
           className: "rounded p-1 text-rose-500 hover:bg-rose-100",
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
+        }
+      )
+    ] }),
+    pendingAttachment && !uploading && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-[#1E2433]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-3", children: [
+        pendingAttachment.kind === "image" && pendingAttachment.previewUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "img",
+          {
+            src: pendingAttachment.previewUrl,
+            alt: pendingAttachment.file.name,
+            className: "h-12 w-12 shrink-0 rounded-xl object-cover border border-slate-200 dark:border-[#2D3748]"
+          }
+        ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-[#818CF8]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-5 w-5" }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-xs font-bold text-slate-900 dark:text-white", children: pendingAttachment.file.name }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[11px] text-slate-500 tabular-nums dark:text-[#94A3B8]", children: [
+            isFr ? "Aperçu prêt à envoyer" : "Ready to send",
+            " · ",
+            formattedFileSize
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: clearPendingAttachment,
+          "aria-label": isFr ? "Retirer la pièce jointe" : "Remove attachment",
+          className: "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
         }
       )
     ] }),
@@ -93972,7 +97834,7 @@ const ChatComposer = ({
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       "form",
       {
-        onSubmit: handleSendText,
+        onSubmit: handleSendSubmit,
         className: "flex items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]",
         children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -93981,7 +97843,7 @@ const ChatComposer = ({
               ref: imgInputRef,
               type: "file",
               accept: "image/*",
-              onChange: (e2) => handleFileUpload(e2, "image"),
+              onChange: (e2) => handleSelectFile(e2, "image"),
               className: "hidden"
             }
           ),
@@ -93991,7 +97853,7 @@ const ChatComposer = ({
               ref: docInputRef,
               type: "file",
               accept: ".pdf,.txt,application/pdf,text/plain",
-              onChange: (e2) => handleFileUpload(e2, "document"),
+              onChange: (e2) => handleSelectFile(e2, "document"),
               className: "hidden"
             }
           ),
@@ -93999,14 +97861,14 @@ const ChatComposer = ({
             "button",
             {
               type: "button",
-              disabled: uploading,
+              disabled: uploading || isOffline,
               onClick: () => {
                 var _a3;
                 return (_a3 = imgInputRef.current) == null ? void 0 : _a3.click();
               },
               title: isFr ? "Envoyer une image" : "Send Image",
               "aria-label": isFr ? "Envoyer une image" : "Send Image",
-              className: "inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800",
+              className: "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800",
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(ImagePlus, { className: "h-4 w-4" })
             }
           ),
@@ -94014,14 +97876,14 @@ const ChatComposer = ({
             "button",
             {
               type: "button",
-              disabled: uploading,
+              disabled: uploading || isOffline,
               onClick: () => {
                 var _a3;
                 return (_a3 = docInputRef.current) == null ? void 0 : _a3.click();
               },
               title: isFr ? "Joindre un document PDF/TXT" : "Attach PDF/Text Document",
               "aria-label": isFr ? "Joindre un document PDF/TXT" : "Attach PDF/Text Document",
-              className: "inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800",
+              className: "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800",
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(Paperclip, { className: "h-4 w-4" })
             }
           ),
@@ -94029,11 +97891,11 @@ const ChatComposer = ({
             "button",
             {
               type: "button",
-              disabled: uploading,
+              disabled: uploading || isOffline,
               onClick: toggleVoiceRecording,
               title: isFr ? "Note vocale" : "Voice Note",
               "aria-label": isFr ? "Note vocale" : "Voice Note",
-              className: `inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${recording ? "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300" : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"}`,
+              className: `inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition disabled:opacity-40 ${recording ? "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300" : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"}`,
               children: recording ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Square, { className: "h-3.5 w-3.5" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "tabular-nums", children: [
@@ -94050,7 +97912,7 @@ const ChatComposer = ({
               enterKeyHint: "send",
               value: text,
               onChange: (e2) => handleTextChange(e2.target.value),
-              placeholder: recording ? isFr ? "Enregistrement vocal..." : "Recording voice note..." : placeholder,
+              placeholder: pendingAttachment ? isFr ? "Ajouter une légende (optionnel)..." : "Add a caption (optional)..." : recording ? isFr ? "Enregistrement vocal..." : "Recording voice note..." : placeholder,
               className: "min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
             }
           ),
@@ -94058,7 +97920,7 @@ const ChatComposer = ({
             "button",
             {
               type: "submit",
-              disabled: sending || uploading || !text.trim(),
+              disabled: sending || uploading || isOffline || !text.trim() && !pendingAttachment,
               "aria-label": isFr ? "Envoyer" : "Send",
               className: "inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40",
               children: sending || uploading ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "h-4 w-4" })
@@ -94245,6 +98107,41 @@ const BlockUserConfirmSheet = ({
     }
   );
 };
+function formatPresenceLabel(isOnline, lastSeenAt, isFr) {
+  if (isOnline) {
+    return isFr ? "En ligne" : "Online";
+  }
+  if (!lastSeenAt) {
+    return isFr ? "Hors ligne" : "Offline";
+  }
+  const ms2 = Date.parse(lastSeenAt);
+  if (!Number.isFinite(ms2)) {
+    return isFr ? "Hors ligne" : "Offline";
+  }
+  const diffMin = Math.max(0, Math.floor((Date.now() - ms2) / 6e4));
+  if (diffMin < 1) {
+    return isFr ? "Vu à l'instant" : "Last seen just now";
+  }
+  if (diffMin < 60) {
+    return isFr ? `Vu il y a ${diffMin} min` : `Last seen ${diffMin}m ago`;
+  }
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) {
+    return isFr ? `Vu il y a ${diffHours} h` : `Last seen ${diffHours}h ago`;
+  }
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays === 1) {
+    return isFr ? "Vu hier" : "Last seen yesterday";
+  }
+  return isFr ? `Vu il y a ${diffDays} j` : `Last seen ${diffDays}d ago`;
+}
+const PresenceDot = ({ isOnline, className = "" }) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+  "span",
+  {
+    "aria-label": isOnline ? "Online" : "Offline",
+    className: `inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white dark:ring-[#131824] ${isOnline ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"} ${className}`
+  }
+);
 function createReconnectingSocket(options) {
   let ws2 = null;
   let disposed = false;
@@ -94366,6 +98263,7 @@ function mapGroupMessages(messages, myUserId) {
     replyPreview: m2.replyPreview,
     editedAt: m2.editedAt,
     deletedAt: m2.deletedAt,
+    reactions: m2.reactions,
     timestamp: m2.timestamp,
     isMe: m2.isMe || m2.senderId === myUserId,
     isReadByPeer: (m2.readBy || []).some((uid) => uid !== (m2.senderId || myUserId))
@@ -94518,12 +98416,24 @@ const StudyGroupsView = () => {
         subtitle: s2.learn.studyGroupsDesc,
         onBack: goBack,
         actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/community"),
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Communauté" : "Community" })
+              ]
+            }
+          ),
           isSiteAdmin && /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
               type: "button",
               onClick: () => navigate("/admin/study-groups"),
-              className: "inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Console Admin" : "Admin Console" })
@@ -94732,10 +98642,11 @@ const StudyGroupsView = () => {
             {
               type: "button",
               onClick: () => navigate(`/groups/${group.id}`),
-              className: "inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0",
+              className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ouvrir le salon" : "Open Chat" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ouvrir le salon" : "Open Chat" }),
+                (group.unreadCount || 0) > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-indigo-700 tabular-nums", children: group.unreadCount })
               ]
             }
           )
@@ -94975,20 +98886,34 @@ const StudyGroupsView = () => {
 const GroupChatView = ({ groupId }) => {
   const {
     state,
+    isOffline,
+    presenceMap,
     goBack,
     navigate,
     fetchStudyGroupDetail,
+    fetchGroupMessagesPage,
     markGroupReadAll,
     applyRealtimeGroupMessage,
     sendGroupMessage,
     editGroupMessage,
     deleteGroupMessage,
+    toggleGroupReaction,
+    updatePresenceEntry,
+    refreshPresence,
     uploadMediaFile,
     updateGroupPreference
   } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const group = state.studyGroups.find((g2) => g2.id === groupId);
   const [loading, setLoading] = reactExports.useState(!group);
+  const [pagedMessages, setPagedMessages] = reactExports.useState([]);
+  const [hasMore, setHasMore] = reactExports.useState(false);
+  const [nextBefore, setNextBefore] = reactExports.useState(void 0);
+  const [loadingMore, setLoadingMore] = reactExports.useState(false);
+  const [searchOpen, setSearchOpen] = reactExports.useState(false);
+  const [searchQ, setSearchQ] = reactExports.useState("");
+  const [searchSender, setSearchSender] = reactExports.useState("");
+  const [searchFilter, setSearchFilter] = reactExports.useState("all");
   const [replyTo, setReplyTo] = reactExports.useState(null);
   const [typingMap, setTypingMap] = reactExports.useState({});
   const [reportTarget, setReportTarget] = reactExports.useState(null);
@@ -94996,10 +98921,27 @@ const GroupChatView = ({ groupId }) => {
     null
   );
   const wsRef = React.useRef(null);
+  const loadMessagesPage = reactExports.useCallback(
+    async (opts) => {
+      const res = await fetchGroupMessagesPage(groupId, {
+        limit: 50,
+        q: (opts == null ? void 0 : opts.q) || void 0,
+        sender: (opts == null ? void 0 : opts.sender) || void 0,
+        filter: (opts == null ? void 0 : opts.filter) && opts.filter !== "all" ? opts.filter : void 0
+      });
+      if (res) {
+        setPagedMessages(res.messages);
+        setHasMore(Boolean(res.hasMore));
+        setNextBefore(res.nextBefore);
+      }
+    },
+    [fetchGroupMessagesPage, groupId]
+  );
   reactExports.useEffect(() => {
     let active = true;
     (async () => {
       await fetchStudyGroupDetail(groupId);
+      await loadMessagesPage();
       if (active) {
         setLoading(false);
         markGroupReadAll(groupId);
@@ -95008,7 +98950,37 @@ const GroupChatView = ({ groupId }) => {
     return () => {
       active = false;
     };
-  }, [fetchStudyGroupDetail, groupId, markGroupReadAll]);
+  }, [fetchStudyGroupDetail, groupId, loadMessagesPage, markGroupReadAll]);
+  const memberIdsKey = reactExports.useMemo(
+    () => ((group == null ? void 0 : group.members) || []).map((m2) => m2.userId).sort().join(","),
+    [group == null ? void 0 : group.members]
+  );
+  reactExports.useEffect(() => {
+    if (!memberIdsKey || isOffline) return;
+    refreshPresence(memberIdsKey.split(","));
+  }, [isOffline, memberIdsKey, refreshPresence]);
+  reactExports.useEffect(() => {
+    if (searchOpen || !(group == null ? void 0 : group.messages)) return;
+    setPagedMessages((prev) => {
+      if (prev.length === 0) return group.messages || [];
+      const map = new Map(prev.map((m2) => [m2.id, m2]));
+      for (const m2 of group.messages || []) {
+        map.set(m2.id, m2);
+      }
+      return Array.from(map.values());
+    });
+  }, [group == null ? void 0 : group.messages, searchOpen]);
+  reactExports.useEffect(() => {
+    if (loading || !searchOpen) return;
+    const timer = window.setTimeout(() => {
+      loadMessagesPage({
+        q: searchQ.trim(),
+        sender: searchSender.trim(),
+        filter: searchFilter
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [loadMessagesPage, loading, searchFilter, searchOpen, searchQ, searchSender]);
   reactExports.useEffect(() => {
     const tok = getAccessToken();
     const qs2 = tok ? `?token=${encodeURIComponent(tok)}` : "";
@@ -95019,45 +98991,76 @@ const GroupChatView = ({ groupId }) => {
       },
       onReconnect: () => {
         fetchStudyGroupDetail(groupId);
+        loadMessagesPage({
+          q: searchOpen ? searchQ.trim() : void 0,
+          sender: searchOpen ? searchSender.trim() : void 0,
+          filter: searchOpen ? searchFilter : "all"
+        });
       },
       onMessage: (ev2) => {
-        var _a3, _b2, _c2, _d2, _e2, _f, _g, _h2;
+        var _a3, _b2, _c2, _d2, _e2, _f, _g, _h2, _i2, _j;
         try {
           const packet = JSON.parse(String(ev2.data));
           if (packet.event === "message:created" && ((_a3 = packet.payload) == null ? void 0 : _a3.message)) {
-            applyRealtimeGroupMessage(groupId, packet.payload.message, "created");
+            const msg = packet.payload.message;
+            applyRealtimeGroupMessage(groupId, msg, "created");
+            if (!searchOpen) {
+              setPagedMessages(
+                (prev) => prev.some((m2) => m2.id === msg.id) ? prev : [...prev, msg]
+              );
+            }
             markGroupReadAll(groupId);
           } else if (packet.event === "message:updated" && ((_b2 = packet.payload) == null ? void 0 : _b2.message)) {
-            applyRealtimeGroupMessage(groupId, packet.payload.message, "updated");
+            const msg = packet.payload.message;
+            applyRealtimeGroupMessage(groupId, msg, "updated");
+            setPagedMessages((prev) => prev.map((m2) => m2.id === msg.id ? msg : m2));
           } else if (packet.event === "message:deleted") {
-            applyRealtimeGroupMessage(
-              groupId,
-              {},
-              "deleted",
-              { messageId: String(((_c2 = packet.payload) == null ? void 0 : _c2.messageId) || "") }
+            const messageId = String(((_c2 = packet.payload) == null ? void 0 : _c2.messageId) || "");
+            applyRealtimeGroupMessage(groupId, {}, "deleted", { messageId });
+            setPagedMessages(
+              (prev) => prev.map(
+                (m2) => m2.id === messageId ? { ...m2, content: "", deletedAt: (/* @__PURE__ */ new Date()).toISOString() } : m2
+              )
             );
-          } else if (packet.event === "message:read" && ((_d2 = packet.payload) == null ? void 0 : _d2.userId)) {
-            applyRealtimeGroupMessage(
-              groupId,
-              {},
-              "read",
-              { readByUserId: String(packet.payload.userId) }
+          } else if (packet.event === "message:reaction" && ((_d2 = packet.payload) == null ? void 0 : _d2.messageId)) {
+            const messageId = String(packet.payload.messageId);
+            const reactions = packet.payload.reactions || [];
+            applyRealtimeGroupMessage(groupId, {}, "reaction", {
+              messageId,
+              reactions
+            });
+            setPagedMessages(
+              (prev) => prev.map((m2) => m2.id === messageId ? { ...m2, reactions } : m2)
             );
-          } else if (packet.event === "group:read_all" && ((_e2 = packet.payload) == null ? void 0 : _e2.userId)) {
-            applyRealtimeGroupMessage(
-              groupId,
-              {},
-              "read",
-              { readByUserId: String(packet.payload.userId) }
+          } else if (packet.event === "message:read" && ((_e2 = packet.payload) == null ? void 0 : _e2.userId)) {
+            const readByUserId = String(packet.payload.userId);
+            applyRealtimeGroupMessage(groupId, {}, "read", { readByUserId });
+            setPagedMessages(
+              (prev) => prev.map(
+                (m2) => (m2.readBy || []).includes(readByUserId) ? m2 : { ...m2, readBy: [...m2.readBy || [], readByUserId] }
+              )
             );
+          } else if (packet.event === "group:read_all" && ((_f = packet.payload) == null ? void 0 : _f.userId)) {
+            const readByUserId = String(packet.payload.userId);
+            applyRealtimeGroupMessage(groupId, {}, "read", { readByUserId });
+            setPagedMessages(
+              (prev) => prev.map(
+                (m2) => (m2.readBy || []).includes(readByUserId) ? m2 : { ...m2, readBy: [...m2.readBy || [], readByUserId] }
+              )
+            );
+          } else if (packet.event === "presence:update" && ((_g = packet.payload) == null ? void 0 : _g.userId)) {
+            updatePresenceEntry(String(packet.payload.userId), {
+              isOnline: Boolean(packet.payload.isOnline),
+              lastSeenAt: packet.payload.lastSeenAt ? String(packet.payload.lastSeenAt) : void 0
+            });
           } else if (packet.event === "typing:start") {
-            const uid = String(((_f = packet.payload) == null ? void 0 : _f.userId) || "");
-            const uname = String(((_g = packet.payload) == null ? void 0 : _g.userName) || "");
+            const uid = String(((_h2 = packet.payload) == null ? void 0 : _h2.userId) || "");
+            const uname = String(((_i2 = packet.payload) == null ? void 0 : _i2.userName) || "");
             if (uid && uid !== state.user.id && uname) {
               setTypingMap((prev) => ({ ...prev, [uid]: uname }));
             }
           } else if (packet.event === "typing:stop") {
-            const uid = String(((_h2 = packet.payload) == null ? void 0 : _h2.userId) || "");
+            const uid = String(((_j = packet.payload) == null ? void 0 : _j.userId) || "");
             if (uid) {
               setTypingMap((prev) => {
                 const next = { ...prev };
@@ -95074,7 +99077,19 @@ const GroupChatView = ({ groupId }) => {
       handle.close();
       wsRef.current = null;
     };
-  }, [applyRealtimeGroupMessage, fetchStudyGroupDetail, groupId, markGroupReadAll, state.user.id]);
+  }, [
+    applyRealtimeGroupMessage,
+    fetchStudyGroupDetail,
+    groupId,
+    loadMessagesPage,
+    markGroupReadAll,
+    searchFilter,
+    searchOpen,
+    searchQ,
+    searchSender,
+    state.user.id,
+    updatePresenceEntry
+  ]);
   if (loading) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(ChatSkeleton, {});
   }
@@ -95088,25 +99103,69 @@ const GroupChatView = ({ groupId }) => {
     );
   }
   const blockedSet = new Set(state.user.blockedUserIds || []);
-  const visibleGroupMessages = (group.messages || []).filter(
+  const sourceMessages = searchOpen ? pagedMessages : pagedMessages.length > 0 ? pagedMessages : group.messages || [];
+  const visibleGroupMessages = sourceMessages.filter(
     (m2) => !m2.senderId || m2.senderId === state.user.id || !blockedSet.has(m2.senderId)
   );
   const unifiedMessages = mapGroupMessages(visibleGroupMessages, state.user.id);
   const canModerate = isAdminRole(state.user.role) || group.myRole === "owner" || group.myRole === "admin";
   const isMuted = group.myNotificationPref === "muted";
+  const onlineMembersCount = (group.members || []).filter((m2) => {
+    const live = presenceMap[m2.userId];
+    return live ? live.isOnline : Boolean(m2.isOnline);
+  }).length;
+  const handleLoadMore = async () => {
+    if (!hasMore || !nextBefore || loadingMore) return;
+    setLoadingMore(true);
+    const res = await fetchGroupMessagesPage(groupId, {
+      limit: 50,
+      before: nextBefore,
+      q: searchOpen ? searchQ.trim() || void 0 : void 0,
+      sender: searchOpen ? searchSender.trim() || void 0 : void 0,
+      filter: searchOpen && searchFilter !== "all" ? searchFilter : void 0
+    });
+    if (res) {
+      setPagedMessages((prev) => {
+        const seen2 = new Set(prev.map((m2) => m2.id));
+        const older = res.messages.filter((m2) => !seen2.has(m2.id));
+        return [...older, ...prev];
+      });
+      setHasMore(Boolean(res.hasMore));
+      setNextBefore(res.nextBefore);
+    }
+    setLoadingMore(false);
+  };
   const handleTypingChange = (isTyping) => {
     const ws2 = wsRef.current;
     if (!ws2 || ws2.readyState !== WebSocket.OPEN) return;
     ws2.send(JSON.stringify({ event: isTyping ? "typing:start" : "typing:stop" }));
+  };
+  const handleCloseSearch = () => {
+    setSearchOpen(false);
+    setSearchQ("");
+    setSearchSender("");
+    setSearchFilter("all");
+    loadMessagesPage();
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-[calc(100dvh-9rem)] flex-col md:h-[calc(100dvh-4rem)]", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       PageHeader,
       {
         title: group.name,
-        subtitle: `${group.subject} · ${group.level} · ${group.memberCount} ${isFr ? "membres" : "members"}`,
+        subtitle: `${group.subject} · ${group.memberCount} ${isFr ? "membres" : "members"}${onlineMembersCount > 0 ? ` · ${onlineMembersCount} ${isFr ? "en ligne" : "online"}` : ""}`,
         onBack: goBack,
         actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => searchOpen ? handleCloseSearch() : setSearchOpen(true),
+              title: isFr ? "Rechercher dans le groupe" : "Search in group",
+              "aria-label": isFr ? "Rechercher dans le groupe" : "Search in group",
+              className: `btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border ${searchOpen ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"}`,
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(SlidersHorizontal, { className: "h-4 w-4" })
+            }
+          ),
           group.joined && /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
@@ -95133,17 +99192,78 @@ const GroupChatView = ({ groupId }) => {
         ] })
       }
     ),
+    searchOpen && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2D3748] dark:bg-[#131824]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative min-w-[160px] flex-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "search",
+            value: searchQ,
+            onChange: (e2) => setSearchQ(e2.target.value),
+            placeholder: isFr ? "Mot-clé ou fichier..." : "Keyword or filename...",
+            className: "min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "input",
+        {
+          type: "text",
+          value: searchSender,
+          onChange: (e2) => setSearchSender(e2.target.value),
+          placeholder: isFr ? "Expéditeur..." : "Sender...",
+          className: "min-h-[38px] w-36 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-[#2D3748] dark:bg-[#0A0E1A]", children: [
+        { id: "all", label: isFr ? "Tous" : "All" },
+        { id: "unread", label: isFr ? "Non lus" : "Unread" },
+        { id: "media", label: isFr ? "Fichiers" : "Files" }
+      ].map((opt) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => setSearchFilter(opt.id),
+          className: `min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-semibold transition ${searchFilter === opt.id ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]" : "text-slate-600 dark:text-[#94A3B8]"}`,
+          children: opt.label
+        },
+        opt.id
+      )) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: handleCloseSearch,
+          "aria-label": isFr ? "Fermer la recherche" : "Close search",
+          className: "inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
+        }
+      )
+    ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         ChatMessageList,
         {
           messages: unifiedMessages,
           language: state.language,
+          currentUserId: state.user.id,
           typingUsers: Object.values(typingMap),
-          emptyText: isFr ? "Aucun message pour l'instant. Partagez un cours, une note vocale ou une question !" : "No messages yet. Share a study question, image, document, or voice note!",
+          hasMore,
+          loadingMore,
+          onLoadMore: handleLoadMore,
+          emptyText: searchOpen && (searchQ.trim() || searchSender.trim() || searchFilter !== "all") ? isFr ? "Aucun message ne correspond à votre recherche." : "No messages match your search." : isFr ? "Aucun message pour l'instant. Partagez un cours, une note vocale ou une question !" : "No messages yet. Share a study question, image, document, or voice note!",
           onReply: (m2) => setReplyTo(m2),
           onEdit: (msgId, next) => editGroupMessage(group.id, msgId, next),
           onDelete: (msgId) => deleteGroupMessage(group.id, msgId),
+          onReact: async (msgId, emoji) => {
+            const reactions = await toggleGroupReaction(group.id, msgId, emoji);
+            if (reactions) {
+              setPagedMessages(
+                (prev) => prev.map((m2) => m2.id === msgId ? { ...m2, reactions } : m2)
+              );
+            }
+          },
           onReport: (m2) => setReportTarget(m2),
           onBlockUser: (m2) => {
             if (m2.senderId) {
@@ -95157,6 +99277,7 @@ const GroupChatView = ({ groupId }) => {
         ChatComposer,
         {
           language: state.language,
+          isOffline,
           placeholder: isFr ? "Écrire un message ou coller un exercice..." : "Write a message or question...",
           replyTo,
           onCancelReply: () => setReplyTo(null),
@@ -95192,9 +99313,12 @@ const GroupDetailInfoView = ({ groupId }) => {
   var _a3;
   const {
     state,
+    isOffline,
+    presenceMap,
     goBack,
     navigate,
     fetchStudyGroupDetail,
+    refreshPresence,
     toggleJoinGroup,
     generateGroupInvite,
     updateGroupPreference,
@@ -95223,6 +99347,14 @@ const GroupDetailInfoView = ({ groupId }) => {
       active = false;
     };
   }, [fetchStudyGroupDetail, groupId]);
+  const infoMemberIdsKey = reactExports.useMemo(
+    () => ((group == null ? void 0 : group.members) || []).map((m2) => m2.userId).sort().join(","),
+    [group == null ? void 0 : group.members]
+  );
+  reactExports.useEffect(() => {
+    if (!infoMemberIdsKey || isOffline) return;
+    refreshPresence(infoMemberIdsKey.split(","));
+  }, [infoMemberIdsKey, isOffline, refreshPresence]);
   const inviteUrl = (group == null ? void 0 : group.inviteCode) ? `${getShareBaseUrl()}/#/groups?code=${group.inviteCode}` : "";
   reactExports.useEffect(() => {
     if (!inviteUrl) {
@@ -95453,6 +99585,9 @@ const GroupDetailInfoView = ({ groupId }) => {
         const isOwner = member.role === "owner";
         const isGroupAdmin = member.role === "admin";
         const isMe = member.userId === state.user.id;
+        const live = presenceMap[member.userId];
+        const isOnline = live ? live.isOnline : member.isOnline;
+        const lastSeenAt = (live == null ? void 0 : live.lastSeenAt) ?? member.lastSeenAt;
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "div",
           {
@@ -95465,20 +99600,38 @@ const GroupDetailInfoView = ({ groupId }) => {
                   onClick: () => navigate(`/users/${member.userId}`),
                   className: "flex items-center gap-3 text-left hover:text-indigo-600 dark:hover:text-indigo-400",
                   children: [
-                    member.avatarUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "img",
-                      {
-                        src: member.avatarUrl,
-                        alt: member.name,
-                        referrerPolicy: "no-referrer",
-                        className: "h-9 w-9 rounded-xl object-cover"
-                      }
-                    ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", children: member.initials }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative shrink-0", children: [
+                      member.avatarUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "img",
+                        {
+                          src: member.avatarUrl,
+                          alt: member.name,
+                          referrerPolicy: "no-referrer",
+                          className: "h-9 w-9 rounded-xl object-cover"
+                        }
+                      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", children: member.initials }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        PresenceDot,
+                        {
+                          isOnline,
+                          className: "absolute -bottom-0.5 -right-0.5"
+                        }
+                      )
+                    ] }),
                     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm font-semibold text-slate-900 dark:text-white", children: [
-                        member.name,
-                        " ",
-                        isMe ? isFr ? "(Vous)" : "(You)" : ""
+                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm font-semibold text-slate-900 dark:text-white", children: [
+                          member.name,
+                          " ",
+                          isMe ? isFr ? "(Vous)" : "(You)" : ""
+                        ] }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "span",
+                          {
+                            className: `text-[11px] font-medium ${isOnline ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`,
+                            children: formatPresenceLabel(isOnline, lastSeenAt, isFr)
+                          }
+                        )
                       ] }),
                       /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400", children: [
                         isOwner ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400", children: [
@@ -95970,6 +100123,8 @@ function mapDirectMessages(messages, myUserId) {
     replyPreview: m2.replyPreview,
     editedAt: m2.editedAt,
     deletedAt: m2.deletedAt,
+    reactions: m2.reactions,
+    deliveredAt: m2.deliveredAt,
     timestamp: m2.timestamp,
     isMe: m2.isMe || m2.senderId === myUserId,
     isReadByPeer: Boolean(m2.readAt)
@@ -95978,38 +100133,61 @@ function mapDirectMessages(messages, myUserId) {
 const MessagesHubView = () => {
   const {
     state,
+    isOffline,
+    presenceMap,
     navigate,
     searchPeers,
     toggleFriendPeer,
     startOrOpenDmConversation,
     refreshDirectConversations,
+    archiveDmConversation,
+    deleteDmConversation,
+    refreshPresence,
     createBattle
   } = useMindora();
   const s2 = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const [tab, setTab] = reactExports.useState("chats");
+  const [chatQuery, setChatQuery] = reactExports.useState("");
+  const [unreadOnly, setUnreadOnly] = reactExports.useState(false);
   const [peerQuery, setPeerQuery] = reactExports.useState("");
   const [peers, setPeers] = reactExports.useState([]);
   const [loadingPeers, setLoadingPeers] = reactExports.useState(false);
   const [chatsPage, setChatsPage] = reactExports.useState(1);
+  const [confirmDeleteConv, setConfirmDeleteConv] = reactExports.useState(null);
+  const [deletingConv, setDeletingConv] = reactExports.useState(false);
   const CHATS_PAGE_SIZE = 15;
   reactExports.useEffect(() => {
     refreshDirectConversations();
   }, [refreshDirectConversations]);
+  const visiblePeerIdsKey = reactExports.useMemo(
+    () => state.directConversations.map((c2) => c2.peer.id).sort().join(","),
+    [state.directConversations]
+  );
+  reactExports.useEffect(() => {
+    if (!visiblePeerIdsKey || isOffline) return;
+    refreshPresence(visiblePeerIdsKey.split(","));
+  }, [isOffline, refreshPresence, visiblePeerIdsKey]);
   const loadPeers = reactExports.useCallback(
     async (q2) => {
       setLoadingPeers(true);
       const list = await searchPeers(q2);
       setPeers(list);
       setLoadingPeers(false);
+      if (list.length > 0 && !isOffline) {
+        refreshPresence(list.map((p2) => p2.id));
+      }
     },
-    [searchPeers]
+    [isOffline, refreshPresence, searchPeers]
   );
   reactExports.useEffect(() => {
     if (tab === "peers") {
       loadPeers(peerQuery);
     }
   }, [loadPeers, peerQuery, tab]);
+  reactExports.useEffect(() => {
+    setChatsPage(1);
+  }, [tab, chatQuery, unreadOnly]);
   const handleOpenChat = async (peerId) => {
     const conv = await startOrOpenDmConversation(peerId);
     if (conv) navigate(`/messages/${conv.id}`);
@@ -96020,11 +100198,32 @@ const MessagesHubView = () => {
       (prev) => prev.map((p2) => p2.id === peerId ? { ...p2, isFriend: nowFriend } : p2)
     );
   };
+  const handleConfirmDeleteConversation = async () => {
+    if (!confirmDeleteConv || deletingConv) return;
+    setDeletingConv(true);
+    await deleteDmConversation(confirmDeleteConv.id);
+    setDeletingConv(false);
+    setConfirmDeleteConv(null);
+  };
   const blockedSet = new Set(state.user.blockedUserIds || []);
-  const visibleConversations = state.directConversations.filter(
+  const unblockedConversations = state.directConversations.filter(
     (c2) => !blockedSet.has(c2.peer.id)
   );
-  const paginatedConversations = visibleConversations.slice(
+  const archivedCount = unblockedConversations.filter((c2) => Boolean(c2.archived)).length;
+  const activeUnreadCount = unblockedConversations.filter((c2) => !c2.archived).reduce((acc, c2) => acc + (c2.unreadCount || 0), 0);
+  const filteredConversations = unblockedConversations.filter((c2) => {
+    var _a3;
+    const isArchived = Boolean(c2.archived);
+    if (tab === "archived" ? !isArchived : isArchived) return false;
+    if (unreadOnly && (c2.unreadCount || 0) === 0) return false;
+    if (chatQuery.trim()) {
+      const q2 = chatQuery.trim().toLowerCase();
+      const hay = `${c2.peer.name} ${c2.peer.level} ${((_a3 = c2.lastMessage) == null ? void 0 : _a3.content) || ""}`.toLowerCase();
+      if (!hay.includes(q2)) return false;
+    }
+    return true;
+  });
+  const paginatedConversations = filteredConversations.slice(
     (chatsPage - 1) * CHATS_PAGE_SIZE,
     chatsPage * CHATS_PAGE_SIZE
   );
@@ -96039,30 +100238,64 @@ const MessagesHubView = () => {
       PageHeader,
       {
         title: s2.social.messagesTitle,
-        subtitle: s2.social.messagesSub,
-        actions: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => navigate("/groups"),
-            className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-3.5 w-3.5" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.learn.studyGroups })
-            ]
-          }
-        ) })
+        subtitle: isFr ? "Discutez en privé avec vos camarades, suivez leur présence, archivez vos fils ou accédez aux groupes." : "Chat privately with classmates, see live presence, archive threads, or open study groups.",
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/community"),
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Communauté" : "Community" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/groups"),
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.learn.studyGroups })
+              ]
+            }
+          )
+        ] })
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#2D3748] dark:bg-[#131824]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex flex-wrap rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#2D3748] dark:bg-[#131824]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "button",
           {
             type: "button",
             onClick: () => setTab("chats"),
-            className: `min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${tab === "chats" ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white" : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white"}`,
-            children: isFr ? "Discussions" : "Chats"
+            className: `inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${tab === "chats" ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white" : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Discussions" : "Chats" }),
+              activeUnreadCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-[10px] font-bold text-white tabular-nums", children: activeUnreadCount })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setTab("archived"),
+            className: `inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${tab === "archived" ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white" : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Archive, { className: "h-3.5 w-3.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Archivées" : "Archived" }),
+              archivedCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-[11px] font-medium text-slate-400 tabular-nums", children: [
+                "(",
+                archivedCount,
+                ")"
+              ] })
+            ]
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -96070,7 +100303,7 @@ const MessagesHubView = () => {
           {
             type: "button",
             onClick: () => setTab("peers"),
-            className: `min-h-[36px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${tab === "peers" ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white" : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white"}`,
+            className: `min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${tab === "peers" ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white" : "text-slate-600 hover:text-slate-900 dark:text-[#94A3B8] dark:hover:text-white"}`,
             children: s2.social.findPeers
           }
         )
@@ -96080,55 +100313,62 @@ const MessagesHubView = () => {
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Numéros & e-mails masqués" : "Phone & email hidden by default" })
       ] })
     ] }),
-    tab === "chats" ? visibleConversations.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
-      EmptyState,
-      {
-        illustration: "dm",
-        title: s2.social.noConversations,
-        description: s2.social.noConversationsSub,
-        action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+    tab === "chats" || tab === "archived" ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative min-w-[200px] flex-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "search",
+              enterKeyHint: "search",
+              value: chatQuery,
+              onChange: (e2) => setChatQuery(e2.target.value),
+              placeholder: isFr ? "Rechercher par nom ou dernier message..." : "Search by name or last message...",
+              className: "min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
           "button",
           {
             type: "button",
-            onClick: () => setTab("peers"),
-            className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
-            children: s2.social.findPeers
+            onClick: () => setUnreadOnly((prev) => !prev),
+            className: `btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold whitespace-nowrap shrink-0 transition ${unreadOnly ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/50 dark:text-[#818CF8]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"}`,
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Non lues" : "Unread only" })
           }
         )
-      }
-    ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-      paginatedConversations.map((conv) => {
-        var _a3;
-        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          MindoraCard,
-          {
-            onClick: () => navigate(`/messages/${conv.id}`),
-            className: "flex items-center justify-between gap-4",
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-3.5", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: (e2) => {
-                      e2.stopPropagation();
-                      navigate(`/users/${conv.peer.id}`);
-                    },
-                    className: "shrink-0 rounded-2xl focus:outline-none",
-                    title: isFr ? "Voir le profil" : "View profile",
-                    children: conv.peer.avatarUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "img",
-                      {
-                        src: conv.peer.avatarUrl,
-                        alt: conv.peer.name,
-                        referrerPolicy: "no-referrer",
-                        className: "h-11 w-11 rounded-2xl object-cover"
-                      }
-                    ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-sm font-bold text-white", children: conv.peer.initials })
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ] }),
+      filteredConversations.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "dm",
+          title: tab === "archived" ? isFr ? "Aucune discussion archivée" : "No archived conversations" : unreadOnly || chatQuery.trim() ? isFr ? "Aucun résultat pour ce filtre" : "No conversations match this filter" : s2.social.noConversations,
+          description: tab === "archived" ? isFr ? "Les conversations archivées apparaissent ici et peuvent être restaurées à tout moment." : "Archived threads appear here and can be restored anytime." : s2.social.noConversationsSub,
+          action: tab === "chats" && !unreadOnly && !chatQuery.trim() ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setTab("peers"),
+              className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: s2.social.findPeers
+            }
+          ) : void 0
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+        paginatedConversations.map((conv) => {
+          var _a3;
+          const livePresence = presenceMap[conv.peer.id];
+          const isOnline = livePresence ? livePresence.isOnline : conv.peer.isOnline;
+          const lastSeenAt = (livePresence == null ? void 0 : livePresence.lastSeenAt) ?? conv.peer.lastSeenAt;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            MindoraCard,
+            {
+              onClick: () => navigate(`/messages/${conv.id}`),
+              className: "flex items-center justify-between gap-3",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-1 items-center gap-3.5", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
                     "button",
                     {
                       type: "button",
@@ -96136,36 +100376,109 @@ const MessagesHubView = () => {
                         e2.stopPropagation();
                         navigate(`/users/${conv.peer.id}`);
                       },
-                      className: "block max-w-full truncate text-left font-display text-sm font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400",
-                      children: conv.peer.name
+                      className: "relative shrink-0 rounded-2xl focus:outline-none",
+                      title: isFr ? "Voir le profil" : "View profile",
+                      children: [
+                        conv.peer.avatarUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "img",
+                          {
+                            src: conv.peer.avatarUrl,
+                            alt: conv.peer.name,
+                            referrerPolicy: "no-referrer",
+                            className: "h-11 w-11 rounded-2xl object-cover"
+                          }
+                        ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-600 text-sm font-bold text-white", children: conv.peer.initials }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          PresenceDot,
+                          {
+                            isOnline,
+                            className: "absolute -bottom-0.5 -right-0.5"
+                          }
+                        )
+                      ]
                     }
                   ),
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-slate-500 dark:text-slate-400", children: [
-                    conv.peer.level,
-                    " · ",
-                    conv.peer.educationSystem
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-2 gap-y-0.5", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          onClick: (e2) => {
+                            e2.stopPropagation();
+                            navigate(`/users/${conv.peer.id}`);
+                          },
+                          className: "block max-w-full truncate text-left font-display text-sm font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400",
+                          children: conv.peer.name
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "span",
+                        {
+                          className: `text-[11px] font-medium ${isOnline ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`,
+                          children: formatPresenceLabel(isOnline, lastSeenAt, isFr)
+                        }
+                      )
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-slate-500 dark:text-slate-400", children: [
+                      conv.peer.level,
+                      " · ",
+                      conv.peer.educationSystem
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 truncate text-xs text-slate-600 dark:text-slate-300", children: conv.lastMessage ? conv.lastMessage.deletedAt ? isFr ? "Message supprimé" : "Message deleted" : conv.lastMessage.content || conv.lastMessage.mediaName || `[${conv.lastMessage.messageType}]` : isFr ? "Démarrez la discussion..." : "Start the conversation..." })
+                  ] })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 flex-col items-end gap-1.5", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-medium text-slate-400 tabular-nums", children: ((_a3 = conv.lastMessage) == null ? void 0 : _a3.timestamp) || conv.lastMessageAt.slice(0, 10) }),
+                    conv.unreadCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[11px] font-bold text-white tabular-nums", children: conv.unreadCount })
                   ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 truncate text-xs text-slate-600 dark:text-slate-300", children: conv.lastMessage ? conv.lastMessage.deletedAt ? isFr ? "Message supprimé" : "Message deleted" : conv.lastMessage.content || conv.lastMessage.mediaName || `[${conv.lastMessage.messageType}]` : isFr ? "Démarrez la discussion..." : "Start the conversation..." })
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: (e2) => {
+                          e2.stopPropagation();
+                          archiveDmConversation(conv.id, !conv.archived);
+                        },
+                        title: conv.archived ? isFr ? "Restaurer la conversation" : "Unarchive conversation" : isFr ? "Archiver la conversation" : "Archive conversation",
+                        "aria-label": conv.archived ? isFr ? "Restaurer la conversation" : "Unarchive conversation" : isFr ? "Archiver la conversation" : "Archive conversation",
+                        className: "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8] dark:hover:text-[#818CF8]",
+                        children: conv.archived ? /* @__PURE__ */ jsxRuntimeExports.jsx(ArchiveRestore, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Archive, { className: "h-4 w-4" })
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: (e2) => {
+                          e2.stopPropagation();
+                          setConfirmDeleteConv(conv);
+                        },
+                        title: isFr ? "Supprimer la conversation" : "Delete conversation",
+                        "aria-label": isFr ? "Supprimer la conversation" : "Delete conversation",
+                        className: "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8] dark:hover:border-rose-900/60 dark:hover:text-rose-400",
+                        children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+                      }
+                    )
+                  ] })
                 ] })
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 flex-col items-end gap-1.5", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-medium text-slate-400 tabular-nums", children: ((_a3 = conv.lastMessage) == null ? void 0 : _a3.timestamp) || conv.lastMessageAt.slice(0, 10) }),
-                conv.unreadCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 text-[11px] font-bold text-white tabular-nums", children: conv.unreadCount })
-              ] })
-            ]
-          },
-          conv.id
-        );
-      }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        PaginationBar,
-        {
-          page: chatsPage,
-          pageSize: CHATS_PAGE_SIZE,
-          totalItems: visibleConversations.length,
-          onPageChange: setChatsPage
-        }
-      )
+              ]
+            },
+            conv.id
+          );
+        }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          PaginationBar,
+          {
+            page: chatsPage,
+            pageSize: CHATS_PAGE_SIZE,
+            totalItems: filteredConversations.length,
+            onPageChange: setChatsPage
+          }
+        )
+      ] })
     ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
@@ -96177,7 +100490,7 @@ const MessagesHubView = () => {
             value: peerQuery,
             onChange: (e2) => setPeerQuery(e2.target.value),
             placeholder: s2.social.searchPeersPlaceholder,
-            className: "w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+            className: "min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-4 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
           }
         )
       ] }),
@@ -96188,123 +100501,202 @@ const MessagesHubView = () => {
           title: isFr ? "Aucun pair trouvé" : "No classmates found",
           description: isFr ? "Aucun autre élève vérifié ne correspond à votre recherche pour le moment." : "No verified peer accounts match your search yet."
         }
-      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-4 md:grid-cols-2", children: visiblePeers.map((peer) => /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col justify-between gap-4", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => navigate(`/users/${peer.id}`),
-            className: "flex items-start gap-3 text-left",
-            children: [
-              peer.avatarUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "img",
-                {
-                  src: peer.avatarUrl,
-                  alt: peer.name,
-                  referrerPolicy: "no-referrer",
-                  className: "h-11 w-11 shrink-0 rounded-2xl object-cover"
-                }
-              ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-sm font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", children: peer.initials }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "truncate font-display text-base font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400", children: peer.name }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-medium text-indigo-600 dark:text-indigo-400", children: [
-                  peer.level,
-                  " · ",
-                  peer.educationSystem,
-                  " · ",
-                  peer.country
-                ] }),
-                peer.bio && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-400", children: peer.bio })
-              ] })
-            ]
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-4 md:grid-cols-2", children: visiblePeers.map((peer) => {
+        const livePresence = presenceMap[peer.id];
+        const isOnline = livePresence ? livePresence.isOnline : peer.isOnline;
+        const lastSeenAt = (livePresence == null ? void 0 : livePresence.lastSeenAt) ?? peer.lastSeenAt;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col justify-between gap-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "button",
             {
               type: "button",
-              onClick: () => handleToggleFriend(peer.id),
-              className: `inline-flex items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${peer.isFriend ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300" : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"}`,
-              children: peer.isFriend ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(UserCheck, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ami(e)" : "Friend" })
-              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ajouter" : "Add Friend" })
-              ] })
+              onClick: () => navigate(`/users/${peer.id}`),
+              className: "flex items-start gap-3 text-left",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative shrink-0", children: [
+                  peer.avatarUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "img",
+                    {
+                      src: peer.avatarUrl,
+                      alt: peer.name,
+                      referrerPolicy: "no-referrer",
+                      className: "h-11 w-11 rounded-2xl object-cover"
+                    }
+                  ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-100 text-sm font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", children: peer.initials }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    PresenceDot,
+                    {
+                      isOnline,
+                      className: "absolute -bottom-0.5 -right-0.5"
+                    }
+                  )
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-2 gap-y-0.5", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "truncate font-display text-base font-bold text-slate-900 hover:text-indigo-600 dark:text-white dark:hover:text-indigo-400", children: peer.name }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "span",
+                      {
+                        className: `text-[11px] font-medium ${isOnline ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-slate-500"}`,
+                        children: formatPresenceLabel(isOnline, lastSeenAt, isFr)
+                      }
+                    )
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-medium text-indigo-600 dark:text-indigo-400", children: [
+                    peer.level,
+                    " · ",
+                    peer.educationSystem,
+                    " · ",
+                    peer.country
+                  ] }),
+                  peer.bio && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 line-clamp-2 text-xs text-slate-600 dark:text-slate-400", children: peer.bio })
+                ] })
+              ]
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
-                onClick: () => handleChallengePeer(peer.id),
-                className: "inline-flex items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "h-3.5 w-3.5" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Défier" : "Challenge" })
-                ]
+                onClick: () => handleToggleFriend(peer.id),
+                className: `inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${peer.isFriend ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300" : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"}`,
+                children: peer.isFriend ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(UserCheck, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ami(e)" : "Friend" })
+                ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(UserPlus, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ajouter" : "Add Friend" })
+                ] })
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                onClick: () => handleOpenChat(peer.id),
-                className: "inline-flex items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(MessageCircle, { className: "h-3.5 w-3.5" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Écrire" : "Chat" })
-                ]
-              }
-            )
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => handleChallengePeer(peer.id),
+                  className: "inline-flex min-h-[40px] items-center gap-1 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Défier" : "Challenge" })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => handleOpenChat(peer.id),
+                  className: "inline-flex min-h-[40px] items-center gap-1 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(MessageCircle, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Écrire" : "Chat" })
+                  ]
+                }
+              )
+            ] })
           ] })
-        ] })
-      ] }, peer.id)) })
-    ] })
+        ] }, peer.id);
+      }) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ConfirmActionModal,
+      {
+        open: Boolean(confirmDeleteConv),
+        onClose: () => {
+          if (!deletingConv) setConfirmDeleteConv(null);
+        },
+        onConfirm: handleConfirmDeleteConversation,
+        busy: deletingConv,
+        title: isFr ? "Supprimer cette conversation ?" : "Delete this conversation?",
+        description: confirmDeleteConv ? isFr ? `L'historique affiché avec « ${confirmDeleteConv.peer.name} » sera effacé de votre boîte de réception.` : `Your chat history with "${confirmDeleteConv.peer.name}" will be cleared from your inbox.` : "",
+        confirmLabel: s2.common.delete,
+        cancelLabel: s2.common.cancel
+      }
+    )
   ] });
 };
 const DmChatView = ({ conversationId }) => {
   const {
     state,
+    isOffline,
+    presenceMap,
     goBack,
     navigate,
     fetchDmMessages,
     sendDmMessage,
     editDmMessage,
     deleteDmMessage,
+    toggleDmReaction,
+    archiveDmConversation,
+    deleteDmConversation,
     markDmConversationRead,
+    updatePresenceEntry,
     uploadMediaFile,
     createBattle
   } = useMindora();
   const isFr = state.language === AppLanguage.FR;
+  const s2 = tStrings(state.language);
   const [conversation, setConversation] = reactExports.useState(
     () => state.directConversations.find((c2) => c2.id === conversationId) || null
   );
   const [messages, setMessages] = reactExports.useState([]);
+  const [hasMore, setHasMore] = reactExports.useState(false);
+  const [nextBefore, setNextBefore] = reactExports.useState(void 0);
+  const [loadingMore, setLoadingMore] = reactExports.useState(false);
   const [loading, setLoading] = reactExports.useState(true);
   const [replyTo, setReplyTo] = reactExports.useState(null);
   const [peerTyping, setPeerTyping] = reactExports.useState(null);
+  const [searchOpen, setSearchOpen] = reactExports.useState(false);
+  const [searchQ, setSearchQ] = reactExports.useState("");
+  const [searchFilter, setSearchFilter] = reactExports.useState("all");
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = reactExports.useState(false);
+  const [deletingConv, setDeletingConv] = reactExports.useState(false);
   const [reportTarget, setReportTarget] = reactExports.useState(null);
   const [blockModalOpen, setBlockModalOpen] = reactExports.useState(false);
   const wsRef = reactExports.useRef(null);
+  const loadInitialMessages = reactExports.useCallback(
+    async (opts) => {
+      const res = await fetchDmMessages(conversationId, {
+        limit: 50,
+        q: (opts == null ? void 0 : opts.q) || void 0,
+        filter: (opts == null ? void 0 : opts.filter) && opts.filter !== "all" ? opts.filter : void 0
+      });
+      if (res) {
+        setConversation(res.conversation);
+        setMessages(res.messages);
+        setHasMore(Boolean(res.hasMore));
+        setNextBefore(res.nextBefore);
+        markDmConversationRead(conversationId);
+        if (res.conversation.peer) {
+          updatePresenceEntry(res.conversation.peer.id, {
+            isOnline: Boolean(res.conversation.peer.isOnline),
+            lastSeenAt: res.conversation.peer.lastSeenAt
+          });
+        }
+      }
+      return res;
+    },
+    [conversationId, fetchDmMessages, markDmConversationRead, updatePresenceEntry]
+  );
   reactExports.useEffect(() => {
     let active = true;
     (async () => {
-      const res = await fetchDmMessages(conversationId);
-      if (active && res) {
-        setConversation(res.conversation);
-        setMessages(res.messages);
-        markDmConversationRead(conversationId);
-      }
+      await loadInitialMessages();
       if (active) setLoading(false);
     })();
     return () => {
       active = false;
     };
-  }, [conversationId, fetchDmMessages, markDmConversationRead]);
+  }, [loadInitialMessages]);
+  reactExports.useEffect(() => {
+    if (loading || !searchOpen) return;
+    const timer = window.setTimeout(() => {
+      loadInitialMessages({ q: searchQ.trim(), filter: searchFilter });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [loadInitialMessages, loading, searchFilter, searchOpen, searchQ]);
   reactExports.useEffect(() => {
     const tok = getAccessToken();
     const qs2 = tok ? `?token=${encodeURIComponent(tok)}` : "";
@@ -96314,15 +100706,13 @@ const DmChatView = ({ conversationId }) => {
         wsRef.current = ws2;
       },
       onReconnect: async () => {
-        const res = await fetchDmMessages(conversationId);
-        if (res) {
-          setConversation(res.conversation);
-          setMessages(res.messages);
-          markDmConversationRead(conversationId);
-        }
+        await loadInitialMessages({
+          q: searchOpen ? searchQ.trim() : void 0,
+          filter: searchOpen ? searchFilter : "all"
+        });
       },
       onMessage: (ev2) => {
-        var _a3, _b2, _c2, _d2, _e2, _f, _g;
+        var _a3, _b2, _c2, _d2, _e2, _f, _g, _h2, _i2, _j;
         try {
           const packet = JSON.parse(String(ev2.data));
           if (packet.event === "dm:created" && ((_a3 = packet.payload) == null ? void 0 : _a3.message)) {
@@ -96352,12 +100742,34 @@ const DmChatView = ({ conversationId }) => {
                 (prev) => prev.map((m2) => m2.senderId === state.user.id ? { ...m2, readAt } : m2)
               );
             }
+          } else if (packet.event === "dm:delivered" && ((_e2 = packet.payload) == null ? void 0 : _e2.deliveredAt)) {
+            const deliveredAt = String(packet.payload.deliveredAt);
+            const recipientId = String(packet.payload.recipientId || "");
+            if (recipientId !== state.user.id) {
+              setMessages(
+                (prev) => prev.map(
+                  (m2) => m2.senderId === state.user.id && !m2.deliveredAt ? { ...m2, deliveredAt } : m2
+                )
+              );
+            }
+          } else if (packet.event === "dm:reaction" && ((_f = packet.payload) == null ? void 0 : _f.messageId)) {
+            const msgId = String(packet.payload.messageId);
+            const reactions = packet.payload.reactions || [];
+            setMessages(
+              (prev) => prev.map((m2) => m2.id === msgId ? { ...m2, reactions } : m2)
+            );
+          } else if (packet.event === "presence:update" && ((_g = packet.payload) == null ? void 0 : _g.userId)) {
+            const uid = String(packet.payload.userId);
+            updatePresenceEntry(uid, {
+              isOnline: Boolean(packet.payload.isOnline),
+              lastSeenAt: packet.payload.lastSeenAt ? String(packet.payload.lastSeenAt) : void 0
+            });
           } else if (packet.event === "typing:start") {
-            const uid = String(((_e2 = packet.payload) == null ? void 0 : _e2.userId) || "");
-            const uname = String(((_f = packet.payload) == null ? void 0 : _f.userName) || "");
+            const uid = String(((_h2 = packet.payload) == null ? void 0 : _h2.userId) || "");
+            const uname = String(((_i2 = packet.payload) == null ? void 0 : _i2.userName) || "");
             if (uid && uid !== state.user.id) setPeerTyping(uname || "Peer");
           } else if (packet.event === "typing:stop") {
-            const uid = String(((_g = packet.payload) == null ? void 0 : _g.userId) || "");
+            const uid = String(((_j = packet.payload) == null ? void 0 : _j.userId) || "");
             if (uid && uid !== state.user.id) setPeerTyping(null);
           }
         } catch {
@@ -96368,7 +100780,16 @@ const DmChatView = ({ conversationId }) => {
       handle.close();
       wsRef.current = null;
     };
-  }, [conversationId, fetchDmMessages, markDmConversationRead, state.user.id]);
+  }, [
+    conversationId,
+    loadInitialMessages,
+    markDmConversationRead,
+    searchFilter,
+    searchOpen,
+    searchQ,
+    state.user.id,
+    updatePresenceEntry
+  ]);
   if (loading) return /* @__PURE__ */ jsxRuntimeExports.jsx(ChatSkeleton, {});
   if (!conversation) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -96384,6 +100805,30 @@ const DmChatView = ({ conversationId }) => {
     (m2) => m2.senderId === state.user.id || !blockedSet.has(m2.senderId)
   );
   const unified = mapDirectMessages(visibleMessages, state.user.id);
+  const livePresence = presenceMap[conversation.peer.id];
+  const isPeerOnline = livePresence ? livePresence.isOnline : conversation.peer.isOnline;
+  const peerLastSeenAt = (livePresence == null ? void 0 : livePresence.lastSeenAt) ?? conversation.peer.lastSeenAt;
+  const presenceLabel = formatPresenceLabel(isPeerOnline, peerLastSeenAt, isFr);
+  const handleLoadMore = async () => {
+    if (!hasMore || !nextBefore || loadingMore) return;
+    setLoadingMore(true);
+    const res = await fetchDmMessages(conversationId, {
+      limit: 50,
+      before: nextBefore,
+      q: searchOpen ? searchQ.trim() || void 0 : void 0,
+      filter: searchOpen && searchFilter !== "all" ? searchFilter : void 0
+    });
+    if (res) {
+      setMessages((prev) => {
+        const seen2 = new Set(prev.map((m2) => m2.id));
+        const older = res.messages.filter((m2) => !seen2.has(m2.id));
+        return [...older, ...prev];
+      });
+      setHasMore(Boolean(res.hasMore));
+      setNextBefore(res.nextBefore);
+    }
+    setLoadingMore(false);
+  };
   const handleTypingChange = (isTyping) => {
     const ws2 = wsRef.current;
     if (!ws2 || ws2.readyState !== WebSocket.OPEN) return;
@@ -96394,14 +100839,48 @@ const DmChatView = ({ conversationId }) => {
     const battle = await createBattle(conversation.peer.id, subject);
     if (battle) navigate(`/battles/${battle.id}`);
   };
+  const handleToggleArchive = async () => {
+    const nextArchived = !conversation.archived;
+    const ok = await archiveDmConversation(conversationId, nextArchived);
+    if (ok) {
+      setConversation((prev) => prev ? { ...prev, archived: nextArchived } : prev);
+    }
+  };
+  const handleConfirmDelete = async () => {
+    setDeletingConv(true);
+    const ok = await deleteDmConversation(conversationId);
+    setDeletingConv(false);
+    setConfirmDeleteOpen(false);
+    if (ok) navigate("/messages");
+  };
+  const handleCloseSearch = () => {
+    setSearchOpen(false);
+    setSearchQ("");
+    setSearchFilter("all");
+    loadInitialMessages();
+  };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-[calc(100dvh-9rem)] flex-col md:h-[calc(100dvh-4rem)]", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       PageHeader,
       {
-        title: conversation.peer.name,
-        subtitle: `${conversation.peer.level} · ${conversation.peer.educationSystem} · ${conversation.peer.country}`,
+        title: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: conversation.peer.name }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(PresenceDot, { isOnline: isPeerOnline })
+        ] }),
+        subtitle: `${presenceLabel} · ${conversation.peer.level} · ${conversation.peer.educationSystem}`,
         onBack: goBack,
-        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-1.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => searchOpen ? handleCloseSearch() : setSearchOpen(true),
+              title: isFr ? "Rechercher dans la conversation" : "Search in conversation",
+              "aria-label": isFr ? "Rechercher dans la conversation" : "Search in conversation",
+              className: `btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border ${searchOpen ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#94A3B8]"}`,
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(SlidersHorizontal, { className: "h-4 w-4" })
+            }
+          ),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
@@ -96419,8 +100898,30 @@ const DmChatView = ({ conversationId }) => {
               className: "btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: isFr ? "Défier au Quiz" : "Quiz Battle" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: isFr ? "Défier" : "Battle" })
               ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: handleToggleArchive,
+              title: conversation.archived ? isFr ? "Désarchiver" : "Unarchive" : isFr ? "Archiver" : "Archive",
+              "aria-label": conversation.archived ? isFr ? "Désarchiver la conversation" : "Unarchive conversation" : isFr ? "Archiver la conversation" : "Archive conversation",
+              className: "btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-indigo-600 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#94A3B8]",
+              children: conversation.archived ? /* @__PURE__ */ jsxRuntimeExports.jsx(ArchiveRestore, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Archive, { className: "h-4 w-4" })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setConfirmDeleteOpen(true),
+              title: isFr ? "Supprimer la conversation" : "Delete conversation",
+              "aria-label": isFr ? "Supprimer la conversation" : "Delete conversation",
+              className: "btn-interactive inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-rose-600 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#94A3B8]",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
             }
           ),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -96452,14 +100953,57 @@ const DmChatView = ({ conversationId }) => {
         ] })
       }
     ),
+    searchOpen && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2D3748] dark:bg-[#131824]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative min-w-[180px] flex-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "search",
+            value: searchQ,
+            onChange: (e2) => setSearchQ(e2.target.value),
+            placeholder: isFr ? "Chercher un mot ou un fichier..." : "Search text or file name...",
+            className: "min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-[#2D3748] dark:bg-[#0A0E1A]", children: [
+        { id: "all", label: isFr ? "Tous" : "All" },
+        { id: "unread", label: isFr ? "Non lus" : "Unread" },
+        { id: "media", label: isFr ? "Fichiers" : "Files" }
+      ].map((opt) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => setSearchFilter(opt.id),
+          className: `min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-semibold transition ${searchFilter === opt.id ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]" : "text-slate-600 dark:text-[#94A3B8]"}`,
+          children: opt.label
+        },
+        opt.id
+      )) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: handleCloseSearch,
+          "aria-label": isFr ? "Fermer la recherche" : "Close search",
+          className: "inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
+        }
+      )
+    ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         ChatMessageList,
         {
           messages: unified,
           language: state.language,
+          currentUserId: state.user.id,
           typingUsers: peerTyping ? [peerTyping] : [],
-          emptyText: isFr ? `Dites bonjour à ${conversation.peer.name} pour réviser ensemble !` : `Say hello to ${conversation.peer.name} and start revising together!`,
+          hasMore,
+          loadingMore,
+          onLoadMore: handleLoadMore,
+          emptyText: searchOpen && (searchQ.trim() || searchFilter !== "all") ? isFr ? "Aucun message ne correspond à votre recherche." : "No messages match your search." : isFr ? `Dites bonjour à ${conversation.peer.name} pour réviser ensemble !` : `Say hello to ${conversation.peer.name} and start revising together!`,
           onReply: (m2) => setReplyTo(m2),
           onEdit: async (msgId, nextContent) => {
             const updated = await editDmMessage(conversationId, msgId, nextContent);
@@ -96477,6 +101021,14 @@ const DmChatView = ({ conversationId }) => {
               );
             }
           },
+          onReact: async (msgId, emoji) => {
+            const reactions = await toggleDmReaction(conversationId, msgId, emoji);
+            if (reactions) {
+              setMessages(
+                (prev) => prev.map((m2) => m2.id === msgId ? { ...m2, reactions } : m2)
+              );
+            }
+          },
           onReport: (m2) => setReportTarget({
             targetType: "dm_message",
             targetId: m2.id,
@@ -96489,6 +101041,7 @@ const DmChatView = ({ conversationId }) => {
         ChatComposer,
         {
           language: state.language,
+          isOffline,
           placeholder: isFr ? "Écrire un message privé..." : "Send a direct study message...",
           replyTo,
           onCancelReply: () => setReplyTo(null),
@@ -96524,6 +101077,953 @@ const DmChatView = ({ conversationId }) => {
         userId: conversation.peer.id,
         userName: conversation.peer.name,
         onBlocked: () => navigate("/messages")
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ConfirmActionModal,
+      {
+        open: confirmDeleteOpen,
+        onClose: () => {
+          if (!deletingConv) setConfirmDeleteOpen(false);
+        },
+        onConfirm: handleConfirmDelete,
+        busy: deletingConv,
+        title: isFr ? "Supprimer cette conversation ?" : "Delete this conversation?",
+        description: isFr ? `L'historique affiché avec « ${conversation.peer.name} » sera effacé de votre boîte de réception.` : `Your chat history with "${conversation.peer.name}" will be cleared from your inbox.`,
+        confirmLabel: s2.common.delete,
+        cancelLabel: s2.common.cancel
+      }
+    )
+  ] });
+};
+const RESOURCE_META = {
+  note: {
+    labelFr: "Note",
+    labelEn: "Note",
+    icon: StickyNote,
+    badge: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+  },
+  deck: {
+    labelFr: "Flashcards",
+    labelEn: "Flashcards",
+    icon: Layers,
+    badge: "bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+  },
+  plan: {
+    labelFr: "Planning",
+    labelEn: "Study Plan",
+    icon: CalendarDays,
+    badge: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+  },
+  document: {
+    labelFr: "Document",
+    labelEn: "Document",
+    icon: FileText,
+    badge: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"
+  },
+  paper: {
+    labelFr: "Annale",
+    labelEn: "Past Paper",
+    icon: BookOpen,
+    badge: "bg-sky-100 text-sky-700 dark:bg-sky-950/60 dark:text-sky-300"
+  }
+};
+const CommunityFeedView = () => {
+  const {
+    state,
+    isOffline,
+    goBack,
+    navigate,
+    fetchCommunityPosts,
+    createCommunityPost,
+    voteCommunityPost,
+    commentCommunityPost,
+    deleteCommunityPost,
+    showToast
+  } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const isSiteAdmin = isAdminRole(state.user.role);
+  const [posts, setPosts] = reactExports.useState([]);
+  const [total, setTotal] = reactExports.useState(0);
+  const [loading, setLoading] = reactExports.useState(true);
+  const [typeFilter, setTypeFilter] = reactExports.useState("all");
+  const [subjectFilter, setSubjectFilter] = reactExports.useState("ALL");
+  const [sort, setSort] = reactExports.useState("recent");
+  const [query, setQuery] = reactExports.useState("");
+  const [page, setPage] = reactExports.useState(1);
+  const PAGE_SIZE = 12;
+  const [openCommentsId, setOpenCommentsId] = reactExports.useState(null);
+  const [commentDraft, setCommentDraft] = reactExports.useState("");
+  const [submittingComment, setSubmittingComment] = reactExports.useState(false);
+  const [createOpen, setCreateOpen] = reactExports.useState(false);
+  const [newType, setNewType] = reactExports.useState("note");
+  const [newResourceId, setNewResourceId] = reactExports.useState("");
+  const [newSubject, setNewSubject] = reactExports.useState(
+    state.user.subjects[0] || state.settings.mergedSubjects[0] || "Mathematics"
+  );
+  const [newTitle, setNewTitle] = reactExports.useState("");
+  const [newSummary, setNewSummary] = reactExports.useState("");
+  const [creating, setCreating] = reactExports.useState(false);
+  const [reportTarget, setReportTarget] = reactExports.useState(null);
+  const [deleteTarget, setDeleteTarget] = reactExports.useState(null);
+  const [deleting, setDeleting] = reactExports.useState(false);
+  const loadPosts = reactExports.useCallback(async () => {
+    setLoading(true);
+    const res = await fetchCommunityPosts({
+      type: typeFilter === "all" ? void 0 : typeFilter,
+      subject: subjectFilter === "ALL" ? void 0 : subjectFilter,
+      q: query.trim() || void 0,
+      sort,
+      page,
+      limit: PAGE_SIZE
+    });
+    if (res) {
+      setPosts(res.posts);
+      setTotal(res.total);
+    }
+    setLoading(false);
+  }, [fetchCommunityPosts, page, query, sort, subjectFilter, typeFilter]);
+  reactExports.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadPosts();
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [loadPosts]);
+  reactExports.useEffect(() => {
+    setPage(1);
+  }, [typeFilter, subjectFilter, sort, query]);
+  const subjectOptions = reactExports.useMemo(() => {
+    const list = Array.from(/* @__PURE__ */ new Set([...state.user.subjects, ...state.settings.mergedSubjects]));
+    return [
+      { value: "ALL", label: isFr ? "Toutes les matières" : "All subjects" },
+      ...list.map((sub) => ({ value: sub, label: sub }))
+    ];
+  }, [isFr, state.settings.mergedSubjects, state.user.subjects]);
+  const resourcePickerOptions = reactExports.useMemo(() => {
+    if (newType === "deck") {
+      return state.decks.map((d2) => ({ value: d2.id, label: `${d2.title} (${d2.subject})` }));
+    }
+    if (newType === "plan") {
+      return state.studyPlans.map((p2) => ({ value: p2.id, label: `${p2.examName} (${p2.examDate})` }));
+    }
+    if (newType === "document") {
+      return state.documents.map((d2) => ({ value: d2.id, label: `${d2.title} (${d2.subject})` }));
+    }
+    if (newType === "paper") {
+      return state.pastPapers.map((p2) => ({
+        value: p2.id,
+        label: `${p2.title} (${p2.year})`
+      }));
+    }
+    return [];
+  }, [newType, state.decks, state.documents, state.pastPapers, state.studyPlans]);
+  const handleSelectResource = (resId) => {
+    setNewResourceId(resId);
+    if (newType === "deck") {
+      const d2 = state.decks.find((x2) => x2.id === resId);
+      if (d2) {
+        if (!newTitle) setNewTitle(d2.title);
+        setNewSubject(d2.subject);
+      }
+    } else if (newType === "plan") {
+      const p2 = state.studyPlans.find((x2) => x2.id === resId);
+      if (p2) {
+        if (!newTitle) setNewTitle(p2.examName);
+        if (p2.subjects[0]) setNewSubject(p2.subjects[0]);
+      }
+    } else if (newType === "document") {
+      const d2 = state.documents.find((x2) => x2.id === resId);
+      if (d2) {
+        if (!newTitle) setNewTitle(d2.title);
+        setNewSubject(d2.subject);
+      }
+    } else if (newType === "paper") {
+      const p2 = state.pastPapers.find((x2) => x2.id === resId);
+      if (p2) {
+        if (!newTitle) setNewTitle(`${p2.title} (${p2.year})`);
+        setNewSubject(p2.subject);
+      }
+    }
+  };
+  const handleCreate = async (e2) => {
+    e2.preventDefault();
+    if (isOffline) {
+      showToast(
+        isFr ? "Connexion requise pour publier." : "Online connection required to publish.",
+        "info"
+      );
+      return;
+    }
+    if (!newTitle.trim() || !newSummary.trim() || creating) return;
+    setCreating(true);
+    const created = await createCommunityPost({
+      resourceType: newType,
+      resourceId: newResourceId || void 0,
+      subject: newSubject,
+      title: newTitle.trim(),
+      summary: newSummary.trim()
+    });
+    setCreating(false);
+    if (created) {
+      setPosts((prev) => [created, ...prev]);
+      setTotal((prev) => prev + 1);
+      setNewTitle("");
+      setNewSummary("");
+      setNewResourceId("");
+      setCreateOpen(false);
+    }
+  };
+  const handleVote = async (postId) => {
+    if (isOffline) {
+      showToast(
+        isFr ? "Hors ligne : impossible de voter." : "Offline: unable to vote.",
+        "info"
+      );
+      return;
+    }
+    const updated = await voteCommunityPost(postId);
+    if (updated) {
+      setPosts((prev) => prev.map((p2) => p2.id === postId ? updated : p2));
+    }
+  };
+  const handleAddComment = async (postId) => {
+    const content = commentDraft.trim();
+    if (!content || submittingComment) return;
+    if (isOffline) {
+      showToast(
+        isFr ? "Hors ligne : impossible de commenter." : "Offline: unable to comment.",
+        "info"
+      );
+      return;
+    }
+    setSubmittingComment(true);
+    const updated = await commentCommunityPost(postId, content);
+    setSubmittingComment(false);
+    if (updated) {
+      setPosts((prev) => prev.map((p2) => p2.id === postId ? updated : p2));
+      setCommentDraft("");
+    }
+  };
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    const ok = await deleteCommunityPost(deleteTarget.id);
+    setDeleting(false);
+    if (ok) {
+      setPosts((prev) => prev.filter((p2) => p2.id !== deleteTarget.id));
+      setTotal((prev) => Math.max(0, prev - 1));
+    }
+    setDeleteTarget(null);
+  };
+  const canOpenLinkedItem = (post) => {
+    if (!post.resourceId) return null;
+    if (post.resourceType === "deck" && state.decks.some((d2) => d2.id === post.resourceId)) {
+      return `/flashcards/review/${post.resourceId}`;
+    }
+    if (post.resourceType === "plan" && state.studyPlans.some((p2) => p2.id === post.resourceId)) {
+      return `/planner/detail/${post.resourceId}`;
+    }
+    if (post.resourceType === "paper") {
+      return "/past-papers";
+    }
+    if (post.resourceType === "document") {
+      return "/documents";
+    }
+    return null;
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PullToRefresh, { onRefresh: loadPosts, className: "space-y-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      PageHeader,
+      {
+        title: isFr ? "Fil Communautaire" : "Community Feed",
+        subtitle: isFr ? "Partagez vos fiches, plannings, notes et annales avec les étudiants Mindora. Votez et commentez les ressources utiles." : "Share decks, study plans, notes, and past papers with Mindora students. Upvote and comment on helpful posts.",
+        onBack: goBack,
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+          isSiteAdmin && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/admin/community"),
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3.5 w-3.5 text-amber-500" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Modération" : "Moderate" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setCreateOpen(true),
+              disabled: isOffline,
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Partager une ressource" : "Share a resource" })
+              ]
+            }
+          )
+        ] })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-1.5", children: [
+          { id: "all", label: isFr ? "Tout" : "All" },
+          { id: "deck", label: "Flashcards" },
+          { id: "plan", label: isFr ? "Plannings" : "Plans" },
+          { id: "document", label: "Docs" },
+          { id: "paper", label: isFr ? "Annales" : "Papers" },
+          { id: "note", label: "Notes" }
+        ].map((item) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setTypeFilter(item.id),
+            className: `min-h-[38px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${typeFilter === item.id ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#94A3B8]"}`,
+            children: item.label
+          },
+          item.id
+        )) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 dark:border-[#2D3748] dark:bg-[#131824]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setSort("recent"),
+              className: `min-h-[34px] rounded-lg px-3 py-1 text-xs font-semibold transition ${sort === "recent" ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white" : "text-slate-600 dark:text-[#94A3B8]"}`,
+              children: isFr ? "Récents" : "Recent"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setSort("popular"),
+              className: `min-h-[34px] rounded-lg px-3 py-1 text-xs font-semibold transition ${sort === "popular" ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white" : "text-slate-600 dark:text-[#94A3B8]"}`,
+              children: isFr ? "Populaires" : "Popular"
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-2.5 sm:grid-cols-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "search",
+              enterKeyHint: "search",
+              value: query,
+              onChange: (e2) => setQuery(e2.target.value),
+              placeholder: isFr ? "Rechercher un titre, un auteur, une matière..." : "Search title, author, or subject...",
+              className: "min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            value: subjectFilter,
+            sheetTitle: isFr ? "Filtrer par matière" : "Filter by subject",
+            searchable: true,
+            searchPlaceholder: isFr ? "Rechercher..." : "Search...",
+            options: subjectOptions,
+            onSelect: (val) => setSubjectFilter(val),
+            buttonClassName: "mt-0 min-h-[44px] rounded-xl text-xs font-semibold dark:bg-[#131824]"
+          }
+        )
+      ] })
+    ] }),
+    loading ? /* @__PURE__ */ jsxRuntimeExports.jsx(CardListSkeleton, { cards: 4 }) : posts.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        illustration: "groups",
+        title: isFr ? "Aucune publication pour le moment" : "No community posts yet",
+        description: isFr ? "Soyez le premier à partager un paquet de flashcards, une astuce de révision ou un planning." : "Be the first to share a flashcard deck, revision note, or study plan.",
+        action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setCreateOpen(true),
+            disabled: isOffline,
+            className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            children: isFr ? "Partager une ressource" : "Share a resource"
+          }
+        )
+      }
+    ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      posts.map((post) => {
+        const meta = RESOURCE_META[post.resourceType] || RESOURCE_META.note;
+        const Icon2 = meta.icon;
+        const isCommentsOpen = openCommentsId === post.id;
+        const canDelete = post.authorId === state.user.id || isSiteAdmin;
+        const linkedRoute = canOpenLinkedItem(post);
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2.5", children: [
+              post.authorAvatarUrl ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "img",
+                {
+                  src: post.authorAvatarUrl,
+                  alt: post.authorName,
+                  referrerPolicy: "no-referrer",
+                  className: "h-9 w-9 shrink-0 rounded-xl object-cover"
+                }
+              ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", children: post.authorInitials }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-sm font-bold text-slate-900 dark:text-white", children: post.authorName }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500 tabular-nums dark:text-slate-400", children: post.createdAt.slice(0, 10) })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 flex-wrap items-center justify-end gap-1.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "span",
+                {
+                  className: `inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold ${meta.badge}`,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-3 w-3" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? meta.labelFr : meta.labelEn })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-600 dark:bg-[#1E2433] dark:text-[#94A3B8]", children: post.subject })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-base font-bold text-slate-900 dark:text-white", children: post.title }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 whitespace-pre-line text-sm leading-relaxed text-slate-600 dark:text-slate-300", children: post.summary })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-slate-800", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => handleVote(post.id),
+                  className: `inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${post.hasUpvoted ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"}`,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      ArrowBigUp,
+                      {
+                        className: `h-4 w-4 ${post.hasUpvoted ? "fill-current" : ""}`
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tabular-nums", children: post.upvotesCount })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => {
+                    setOpenCommentsId(isCommentsOpen ? null : post.id);
+                    setCommentDraft("");
+                  },
+                  className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tabular-nums", children: post.comments.length })
+                  ]
+                }
+              ),
+              linkedRoute && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => navigate(linkedRoute),
+                  className: "inline-flex min-h-[38px] items-center gap-1 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ouvrir" : "Open" })
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5", children: [
+              post.authorId !== state.user.id && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setReportTarget(post),
+                  title: isFr ? "Signaler cette publication" : "Report post",
+                  "aria-label": isFr ? "Signaler cette publication" : "Report post",
+                  className: "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:border-amber-300 hover:text-amber-600 dark:border-[#2D3748] dark:text-[#94A3B8]",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3.5 w-3.5" })
+                }
+              ),
+              canDelete && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setDeleteTarget(post),
+                  title: isFr ? "Supprimer la publication" : "Delete post",
+                  "aria-label": isFr ? "Supprimer la publication" : "Delete post",
+                  className: "inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 text-slate-500 hover:border-rose-300 hover:text-rose-600 dark:border-[#2D3748] dark:text-[#94A3B8]",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
+                }
+              )
+            ] })
+          ] }),
+          isCommentsOpen && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#0A0E1A]", children: [
+            post.comments.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-slate-400", children: isFr ? "Aucun commentaire pour l'instant." : "No comments yet." }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-2.5", children: post.comments.map((c2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "div",
+              {
+                className: "rounded-lg bg-white p-2.5 text-xs dark:bg-[#131824]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold text-slate-800 dark:text-white", children: c2.authorName }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] text-slate-400 tabular-nums", children: c2.createdAt.slice(0, 10) })
+                  ] }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-slate-600 dark:text-slate-300", children: c2.content })
+                ]
+              },
+              c2.id
+            )) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "input",
+                {
+                  type: "text",
+                  value: commentDraft,
+                  onChange: (e2) => setCommentDraft(e2.target.value),
+                  onKeyDown: (e2) => {
+                    if (e2.key === "Enter" && !e2.shiftKey) {
+                      e2.preventDefault();
+                      handleAddComment(post.id);
+                    }
+                  },
+                  placeholder: isFr ? "Ajouter un commentaire..." : "Write a comment...",
+                  className: "min-h-[40px] flex-1 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  disabled: !commentDraft.trim() || submittingComment || isOffline,
+                  onClick: () => handleAddComment(post.id),
+                  "aria-label": isFr ? "Envoyer" : "Send",
+                  className: "inline-flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "h-4 w-4" })
+                }
+              )
+            ] })
+          ] })
+        ] }, post.id);
+      }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        PaginationBar,
+        {
+          page,
+          pageSize: PAGE_SIZE,
+          totalItems: total,
+          onPageChange: setPage
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      ModalContainer,
+      {
+        open: createOpen,
+        onClose: () => setCreateOpen(false),
+        title: isFr ? "Partager à la communauté" : "Share with the community",
+        maxWidthClass: "max-w-lg",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold text-slate-900 dark:text-white", children: isFr ? "Partager à la communauté" : "Share with the community" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                "aria-label": isFr ? "Fermer" : "Close",
+                onClick: () => setCreateOpen(false),
+                className: "inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleCreate, className: "mt-4 space-y-4", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mb-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300", children: isFr ? "Type de ressource" : "Resource type" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-1.5", children: ["note", "deck", "plan", "document", "paper"].map(
+                (t3) => {
+                  const meta = RESOURCE_META[t3];
+                  const Icon2 = meta.icon;
+                  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => {
+                        setNewType(t3);
+                        setNewResourceId("");
+                      },
+                      className: `inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${newType === t3 ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : "border-slate-200 bg-white text-slate-600 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8]"}`,
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-3.5 w-3.5" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? meta.labelFr : meta.labelEn })
+                      ]
+                    },
+                    t3
+                  );
+                }
+              ) })
+            ] }),
+            newType !== "note" && resourcePickerOptions.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              BottomSheetPicker,
+              {
+                label: isFr ? "Choisir un élément existant (optionnel)" : "Link an existing item (optional)",
+                sheetTitle: isFr ? "Sélectionner une ressource" : "Select a resource",
+                searchable: true,
+                value: newResourceId,
+                options: [
+                  { value: "", label: isFr ? "Aucun lien direct" : "No direct link" },
+                  ...resourcePickerOptions
+                ],
+                onSelect: handleSelectResource
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              BottomSheetPicker,
+              {
+                label: isFr ? "Matière" : "Subject",
+                sheetTitle: isFr ? "Choisir une matière" : "Select subject",
+                searchable: true,
+                value: newSubject,
+                options: Array.from(
+                  /* @__PURE__ */ new Set([...state.user.subjects, ...state.settings.mergedSubjects])
+                ).map((sub) => ({ value: sub, label: sub })),
+                onSelect: (val) => setNewSubject(val)
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300", children: isFr ? "Titre" : "Title" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "input",
+                {
+                  type: "text",
+                  required: true,
+                  minLength: 3,
+                  maxLength: 120,
+                  value: newTitle,
+                  onChange: (e2) => setNewTitle(e2.target.value),
+                  placeholder: isFr ? "Ex : Fiche récapitulative sur les nombres complexes" : "e.g. Summary sheet on complex numbers",
+                  className: "min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "mb-1 block text-xs font-semibold text-slate-700 dark:text-slate-300", children: isFr ? "Description / conseils" : "Summary / tips" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "textarea",
+                {
+                  rows: 3,
+                  required: true,
+                  minLength: 5,
+                  maxLength: 1e3,
+                  value: newSummary,
+                  onChange: (e2) => setNewSummary(e2.target.value),
+                  placeholder: isFr ? "Expliquez comment cette ressource aide à réviser..." : "Explain how this helps classmates revise...",
+                  className: "w-full rounded-xl border border-slate-300 bg-white p-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-2 pt-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setCreateOpen(false),
+                  className: "btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]",
+                  children: isFr ? "Annuler" : "Cancel"
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "submit",
+                  disabled: creating || newTitle.trim().length < 3 || newSummary.trim().length < 5,
+                  className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+                  children: creating ? isFr ? "Publication..." : "Publishing..." : isFr ? "Publier" : "Publish"
+                }
+              )
+            ] })
+          ] })
+        ]
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ReportContentSheet,
+      {
+        open: Boolean(reportTarget),
+        onClose: () => setReportTarget(null),
+        targetType: "community_post",
+        targetId: (reportTarget == null ? void 0 : reportTarget.id) || "",
+        previewText: (reportTarget == null ? void 0 : reportTarget.title) || ""
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ConfirmActionModal,
+      {
+        open: Boolean(deleteTarget),
+        onClose: () => {
+          if (!deleting) setDeleteTarget(null);
+        },
+        onConfirm: handleConfirmDelete,
+        busy: deleting,
+        title: isFr ? "Supprimer cette publication ?" : "Delete this post?",
+        description: deleteTarget ? isFr ? `« ${deleteTarget.title} » sera retiré du fil communautaire.` : `"${deleteTarget.title}" will be removed from the community feed.` : "",
+        confirmLabel: isFr ? "Supprimer" : "Delete",
+        cancelLabel: isFr ? "Annuler" : "Cancel"
+      }
+    )
+  ] });
+};
+const AdminCommunityView = () => {
+  const { state, goBack, navigate, showToast } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const canModerate = hasAdminPermission(state.user.role, "reports.manage");
+  const [posts, setPosts] = reactExports.useState([]);
+  const [loading, setLoading] = reactExports.useState(true);
+  const [error2, setError] = reactExports.useState(null);
+  const [query, setQuery] = reactExports.useState("");
+  const [flaggedOnly, setFlaggedOnly] = reactExports.useState(false);
+  const [deleteTarget, setDeleteTarget] = reactExports.useState(null);
+  const [deleting, setDeleting] = reactExports.useState(false);
+  const loadPosts = reactExports.useCallback(async () => {
+    if (!canModerate) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const params = new URLSearchParams();
+      if (query.trim()) params.set("q", query.trim());
+      if (flaggedOnly) params.set("flagged", "true");
+      const token = getAccessToken();
+      const res = await fetch(
+        resolveApiUrl(`/api/admin/community/posts?${params.toString()}`),
+        {
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          credentials: "include"
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      setPosts(Array.isArray(data.posts) ? data.posts : []);
+    } catch {
+      setError(
+        isFr ? "Impossible de charger les publications communautaires." : "Unable to load community posts."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [canModerate, flaggedOnly, isFr, query]);
+  reactExports.useEffect(() => {
+    const timer = window.setTimeout(() => {
+      loadPosts();
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [loadPosts]);
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      const token = getAccessToken();
+      const res = await fetch(
+        resolveApiUrl(`/api/admin/community/posts/${encodeURIComponent(deleteTarget.id)}`),
+        {
+          method: "DELETE",
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          credentials: "include"
+        }
+      );
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      setPosts((prev) => prev.filter((p2) => p2.id !== deleteTarget.id));
+      showToast(
+        isFr ? "Publication supprimée." : "Community post removed.",
+        "success"
+      );
+    } catch {
+      showToast(
+        isFr ? "Suppression impossible." : "Unable to remove post.",
+        "error"
+      );
+    } finally {
+      setDeleting(false);
+      setDeleteTarget(null);
+    }
+  };
+  if (!canModerate) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        PageHeader,
+        {
+          title: isFr ? "Accès restreint" : "Restricted access",
+          onBack: goBack
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "groups",
+          title: isFr ? "Permission requise" : "Permission required",
+          description: isFr ? "Vous devez disposer de la permission reports.manage pour modérer la communauté." : "You need reports.manage permission to moderate community posts.",
+          action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/community"),
+              className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white",
+              children: isFr ? "Retour à la communauté" : "Back to Community"
+            }
+          )
+        }
+      )
+    ] });
+  }
+  const flaggedCount = posts.filter((p2) => Boolean(p2.flagged)).length;
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PullToRefresh, { onRefresh: loadPosts, className: "space-y-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      PageHeader,
+      {
+        title: isFr ? "Modération Communauté" : "Community Moderation",
+        subtitle: isFr ? "Contrôlez les ressources publiées sur le fil public, priorisez les signalements et supprimez les contenus inappropriés." : "Review public feed posts, prioritize flagged items, and remove inappropriate content.",
+        onBack: goBack,
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/community"),
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Voir le fil public" : "Open Feed" })
+            ]
+          }
+        )
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative min-w-[220px] flex-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "search",
+            value: query,
+            onChange: (e2) => setQuery(e2.target.value),
+            placeholder: isFr ? "Rechercher titre, auteur ou matière..." : "Search title, author, subject...",
+            className: "min-h-[44px] w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1 dark:border-[#2D3748] dark:bg-[#131824]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setFlaggedOnly(false),
+            className: `min-h-[36px] rounded-lg px-3 py-1 text-xs font-semibold transition ${!flaggedOnly ? "bg-white text-slate-900 shadow-xs dark:bg-[#1E2433] dark:text-white" : "text-slate-600 dark:text-[#94A3B8]"}`,
+            children: [
+              isFr ? "Toutes" : "All",
+              " (",
+              posts.length,
+              ")"
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setFlaggedOnly(true),
+            className: `inline-flex min-h-[36px] items-center gap-1 rounded-lg px-3 py-1 text-xs font-semibold transition ${flaggedOnly ? "bg-white text-amber-700 shadow-xs dark:bg-[#1E2433] dark:text-amber-300" : "text-slate-600 dark:text-[#94A3B8]"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3 w-3" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                isFr ? "Signalées" : "Flagged",
+                " (",
+                flaggedCount,
+                ")"
+              ] })
+            ]
+          }
+        )
+      ] })
+    ] }),
+    error2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700 dark:border-rose-900/60 dark:bg-rose-950/30 dark:text-rose-300", children: error2 }),
+    loading ? /* @__PURE__ */ jsxRuntimeExports.jsx(CardListSkeleton, { cards: 4 }) : posts.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        illustration: "groups",
+        title: flaggedOnly ? isFr ? "Aucune publication signalée" : "No flagged posts" : isFr ? "Aucune publication trouvée" : "No posts found",
+        description: isFr ? "La file de modération communautaire est propre." : "The community moderation queue is clear."
+      }
+    ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: posts.map((post) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      MindoraCard,
+      {
+        className: "flex flex-wrap items-start justify-between gap-4",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 text-xs", children: [
+              post.flagged && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-lg bg-amber-100 px-2 py-0.5 font-bold text-amber-800 dark:bg-amber-950/60 dark:text-amber-300", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3 w-3" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Signalée" : "Flagged" })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-indigo-600 dark:text-[#818CF8]", children: post.resourceType }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", children: "·" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-slate-500 dark:text-slate-400", children: post.subject }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", children: "·" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-slate-500 dark:text-slate-400", children: post.authorName }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", children: "·" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-slate-400 tabular-nums", children: post.createdAt.slice(0, 10) })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-sm font-bold text-slate-900 dark:text-white", children: post.title }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-600 dark:text-slate-300", children: post.summary }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[11px] text-slate-400 tabular-nums", children: [
+              post.upvotesCount,
+              " ",
+              isFr ? "votes" : "votes",
+              " · ",
+              post.comments.length,
+              " ",
+              isFr ? "commentaires" : "comments"
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setDeleteTarget(post),
+              className: "btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 whitespace-nowrap shrink-0 dark:border-rose-900/60 dark:bg-[#0A0E1A] dark:text-rose-400",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Supprimer" : "Remove" })
+              ]
+            }
+          )
+        ]
+      },
+      post.id
+    )) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ConfirmActionModal,
+      {
+        open: Boolean(deleteTarget),
+        onClose: () => {
+          if (!deleting) setDeleteTarget(null);
+        },
+        onConfirm: handleConfirmDelete,
+        busy: deleting,
+        title: isFr ? "Supprimer définitivement cette publication ?" : "Permanently remove this post?",
+        description: deleteTarget ? isFr ? `« ${deleteTarget.title} » (par ${deleteTarget.authorName}) sera retiré du fil public et journalisé dans l'audit.` : `"${deleteTarget.title}" (by ${deleteTarget.authorName}) will be removed from the public feed and audit-logged.` : "",
+        confirmLabel: isFr ? "Supprimer" : "Remove",
+        cancelLabel: isFr ? "Annuler" : "Cancel"
       }
     )
   ] });
@@ -97742,6 +103242,18 @@ const SITE_EN = {
       title: "MINDORA Help & FAQ — Student Support & WhatsApp Desk",
       description: "Search the bilingual MINDORA FAQ, message our student support team in 1 click on WhatsApp or email, and resolve account or AI questions fast."
     },
+    faq: {
+      title: "MINDORA FAQ — GCE, BAC, Payments, Offline & Account",
+      description: "Answers about GCE/BAC/WAEC past papers, AI Tutor, credits, offline storage, and account privacy on MINDORA."
+    },
+    download: {
+      title: "Download MINDORA — Android APK, Google Play & App Store",
+      description: "Download MINDORA for Android 8+ (direct APK and QR code) or join the iOS 15+ waitlist. Real screenshots, system requirements, and offline FAQ."
+    },
+    howItWorks: {
+      title: "How MINDORA Works — 5 Steps to Exam Readiness",
+      description: "See how to download MINDORA, create your account, choose your exam (GCE, BAC, WAEC), study with AI, and track real progress."
+    },
     about: {
       title: "About MINDORA — Exam Mastery Built for Cameroon",
       description: "Learn why MINDORA exists, our mission across MINESEC and MINESUP curricula, our team, core principles, and product roadmap."
@@ -97769,8 +103281,9 @@ const SITE_EN = {
   },
   nav: {
     features: "Features",
+    howItWorks: "How it works",
     pricing: "Pricing",
-    help: "Help",
+    help: "Help & FAQ",
     about: "About",
     contact: "Contact",
     download: "Download",
@@ -97794,21 +103307,66 @@ const SITE_EN = {
   howItWorks: {
     title: "How it works",
     subtitle: "Three focused steps tailored to your country, education system, and exam subjects.",
+    pageTitle: "How MINDORA works in 5 steps",
+    pageSubtitle: "From download to verified exam readiness: a step-by-step path built for GCE, Probatoire, BAC, WAEC, and University candidates.",
+    viewAllCta: "See the full 5-step guide",
     steps: [
       {
         number: "01",
-        title: "Sign up in 2 min",
-        description: "Select your country, education system (Anglophone, Francophone, Technical, or University), specialty, and subjects."
+        title: "Download",
+        description: "Install MINDORA on Android 8+ (direct APK) or open the responsive Web App from any browser."
       },
       {
         number: "02",
-        title: "Learn with AI",
-        description: "Ask the AI Tutor, ground answers strictly in your PDF notes via Document RAG, and retain concepts with SM-2 cards."
+        title: "Create an account",
+        description: "Select your country, education system (Anglophone, Francophone, Technical, or University), specialty, and subjects."
       },
       {
         number: "03",
-        title: "Ace your exams",
-        description: "Practice under timed mock exam conditions and review official past papers with complete mark schemes."
+        title: "Revise & succeed",
+        description: "Study with the AI Tutor, retain concepts with SM-2 cards, practice timed mock exams, and track real progress."
+      }
+    ],
+    fullSteps: [
+      {
+        number: "01",
+        title: "Download MINDORA",
+        description: "Get the signed Android APK or launch the bilingual EN/FR Web App immediately.",
+        detail: "Lightweight and built to stay responsive even on low-bandwidth mobile connections.",
+        screenshot: "/screenshots/screenshot-01-dashboard.webp",
+        alt: "MINDORA mobile dashboard screenshot"
+      },
+      {
+        number: "02",
+        title: "Create your secure account",
+        description: "Fast 2-minute sign-up protected by 6-digit email OTP verification.",
+        detail: "Your email and phone number stay strictly private and are never shown to other students.",
+        screenshot: "/screenshots/screenshot-08-onboarding.webp",
+        alt: "MINDORA onboarding and account setup screenshot"
+      },
+      {
+        number: "03",
+        title: "Choose your exam & subjects",
+        description: "Pick GCE O/A-Level, BEPC, Probatoire, BAC (C, D, A4, TI...), WAEC, or University tracks.",
+        detail: "Official past papers, SM-2 decks, and peer study groups adapt immediately to your syllabus.",
+        screenshot: "/screenshots/screenshot-04-past-papers.webp",
+        alt: "MINDORA official past papers catalog screenshot"
+      },
+      {
+        number: "04",
+        title: "Revise with AI & SM-2 flashcards",
+        description: "Ask questions or snap an exercise photo for step-by-step explanations anchored in your PDF notes.",
+        detail: "Lock in formulas using SM-2 spaced repetition and drill weak topics with timed quizzes.",
+        screenshot: "/screenshots/screenshot-02-ai-tutor.webp",
+        alt: "MINDORA AI Tutor with cited sources screenshot"
+      },
+      {
+        number: "05",
+        title: "Track real exam progress",
+        description: "Monitor subject readiness, active streaks, study minutes, and your Mistake Notebook.",
+        detail: "Unlock server-verified achievements and challenge friends to timed 10-question quiz battles.",
+        screenshot: "/screenshots/screenshot-07-progress.webp",
+        alt: "MINDORA progress analytics screenshot"
       }
     ]
   },
@@ -97857,9 +103415,9 @@ const SITE_EN = {
       },
       {
         id: "mock-exams",
-        title: "Mock Exams",
-        shortDesc: "Simulate real exam conditions with a live countdown timer, automated grading, and detailed feedback.",
-        longDesc: "Build timed practice exams customized by subject, duration, and difficulty. Track progress under real exam pressure and inspect full step-by-step explanations after submission.",
+        title: "Practice (Quizzes & Mock Exams)",
+        shortDesc: "Simulate real GCE, BAC, or WAEC exams with a live countdown timer, automated grading, and detailed feedback.",
+        longDesc: "Build quick quizzes or timed practice exams customized by subject, duration, and difficulty (GCE, Probatoire, BAC, WAEC). Inspect full step-by-step explanations and review mistakes automatically inside your Mistake Notebook.",
         benefits: [
           "Real exam timer with resilient answer saving",
           "Immediate scoring with topic breakdown and explanations",
@@ -97944,6 +103502,11 @@ const SITE_EN = {
   reviews: {
     title: "They trust us",
     subtitle: "Authentic student feedback published only after academic moderation.",
+    averageLabel: "Average rating",
+    countLabel: "verified reviews",
+    sortRecent: "Most recent",
+    sortHighest: "Highest rated",
+    sortLowest: "Lowest rated",
     emptyTitle: "Be the first to share your review",
     emptyDescription: "No public student reviews have been approved yet. Share your honest experience after trying MINDORA.",
     leaveReviewCta: "Leave a review",
@@ -98047,8 +103610,17 @@ const SITE_EN = {
   download: {
     title: "Download MINDORA now",
     subtitle: "Free. Works offline. EN + FR.",
+    pageTitle: "Download MINDORA",
+    pageSubtitle: "Take your AI tutor, GCE/BAC/WAEC past papers, and SM-2 flashcards anywhere — on Android, iOS (soon), and the Web.",
+    playStoreLabel: "Google Play",
+    playStoreSub: "Play Store listing",
+    playStoreSoon: "Coming soon",
+    appStoreLabel: "App Store",
+    appStoreSub: "iPhone & iPad",
+    appStoreSoon: "Coming soon",
     androidTitle: "Android App (.APK)",
     androidCta: "Download APK",
+    apkPendingNote: "No signed Android APK binary is compiled on this server yet. You can use the MINDORA Web App right now or join the release waitlist.",
     iosTitle: "iOS App (iPhone & iPad)",
     iosCta: "Coming soon to iOS",
     iosNotifyCta: "Notify me",
@@ -98058,7 +103630,61 @@ const SITE_EN = {
     iosSubmitCta: "Notify me at launch",
     iosSuccess: "You are on the list! We will email you as soon as iOS launches.",
     qrTitle: "Scan from your phone",
-    qrDesc: "Point your phone camera at this QR code to download the Android APK directly."
+    qrDesc: "Point your phone camera at this QR code to open the Android download page.",
+    stepsTitle: "Start in 3 simple steps",
+    steps: [
+      {
+        number: "01",
+        title: "Download",
+        description: "Install the Android app (direct APK) or open the Web App with zero installation."
+      },
+      {
+        number: "02",
+        title: "Create an account",
+        description: "Pick your country, target exam (GCE, BAC, WAEC, University), and subjects."
+      },
+      {
+        number: "03",
+        title: "Revise",
+        description: "Ask the AI Tutor, review SM-2 flashcards, and take timed mock exams."
+      }
+    ],
+    screenshotsTitle: "Real app screenshots",
+    screenshotsSubtitle: "Preview MINDORA on Home, AI Tutor, Flashcards, Mock Exams, Study Groups, and Progress.",
+    requirementsTitle: "System requirements",
+    requirementsAndroid: [
+      "Android 8.0 (Oreo) or newer",
+      "~25 MB free storage for the app binary",
+      "50 MB+ recommended for offline PDF past papers",
+      "Internet connection required for AI Tutor and live chat"
+    ],
+    requirementsIos: [
+      "iOS 15.0 or newer (iPhone & iPad)",
+      "App Store submission in preparation",
+      "Responsive Web App ready in Safari today"
+    ],
+    faqTitle: "Download, storage & offline FAQ",
+    faqItems: [
+      {
+        question: "How large is the MINDORA app?",
+        answer: "The Android APK is under 25 MB. Flashcard decks take only a few kilobytes and each downloaded PDF past paper is typically 0.5–4 MB."
+      },
+      {
+        question: "How can I manage storage space on my phone?",
+        answer: "Open Settings → Storage to inspect exact usage (PDFs, flashcards, logs) and clear cached files without losing your account or saved favorites."
+      },
+      {
+        question: "What works offline without internet?",
+        answer: "SM-2 flashcards, downloaded PDF past papers, favorites, Mistake Notebook, study schedule, and the local calculator work offline. AI Tutor and live chat require internet."
+      },
+      {
+        question: "How do I verify the direct APK file?",
+        answer: "When a signed binary is published, the server verifies its Android signature and exposes its SHA-256 checksum so you can confirm file integrity before installing."
+      }
+    ],
+    shaLabel: "SHA-256 Checksum",
+    versionLabel: "Version",
+    sizeLabel: "Size"
   },
   footer: {
     tagline: "Bilingual AI study companion built for GCE, Probatoire, BAC, and University exam mastery.",
@@ -98277,6 +103903,18 @@ const SITE_FR = {
       title: "Aide & FAQ MINDORA — Support Étudiants & WhatsApp",
       description: "Consulte la FAQ bilingue MINDORA, contacte directement l'équipe support sur WhatsApp ou par e-mail et résous tes questions en quelques minutes."
     },
+    faq: {
+      title: "FAQ MINDORA — GCE, BAC, Paiements, Hors-ligne & Compte",
+      description: "Toutes les réponses sur les annales GCE/BAC/WAEC, le Tuteur IA, les crédits, le mode hors-ligne et la sécurité de ton compte MINDORA."
+    },
+    download: {
+      title: "Télécharger MINDORA — Android APK, Google Play & App Store",
+      description: "Télécharge MINDORA pour Android 8+ (APK direct et QR code) ou inscris-toi à l'alerte iOS 15+. Captures réelles, prérequis et FAQ stockage/hors-ligne."
+    },
+    howItWorks: {
+      title: "Comment ça marche — 5 étapes pour réussir avec MINDORA",
+      description: "Découvre comment télécharger MINDORA, créer ton compte, choisir ton examen (GCE, BAC, WAEC), réviser avec l'IA et suivre ta progression réelle."
+    },
     about: {
       title: "À propos de MINDORA — Mission éducative au Cameroun",
       description: "Découvre l'histoire de MINDORA, notre mission pour la réussite aux examens MINESEC/MINESUP, notre équipe et la feuille de route produit."
@@ -98304,8 +103942,9 @@ const SITE_FR = {
   },
   nav: {
     features: "Fonctionnalités",
+    howItWorks: "Comment ça marche",
     pricing: "Tarifs",
-    help: "Aide",
+    help: "Aide & FAQ",
     about: "À propos",
     contact: "Contact",
     download: "Télécharger",
@@ -98329,21 +103968,66 @@ const SITE_FR = {
   howItWorks: {
     title: "Comment ça marche ?",
     subtitle: "Un parcours simple en trois étapes, calibré sur ton système éducatif et tes matières.",
+    pageTitle: "Comment fonctionne MINDORA en 5 étapes",
+    pageSubtitle: "Du téléchargement jusqu'au suivi de ta progression réelle : un parcours pensé pour les candidats GCE, Probatoire, BAC, WAEC et Université.",
+    viewAllCta: "Voir le guide détaillé en 5 étapes",
     steps: [
       {
         number: "01",
-        title: "Inscris-toi en 2 min",
-        description: "Choisis ton pays, ton système (Francophone, Anglophone, Technique ou Université), ta filière et tes matières."
+        title: "Télécharger",
+        description: "Installe MINDORA sur Android 8+ (APK direct) ou ouvre immédiatement la Web App depuis n'importe quel navigateur."
       },
       {
         number: "02",
-        title: "Apprends avec l'IA",
-        description: "Pose tes questions au Tuteur IA, révise tes cours avec le mode RAG documentaire et mémorise tes fiches SM-2."
+        title: "Créer un compte",
+        description: "Choisis ton pays, ton système (Francophone, Anglophone, Technique ou Université), ta filière et tes matières."
       },
       {
         number: "03",
-        title: "Réussis tes examens",
-        description: "Entraîne-toi sur des examens blancs chronométrés et des annales officielles avec corrigés détaillés."
+        title: "Réviser",
+        description: "Révise avec le Tuteur IA, mémorise tes fiches SM-2, entraîne-toi sur les examens blancs et suis ta progression."
+      }
+    ],
+    fullSteps: [
+      {
+        number: "01",
+        title: "Télécharger MINDORA",
+        description: "Récupère l'APK Android signé ou lance directement la Web App bilingue FR/EN.",
+        detail: "L'application est légère, rapide et conçue pour fonctionner même avec une connexion mobile limitée.",
+        screenshot: "/screenshots/screenshot-01-dashboard.webp",
+        alt: "Tableau de bord MINDORA sur mobile"
+      },
+      {
+        number: "02",
+        title: "Créer ton compte sécurisé",
+        description: "Inscription rapide en moins de 2 minutes avec vérification OTP par e-mail.",
+        detail: "Tes données personnelles (e-mail, téléphone) restent strictement privées et ne sont jamais exposées aux autres élèves.",
+        screenshot: "/screenshots/screenshot-08-onboarding.webp",
+        alt: "Écran d'inscription et configuration MINDORA"
+      },
+      {
+        number: "03",
+        title: "Choisir ton examen et tes matières",
+        description: "Sélectionne GCE O/A-Level, BEPC, Probatoire, BAC (C, D, A4, TI...), WAEC ou Université.",
+        detail: "Les annales officielles, flashcards recommandées et groupes d'étude s'adaptent automatiquement à ta filière.",
+        screenshot: "/screenshots/screenshot-04-past-papers.webp",
+        alt: "Catalogue des annales officielles GCE et BAC"
+      },
+      {
+        number: "04",
+        title: "Réviser avec l'IA et les flashcards SM-2",
+        description: "Pose tes questions ou envoie une photo d'exercice au Tuteur IA ancré sur tes cours PDF.",
+        detail: "Mémorise les formules clés grâce à la répétition espacée SM-2 et teste-toi avec des quiz chronométrés.",
+        screenshot: "/screenshots/screenshot-02-ai-tutor.webp",
+        alt: "Tuteur IA MINDORA avec citations de cours"
+      },
+      {
+        number: "05",
+        title: "Suivre sa progression réelle",
+        description: "Analyse ton taux de préparation par matière, ta série quotidienne (streak) et ton carnet d'erreurs.",
+        detail: "Débloque des badges sur tes progrès réels et défie tes amis en duels chronométrés de 10 questions.",
+        screenshot: "/screenshots/screenshot-07-progress.webp",
+        alt: "Écran de progression et statistiques MINDORA"
       }
     ]
   },
@@ -98392,9 +104076,9 @@ const SITE_FR = {
       },
       {
         id: "mock-exams",
-        title: "Mock Exams",
-        shortDesc: "Simule un examen dans les conditions réelles. Timer, correction automatique, feedback détaillé.",
-        longDesc: "Compose un examen blanc sur mesure par matière, durée et difficulté. Un chronomètre en direct encadre ton épreuve avant l'évaluation instantanée, le score sur 100 % et les explications de chaque erreur.",
+        title: "S'entraîner (Quiz & Examens blancs)",
+        shortDesc: "Simule un examen GCE, BAC ou WAEC dans les conditions réelles. Timer, correction automatique et feedback détaillé.",
+        longDesc: "Compose un quiz rapide ou un examen blanc sur mesure par matière, durée et difficulté (GCE, Probatoire, BAC, WAEC). Un chronomètre en direct encadre ton épreuve avant la correction immédiate et l'ajout automatique au carnet d'erreurs.",
         benefits: [
           "Conditions réelles avec minuteur et sauvegarde automatique",
           "Correction immédiate avec barème et explications détaillées",
@@ -98479,6 +104163,11 @@ const SITE_FR = {
   reviews: {
     title: "Ils nous font confiance",
     subtitle: "Retours authentiques publiés par des étudiants vérifiés après modération.",
+    averageLabel: "Note moyenne",
+    countLabel: "avis vérifiés",
+    sortRecent: "Plus récents",
+    sortHighest: "Mieux notés",
+    sortLowest: "Notes croissantes",
     emptyTitle: "Sois le premier à donner ton avis",
     emptyDescription: "Aucun avis public n'a encore été validé. Partage ton expérience réelle sur MINDORA après ta session d'étude.",
     leaveReviewCta: "Laisser un avis",
@@ -98581,19 +104270,82 @@ const SITE_FR = {
   },
   download: {
     title: "Télécharge MINDORA maintenant",
-    subtitle: "Gratuit. Fonctionne offline. FR + EN.",
+    subtitle: "Gratuit. Fonctionne hors-ligne. FR + EN.",
+    pageTitle: "Télécharger MINDORA",
+    pageSubtitle: "Emporte ton tuteur IA, tes annales GCE/BAC/WAEC et tes fiches SM-2 partout avec toi — sur Android, iOS (bientôt) et Web.",
+    playStoreLabel: "Google Play",
+    playStoreSub: "Fiche Play Store",
+    playStoreSoon: "Bientôt disponible",
+    appStoreLabel: "App Store",
+    appStoreSub: "iPhone & iPad",
+    appStoreSoon: "Bientôt disponible",
     androidTitle: "Application Android (.APK)",
     androidCta: "Télécharger l'APK",
+    apkPendingNote: "Aucun binaire APK signé n'est encore compilé sur ce serveur. En attendant, utilise immédiatement la Web App MINDORA ou inscris-toi aux alertes de sortie.",
     iosTitle: "Version iOS (iPhone & iPad)",
     iosCta: "Bientôt sur iOS",
-    iosNotifyCta: "Notifier moi",
+    iosNotifyCta: "Me notifier",
     iosModalTitle: "Être averti de la sortie iOS",
     iosModalDesc: "Laisse ton adresse e-mail pour recevoir une notification dès que l'application MINDORA pour iOS sera disponible sur l'App Store.",
     iosEmailPlaceholder: "ton.email@exemple.com",
     iosSubmitCta: "M'avertir au lancement",
     iosSuccess: "C'est noté ! Tu recevras un e-mail dès la sortie sur iOS.",
     qrTitle: "Scanner depuis ton téléphone",
-    qrDesc: "Pointe l'appareil photo vers ce QR code pour télécharger directement l'APK Android."
+    qrDesc: "Pointe l'appareil photo vers ce QR code pour accéder au téléchargement Android.",
+    stepsTitle: "Commence en 3 étapes simples",
+    steps: [
+      {
+        number: "01",
+        title: "Télécharger",
+        description: "Récupère l'application Android (APK direct) ou ouvre la version Web sans installation."
+      },
+      {
+        number: "02",
+        title: "Créer un compte",
+        description: "Sélectionne ton pays, ton examen (GCE, BAC, WAEC, Université) et tes matières."
+      },
+      {
+        number: "03",
+        title: "Réviser",
+        description: "Pose tes questions au Tuteur IA, révise tes fiches SM-2 et lance tes examens blancs."
+      }
+    ],
+    screenshotsTitle: "Captures réelles de l'application",
+    screenshotsSubtitle: "Découvre l'interface mobile MINDORA sur Accueil, Tuteur IA, Flashcards, Quiz, Groupes et Progression.",
+    requirementsTitle: "Configuration requise",
+    requirementsAndroid: [
+      "Android 8.0 (Oreo) ou supérieur",
+      "~25 Mo d'espace libre pour l'application",
+      "50 Mo+ recommandés pour les annales PDF hors-ligne",
+      "Connexion requise pour le Tuteur IA et le chat temps réel"
+    ],
+    requirementsIos: [
+      "iOS 15.0 ou supérieur (iPhone & iPad)",
+      "Publication App Store en cours de préparation",
+      "Web App responsive compatible Safari dès maintenant"
+    ],
+    faqTitle: "FAQ téléchargement, stockage & hors-ligne",
+    faqItems: [
+      {
+        question: "Quelle est la taille de l'application MINDORA ?",
+        answer: "L'APK Android pèse moins de 25 Mo. Les paquets de flashcards ne prennent que quelques kilo-octets et chaque annale PDF téléchargée occupe environ 0,5 à 4 Mo."
+      },
+      {
+        question: "Comment gérer l'espace de stockage sur mon téléphone ?",
+        answer: "Rends-toi dans Paramètres → Stockage pour consulter la répartition exacte (PDF, fiches, journaux) et vider le cache hors-ligne sans perdre ton compte ni tes favoris."
+      },
+      {
+        question: "Que puis-je utiliser sans connexion internet ?",
+        answer: "Tes fiches SM-2, tes annales PDF téléchargées, tes favoris, ton carnet d'erreurs, ton planning et la calculatrice locale fonctionnent hors-ligne. Le Tuteur IA et les chats nécessitent internet."
+      },
+      {
+        question: "L'application est-elle sûre à installer hors Google Play ?",
+        answer: "Oui : lorsque le build signé est disponible, le serveur vérifie sa signature Android et affiche l'empreinte SHA-256 pour que tu puisses contrôler l'intégrité du fichier."
+      }
+    ],
+    shaLabel: "Empreinte SHA-256",
+    versionLabel: "Version",
+    sizeLabel: "Taille"
   },
   footer: {
     tagline: "Compagnon d'étude IA bilingue conçu pour la réussite aux examens GCE, Probatoire, BAC et Université.",
@@ -100893,6 +106645,19 @@ const SettingsView = () => {
             ] })
           ] })
         ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "px-4 py-3.5 sm:px-5", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          MindoraSwitch,
+          {
+            checked: state.notificationPrefs.sessionRemindersEnabled !== false && state.notificationPrefs.studyReminders !== false,
+            onChange: (next) => updateNotificationPrefs({
+              ...state.notificationPrefs,
+              studyReminders: next ? true : state.notificationPrefs.studyReminders,
+              sessionRemindersEnabled: next
+            }),
+            label: isFr ? "Rappels des séances du Planner" : "Planner Session Reminders",
+            description: isFr ? "Notification locale à l'heure exacte de chaque séance planifiée (7 prochains jours)" : "Local notification at the exact start time of each scheduled session (next 7 days)"
+          }
+        ) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "button",
           {
@@ -103734,6 +109499,13 @@ const AdminDashboardView = () => {
       perm: "notifications.broadcast",
       title: isFr ? "Notifications & Duels" : "Broadcast & Battles",
       desc: isFr ? "Diffuser des annonces ciblées et modérer les duels entre étudiants." : "Broadcast announcements by level and moderate peer quiz battles."
+    },
+    {
+      path: "/admin/reviews",
+      icon: Star,
+      perm: "content.manage",
+      title: isFr ? "Modération des avis" : "Reviews Moderation",
+      desc: isFr ? "Valider ou rejeter les avis étudiants affichés sur le site public." : "Approve or reject student reviews shown on the public homepage."
     }
   ];
   const permittedModules = modules.filter((mod) => hasAdminPermission(state.user.role, mod.perm));
@@ -104596,7 +110368,8 @@ const AdminFaqView = () => {
                     { value: "Account", label: isFr ? "Compte" : "Account" },
                     { value: "AI", label: "AI" },
                     { value: "Payments", label: isFr ? "Paiements" : "Payments" },
-                    { value: "Technical", label: isFr ? "Technique" : "Technical" }
+                    { value: "Technical", label: isFr ? "Technique" : "Technical" },
+                    { value: "Offline", label: isFr ? "Hors-ligne" : "Offline" }
                   ],
                   onSelect: (val) => setEditing({ ...editing, category: val }),
                   buttonClassName: "!mt-0 min-h-[42px]"
@@ -110809,29 +116582,310 @@ const AdminRolesView = () => {
     )
   ] }) });
 };
+const STATUS_BADGE = {
+  pending: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
+  approved: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
+  rejected: "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+};
+const AdminReviewsView = () => {
+  const {
+    state,
+    goBack,
+    navigate,
+    adminFetchReviews,
+    adminUpdateReviewStatus
+  } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const canManage = hasAdminPermission(state.user.role, "content.manage");
+  const [reviews, setReviews] = reactExports.useState([]);
+  const [loading, setLoading] = reactExports.useState(true);
+  const [error2, setError] = reactExports.useState(null);
+  const [statusFilter, setStatusFilter] = reactExports.useState("all");
+  const [query, setQuery] = reactExports.useState("");
+  const [busyId, setBusyId] = reactExports.useState(null);
+  const loadReviews = reactExports.useCallback(async () => {
+    if (!canManage) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    const rows = await adminFetchReviews();
+    if (rows === null) {
+      setError(
+        isFr ? "Impossible de charger les avis étudiants." : "Unable to load student reviews."
+      );
+    } else {
+      setReviews(rows);
+    }
+    setLoading(false);
+  }, [adminFetchReviews, canManage, isFr]);
+  reactExports.useEffect(() => {
+    loadReviews();
+  }, [loadReviews]);
+  const counts = reactExports.useMemo(() => {
+    const out = { all: reviews.length, pending: 0, approved: 0, rejected: 0 };
+    for (const r2 of reviews) {
+      if (r2.status === "pending") out.pending += 1;
+      else if (r2.status === "approved") out.approved += 1;
+      else if (r2.status === "rejected") out.rejected += 1;
+    }
+    return out;
+  }, [reviews]);
+  const filtered = reactExports.useMemo(() => {
+    const q2 = query.trim().toLowerCase();
+    return reviews.filter((r2) => {
+      if (statusFilter !== "all" && r2.status !== statusFilter) return false;
+      if (!q2) return true;
+      return `${r2.userName} ${r2.school} ${r2.city} ${r2.level} ${r2.comment}`.toLowerCase().includes(q2);
+    });
+  }, [query, reviews, statusFilter]);
+  const avgApproved = reactExports.useMemo(() => {
+    const approved = reviews.filter((r2) => r2.status === "approved");
+    if (approved.length === 0) return 0;
+    const sum = approved.reduce((acc, r2) => acc + (Number(r2.rating) || 0), 0);
+    return Math.round(sum / approved.length * 10) / 10;
+  }, [reviews]);
+  const handleSetStatus = async (id2, status) => {
+    setBusyId(id2);
+    const updated = await adminUpdateReviewStatus(id2, status);
+    setBusyId(null);
+    if (updated) {
+      setReviews((prev) => prev.map((r2) => r2.id === id2 ? updated : r2));
+    }
+  };
+  if (!canManage) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        PageHeader,
+        {
+          title: isFr ? "Modération des avis" : "Reviews Moderation",
+          onBack: goBack
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "learn",
+          title: isFr ? "Permission requise" : "Permission Required",
+          description: isFr ? "Votre rôle actuel ne dispose pas de la permission content.manage pour modérer les avis publics." : "Your current role does not include content.manage to moderate public reviews.",
+          action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/admin"),
+              className: "min-h-[44px] rounded-xl bg-indigo-600 px-5 text-sm font-semibold text-white hover:bg-indigo-700",
+              children: isFr ? "Retour à l'admin" : "Back to Admin"
+            }
+          )
+        }
+      )
+    ] });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(PullToRefresh, { onRefresh: loadReviews, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      PageHeader,
+      {
+        title: isFr ? "Modération des avis publics" : "Public Reviews Moderation",
+        subtitle: isFr ? "Vous êtes ici : validation des vrais avis étudiants affichés sur la page d'accueil publique." : "You are here: approve or reject verified student reviews shown on the public homepage.",
+        onBack: () => navigate("/admin"),
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: loadReviews,
+            className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `h-4 w-4 ${loading ? "animate-spin" : ""}` }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Actualiser" : "Refresh" })
+            ]
+          }
+        )
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:grid-cols-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-slate-400", children: isFr ? "En attente" : "Pending" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-display text-2xl font-extrabold text-amber-600 tabular-nums dark:text-amber-400", children: counts.pending })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-slate-400", children: isFr ? "Approuvés" : "Approved" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-display text-2xl font-extrabold text-emerald-600 tabular-nums dark:text-emerald-400", children: counts.approved })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-slate-400", children: isFr ? "Rejetés" : "Rejected" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-display text-2xl font-extrabold text-rose-600 tabular-nums dark:text-rose-400", children: counts.rejected })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-slate-400", children: isFr ? "Note moyenne" : "Avg. Rating" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 flex items-center gap-1.5 font-display text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "h-5 w-5 fill-amber-400 text-amber-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: counts.approved > 0 ? avgApproved.toFixed(1) : "—" })
+        ] })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraCard, { className: "p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-3 md:flex-row md:items-center md:justify-between", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: [
+        { id: "all", label: isFr ? `Tous (${counts.all})` : `All (${counts.all})` },
+        {
+          id: "pending",
+          label: isFr ? `En attente (${counts.pending})` : `Pending (${counts.pending})`
+        },
+        {
+          id: "approved",
+          label: isFr ? `Approuvés (${counts.approved})` : `Approved (${counts.approved})`
+        },
+        {
+          id: "rejected",
+          label: isFr ? `Rejetés (${counts.rejected})` : `Rejected (${counts.rejected})`
+        }
+      ].map((tab) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => setStatusFilter(tab.id),
+          className: `min-h-[40px] rounded-xl px-3.5 text-xs font-semibold transition ${statusFilter === tab.id ? "bg-indigo-600 text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"}`,
+          children: tab.label
+        },
+        tab.id
+      )) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative w-full md:max-w-xs", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "text",
+            value: query,
+            onChange: (e2) => setQuery(e2.target.value),
+            placeholder: isFr ? "Filtrer par nom, école, texte..." : "Filter by name, school, text...",
+            className: "h-11 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+          }
+        )
+      ] })
+    ] }) }),
+    loading ? /* @__PURE__ */ jsxRuntimeExports.jsx(CardListSkeleton, { cards: 3 }) : error2 ? /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-6 text-center", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-rose-600 dark:text-rose-400", children: error2 }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: loadReviews,
+          className: "mt-4 min-h-[44px] rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white hover:bg-indigo-700",
+          children: isFr ? "Réessayer" : "Retry"
+        }
+      )
+    ] }) : filtered.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+      EmptyState,
+      {
+        illustration: "learn",
+        title: isFr ? "Aucun avis dans cette vue" : "No reviews in this view",
+        description: isFr ? "Les avis soumis par les étudiants connectés depuis la page d'accueil apparaîtront ici avant publication." : "Reviews submitted by authenticated students on the public homepage appear here for moderation before publishing."
+      }
+    ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: filtered.map((rev) => {
+      const isBusy = busyId === rev.id;
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraCard, { className: "p-5", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col justify-between gap-4 sm:flex-row sm:items-start", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display text-sm font-bold text-slate-900 dark:text-white", children: rev.userName }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: `rounded-lg px-2 py-0.5 text-[11px] font-semibold ${STATUS_BADGE[rev.status]}`,
+                children: rev.status === "pending" ? isFr ? "En attente" : "Pending" : rev.status === "approved" ? isFr ? "Approuvé" : "Approved" : isFr ? "Rejeté" : "Rejected"
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[11px] text-slate-400 tabular-nums", children: rev.createdAt })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1", "aria-label": `${rev.rating} / 5`, children: [
+            [1, 2, 3, 4, 5].map((star) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+              Star,
+              {
+                className: `h-4 w-4 ${star <= rev.rating ? "fill-amber-400 text-amber-400" : "text-slate-200 dark:text-slate-700"}`
+              },
+              star
+            )),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-2 text-xs text-slate-500 dark:text-slate-400", children: [rev.school, rev.city, rev.level].filter(Boolean).join(" · ") })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm leading-relaxed text-slate-700 dark:text-slate-300", children: [
+            "“",
+            rev.comment,
+            "”"
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 flex-wrap gap-2", children: [
+          rev.status !== "approved" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: isBusy,
+              onClick: () => handleSetStatus(rev.id, "approved"),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-50",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Approuver" : "Approve" })
+              ]
+            }
+          ),
+          rev.status !== "rejected" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: isBusy,
+              onClick: () => handleSetStatus(rev.id, "rejected"),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Rejeter" : "Reject" })
+              ]
+            }
+          ),
+          rev.status !== "pending" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: isBusy,
+              onClick: () => handleSetStatus(rev.id, "pending"),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "En attente" : "Pending" })
+              ]
+            }
+          )
+        ] })
+      ] }) }, rev.id);
+    }) })
+  ] }) });
+};
 const PublicHomeView = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicHomeView-B-ep_SIO.js"), true ? __vite__mapDeps([0,1]) : void 0).then((m2) => ({ default: m2.PublicHomeView }))
+  () => __vitePreload(() => import("./PublicHomeView-C5mxDogk.js"), true ? __vite__mapDeps([0,1]) : void 0).then((m2) => ({ default: m2.PublicHomeView }))
 );
 const FeaturesPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-N76FbmfF.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.FeaturesPage }))
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.FeaturesPage }))
 );
 const PricingPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-N76FbmfF.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PricingPage }))
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PricingPage }))
 );
 const PublicHelpPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-N76FbmfF.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicHelpPage }))
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicHelpPage }))
+);
+const DownloadPage = reactExports.lazy(
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.DownloadPage }))
+);
+const HowItWorksPage = reactExports.lazy(
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.HowItWorksPage }))
 );
 const PublicAboutPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-N76FbmfF.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicAboutPage }))
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicAboutPage }))
 );
 const ContactPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-N76FbmfF.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ContactPage }))
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ContactPage }))
 );
 const LegalPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-N76FbmfF.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.LegalPage }))
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.LegalPage }))
 );
 const NotFoundPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-N76FbmfF.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.NotFoundPage }))
+  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.NotFoundPage }))
 );
 const PublicPageFallback = () => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen bg-[#F8FAFC] dark:bg-[#0A0E1A]", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mx-auto max-w-5xl px-4 py-12", children: /* @__PURE__ */ jsxRuntimeExports.jsx(DashboardSkeleton, {}) }) });
 const RedirectToLogin = () => {
@@ -110845,6 +116899,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/home",
   "/search",
   "/ai",
+  "/express-revision",
   "/planner",
   "/session/",
   "/learn",
@@ -110857,6 +116912,7 @@ const PROTECTED_ROUTE_PREFIXES = [
   "/quiz",
   "/messages",
   "/groups",
+  "/community",
   "/achievements",
   "/battles",
   "/leaderboard",
@@ -110953,6 +117009,9 @@ const MindoraRouter = () => {
     if (isNativeMobile) return null;
     if (routePath === "/" || routePath === "/welcome") return /* @__PURE__ */ jsxRuntimeExports.jsx(PublicHomeView, {});
     if (routePath === "/features") return /* @__PURE__ */ jsxRuntimeExports.jsx(FeaturesPage, {});
+    if (routePath === "/how-it-works") return /* @__PURE__ */ jsxRuntimeExports.jsx(HowItWorksPage, {});
+    if (routePath === "/download") return /* @__PURE__ */ jsxRuntimeExports.jsx(DownloadPage, {});
+    if (routePath === "/faq") return /* @__PURE__ */ jsxRuntimeExports.jsx(PublicHelpPage, {});
     if (routePath === "/pricing") return /* @__PURE__ */ jsxRuntimeExports.jsx(PricingPage, {});
     if (routePath === "/contact") return /* @__PURE__ */ jsxRuntimeExports.jsx(ContactPage, {});
     if (routePath === "/404") return /* @__PURE__ */ jsxRuntimeExports.jsx(NotFoundPage, {});
@@ -110993,7 +117052,7 @@ const MindoraRouter = () => {
     if (isProtected) {
       return /* @__PURE__ */ jsxRuntimeExports.jsx(RedirectToLogin, {});
     }
-    const pub = renderPublicStandalone() || (routePath === "/help" ? /* @__PURE__ */ jsxRuntimeExports.jsx(PublicHelpPage, {}) : routePath === "/about" ? /* @__PURE__ */ jsxRuntimeExports.jsx(PublicAboutPage, {}) : /* @__PURE__ */ jsxRuntimeExports.jsx(NotFoundPage, {}));
+    const pub = renderPublicStandalone() || (routePath === "/help" || routePath === "/faq" ? /* @__PURE__ */ jsxRuntimeExports.jsx(PublicHelpPage, {}) : routePath === "/about" ? /* @__PURE__ */ jsxRuntimeExports.jsx(PublicAboutPage, {}) : /* @__PURE__ */ jsxRuntimeExports.jsx(NotFoundPage, {}));
     return /* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.Suspense, { fallback: /* @__PURE__ */ jsxRuntimeExports.jsx(PublicPageFallback, {}), children: pub });
   }
   if (!state.user.onboardingCompleted) {
@@ -111009,7 +117068,7 @@ const MindoraRouter = () => {
     ) });
   }
   const isLegalRoute = ["/privacy", "/terms", "/cookies"].includes(routePath);
-  const standaloneForAuthed = isLegalRoute || !isNativeMobile && routePath !== "/" && routePath !== "/welcome" && ["/features", "/pricing", "/contact", "/404"].includes(routePath) ? renderPublicStandalone() : null;
+  const standaloneForAuthed = isLegalRoute || !isNativeMobile && routePath !== "/" && routePath !== "/welcome" && ["/features", "/how-it-works", "/download", "/faq", "/pricing", "/contact", "/404"].includes(routePath) ? renderPublicStandalone() : null;
   if (standaloneForAuthed) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.Suspense, { fallback: /* @__PURE__ */ jsxRuntimeExports.jsx(PublicPageFallback, {}), children: standaloneForAuthed });
   }
@@ -111018,6 +117077,7 @@ const MindoraRouter = () => {
     if (routePath === "/search") return /* @__PURE__ */ jsxRuntimeExports.jsx(GlobalSearchView, {});
     if (routePath === "/progress") return /* @__PURE__ */ jsxRuntimeExports.jsx(ProgressAnalyticsView, {});
     if (routePath === "/ai") return /* @__PURE__ */ jsxRuntimeExports.jsx(AiTutorView, {});
+    if (routePath === "/express-revision") return /* @__PURE__ */ jsxRuntimeExports.jsx(ExpressRevisionView, {});
     if (routePath === "/planner") return /* @__PURE__ */ jsxRuntimeExports.jsx(PlannerListView, {});
     if (routePath === "/planner/create") return /* @__PURE__ */ jsxRuntimeExports.jsx(PlannerCreateView, {});
     if (routePath.startsWith("/planner/detail/")) {
@@ -111067,7 +117127,9 @@ const MindoraRouter = () => {
     if (routePath.startsWith("/groups/")) {
       return /* @__PURE__ */ jsxRuntimeExports.jsx(GroupChatView, { groupId: routePath.replace("/groups/", "") });
     }
+    if (routePath === "/community") return /* @__PURE__ */ jsxRuntimeExports.jsx(CommunityFeedView, {});
     if (routePath === "/admin") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminDashboardView, {});
+    if (routePath === "/admin/community") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminCommunityView, {});
     if (routePath === "/admin/audit-logs") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminAuditLogsView, {});
     if (routePath === "/admin/roles") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminRolesView, {});
     if (routePath === "/admin/activity") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminActivityView, {});
@@ -111086,6 +117148,7 @@ const MindoraRouter = () => {
     if (routePath === "/admin/faq") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminFaqView, {});
     if (routePath === "/admin/about") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminAboutView, {});
     if (routePath === "/admin/feedback") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminFeedbackView, {});
+    if (routePath === "/admin/reviews") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminReviewsView, {});
     if (routePath === "/admin/content") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminOfficialContentView, {});
     if (routePath === "/admin/subscriptions") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminSubscriptionsView, {});
     if (routePath === "/admin/operations") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminOperationsView, {});
@@ -111152,29 +117215,30 @@ async function mountApp() {
 mountApp();
 export {
   AppLanguage as A,
-  Award as B,
+  CircleCheck as B,
   Check as C,
   Download as D,
-  UserCheck as E,
+  ExternalLink as E,
   FileText as F,
-  MessageSquare as G,
-  BookOpen as H,
-  MindoraLogo as I,
-  Globe as J,
-  AnimatePresence as K,
+  Globe as G,
+  Send as H,
+  resetCookieConsent as I,
+  setCookieConsent as J,
+  MindoraLogo as K,
   Layers as L,
   MotionConfig as M,
-  CircleAlert as N,
-  buildRequestInit as O,
+  AnimatePresence as N,
+  CircleAlert as O,
   Phone as P,
   QRCodeSVG as Q,
   ResponsiveModal as R,
   Smartphone as S,
   Trophy as T,
   UserPlus as U,
-  Encoding as V,
+  buildRequestInit as V,
   WebPlugin as W,
   X,
+  Encoding as Y,
   ArrowRight as a,
   Sparkles as b,
   createLucideIcon as c,
@@ -111183,22 +117247,22 @@ export {
   ChartColumn as f,
   Users as g,
   Calendar as h,
-  MessageCircle as i,
+  Star as i,
   jsxRuntimeExports as j,
-  Mail as k,
-  ArrowLeft as l,
+  MessageCircle as k,
+  Mail as l,
   motion as m,
-  ChevronDown as n,
-  ShieldCheck as o,
-  MapPin as p,
-  Search as q,
+  resolveApiUrl as n,
+  Copy as o,
+  ChevronDown as p,
+  getCookieConsent as q,
   reactExports as r,
   siteStrings as s,
   trackEvent as t,
   useMindora as u,
-  CircleCheck as v,
-  Send as w,
-  TrendingUp as x,
-  Flame as y,
-  Clock as z
+  COOKIE_CONSENT_EVENT as v,
+  ArrowLeft as w,
+  ShieldCheck as x,
+  MapPin as y,
+  Search as z
 };

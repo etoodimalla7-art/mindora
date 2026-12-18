@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
-import { Check, Loader2, Search, Send, Users, UserCheck, X } from "lucide-react";
+import { Check, Globe, Loader2, Search, Send, Users, UserCheck, X } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
-import { AppLanguage } from "../types/mindora";
+import { AppLanguage, CommunityResourceType } from "../types/mindora";
 import { ModalContainer } from "./MindoraComponents";
 
 export type ShareableResourceType = "document" | "past_paper" | "flashcard_deck";
@@ -23,8 +23,9 @@ export const ShareResourceModal: React.FC<ShareResourceModalProps> = ({
   resourceTitle,
   resourceSubtitle,
 }) => {
-  const { state, shareResourceToPeers } = useMindora();
+  const { state, shareResourceToPeers, createCommunityPost } = useMindora();
   const isFr = state.language === AppLanguage.FR;
+  const [publishingPublic, setPublishingPublic] = useState(false);
 
   const [tab, setTab] = useState<"friends" | "groups">("friends");
   const [query, setQuery] = useState("");
@@ -287,30 +288,67 @@ export const ShareResourceModal: React.FC<ShareResourceModalProps> = ({
           />
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]">
           <button
             type="button"
-            onClick={onClose}
-            className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
+            disabled={publishingPublic || sending}
+            onClick={async () => {
+              setPublishingPublic(true);
+              const mappedType: CommunityResourceType =
+                resourceType === "flashcard_deck"
+                  ? "deck"
+                  : resourceType === "past_paper"
+                    ? "paper"
+                    : "document";
+              const post = await createCommunityPost({
+                resourceType: mappedType,
+                resourceId,
+                subject: resourceSubtitle?.split("·")[0]?.trim() || state.user.subjects[0] || "General",
+                title: resourceTitle,
+                summary:
+                  note.trim() ||
+                  (isFr
+                    ? `Ressource partagée : ${resourceTitle}`
+                    : `Shared resource: ${resourceTitle}`),
+              });
+              setPublishingPublic(false);
+              if (post) onClose();
+            }}
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300"
           >
-            {isFr ? "Annuler" : "Cancel"}
-          </button>
-          <button
-            type="submit"
-            disabled={totalSelected === 0 || sending}
-            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
-          >
-            {sending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
+            {publishingPublic ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <Send className="h-3.5 w-3.5" />
+              <Globe className="h-3.5 w-3.5" />
             )}
-            <span>
-              {isFr
-                ? `Envoyer (${totalSelected})`
-                : `Send (${totalSelected})`}
-            </span>
+            <span>{isFr ? "Publier à la communauté" : "Post to Community"}</span>
           </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="btn-interactive min-h-[44px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#94A3B8]"
+            >
+              {isFr ? "Annuler" : "Cancel"}
+            </button>
+            <button
+              type="submit"
+              disabled={totalSelected === 0 || sending}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              {sending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {isFr
+                  ? `Envoyer (${totalSelected})`
+                  : `Send (${totalSelected})`}
+              </span>
+            </button>
+          </div>
         </div>
       </form>
     </ModalContainer>

@@ -1,5 +1,5 @@
-import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, i as MessageCircle, k as Mail, m as motion, C as Check, a as ArrowRight, l as ArrowLeft, n as ChevronDown, o as ShieldCheck, p as MapPin, q as Search, P as Phone, M as MotionConfig, v as CircleCheck, w as Send } from "./index-CXfKAuwm.js";
-import { u as usePageSeo, F as FeaturePhoneMockup, P as PublicNavbar, a as PublicFooter } from "./PublicLayout-BqzJ7g0y.js";
+import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, k as MessageCircle, l as Mail, n as resolveApiUrl, E as ExternalLink, Q as QRCodeSVG, D as Download, G as Globe, o as Copy, S as Smartphone, C as Check, p as ChevronDown, m as motion, a as ArrowRight, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, w as ArrowLeft, x as ShieldCheck, y as MapPin, z as Search, P as Phone, M as MotionConfig, B as CircleCheck, H as Send, I as resetCookieConsent, J as setCookieConsent } from "./index-DZzJ_sKD.js";
+import { u as usePageSeo, A as AppScreenshot, I as IosNotifyModal, b as ApkUnavailableModal, F as FEATURE_SCREENSHOT_MAP, P as PublicNavbar, a as PublicFooter } from "./PublicLayout-CFi2zpa5.js";
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -153,7 +153,8 @@ const FeaturesPage = () => {
     title: copy.seo.features.title,
     description: copy.seo.features.description,
     path: "/features",
-    language: state.language
+    language: state.language,
+    image: "/screenshots/screenshot-01-dashboard.webp"
   });
   reactExports.useEffect(() => {
     trackEvent("pageview", { page: "features", lang: state.language });
@@ -184,24 +185,441 @@ const FeaturesPage = () => {
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: b })
                 ] }, b)) })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(FeaturePhoneMockup, { type: item.mockupType, isFr }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                AppScreenshot,
+                {
+                  src: FEATURE_SCREENSHOT_MAP[item.mockupType].src,
+                  alt: isFr ? FEATURE_SCREENSHOT_MAP[item.mockupType].altFr : FEATURE_SCREENSHOT_MAP[item.mockupType].altEn
+                }
+              ) })
             ]
           },
           item.id
         );
       }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mx-auto mt-20 max-w-3xl px-4 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "button",
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto mt-20 flex max-w-3xl flex-wrap justify-center gap-3 px-4 text-center", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/download"),
+            className: "inline-flex h-12 items-center gap-2 rounded-xl bg-[#4F46E5] px-7 text-sm font-semibold text-white transition hover:bg-[#4338CA]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.nav.download })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/register"),
+            className: "inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-7 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaWebApp }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
+            ]
+          }
+        )
+      ] })
+    ] })
+  ] });
+};
+const formatBytesMb = (bytes) => {
+  if (!bytes || !Number.isFinite(bytes)) return null;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+const DownloadPage = () => {
+  const { state, navigate, hasNativeApk, showToast } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const [iosModalOpen, setIosModalOpen] = reactExports.useState(false);
+  const [apkModalOpen, setApkModalOpen] = reactExports.useState(false);
+  const [openFaq, setOpenFaq] = reactExports.useState(0);
+  const [versionInfo, setVersionInfo] = reactExports.useState(null);
+  reactExports.useEffect(() => {
+    trackEvent("pageview", { page: "download", lang: state.language });
+    fetch(resolveApiUrl("/api/app/version")).then((res) => res.ok ? res.json() : null).then((data) => {
+      if (data) setVersionInfo(data);
+    }).catch(() => {
+    });
+  }, [state.language]);
+  const faqSchema = reactExports.useMemo(() => copy.download.faqItems, [copy.download.faqItems]);
+  usePageSeo({
+    title: copy.seo.download.title,
+    description: copy.seo.download.description,
+    path: "/download",
+    language: state.language,
+    image: "/screenshots/screenshot-01-dashboard.webp",
+    faqSchema,
+    appSchema: {}
+  });
+  const binaryReady = Boolean((versionInfo == null ? void 0 : versionInfo.hasNativeBinary) ?? hasNativeApk);
+  const playStoreUrl = (versionInfo == null ? void 0 : versionInfo.playStoreUrl) || null;
+  const appStoreUrl = (versionInfo == null ? void 0 : versionInfo.appStoreUrl) || null;
+  const sizeLabel = formatBytesMb((versionInfo == null ? void 0 : versionInfo.apkSizeBytes) ?? null);
+  const qrUrl = typeof window !== "undefined" ? `${window.location.origin}${binaryReady ? "/app-release.apk" : "/download"}` : `https://mindora.dev${binaryReady ? "/app-release.apk" : "/download"}`;
+  const screenshots = reactExports.useMemo(
+    () => [
+      {
+        src: "/screenshots/screenshot-01-dashboard.webp",
+        label: isFr ? "Accueil" : "Home",
+        alt: isFr ? "Capture réelle de l'écran d'accueil MINDORA" : "Real MINDORA home screen"
+      },
+      {
+        src: "/screenshots/screenshot-02-ai-tutor.webp",
+        label: isFr ? "Tuteur IA" : "AI Tutor",
+        alt: isFr ? "Capture réelle du Tuteur IA MINDORA" : "Real MINDORA AI Tutor screen"
+      },
+      {
+        src: "/screenshots/screenshot-05-flashcards.webp",
+        label: "Flashcards SM-2",
+        alt: isFr ? "Capture réelle des flashcards SM-2" : "Real MINDORA SM-2 flashcards screen"
+      },
+      {
+        src: "/screenshots/screenshot-03-mock-exam.webp",
+        label: isFr ? "Quiz & Examens" : "Quiz & Mock Exams",
+        alt: isFr ? "Capture réelle d'un examen blanc MINDORA" : "Real MINDORA mock exam screen"
+      },
+      {
+        src: "/screenshots/screenshot-06-study-groups.webp",
+        label: isFr ? "Chat & Groupes" : "Chat & Groups",
+        alt: isFr ? "Capture réelle des groupes d'étude MINDORA" : "Real MINDORA study groups screen"
+      },
+      {
+        src: "/screenshots/screenshot-07-progress.webp",
+        label: isFr ? "Profil & Progression" : "Profile & Progress",
+        alt: isFr ? "Capture réelle du suivi de progression" : "Real MINDORA progress screen"
+      }
+    ],
+    [isFr]
+  );
+  const copySha = async () => {
+    if (!(versionInfo == null ? void 0 : versionInfo.apkSha256)) return;
+    try {
+      await navigator.clipboard.writeText(versionInfo.apkSha256);
+      showToast(isFr ? "Empreinte SHA-256 copiée" : "SHA-256 checksum copied", "success");
+    } catch {
+      showToast(isFr ? "Copie impossible" : "Copy failed", "error");
+    }
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PublicShell, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] py-16 text-white lg:py-24", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-6 lg:col-span-7", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold uppercase tracking-widest text-indigo-100", children: isFr ? "Android 8+ · iOS 15+ · Web App" : "Android 8+ · iOS 15+ · Web App" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl text-balance", children: copy.download.pageTitle }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "max-w-2xl text-base leading-relaxed text-indigo-100 sm:text-lg", children: copy.download.pageSubtitle }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 pt-2 sm:grid-cols-2", children: [
+          playStoreUrl ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "a",
+            {
+              href: playStoreUrl,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              onClick: () => trackEvent("apk_download_click", { store: "google_play" }),
+              className: "flex min-h-[64px] items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3 text-slate-900 shadow-lg transition hover:bg-indigo-50",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-slate-500", children: copy.download.playStoreSub }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display text-base font-extrabold text-[#4F46E5]", children: copy.download.playStoreLabel })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-4 w-4 shrink-0 text-[#4F46E5]" })
+              ]
+            }
+          ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-[64px] flex-col justify-center rounded-2xl border border-white/25 bg-white/10 px-5 py-3 backdrop-blur-xs", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display text-base font-bold text-white", children: copy.download.playStoreLabel }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs text-indigo-100", children: copy.download.playStoreSoon })
+          ] }),
+          appStoreUrl ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "a",
+            {
+              href: appStoreUrl,
+              target: "_blank",
+              rel: "noopener noreferrer",
+              onClick: () => trackEvent("apk_download_click", { store: "app_store" }),
+              className: "flex min-h-[64px] items-center justify-between gap-3 rounded-2xl bg-white px-5 py-3 text-slate-900 shadow-lg transition hover:bg-indigo-50",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-slate-500", children: copy.download.appStoreSub }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display text-base font-extrabold text-[#4F46E5]", children: copy.download.appStoreLabel })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-4 w-4 shrink-0 text-[#4F46E5]" })
+              ]
+            }
+          ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-[64px] items-center justify-between gap-2 rounded-2xl border border-white/25 bg-white/10 px-5 py-3 backdrop-blur-xs", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block font-display text-base font-bold text-white", children: copy.download.appStoreLabel }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs text-indigo-100", children: copy.download.appStoreSoon })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setIosModalOpen(true),
+                className: "min-h-[38px] shrink-0 rounded-xl bg-white/20 px-3 text-xs font-semibold text-white transition hover:bg-white/30",
+                children: copy.download.iosNotifyCta
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4 rounded-2xl border border-white/20 bg-white/10 p-5 backdrop-blur-sm sm:flex-row sm:items-center", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 self-start rounded-xl bg-white p-2.5 sm:self-center", children: /* @__PURE__ */ jsxRuntimeExports.jsx(QRCodeSVG, { value: qrUrl, size: 104, level: "M" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-base font-bold text-white", children: copy.download.androidTitle }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-indigo-100", children: binaryReady ? copy.download.qrDesc : copy.download.apkPendingNote }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 pt-1", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "a",
+                {
+                  href: "/app-release.apk",
+                  download: "mindora-app-release.apk",
+                  onClick: (e) => {
+                    trackEvent("apk_download_click", {
+                      source: "download_page",
+                      hasNativeApk: binaryReady
+                    });
+                    if (!binaryReady) {
+                      e.preventDefault();
+                      setApkModalOpen(true);
+                    }
+                  },
+                  className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-white px-5 text-xs font-bold text-[#4F46E5] shadow-md transition hover:bg-indigo-50",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-4 w-4" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.download.androidCta })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => navigate("/register"),
+                  className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/35 bg-indigo-950/30 px-4 text-xs font-semibold text-white transition hover:bg-indigo-950/50",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-4 w-4" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Utiliser la Web App" : "Open Web App" })
+                  ]
+                }
+              )
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 font-mono text-[11px] text-indigo-100 tabular-nums", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                copy.download.versionLabel,
+                ": v",
+                (versionInfo == null ? void 0 : versionInfo.latestVersion) || "1.0.1"
+              ] }),
+              sizeLabel && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                copy.download.sizeLabel,
+                ": ",
+                sizeLabel
+              ] }),
+              (versionInfo == null ? void 0 : versionInfo.apkSha256) && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: copySha,
+                  className: "inline-flex items-center gap-1 underline hover:text-white",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "h-3 w-3" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                      copy.download.shaLabel,
+                      ": ",
+                      versionInfo.apkSha256.slice(0, 12),
+                      "…"
+                    ] })
+                  ]
+                }
+              )
+            ] })
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "lg:col-span-5", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        AppScreenshot,
         {
-          type: "button",
-          onClick: () => navigate("/register"),
-          className: "inline-flex h-12 items-center gap-2 rounded-xl bg-[#4F46E5] px-7 text-sm font-semibold text-white transition hover:bg-[#4338CA]",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaWebApp }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
-          ]
+          src: "/screenshots/screenshot-01-dashboard.webp",
+          alt: isFr ? "Capture réelle de MINDORA sur Android" : "Real MINDORA Android screenshot",
+          priority: true,
+          className: "max-w-[290px]"
         }
       ) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-6xl px-4 sm:px-6 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-center font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl", children: copy.download.stepsTitle }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-10 grid gap-6 md:grid-cols-3", children: copy.download.steps.map((step) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "div",
+        {
+          className: "rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-sm font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400", children: step.number }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "mt-3 font-display text-lg font-bold text-slate-900 dark:text-white", children: step.title }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400", children: step.description })
+          ]
+        },
+        step.number
+      )) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "py-16 lg:py-20", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-2xl text-center", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl", children: copy.download.screenshotsTitle }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-sm text-slate-600 dark:text-slate-400 sm:text-base", children: copy.download.screenshotsSubtitle })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-12 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6", children: screenshots.map((shot) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        AppScreenshot,
+        {
+          src: shot.src,
+          alt: shot.alt,
+          caption: shot.label,
+          className: "max-w-[200px]"
+        },
+        shot.src
+      )) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "border-t border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-5xl px-4 sm:px-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "text-center font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl", children: copy.download.requirementsTitle }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-8 grid gap-6 md:grid-cols-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "h-5 w-5 text-emerald-600" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-lg font-bold text-slate-900 dark:text-white", children: "Android" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-300", children: copy.download.requirementsAndroid.map((req) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "mt-0.5 h-4 w-4 shrink-0 text-emerald-500" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: req })
+          ] }, req)) })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Smartphone, { className: "h-5 w-5 text-[#4F46E5]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-lg font-bold text-slate-900 dark:text-white", children: "iOS & Web" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "mt-4 space-y-2.5 text-sm text-slate-700 dark:text-slate-300", children: copy.download.requirementsIos.map((req) => /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: "flex items-start gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "mt-0.5 h-4 w-4 shrink-0 text-[#4F46E5]" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: req })
+          ] }, req)) })
+        ] })
+      ] })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "py-16 lg:py-20", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-3xl px-4 sm:px-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl", children: copy.download.faqTitle }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-8 space-y-3", children: copy.download.faqItems.map((item, idx) => {
+        const isOpen = openFaq === idx;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: "rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  "aria-expanded": isOpen,
+                  onClick: () => setOpenFaq(isOpen ? null : idx),
+                  className: "flex min-h-[52px] w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-slate-900 dark:text-white",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item.question }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      ChevronDown,
+                      {
+                        className: `h-4 w-4 shrink-0 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`
+                      }
+                    )
+                  ]
+                }
+              ),
+              isOpen && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-slate-100 px-5 pb-5 pt-3 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400", children: item.answer })
+            ]
+          },
+          item.question
+        );
+      }) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(IosNotifyModal, { open: iosModalOpen, onClose: () => setIosModalOpen(false) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ApkUnavailableModal, { open: apkModalOpen, onClose: () => setApkModalOpen(false) })
+  ] });
+};
+const HowItWorksPage = () => {
+  const { state, navigate } = useMindora();
+  const copy = siteStrings(state.language);
+  reactExports.useEffect(() => {
+    trackEvent("pageview", { page: "how_it_works", lang: state.language });
+  }, [state.language]);
+  const howToSchema = reactExports.useMemo(
+    () => ({
+      name: copy.howItWorks.pageTitle,
+      description: copy.howItWorks.pageSubtitle,
+      steps: copy.howItWorks.fullSteps.map((s) => ({
+        name: s.title,
+        text: `${s.description} ${s.detail}`
+      }))
+    }),
+    [copy.howItWorks.fullSteps, copy.howItWorks.pageSubtitle, copy.howItWorks.pageTitle]
+  );
+  usePageSeo({
+    title: copy.seo.howItWorks.title,
+    description: copy.seo.howItWorks.description,
+    path: "/how-it-works",
+    language: state.language,
+    image: "/screenshots/screenshot-01-dashboard.webp",
+    howToSchema
+  });
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PublicShell, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40 lg:py-24", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-3xl px-4 text-center sm:px-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl text-balance", children: copy.howItWorks.pageTitle }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-4 text-base leading-relaxed text-slate-600 dark:text-slate-400 sm:text-lg", children: copy.howItWorks.pageSubtitle })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "py-16 lg:py-24", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mx-auto max-w-6xl space-y-20 px-4 sm:px-6 lg:px-8", children: copy.howItWorks.fullSteps.map((step, idx) => {
+        const reverse = idx % 2 === 1;
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          motion.div,
+          {
+            initial: { opacity: 0, y: 18 },
+            whileInView: { opacity: 1, y: 0 },
+            viewport: { once: true, amount: 0.2 },
+            transition: { duration: 0.4 },
+            className: "grid items-center gap-10 lg:grid-cols-12 lg:gap-14",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `space-y-4 lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-sm font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400", children: step.number }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl", children: step.title }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-base leading-relaxed text-slate-700 dark:text-slate-300", children: step.description }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm leading-relaxed text-slate-600 dark:text-slate-400", children: step.detail })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`, children: /* @__PURE__ */ jsxRuntimeExports.jsx(AppScreenshot, { src: step.screenshot, alt: step.alt, priority: idx === 0 }) })
+            ]
+          },
+          step.number
+        );
+      }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto mt-20 flex max-w-3xl flex-wrap justify-center gap-3 px-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/download"),
+            className: "inline-flex h-12 items-center gap-2 rounded-xl bg-[#4F46E5] px-7 text-sm font-semibold text-white transition hover:bg-[#4338CA]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.nav.download })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/register"),
+            className: "inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-7 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaWebApp }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
+            ]
+          }
+        )
+      ] })
     ] })
   ] });
 };
@@ -326,16 +744,22 @@ const PricingPage = () => {
   ] });
 };
 const PublicHelpPage = () => {
-  const { state, refreshPublicSiteData } = useMindora();
+  const { state, navigate, currentPath, refreshPublicSiteData } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
-  const [query, setQuery] = reactExports.useState("");
+  const cleanPath = currentPath.split("?")[0];
+  const isFaqRoute = cleanPath === "/faq";
+  const initialQuery = reactExports.useMemo(() => {
+    if (typeof window === "undefined") return "";
+    return new URLSearchParams(window.location.search).get("q") || "";
+  }, []);
+  const [query, setQuery] = reactExports.useState(initialQuery);
   const [category, setCategory] = reactExports.useState("All");
   const [openId, setOpenId] = reactExports.useState(null);
   reactExports.useEffect(() => {
-    trackEvent("pageview", { page: "help", lang: state.language });
+    trackEvent("pageview", { page: isFaqRoute ? "faq" : "help", lang: state.language });
     refreshPublicSiteData();
-  }, [refreshPublicSiteData, state.language]);
+  }, [isFaqRoute, refreshPublicSiteData, state.language]);
   const faqs = reactExports.useMemo(() => {
     return (state.faqEntries || []).filter((f) => {
       if (!f.isPublished) return false;
@@ -355,13 +779,32 @@ const PublicHelpPage = () => {
     [isFr, state.faqEntries]
   );
   usePageSeo({
-    title: copy.seo.help.title,
-    description: copy.seo.help.description,
-    path: "/help",
+    title: isFaqRoute ? copy.seo.faq.title : copy.seo.help.title,
+    description: isFaqRoute ? copy.seo.faq.description : copy.seo.help.description,
+    path: isFaqRoute ? "/faq" : "/help",
     language: state.language,
     faqSchema
   });
-  const categories = ["All", "GCE", "Bac", "Payments", "Technical", "Account", "AI"];
+  const categories = [
+    "All",
+    "GCE",
+    "Bac",
+    "Payments",
+    "Technical",
+    "Account",
+    "AI",
+    "Offline"
+  ];
+  const getCategoryLabel = (cat) => {
+    if (cat === "All") return copy.help.allCategories;
+    if (isFr) {
+      if (cat === "Payments") return "Paiement";
+      if (cat === "Technical") return "Technique";
+      if (cat === "Account") return "Compte";
+      if (cat === "Offline") return "Hors-ligne";
+    }
+    return cat;
+  };
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(PublicShell, { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "border-b border-slate-200 bg-slate-50 py-16 dark:border-slate-800 dark:bg-slate-900/40", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-3xl px-4 text-center sm:px-6", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl", children: copy.help.title }),
@@ -384,11 +827,23 @@ const PublicHelpPage = () => {
         {
           type: "button",
           onClick: () => setCategory(cat),
-          className: `h-9 rounded-lg px-3.5 text-xs font-semibold transition ${category === cat ? "bg-[#4F46E5] text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`,
-          children: cat === "All" ? copy.help.allCategories : cat
+          className: `min-h-[40px] rounded-lg px-3.5 text-xs font-semibold transition ${category === cat ? "bg-[#4F46E5] text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`,
+          children: getCategoryLabel(cat)
         },
         cat
-      )) })
+      )) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-5", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate(state.isAuthenticated ? "/support" : "/contact"),
+          className: "inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[#4F46E5] underline underline-offset-4 hover:text-[#4338CA] dark:text-indigo-400",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Tu ne trouves pas ta réponse ? Contacter le support" : "Still need help? Contact support" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-3.5 w-3.5" })
+          ]
+        }
+      ) })
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "py-16", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-12", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3 lg:col-span-7", children: faqs.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900", children: copy.help.emptyFaq }) : faqs.map((faq) => {
@@ -665,10 +1120,16 @@ const ContactPage = () => {
 };
 const LegalPage = ({ variant }) => {
   var _a;
-  const { state, goBack, navigate } = useMindora();
+  const { state, goBack, navigate, showToast } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
   const aboutLegal = (_a = state.aboutMetadata) == null ? void 0 : _a.legal;
+  const [consent, setConsent] = reactExports.useState(() => getCookieConsent());
+  reactExports.useEffect(() => {
+    const onChange = () => setConsent(getCookieConsent());
+    window.addEventListener(COOKIE_CONSENT_EVENT, onChange);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, onChange);
+  }, []);
   const meta = variant === "privacy" ? {
     seo: copy.seo.privacy,
     path: "/privacy",
@@ -697,6 +1158,20 @@ const LegalPage = ({ variant }) => {
   reactExports.useEffect(() => {
     trackEvent("pageview", { page: variant, lang: state.language });
   }, [state.language, variant]);
+  const applyConsent = (value) => {
+    if (value === "reset") {
+      resetCookieConsent();
+      setConsent(null);
+      showToast(isFr ? "Préférences réinitialisées" : "Preferences reset", "info");
+      return;
+    }
+    setCookieConsent(value);
+    setConsent(value);
+    showToast(
+      value === "accepted" ? isFr ? "Mesure d'audience anonymisée activée" : "Privacy-friendly analytics enabled" : isFr ? "Cookies essentiels uniquement" : "Essential cookies only",
+      "success"
+    );
+  };
   return /* @__PURE__ */ jsxRuntimeExports.jsx(PublicShell, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: "mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-6 flex flex-wrap items-center justify-between gap-2", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -730,6 +1205,42 @@ const LegalPage = ({ variant }) => {
           ]
         }
       )
+    ] }),
+    variant === "cookies" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6 rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 dark:border-indigo-900 dark:bg-indigo-950/30", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-sm font-bold text-slate-900 dark:text-white", children: isFr ? "Gérer mes préférences de cookies" : "Manage your cookie preferences" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 text-xs text-slate-600 dark:text-slate-300", children: [
+        isFr ? "Statut actuel : " : "Current status: ",
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold", children: consent === "accepted" ? isFr ? "Essentiels + mesure d'audience anonymisée" : "Essential + privacy-friendly analytics" : consent === "essential_only" ? isFr ? "Essentiels uniquement" : "Essential only" : isFr ? "En attente de choix" : "Not set yet" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-4 flex flex-wrap gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => applyConsent("accepted"),
+            className: `min-h-[44px] rounded-xl px-4 text-xs font-semibold transition ${consent === "accepted" ? "bg-[#4F46E5] text-white" : "border border-indigo-300 bg-white text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"}`,
+            children: isFr ? "Accepter la mesure d'audience" : "Accept analytics"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => applyConsent("essential_only"),
+            className: `min-h-[44px] rounded-xl px-4 text-xs font-semibold transition ${consent === "essential_only" ? "bg-slate-900 text-white dark:bg-white dark:text-slate-900" : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`,
+            children: isFr ? "Essentiels uniquement" : "Essential only"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => applyConsent("reset"),
+            className: "min-h-[44px] rounded-xl px-3 text-xs font-semibold text-slate-600 underline hover:text-slate-900 dark:text-slate-400 dark:hover:text-white",
+            children: isFr ? "Réafficher la bannière" : "Show banner again"
+          }
+        )
+      ] })
     ] }),
     meta.backendSummary && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 text-sm leading-relaxed text-slate-700 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300", children: meta.backendSummary }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-8 space-y-8", children: meta.sections.map((sec) => /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "space-y-2", children: [
@@ -780,7 +1291,9 @@ const NotFoundPage = () => {
 };
 export {
   ContactPage,
+  DownloadPage,
   FeaturesPage,
+  HowItWorksPage,
   LegalPage,
   NotFoundPage,
   PricingPage,

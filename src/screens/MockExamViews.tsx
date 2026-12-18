@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   AlertTriangle,
   BookOpen,
+  CalendarPlus,
   CheckCircle2,
   Clock,
   GraduationCap,
@@ -684,14 +685,49 @@ export const MockExamResultsView: React.FC<{ examId: string }> = ({ examId }) =>
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate("/mistakes")}
-            className="btn-interactive inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
-          >
-            <Target className="h-4 w-4" />
-            <span>{isFr ? "Réviser mes erreurs" : "Review Mistakes"}</span>
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/mistakes")}
+              className="btn-interactive inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700"
+            >
+              <Target className="h-4 w-4" />
+              <span>{isFr ? "Réviser mes erreurs" : "Review Mistakes"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const topicSummary = Array.from(
+                  new Set(
+                    exam.questions
+                      .filter(
+                        (q) =>
+                          q.userAnswer?.trim().toLowerCase() !==
+                          q.correctAnswer.trim().toLowerCase()
+                      )
+                      .map((q) => q.topic)
+                      .filter(Boolean)
+                  )
+                )
+                  .slice(0, 2)
+                  .join(", ");
+                const label = topicSummary
+                  ? `${isFr ? "Erreurs" : "Mistakes"}: ${topicSummary}`
+                  : `${isFr ? "Corriger" : "Review"} ${exam.title}`;
+                navigate(
+                  `/planner?newSession=1&subject=${encodeURIComponent(
+                    exam.subject
+                  )}&topic=${encodeURIComponent(label)}&source=mistakes`
+                );
+              }}
+              className="btn-interactive inline-flex min-h-[48px] shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-white px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-[#131824] dark:text-[#818CF8]"
+            >
+              <CalendarPlus className="h-4 w-4" />
+              <span>
+                {isFr ? "Planifier sur mes erreurs" : "Schedule Error Review"}
+              </span>
+            </button>
+          </div>
         </MindoraCard>
       )}
 

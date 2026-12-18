@@ -1,8 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Ban,
   Check,
   CheckCheck,
+  Download,
   Edit3,
   FileText,
   Flag,
@@ -12,11 +13,19 @@ import {
   Paperclip,
   Reply,
   Send,
+  SmilePlus,
   Square,
   Trash2,
+  WifiOff,
   X,
 } from "lucide-react";
-import { AppLanguage, ChatMessageType, ReplyQuote } from "../types/mindora";
+import {
+  AppLanguage,
+  CHAT_REACTION_EMOJIS,
+  ChatMessageType,
+  MessageReactionEntry,
+  ReplyQuote,
+} from "../types/mindora";
 import type { SendRichMessageInput } from "../store/MindoraContext";
 
 export interface UnifiedChatMessage {
@@ -35,6 +44,8 @@ export interface UnifiedChatMessage {
   replyPreview?: ReplyQuote;
   editedAt?: string;
   deletedAt?: string;
+  reactions?: MessageReactionEntry[];
+  deliveredAt?: string;
   timestamp: string;
   isMe: boolean;
   isReadByPeer: boolean;
@@ -43,37 +54,73 @@ export interface UnifiedChatMessage {
 interface ChatMessageListProps {
   messages: UnifiedChatMessage[];
   language: AppLanguage;
+  currentUserId?: string;
   typingUsers: string[];
   emptyText: string;
+  hasMore?: boolean;
+  loadingMore?: boolean;
+  onLoadMore?: () => void;
   onReply: (msg: UnifiedChatMessage) => void;
   onEdit: (messageId: string, newContent: string) => Promise<void>;
   onDelete: (messageId: string) => Promise<void>;
+  onReact?: (messageId: string, emoji: string) => Promise<void>;
   onReport?: (msg: UnifiedChatMessage) => void;
   onBlockUser?: (msg: UnifiedChatMessage) => void;
   canModerate?: boolean;
 }
 
+function groupReactions(reactions: MessageReactionEntry[] | undefined, myUserId?: string) {
+  const map = new Map<string, { emoji: string; users: Array<{ userId: string; userName: string }>; reactedByMe: boolean }>();
+  for (const r of reactions || []) {
+    const existing = map.get(r.emoji) || { emoji: r.emoji, users: [], reactedByMe: false };
+    existing.users.push({ userId: r.userId, userName: r.userName });
+    if (myUserId && r.userId === myUserId) existing.reactedByMe = true;
+    map.set(r.emoji, existing);
+  }
+  return Array.from(map.values());
+}
+
+function isSafeMediaUrl(url: string | undefined): boolean {
+  if (!url) return false;
+  return url.startsWith("/api/uploads/") || url.startsWith("/api/past-papers/") || url.startsWith("https://");
+}
+
 export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   messages,
   language,
+  currentUserId,
   typingUsers,
   emptyText,
+  hasMore = false,
+  loadingMore = false,
+  onLoadMore,
   onReply,
   onEdit,
   onDelete,
+  onReact,
   onReport,
   onBlockUser,
   canModerate = false,
 }) => {
   const isFr = language === AppLanguage.FR;
   const endRef = useRef<HTMLDivElement | null>(null);
+  const prevCountRef = useRef(0);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState("");
   const [savingEdit, setSavingEdit] = useState(false);
+  const [reactionPickerFor, setReactionPickerFor] = useState<string | null>(null);
+  const [reactionDetail, setReactionDetail] = useState<{
+    emoji: string;
+    users: Array<{ userId: string; userName: string }>;
+  } | null>(null);
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length, typingUsers.length]);
+    // Auto-scroll when appending new messages at bottom, not when prepending older page
+    if (messages.length > prevCountRef.current && !loadingMore) {
+      endRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+    prevCountRef.current = messages.length;
+  }, [loadingMore, messages.length, typingUsers.length]);
 
   const startEdit = (m: UnifiedChatMessage) => {
     setEditingId(m.id);
@@ -90,7 +137,29 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
   };
 
   return (
-    <div className="flex-1 space-y-3 overflow-y-auto p-4">
+    <div className="relative flex-1 space-y-3 overflow-y-auto p-4">
+      {hasMore && onLoadMore && (
+        <div className="flex justify-center pb-2">
+          <button
+            type="button"
+            disabled={loadingMore}
+            onClick={onLoadMore}
+            className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+          >
+            {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+            <span>
+              {loadingMore
+                ? isFr
+                  ? "Chargement..."
+                  : "Loading..."
+                : isFr
+                  ? "Charger les messages plus anciens"
+                  : "Load older messages"}
+            </span>
+          </button>
+        </div>
+      )}
+
       {messages.length === 0 ? (
         <div className="flex h-full min-h-[200px] items-center justify-center text-center">
           <p className="max-w-sm text-xs text-slate-500 dark:text-slate-400">{emptyText}</p>
@@ -98,6 +167,9 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
       ) : (
         messages.map((m) => {
           const isDeleted = Boolean(m.deletedAt);
+          const grouped = groupReactions(m.reactions, currentUserId);
+          const safeUrl = isSafeMediaUrl(m.mediaUrl) ? m.mediaUrl : undefined;
+
           return (
             <div
               key={m.id}
@@ -112,7 +184,11 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                 )}
               </div>
 
-              <div className={`flex max-w-[85%] items-end gap-1.5 sm:max-w-[72%] ${m.isMe ? "flex-row-reverse" : "flex-row"}`}>
+              <div
+                className={`flex max-w-[88%] items-end gap-1.5 sm:max-w-[74%] ${
+                  m.isMe ? "flex-row-reverse" : "flex-row"
+                }`}
+              >
                 <div
                   className={`rounded-2xl px-3.5 py-2.5 text-sm ${
                     isDeleted
@@ -172,18 +248,35 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                     </div>
                   ) : (
                     <div className="space-y-2">
-                      {m.messageType === "image" && m.mediaUrl && (
-                        <a href={m.mediaUrl} target="_blank" rel="noreferrer" className="block">
-                          <img
-                            src={m.mediaUrl}
-                            alt={m.mediaName || "Image attachment"}
-                            className="max-h-60 rounded-xl object-cover"
-                          />
-                        </a>
+                      {m.messageType === "image" && safeUrl && (
+                        <div className="space-y-1">
+                          <a href={safeUrl} target="_blank" rel="noreferrer" className="block">
+                            <img
+                              src={safeUrl}
+                              alt={m.mediaName || "Image attachment"}
+                              className="max-h-60 rounded-xl object-cover"
+                            />
+                          </a>
+                          <a
+                            href={safeUrl}
+                            download={m.mediaName || "image"}
+                            className={`inline-flex items-center gap-1 text-[10px] font-semibold underline-offset-2 hover:underline ${
+                              m.isMe ? "text-indigo-100" : "text-indigo-600 dark:text-[#818CF8]"
+                            }`}
+                          >
+                            <Download className="h-3 w-3" />
+                            <span>{isFr ? "Télécharger" : "Download"}</span>
+                          </a>
+                        </div>
                       )}
-                      {m.messageType === "audio" && m.mediaUrl && (
+                      {m.messageType === "audio" && safeUrl && (
                         <div className="flex flex-col gap-1">
-                          <audio controls preload="metadata" src={m.mediaUrl} className="h-9 max-w-[230px]" />
+                          <audio
+                            controls
+                            preload="metadata"
+                            src={safeUrl}
+                            className="h-9 max-w-[230px]"
+                          />
                           {typeof m.mediaDurationSec === "number" && (
                             <span className="text-[11px] opacity-80 tabular-nums">
                               {isFr ? "Note vocale" : "Voice note"} · {m.mediaDurationSec}s
@@ -191,19 +284,23 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                           )}
                         </div>
                       )}
-                      {m.messageType === "document" && m.mediaUrl && (
+                      {m.messageType === "document" && safeUrl && (
                         <a
-                          href={m.mediaUrl}
+                          href={safeUrl}
+                          download={m.mediaName || "document"}
                           target="_blank"
                           rel="noreferrer"
-                          className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
+                          className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
                             m.isMe
                               ? "border-indigo-400 bg-indigo-700/50 text-white"
                               : "border-slate-200 bg-white text-indigo-700 dark:border-slate-700 dark:bg-slate-900 dark:text-indigo-300"
                           }`}
                         >
-                          <FileText className="h-4 w-4 shrink-0" />
-                          <span className="truncate">{m.mediaName || "Document"}</span>
+                          <span className="flex min-w-0 items-center gap-2">
+                            <FileText className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{m.mediaName || "Document"}</span>
+                          </span>
+                          <Download className="h-3.5 w-3.5 shrink-0 opacity-80" />
                         </a>
                       )}
                       {m.content && (
@@ -212,12 +309,33 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                     </div>
                   )}
 
+                  {/* 3-state DM/Group ticks: Sent / Delivered / Read */}
                   {m.isMe && !isDeleted && (
-                    <div className="mt-1 flex justify-end">
+                    <div className="mt-1 flex items-center justify-end gap-1">
                       {m.isReadByPeer ? (
-                        <CheckCheck className="h-3.5 w-3.5 text-emerald-300" aria-label="Read" />
+                        <span
+                          className="inline-flex items-center gap-0.5 text-[10px] text-emerald-300"
+                          title={isFr ? "Lu" : "Read"}
+                        >
+                          <CheckCheck className="h-3.5 w-3.5" aria-label={isFr ? "Lu" : "Read"} />
+                        </span>
+                      ) : m.deliveredAt ? (
+                        <span
+                          className="inline-flex items-center gap-0.5 text-[10px] text-indigo-200"
+                          title={isFr ? "Livré" : "Delivered"}
+                        >
+                          <CheckCheck
+                            className="h-3.5 w-3.5"
+                            aria-label={isFr ? "Livré" : "Delivered"}
+                          />
+                        </span>
                       ) : (
-                        <Check className="h-3.5 w-3.5 text-indigo-200" aria-label="Sent" />
+                        <span
+                          className="inline-flex items-center gap-0.5 text-[10px] text-indigo-200/80"
+                          title={isFr ? "Envoyé" : "Sent"}
+                        >
+                          <Check className="h-3.5 w-3.5" aria-label={isFr ? "Envoyé" : "Sent"} />
+                        </span>
                       )}
                     </div>
                   )}
@@ -225,11 +343,25 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
 
                 {/* Message quick actions */}
                 {!isDeleted && (
-                  <div className="flex items-center gap-1 opacity-100 md:opacity-0 transition md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                  <div className="flex flex-wrap items-center gap-0.5 opacity-100 transition md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                    {onReact && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReactionPickerFor((prev) => (prev === m.id ? null : m.id))
+                        }
+                        title={isFr ? "Réagir" : "React"}
+                        aria-label={isFr ? "Réagir" : "React"}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-500 dark:hover:bg-slate-800"
+                      >
+                        <SmilePlus className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => onReply(m)}
                       title={isFr ? "Répondre" : "Reply"}
+                      aria-label={isFr ? "Répondre" : "Reply"}
                       className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
                     >
                       <Reply className="h-3.5 w-3.5" />
@@ -239,6 +371,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         type="button"
                         onClick={() => startEdit(m)}
                         title={isFr ? "Modifier" : "Edit"}
+                        aria-label={isFr ? "Modifier" : "Edit"}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
@@ -280,6 +413,64 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                   </div>
                 )}
               </div>
+
+              {/* Quick Emoji Picker */}
+              {reactionPickerFor === m.id && onReact && !isDeleted && (
+                <div className="mt-1 flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-1 shadow-md dark:border-[#2D3748] dark:bg-[#1E2433]">
+                  {CHAT_REACTION_EMOJIS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      onClick={async () => {
+                        setReactionPickerFor(null);
+                        await onReact(m.id, emoji);
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-slate-100 dark:hover:bg-slate-700"
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    aria-label={isFr ? "Fermer" : "Close"}
+                    onClick={() => setReactionPickerFor(null)}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {/* Grouped Reactions Pills */}
+              {grouped.length > 0 && !isDeleted && (
+                <div className="mt-1 flex flex-wrap items-center gap-1">
+                  {grouped.map((g) => (
+                    <div key={g.emoji} className="inline-flex items-center">
+                      <button
+                        type="button"
+                        onClick={() => onReact?.(m.id, g.emoji)}
+                        title={g.users.map((u) => u.userName).join(", ")}
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-0.5 text-[11px] font-semibold tabular-nums transition ${
+                          g.reactedByMe
+                            ? "border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                            : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+                        }`}
+                      >
+                        <span>{g.emoji}</span>
+                        <span>{g.users.length}</span>
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={isFr ? "Voir qui a réagi" : "See who reacted"}
+                        onClick={() => setReactionDetail({ emoji: g.emoji, users: g.users })}
+                        className="ml-0.5 text-[10px] font-medium text-slate-400 hover:text-indigo-600 dark:hover:text-[#818CF8]"
+                      >
+                        ?
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })
@@ -291,13 +482,60 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
         </p>
       )}
       <div ref={endRef} />
+
+      {/* Who Reacted Popover */}
+      {reactionDetail && (
+        <div
+          role="dialog"
+          aria-modal="false"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4"
+          onClick={() => setReactionDetail(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-xs space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xl dark:border-[#2D3748] dark:bg-[#131824]"
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-bold text-slate-900 dark:text-white">
+                {reactionDetail.emoji}{" "}
+                {isFr ? "Réactions" : "Reactions"} ({reactionDetail.users.length})
+              </p>
+              <button
+                type="button"
+                aria-label={isFr ? "Fermer" : "Close"}
+                onClick={() => setReactionDetail(null)}
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <ul className="max-h-52 space-y-1.5 overflow-y-auto text-xs text-slate-700 dark:text-[#E2E8F0]">
+              {reactionDetail.users.map((u) => (
+                <li
+                  key={u.userId}
+                  className="rounded-xl bg-slate-50 px-3 py-2 font-medium dark:bg-[#1E2433]"
+                >
+                  {u.userName}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
+interface PendingAttachment {
+  kind: "image" | "document";
+  file: File;
+  previewUrl?: string;
+}
+
 interface ChatComposerProps {
   language: AppLanguage;
   placeholder: string;
+  isOffline?: boolean;
   replyTo: UnifiedChatMessage | null;
   onCancelReply: () => void;
   onUploadMedia: (
@@ -317,6 +555,7 @@ const MAX_CHAT_MEDIA_BYTES = 8 * 1024 * 1024; // 8 MB
 export const ChatComposer: React.FC<ChatComposerProps> = ({
   language,
   placeholder,
+  isOffline = false,
   replyTo,
   onCancelReply,
   onUploadMedia,
@@ -330,6 +569,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
   const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [uploadingName, setUploadingName] = useState<string>("");
   const [uploadError, setUploadError] = useState<string>("");
+  const [pendingAttachment, setPendingAttachment] = useState<PendingAttachment | null>(null);
   const [recording, setRecording] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
 
@@ -347,12 +587,22 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       if (recorderRef.current && recorderRef.current.state === "recording") {
         recorderRef.current.stop();
       }
+      if (pendingAttachment?.previewUrl) {
+        URL.revokeObjectURL(pendingAttachment.previewUrl);
+      }
     };
-  }, []);
+  }, [pendingAttachment]);
+
+  const clearPendingAttachment = () => {
+    if (pendingAttachment?.previewUrl) {
+      URL.revokeObjectURL(pendingAttachment.previewUrl);
+    }
+    setPendingAttachment(null);
+  };
 
   const handleTextChange = (val: string) => {
     setText(val);
-    if (!onTypingChange) return;
+    if (!onTypingChange || isOffline) return;
     onTypingChange(true);
     if (typingTimeoutRef.current) window.clearTimeout(typingTimeoutRef.current);
     typingTimeoutRef.current = window.setTimeout(() => {
@@ -360,10 +610,77 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
     }, 1500);
   };
 
-  const handleSendText = async (e: React.FormEvent) => {
+  const uploadAndSendAttachment = async (att: PendingAttachment) => {
+    setUploading(true);
+    setUploadProgress(5);
+    setUploadingName(att.file.name);
+    await new Promise<void>((resolve) => {
+      const reader = new FileReader();
+      reader.onload = async () => {
+        if (typeof reader.result === "string") {
+          const uploaded = await onUploadMedia(
+            {
+              filename: att.file.name,
+              mimeType: att.file.type || (att.kind === "image" ? "image/png" : "application/pdf"),
+              dataBase64: reader.result,
+            },
+            (pct) => setUploadProgress(pct)
+          );
+          if (uploaded) {
+            await onSend({
+              content: text.trim(),
+              messageType: att.kind,
+              mediaUrl: uploaded.url,
+              mediaName: uploaded.mediaName,
+              mediaMime: uploaded.mediaMime,
+              replyToId: replyTo?.id,
+            });
+            setText("");
+            onCancelReply();
+            clearPendingAttachment();
+          } else {
+            setUploadError(
+              isFr
+                ? "Échec de l'envoi du fichier. Réessayez."
+                : "Failed to upload file. Please retry."
+            );
+          }
+        }
+        setUploading(false);
+        setUploadProgress(0);
+        setUploadingName("");
+        resolve();
+      };
+      reader.onerror = () => {
+        setUploading(false);
+        setUploadProgress(0);
+        setUploadingName("");
+        setUploadError(
+          isFr ? "Impossible de lire le fichier sélectionné." : "Unable to read selected file."
+        );
+        resolve();
+      };
+      reader.readAsDataURL(att.file);
+    });
+  };
+
+  const handleSendSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isOffline) {
+      setUploadError(
+        isFr
+          ? "Hors-ligne : reconnectez-vous pour envoyer un message ou un fichier."
+          : "Offline: reconnect to send messages or attachments."
+      );
+      return;
+    }
+    if (sending || uploading) return;
+    if (pendingAttachment) {
+      await uploadAndSendAttachment(pendingAttachment);
+      return;
+    }
     const clean = text.trim();
-    if (!clean || sending) return;
+    if (!clean) return;
     setSending(true);
     if (onTypingChange) onTypingChange(false);
     await onSend({
@@ -376,7 +693,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
     setSending(false);
   };
 
-  const handleFileUpload = async (
+  const handleSelectFile = (
     e: React.ChangeEvent<HTMLInputElement>,
     kind: "image" | "document"
   ) => {
@@ -415,51 +732,13 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       return;
     }
 
-    setUploading(true);
-    setUploadProgress(5);
-    setUploadingName(file.name);
-    const reader = new FileReader();
-    reader.onload = async () => {
-      if (typeof reader.result === "string") {
-        const uploaded = await onUploadMedia(
-          {
-            filename: file.name,
-            mimeType: file.type || (kind === "image" ? "image/png" : "application/pdf"),
-            dataBase64: reader.result,
-          },
-          (pct) => setUploadProgress(pct)
-        );
-        if (uploaded) {
-          await onSend({
-            content: text.trim(),
-            messageType: kind,
-            mediaUrl: uploaded.url,
-            mediaName: uploaded.mediaName,
-            mediaMime: uploaded.mediaMime,
-            replyToId: replyTo?.id,
-          });
-          setText("");
-          onCancelReply();
-        } else {
-          setUploadError(
-            isFr ? "Échec de l'envoi du fichier. Réessayez." : "Failed to upload file. Please retry."
-          );
-        }
-      }
-      setUploading(false);
-      setUploadProgress(0);
-      setUploadingName("");
-    };
-    reader.onerror = () => {
-      setUploading(false);
-      setUploadProgress(0);
-      setUploadingName("");
-      setUploadError(isFr ? "Impossible de lire le fichier sélectionné." : "Unable to read selected file.");
-    };
-    reader.readAsDataURL(file);
+    clearPendingAttachment();
+    const previewUrl = kind === "image" ? URL.createObjectURL(file) : undefined;
+    setPendingAttachment({ kind, file, previewUrl });
   };
 
   const toggleVoiceRecording = async () => {
+    if (isOffline) return;
     if (recording) {
       recorderRef.current?.stop();
       return;
@@ -535,8 +814,26 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
     }
   };
 
+  const formattedFileSize = useMemo(() => {
+    if (!pendingAttachment) return "";
+    const kb = pendingAttachment.file.size / 1024;
+    if (kb < 1024) return `${Math.round(kb)} Ko`;
+    return `${(kb / 1024).toFixed(1)} Mo`;
+  }, [pendingAttachment]);
+
   return (
     <div className="border-t border-slate-100 bg-white dark:border-slate-800 dark:bg-slate-900">
+      {isOffline && (
+        <div className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs font-semibold text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+          <WifiOff className="h-3.5 w-3.5 shrink-0" />
+          <span>
+            {isFr
+              ? "Mode hors-ligne : vous pouvez consulter l'historique chargé, l'envoi reprendra dès le retour du réseau."
+              : "Offline mode: cached history remains readable; sending resumes when online."}
+          </span>
+        </div>
+      )}
+
       {uploadError && (
         <div className="flex items-center justify-between gap-2 border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
           <span className="truncate">{uploadError}</span>
@@ -547,6 +844,41 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             className="rounded p-1 text-rose-500 hover:bg-rose-100"
           >
             <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Attachment Preview Before Send */}
+      {pendingAttachment && !uploading && (
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-2.5 dark:border-slate-800 dark:bg-[#1E2433]">
+          <div className="flex min-w-0 items-center gap-3">
+            {pendingAttachment.kind === "image" && pendingAttachment.previewUrl ? (
+              <img
+                src={pendingAttachment.previewUrl}
+                alt={pendingAttachment.file.name}
+                className="h-12 w-12 shrink-0 rounded-xl object-cover border border-slate-200 dark:border-[#2D3748]"
+              />
+            ) : (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-[#818CF8]">
+                <FileText className="h-5 w-5" />
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
+                {pendingAttachment.file.name}
+              </p>
+              <p className="text-[11px] text-slate-500 tabular-nums dark:text-[#94A3B8]">
+                {isFr ? "Aperçu prêt à envoyer" : "Ready to send"} · {formattedFileSize}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={clearPendingAttachment}
+            aria-label={isFr ? "Retirer la pièce jointe" : "Remove attachment"}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700"
+          >
+            <X className="h-4 w-4" />
           </button>
         </div>
       )}
@@ -591,53 +923,53 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
       )}
 
       <form
-        onSubmit={handleSendText}
+        onSubmit={handleSendSubmit}
         className="flex items-center gap-2 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <input
           ref={imgInputRef}
           type="file"
           accept="image/*"
-          onChange={(e) => handleFileUpload(e, "image")}
+          onChange={(e) => handleSelectFile(e, "image")}
           className="hidden"
         />
         <input
           ref={docInputRef}
           type="file"
           accept=".pdf,.txt,application/pdf,text/plain"
-          onChange={(e) => handleFileUpload(e, "document")}
+          onChange={(e) => handleSelectFile(e, "document")}
           className="hidden"
         />
 
         <button
           type="button"
-          disabled={uploading}
+          disabled={uploading || isOffline}
           onClick={() => imgInputRef.current?.click()}
           title={isFr ? "Envoyer une image" : "Send Image"}
           aria-label={isFr ? "Envoyer une image" : "Send Image"}
-          className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <ImagePlus className="h-4 w-4" />
         </button>
 
         <button
           type="button"
-          disabled={uploading}
+          disabled={uploading || isOffline}
           onClick={() => docInputRef.current?.click()}
           title={isFr ? "Joindre un document PDF/TXT" : "Attach PDF/Text Document"}
           aria-label={isFr ? "Joindre un document PDF/TXT" : "Attach PDF/Text Document"}
-          className="inline-flex h-10 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <Paperclip className="h-4 w-4" />
         </button>
 
         <button
           type="button"
-          disabled={uploading}
+          disabled={uploading || isOffline}
           onClick={toggleVoiceRecording}
           title={isFr ? "Note vocale" : "Voice Note"}
           aria-label={isFr ? "Note vocale" : "Voice Note"}
-          className={`inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition ${
+          className={`inline-flex h-10 shrink-0 items-center justify-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition disabled:opacity-40 ${
             recording
               ? "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300"
               : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
@@ -658,17 +990,31 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
           enterKeyHint="send"
           value={text}
           onChange={(e) => handleTextChange(e.target.value)}
-          placeholder={recording ? (isFr ? "Enregistrement vocal..." : "Recording voice note...") : placeholder}
+          placeholder={
+            pendingAttachment
+              ? isFr
+                ? "Ajouter une légende (optionnel)..."
+                : "Add a caption (optional)..."
+              : recording
+                ? isFr
+                  ? "Enregistrement vocal..."
+                  : "Recording voice note..."
+                : placeholder
+          }
           className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
         />
 
         <button
           type="submit"
-          disabled={sending || uploading || !text.trim()}
+          disabled={sending || uploading || isOffline || (!text.trim() && !pendingAttachment)}
           aria-label={isFr ? "Envoyer" : "Send"}
           className="inline-flex h-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-40"
         >
-          {sending || uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          {sending || uploading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Send className="h-4 w-4" />
+          )}
         </button>
       </form>
     </div>

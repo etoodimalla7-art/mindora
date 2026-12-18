@@ -1,5 +1,5 @@
-import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, M as MotionConfig, m as motion, S as Smartphone, a as ArrowRight, U as UserPlus, b as Sparkles, T as Trophy, C as Check, d as MessageSquarePlus, e as Swords, f as ChartColumn, g as Users, h as Calendar, L as Layers, F as FileText, D as Download, Q as QRCodeSVG } from "./index-CXfKAuwm.js";
-import { u as usePageSeo, P as PublicNavbar, H as HeroDashboardMockup, F as FeaturePhoneMockup, S as Star, a as PublicFooter, I as IosNotifyModal, R as ReviewModal, A as ApkUnavailableModal } from "./PublicLayout-BqzJ7g0y.js";
+import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, M as MotionConfig, m as motion, S as Smartphone, a as ArrowRight, U as UserPlus, b as Sparkles, T as Trophy, C as Check, d as MessageSquarePlus, e as Swords, f as ChartColumn, g as Users, h as Calendar, L as Layers, F as FileText, i as Star, D as Download, Q as QRCodeSVG } from "./index-DZzJ_sKD.js";
+import { u as usePageSeo, P as PublicNavbar, A as AppScreenshot, F as FEATURE_SCREENSHOT_MAP, a as PublicFooter, I as IosNotifyModal, R as ReviewModal, b as ApkUnavailableModal } from "./PublicLayout-CFi2zpa5.js";
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -32,12 +32,7 @@ const PublicHomeView = () => {
   const [iosModalOpen, setIosModalOpen] = reactExports.useState(false);
   const [reviewModalOpen, setReviewModalOpen] = reactExports.useState(false);
   const [apkModalOpen, setApkModalOpen] = reactExports.useState(false);
-  usePageSeo({
-    title: copy.seo.home.title,
-    description: copy.seo.home.description,
-    path: "/",
-    language: state.language
-  });
+  const [reviewSort, setReviewSort] = reactExports.useState("recent");
   reactExports.useEffect(() => {
     trackEvent("pageview", { page: "home", lang: state.language });
     refreshPublicSiteData();
@@ -45,7 +40,38 @@ const PublicHomeView = () => {
   const homeFeatures = copy.features.items.slice(0, 8);
   const plans = state.publicPlans.length > 0 ? state.publicPlans : state.settings.subscriptionPlans;
   const reviews = state.publicReviews || [];
-  const apkFullUrl = typeof window !== "undefined" ? `${window.location.origin}/app-release.apk` : "https://mindora.dev/app-release.apk";
+  const reviewStats = reactExports.useMemo(() => {
+    const totalCount = reviews.length;
+    const averageRating = totalCount > 0 ? Math.round(reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / totalCount * 10) / 10 : 0;
+    return { totalCount, averageRating };
+  }, [reviews]);
+  const sortedReviews = reactExports.useMemo(() => {
+    const list = [...reviews];
+    if (reviewSort === "highest") {
+      list.sort((a, b) => b.rating - a.rating || b.createdAt.localeCompare(a.createdAt));
+    } else if (reviewSort === "lowest") {
+      list.sort((a, b) => a.rating - b.rating || b.createdAt.localeCompare(a.createdAt));
+    } else {
+      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    }
+    return list;
+  }, [reviews, reviewSort]);
+  const appSchema = reactExports.useMemo(
+    () => ({
+      averageRating: reviewStats.averageRating,
+      ratingCount: reviewStats.totalCount
+    }),
+    [reviewStats.averageRating, reviewStats.totalCount]
+  );
+  usePageSeo({
+    title: copy.seo.home.title,
+    description: copy.seo.home.description,
+    path: "/",
+    language: state.language,
+    image: "/screenshots/screenshot-01-dashboard.webp",
+    appSchema
+  });
+  const qrTargetUrl = typeof window !== "undefined" ? `${window.location.origin}${hasNativeApk ? "/app-release.apk" : "/download"}` : `https://mindora.dev${hasNativeApk ? "/app-release.apk" : "/download"}`;
   const scrollToFeatures = () => {
     const el = document.getElementById("home-features");
     if (el) el.scrollIntoView({ behavior: "smooth" });
@@ -113,16 +139,12 @@ const PublicHomeView = () => {
               /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "max-w-xl text-base leading-relaxed text-indigo-100 sm:text-lg", children: copy.hero.subtitle }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3.5 pt-2", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "a",
+                  "button",
                   {
-                    href: "/app-release.apk",
-                    download: "mindora-app-release.apk",
-                    onClick: (e) => {
-                      trackEvent("apk_download_click", { source: "hero", hasNativeApk });
-                      if (!hasNativeApk) {
-                        e.preventDefault();
-                        setApkModalOpen(true);
-                      }
+                    type: "button",
+                    onClick: () => {
+                      trackEvent("apk_download_click", { source: "hero_download_page" });
+                      navigate("/download");
                     },
                     className: "inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 active:scale-[0.98] whitespace-nowrap shrink-0 sm:w-auto sm:min-w-[200px]",
                     children: [
@@ -172,14 +194,12 @@ const PublicHomeView = () => {
                 animate: { y: [0, -10, 0] },
                 transition: { duration: 5.5, repeat: Infinity, ease: "easeInOut" },
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  HeroDashboardMockup,
+                  AppScreenshot,
                   {
-                    isFr,
-                    label: copy.hero.mockupLabel,
-                    greeting: copy.hero.mockupGreeting,
-                    readinessLabel: copy.hero.mockupReadiness,
-                    streakLabel: copy.hero.mockupStreak,
-                    nextExam: copy.hero.mockupNextExam
+                    src: "/screenshots/screenshot-01-dashboard.webp",
+                    alt: isFr ? "Capture réelle du tableau de bord MINDORA sur mobile" : "Real MINDORA mobile dashboard screenshot",
+                    priority: true,
+                    className: "max-w-[290px] sm:max-w-[310px]"
                   }
                 )
               }
@@ -250,7 +270,19 @@ const PublicHomeView = () => {
           },
           step.number
         );
-      }) })
+      }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-10 text-center", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate("/how-it-works"),
+          className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#4F46E5] px-5 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.howItWorks.viewAllCta }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
+          ]
+        }
+      ) })
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("section", { id: "home-features", className: "py-20 lg:py-28", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -313,7 +345,13 @@ const PublicHomeView = () => {
                   viewport: { once: true, amount: 0.25 },
                   transition: { duration: 0.45 },
                   className: `lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`,
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(FeaturePhoneMockup, { type: feat.mockupType, isFr })
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    AppScreenshot,
+                    {
+                      src: FEATURE_SCREENSHOT_MAP[feat.mockupType].src,
+                      alt: isFr ? FEATURE_SCREENSHOT_MAP[feat.mockupType].altFr : FEATURE_SCREENSHOT_MAP[feat.mockupType].altEn
+                    }
+                  )
                 }
               )
             ]
@@ -353,7 +391,38 @@ const PublicHomeView = () => {
           }
         )
       ] }),
-      reviews.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900", children: [
+      reviewStats.totalCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "h-5 w-5 fill-amber-400 text-amber-400" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-display text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white", children: reviewStats.averageRating.toFixed(1) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-xs font-medium text-slate-500 dark:text-slate-400", children: [
+              "/ 5 · ",
+              copy.reviews.averageLabel
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-xs font-semibold text-slate-600 tabular-nums dark:text-slate-300", children: [
+            reviewStats.totalCount,
+            " ",
+            copy.reviews.countLabel
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", role: "group", "aria-label": "Sort reviews", children: [
+          { id: "recent", label: copy.reviews.sortRecent },
+          { id: "highest", label: copy.reviews.sortHighest },
+          { id: "lowest", label: copy.reviews.sortLowest }
+        ].map((opt) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setReviewSort(opt.id),
+            className: `min-h-[38px] rounded-xl px-3 text-xs font-semibold transition ${reviewSort === opt.id ? "bg-[#4F46E5] text-white" : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"}`,
+            children: opt.label
+          },
+          opt.id
+        )) })
+      ] }),
+      sortedReviews.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "mx-auto h-8 w-8 text-amber-400" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "mt-4 font-display text-lg font-bold text-slate-900 dark:text-white", children: copy.reviews.emptyTitle }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mx-auto mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-400", children: copy.reviews.emptyDescription }),
@@ -366,13 +435,13 @@ const PublicHomeView = () => {
             children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.reviews.leaveReviewCta })
           }
         )
-      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: reviews.slice(0, 6).map((rev) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: sortedReviews.slice(0, 6).map((rev) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "article",
         {
           className: "flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900",
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-1", children: [1, 2, 3, 4, 5].map((star) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-1", "aria-label": `${rev.rating} / 5`, children: [1, 2, 3, 4, 5].map((star) => /* @__PURE__ */ jsxRuntimeExports.jsx(
                 Star,
                 {
                   className: `h-4 w-4 ${star <= rev.rating ? "fill-amber-400 text-amber-400" : "text-slate-200 dark:text-slate-700"}`
@@ -392,8 +461,11 @@ const PublicHomeView = () => {
                   {
                     src: rev.userAvatarUrl,
                     alt: rev.userName,
+                    width: 36,
+                    height: 36,
                     referrerPolicy: "no-referrer",
                     loading: "lazy",
+                    decoding: "async",
                     className: "h-9 w-9 rounded-full object-cover"
                   }
                 ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 font-display text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300", children: rev.userInitials }),
@@ -507,22 +579,31 @@ const PublicHomeView = () => {
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center gap-4 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl bg-white p-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(QRCodeSVG, { value: apkFullUrl, size: 92, level: "M" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl bg-white p-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(QRCodeSVG, { value: qrTargetUrl, size: 92, level: "M" }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-xs space-y-1", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-sm font-bold text-white", children: copy.download.qrTitle }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-indigo-100", children: copy.download.qrDesc })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-indigo-100", children: copy.download.qrDesc }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => navigate("/download"),
+                className: "inline-flex items-center gap-1 pt-1 text-xs font-semibold text-white underline underline-offset-4 hover:text-indigo-100",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Voir la page /download" : "Open /download page" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-3.5 w-3.5" })
+                ]
+              }
+            )
           ] })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "lg:col-span-5", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-        HeroDashboardMockup,
+        AppScreenshot,
         {
-          isFr,
-          label: copy.hero.mockupLabel,
-          greeting: copy.hero.mockupGreeting,
-          readinessLabel: copy.hero.mockupReadiness,
-          streakLabel: copy.hero.mockupStreak,
-          nextExam: copy.hero.mockupNextExam
+          src: "/screenshots/screenshot-02-ai-tutor.webp",
+          alt: isFr ? "Capture réelle du Tuteur IA MINDORA sur mobile" : "Real MINDORA AI Tutor mobile screenshot",
+          className: "max-w-[280px]"
         }
       ) })
     ] }) }),

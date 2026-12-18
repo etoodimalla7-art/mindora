@@ -9,6 +9,7 @@ import {
   Crown,
   ExternalLink,
   Flag,
+  Globe,
   Info,
   KeyRound,
   Lock,
@@ -18,6 +19,7 @@ import {
   RefreshCw,
   Search,
   Shield,
+  SlidersHorizontal,
   Sparkles,
   Trash2,
   UserMinus,
@@ -40,6 +42,7 @@ import { CardListSkeleton, ChatSkeleton, GroupsSkeleton } from "../components/Sk
 import { ChatComposer, ChatMessageList, UnifiedChatMessage } from "../components/ChatWidgets";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { BlockUserConfirmSheet, ReportContentSheet } from "../components/ReportAndBlockModals";
+import { PresenceDot, formatPresenceLabel } from "../components/PresenceBadge";
 import { getAccessToken } from "../utils/authStorage";
 import { getShareBaseUrl, resolveWsUrl } from "../utils/apiBase";
 import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
@@ -63,6 +66,7 @@ function mapGroupMessages(messages: GroupMessage[], myUserId: string): UnifiedCh
     replyPreview: m.replyPreview,
     editedAt: m.editedAt,
     deletedAt: m.deletedAt,
+    reactions: m.reactions,
     timestamp: m.timestamp,
     isMe: m.isMe || m.senderId === myUserId,
     isReadByPeer: (m.readBy || []).some((uid) => uid !== (m.senderId || myUserId)),
@@ -238,11 +242,19 @@ export const StudyGroupsView: React.FC = () => {
         onBack={goBack}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => navigate("/community")}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            >
+              <Globe className="h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" />
+              <span>{isFr ? "Communauté" : "Community"}</span>
+            </button>
             {isSiteAdmin && (
               <button
                 type="button"
                 onClick={() => navigate("/admin/study-groups")}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 <Shield className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
                 <span>{isFr ? "Console Admin" : "Admin Console"}</span>
@@ -462,10 +474,15 @@ export const StudyGroupsView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate(`/groups/${group.id}`)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0"
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     <span>{isFr ? "Ouvrir le salon" : "Open Chat"}</span>
+                    {(group.unreadCount || 0) > 0 && (
+                      <span className="ml-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-white px-1 text-[10px] font-bold text-indigo-700 tabular-nums">
+                        {group.unreadCount}
+                      </span>
+                    )}
                   </button>
                 </div>
               </MindoraCard>
@@ -697,14 +714,20 @@ export const StudyGroupsView: React.FC = () => {
 export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   const {
     state,
+    isOffline,
+    presenceMap,
     goBack,
     navigate,
     fetchStudyGroupDetail,
+    fetchGroupMessagesPage,
     markGroupReadAll,
     applyRealtimeGroupMessage,
     sendGroupMessage,
     editGroupMessage,
     deleteGroupMessage,
+    toggleGroupReaction,
+    updatePresenceEntry,
+    refreshPresence,
     uploadMediaFile,
     updateGroupPreference,
   } = useMindora();
@@ -713,6 +736,14 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   const group = state.studyGroups.find((g) => g.id === groupId);
 
   const [loading, setLoading] = useState(!group);
+  const [pagedMessages, setPagedMessages] = useState<GroupMessage[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [nextBefore, setNextBefore] = useState<string | undefined>(undefined);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQ, setSearchQ] = useState("");
+  const [searchSender, setSearchSender] = useState("");
+  const [searchFilter, setSearchFilter] = useState<"all" | "unread" | "media">("all");
   const [replyTo, setReplyTo] = useState<UnifiedChatMessage | null>(null);
   const [typingMap, setTypingMap] = useState<Record<string, string>>({});
   const [reportTarget, setReportTarget] = useState<UnifiedChatMessage | null>(null);
@@ -721,10 +752,28 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   );
   const wsRef = React.useRef<WebSocket | null>(null);
 
+  const loadMessagesPage = useCallback(
+    async (opts?: { q?: string; sender?: string; filter?: "all" | "unread" | "media" }) => {
+      const res = await fetchGroupMessagesPage(groupId, {
+        limit: 50,
+        q: opts?.q || undefined,
+        sender: opts?.sender || undefined,
+        filter: opts?.filter && opts.filter !== "all" ? opts.filter : undefined,
+      });
+      if (res) {
+        setPagedMessages(res.messages);
+        setHasMore(Boolean(res.hasMore));
+        setNextBefore(res.nextBefore);
+      }
+    },
+    [fetchGroupMessagesPage, groupId]
+  );
+
   useEffect(() => {
     let active = true;
     (async () => {
       await fetchStudyGroupDetail(groupId);
+      await loadMessagesPage();
       if (active) {
         setLoading(false);
         markGroupReadAll(groupId);
@@ -733,7 +782,48 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
     return () => {
       active = false;
     };
-  }, [fetchStudyGroupDetail, groupId, markGroupReadAll]);
+  }, [fetchStudyGroupDetail, groupId, loadMessagesPage, markGroupReadAll]);
+
+  // Keep member presence updated
+  const memberIdsKey = useMemo(
+    () =>
+      (group?.members || [])
+        .map((m) => m.userId)
+        .sort()
+        .join(","),
+    [group?.members]
+  );
+
+  useEffect(() => {
+    if (!memberIdsKey || isOffline) return;
+    refreshPresence(memberIdsKey.split(","));
+  }, [isOffline, memberIdsKey, refreshPresence]);
+
+  // Sync live updates from context when not filtering
+  useEffect(() => {
+    if (searchOpen || !group?.messages) return;
+    setPagedMessages((prev) => {
+      if (prev.length === 0) return group.messages || [];
+      const map = new Map(prev.map((m) => [m.id, m]));
+      for (const m of group.messages || []) {
+        map.set(m.id, m);
+      }
+      return Array.from(map.values());
+    });
+  }, [group?.messages, searchOpen]);
+
+  // Debounced search fetch
+  useEffect(() => {
+    if (loading || !searchOpen) return;
+    const timer = window.setTimeout(() => {
+      loadMessagesPage({
+        q: searchQ.trim(),
+        sender: searchSender.trim(),
+        filter: searchFilter,
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [loadMessagesPage, loading, searchFilter, searchOpen, searchQ, searchSender]);
 
   useEffect(() => {
     const tok = getAccessToken();
@@ -745,6 +835,11 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
       },
       onReconnect: () => {
         fetchStudyGroupDetail(groupId);
+        loadMessagesPage({
+          q: searchOpen ? searchQ.trim() : undefined,
+          sender: searchOpen ? searchSender.trim() : undefined,
+          filter: searchOpen ? searchFilter : "all",
+        });
       },
       onMessage: (ev) => {
         try {
@@ -753,31 +848,63 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
             payload: Record<string, unknown>;
           };
           if (packet.event === "message:created" && packet.payload?.message) {
-            applyRealtimeGroupMessage(groupId, packet.payload.message as GroupMessage, "created");
+            const msg = packet.payload.message as GroupMessage;
+            applyRealtimeGroupMessage(groupId, msg, "created");
+            if (!searchOpen) {
+              setPagedMessages((prev) =>
+                prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]
+              );
+            }
             markGroupReadAll(groupId);
           } else if (packet.event === "message:updated" && packet.payload?.message) {
-            applyRealtimeGroupMessage(groupId, packet.payload.message as GroupMessage, "updated");
+            const msg = packet.payload.message as GroupMessage;
+            applyRealtimeGroupMessage(groupId, msg, "updated");
+            setPagedMessages((prev) => prev.map((m) => (m.id === msg.id ? msg : m)));
           } else if (packet.event === "message:deleted") {
-            applyRealtimeGroupMessage(
-              groupId,
-              {} as GroupMessage,
-              "deleted",
-              { messageId: String(packet.payload?.messageId || "") }
+            const messageId = String(packet.payload?.messageId || "");
+            applyRealtimeGroupMessage(groupId, {} as GroupMessage, "deleted", { messageId });
+            setPagedMessages((prev) =>
+              prev.map((m) =>
+                m.id === messageId
+                  ? { ...m, content: "", deletedAt: new Date().toISOString() }
+                  : m
+              )
+            );
+          } else if (packet.event === "message:reaction" && packet.payload?.messageId) {
+            const messageId = String(packet.payload.messageId);
+            const reactions = (packet.payload.reactions as GroupMessage["reactions"]) || [];
+            applyRealtimeGroupMessage(groupId, {} as GroupMessage, "reaction", {
+              messageId,
+              reactions,
+            });
+            setPagedMessages((prev) =>
+              prev.map((m) => (m.id === messageId ? { ...m, reactions } : m))
             );
           } else if (packet.event === "message:read" && packet.payload?.userId) {
-            applyRealtimeGroupMessage(
-              groupId,
-              {} as GroupMessage,
-              "read",
-              { readByUserId: String(packet.payload.userId) }
+            const readByUserId = String(packet.payload.userId);
+            applyRealtimeGroupMessage(groupId, {} as GroupMessage, "read", { readByUserId });
+            setPagedMessages((prev) =>
+              prev.map((m) =>
+                (m.readBy || []).includes(readByUserId)
+                  ? m
+                  : { ...m, readBy: [...(m.readBy || []), readByUserId] }
+              )
             );
           } else if (packet.event === "group:read_all" && packet.payload?.userId) {
-            applyRealtimeGroupMessage(
-              groupId,
-              {} as GroupMessage,
-              "read",
-              { readByUserId: String(packet.payload.userId) }
+            const readByUserId = String(packet.payload.userId);
+            applyRealtimeGroupMessage(groupId, {} as GroupMessage, "read", { readByUserId });
+            setPagedMessages((prev) =>
+              prev.map((m) =>
+                (m.readBy || []).includes(readByUserId)
+                  ? m
+                  : { ...m, readBy: [...(m.readBy || []), readByUserId] }
+              )
             );
+          } else if (packet.event === "presence:update" && packet.payload?.userId) {
+            updatePresenceEntry(String(packet.payload.userId), {
+              isOnline: Boolean(packet.payload.isOnline),
+              lastSeenAt: packet.payload.lastSeenAt ? String(packet.payload.lastSeenAt) : undefined,
+            });
           } else if (packet.event === "typing:start") {
             const uid = String(packet.payload?.userId || "");
             const uname = String(packet.payload?.userName || "");
@@ -804,7 +931,19 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
       handle.close();
       wsRef.current = null;
     };
-  }, [applyRealtimeGroupMessage, fetchStudyGroupDetail, groupId, markGroupReadAll, state.user.id]);
+  }, [
+    applyRealtimeGroupMessage,
+    fetchStudyGroupDetail,
+    groupId,
+    loadMessagesPage,
+    markGroupReadAll,
+    searchFilter,
+    searchOpen,
+    searchQ,
+    searchSender,
+    state.user.id,
+    updatePresenceEntry,
+  ]);
 
   if (loading) {
     return <ChatSkeleton />;
@@ -820,7 +959,8 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
   }
 
   const blockedSet = new Set(state.user.blockedUserIds || []);
-  const visibleGroupMessages = (group.messages || []).filter(
+  const sourceMessages = searchOpen ? pagedMessages : pagedMessages.length > 0 ? pagedMessages : group.messages || [];
+  const visibleGroupMessages = sourceMessages.filter(
     (m) => !m.senderId || m.senderId === state.user.id || !blockedSet.has(m.senderId)
   );
   const unifiedMessages = mapGroupMessages(visibleGroupMessages, state.user.id);
@@ -830,22 +970,70 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
     group.myRole === "admin";
   const isMuted = group.myNotificationPref === "muted";
 
+  const onlineMembersCount = (group.members || []).filter((m) => {
+    const live = presenceMap[m.userId];
+    return live ? live.isOnline : Boolean(m.isOnline);
+  }).length;
+
+  const handleLoadMore = async () => {
+    if (!hasMore || !nextBefore || loadingMore) return;
+    setLoadingMore(true);
+    const res = await fetchGroupMessagesPage(groupId, {
+      limit: 50,
+      before: nextBefore,
+      q: searchOpen ? searchQ.trim() || undefined : undefined,
+      sender: searchOpen ? searchSender.trim() || undefined : undefined,
+      filter: searchOpen && searchFilter !== "all" ? searchFilter : undefined,
+    });
+    if (res) {
+      setPagedMessages((prev) => {
+        const seen = new Set(prev.map((m) => m.id));
+        const older = res.messages.filter((m) => !seen.has(m.id));
+        return [...older, ...prev];
+      });
+      setHasMore(Boolean(res.hasMore));
+      setNextBefore(res.nextBefore);
+    }
+    setLoadingMore(false);
+  };
+
   const handleTypingChange = (isTyping: boolean) => {
     const ws = wsRef.current;
     if (!ws || ws.readyState !== WebSocket.OPEN) return;
     ws.send(JSON.stringify({ event: isTyping ? "typing:start" : "typing:stop" }));
   };
 
+  const handleCloseSearch = () => {
+    setSearchOpen(false);
+    setSearchQ("");
+    setSearchSender("");
+    setSearchFilter("all");
+    loadMessagesPage();
+  };
+
   return (
     <div className="flex h-[calc(100dvh-9rem)] flex-col md:h-[calc(100dvh-4rem)]">
       <PageHeader
         title={group.name}
-        subtitle={`${group.subject} · ${group.level} · ${group.memberCount} ${
+        subtitle={`${group.subject} · ${group.memberCount} ${
           isFr ? "membres" : "members"
-        }`}
+        }${onlineMembersCount > 0 ? ` · ${onlineMembersCount} ${isFr ? "en ligne" : "online"}` : ""}`}
         onBack={goBack}
         actions={
           <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => (searchOpen ? handleCloseSearch() : setSearchOpen(true))}
+              title={isFr ? "Rechercher dans le groupe" : "Search in group"}
+              aria-label={isFr ? "Rechercher dans le groupe" : "Search in group"}
+              className={`btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl border ${
+                searchOpen
+                  ? "border-indigo-500 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
             {group.joined && (
               <button
                 type="button"
@@ -869,19 +1057,87 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
         }
       />
 
+      {searchOpen && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2D3748] dark:bg-[#131824]">
+          <div className="relative min-w-[160px] flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input
+              type="search"
+              value={searchQ}
+              onChange={(e) => setSearchQ(e.target.value)}
+              placeholder={isFr ? "Mot-clé ou fichier..." : "Keyword or filename..."}
+              className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-3 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            />
+          </div>
+          <input
+            type="text"
+            value={searchSender}
+            onChange={(e) => setSearchSender(e.target.value)}
+            placeholder={isFr ? "Expéditeur..." : "Sender..."}
+            className="min-h-[38px] w-36 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+          />
+          <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
+            {(
+              [
+                { id: "all" as const, label: isFr ? "Tous" : "All" },
+                { id: "unread" as const, label: isFr ? "Non lus" : "Unread" },
+                { id: "media" as const, label: isFr ? "Fichiers" : "Files" },
+              ]
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setSearchFilter(opt.id)}
+                className={`min-h-[34px] rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  searchFilter === opt.id
+                    ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]"
+                    : "text-slate-600 dark:text-[#94A3B8]"
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={handleCloseSearch}
+            aria-label={isFr ? "Fermer la recherche" : "Close search"}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]">
         <ChatMessageList
           messages={unifiedMessages}
           language={state.language}
+          currentUserId={state.user.id}
           typingUsers={Object.values(typingMap)}
+          hasMore={hasMore}
+          loadingMore={loadingMore}
+          onLoadMore={handleLoadMore}
           emptyText={
-            isFr
-              ? "Aucun message pour l'instant. Partagez un cours, une note vocale ou une question !"
-              : "No messages yet. Share a study question, image, document, or voice note!"
+            searchOpen && (searchQ.trim() || searchSender.trim() || searchFilter !== "all")
+              ? isFr
+                ? "Aucun message ne correspond à votre recherche."
+                : "No messages match your search."
+              : isFr
+                ? "Aucun message pour l'instant. Partagez un cours, une note vocale ou une question !"
+                : "No messages yet. Share a study question, image, document, or voice note!"
           }
           onReply={(m) => setReplyTo(m)}
           onEdit={(msgId, next) => editGroupMessage(group.id, msgId, next)}
           onDelete={(msgId) => deleteGroupMessage(group.id, msgId)}
+          onReact={async (msgId, emoji) => {
+            const reactions = await toggleGroupReaction(group.id, msgId, emoji);
+            if (reactions) {
+              setPagedMessages((prev) =>
+                prev.map((m) => (m.id === msgId ? { ...m, reactions } : m))
+              );
+            }
+          }}
           onReport={(m) => setReportTarget(m)}
           onBlockUser={(m) => {
             if (m.senderId) {
@@ -893,6 +1149,7 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
 
         <ChatComposer
           language={state.language}
+          isOffline={isOffline}
           placeholder={
             isFr ? "Écrire un message ou coller un exercice..." : "Write a message or question..."
           }
@@ -926,9 +1183,12 @@ export const GroupChatView: React.FC<{ groupId: string }> = ({ groupId }) => {
 export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) => {
   const {
     state,
+    isOffline,
+    presenceMap,
     goBack,
     navigate,
     fetchStudyGroupDetail,
+    refreshPresence,
     toggleJoinGroup,
     generateGroupInvite,
     updateGroupPreference,
@@ -963,6 +1223,20 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
       active = false;
     };
   }, [fetchStudyGroupDetail, groupId]);
+
+  const infoMemberIdsKey = useMemo(
+    () =>
+      (group?.members || [])
+        .map((m) => m.userId)
+        .sort()
+        .join(","),
+    [group?.members]
+  );
+
+  useEffect(() => {
+    if (!infoMemberIdsKey || isOffline) return;
+    refreshPresence(infoMemberIdsKey.split(","));
+  }, [infoMemberIdsKey, isOffline, refreshPresence]);
 
   const inviteUrl = group?.inviteCode
     ? `${getShareBaseUrl()}/#/groups?code=${group.inviteCode}`
@@ -1262,6 +1536,9 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
               const isOwner = member.role === "owner";
               const isGroupAdmin = member.role === "admin";
               const isMe = member.userId === state.user.id;
+              const live = presenceMap[member.userId];
+              const isOnline = live ? live.isOnline : member.isOnline;
+              const lastSeenAt = live?.lastSeenAt ?? member.lastSeenAt;
 
               return (
                 <div
@@ -1273,22 +1550,39 @@ export const GroupDetailInfoView: React.FC<{ groupId: string }> = ({ groupId }) 
                     onClick={() => navigate(`/users/${member.userId}`)}
                     className="flex items-center gap-3 text-left hover:text-indigo-600 dark:hover:text-indigo-400"
                   >
-                    {member.avatarUrl ? (
-                      <img
-                        src={member.avatarUrl}
-                        alt={member.name}
-                        referrerPolicy="no-referrer"
-                        className="h-9 w-9 rounded-xl object-cover"
+                    <div className="relative shrink-0">
+                      {member.avatarUrl ? (
+                        <img
+                          src={member.avatarUrl}
+                          alt={member.name}
+                          referrerPolicy="no-referrer"
+                          className="h-9 w-9 rounded-xl object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                          {member.initials}
+                        </div>
+                      )}
+                      <PresenceDot
+                        isOnline={isOnline}
+                        className="absolute -bottom-0.5 -right-0.5"
                       />
-                    ) : (
-                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
-                        {member.initials}
-                      </div>
-                    )}
+                    </div>
                     <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        {member.name} {isMe ? (isFr ? "(Vous)" : "(You)") : ""}
-                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                          {member.name} {isMe ? (isFr ? "(Vous)" : "(You)") : ""}
+                        </p>
+                        <span
+                          className={`text-[11px] font-medium ${
+                            isOnline
+                              ? "text-emerald-600 dark:text-emerald-400"
+                              : "text-slate-400 dark:text-slate-500"
+                          }`}
+                        >
+                          {formatPresenceLabel(isOnline, lastSeenAt, isFr)}
+                        </span>
+                      </div>
                       <p className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
                         {isOwner ? (
                           <span className="inline-flex items-center gap-1 font-semibold text-amber-600 dark:text-amber-400">

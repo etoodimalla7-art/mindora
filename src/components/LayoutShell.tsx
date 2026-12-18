@@ -42,9 +42,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
     dismissStorageQuotaWarning,
     unreadNotificationCount,
     unreadDmCount,
+    unreadGroupCount,
     navigate,
     setLanguage,
   } = useMindora();
+  const totalUnreadChatCount = unreadDmCount + unreadGroupCount;
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
 
@@ -69,6 +71,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
         "/documents",
         "/contribute",
         "/groups",
+        "/community",
         "/achievements",
         "/battles",
         "/leaderboard",
@@ -79,7 +82,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
       label: s.nav.messages,
       icon: MessageCircle,
       match: ["/messages"],
-      badge: unreadDmCount,
+      badge: totalUnreadChatCount,
     },
     {
       path: "/profile",
@@ -258,6 +261,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                         perm: "messages.moderate" as AdminPermission,
                       },
                       {
+                        path: "/admin/community",
+                        label: isFr ? "Communauté" : "Community",
+                        perm: "reports.manage" as AdminPermission,
+                      },
+                      {
                         path: "/admin/reports",
                         label: isFr ? "Signal." : "Reports",
                         perm: "reports.manage" as AdminPermission,
@@ -296,6 +304,11 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                         path: "/admin/about",
                         label: isFr ? "À propos" : "About",
                         perm: "faq.manage" as AdminPermission,
+                      },
+                      {
+                        path: "/admin/reviews",
+                        label: isFr ? "Avis" : "Reviews",
+                        perm: "content.manage" as AdminPermission,
                       },
                     ] as Array<{ path: string; label: string; perm?: AdminPermission }>
                   )
@@ -356,9 +369,9 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                 className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <MessageCircle className="h-4 w-4" />
-                {unreadDmCount > 0 && (
+                {totalUnreadChatCount > 0 && (
                   <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
-                    {unreadDmCount}
+                    {totalUnreadChatCount}
                   </span>
                 )}
               </button>

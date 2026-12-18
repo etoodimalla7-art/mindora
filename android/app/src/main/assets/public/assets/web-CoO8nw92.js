@@ -1,4 +1,4 @@
-import { W as WebPlugin, O as buildRequestInit, V as Encoding } from "./index-CXfKAuwm.js";
+import { W as WebPlugin, V as buildRequestInit, Y as Encoding } from "./index-DZzJ_sKD.js";
 function resolve(path) {
   const posix = path.split("/").filter((item) => item !== ".");
   const newPosix = [];

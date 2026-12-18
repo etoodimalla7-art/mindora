@@ -1,16 +1,4 @@
-import { c as createLucideIcon, r as reactExports, A as AppLanguage, j as jsxRuntimeExports, x as TrendingUp, y as Flame, b as Sparkles, h as Calendar, v as CircleCheck, L as Layers, F as FileText, z as Clock, g as Users, e as Swords, B as Award, E as UserCheck, G as MessageSquare, H as BookOpen, u as useMindora, s as siteStrings, I as MindoraLogo, J as Globe, D as Download, t as trackEvent, X, K as AnimatePresence, m as motion, i as MessageCircle, R as ResponsiveModal, S as Smartphone, N as CircleAlert } from "./index-CXfKAuwm.js";
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$1 = [
-  ["path", { d: "M4 12h16", key: "1lakjw" }],
-  ["path", { d: "M4 18h16", key: "19g7jn" }],
-  ["path", { d: "M4 6h16", key: "1o0s65" }]
-];
-const Menu = createLucideIcon("menu", __iconNode$1);
+import { c as createLucideIcon, r as reactExports, A as AppLanguage, j as jsxRuntimeExports, u as useMindora, s as siteStrings, K as MindoraLogo, G as Globe, D as Download, X, N as AnimatePresence, m as motion, k as MessageCircle, B as CircleCheck, R as ResponsiveModal, i as Star, S as Smartphone, O as CircleAlert, t as trackEvent, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, J as setCookieConsent } from "./index-DZzJ_sKD.js";
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -18,15 +6,11 @@ const Menu = createLucideIcon("menu", __iconNode$1);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode = [
-  [
-    "path",
-    {
-      d: "M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z",
-      key: "r04s7s"
-    }
-  ]
+  ["path", { d: "M4 12h16", key: "1lakjw" }],
+  ["path", { d: "M4 18h16", key: "19g7jn" }],
+  ["path", { d: "M4 6h16", key: "1o0s65" }]
 ];
-const Star = createLucideIcon("star", __iconNode);
+const Menu = createLucideIcon("menu", __iconNode);
 function upsertMeta(attr, key, content) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
   if (!el) {
@@ -45,28 +29,56 @@ function upsertCanonical(href) {
   }
   el.setAttribute("href", href);
 }
-function usePageSeo({ title, description, path, language, faqSchema }) {
+function upsertJsonLd(dataAttr, payload) {
+  const existing = document.head.querySelector(
+    `script[data-mindora-ld="${dataAttr}"]`
+  );
+  if (payload) {
+    const script = existing || document.createElement("script");
+    script.type = "application/ld+json";
+    script.setAttribute("data-mindora-ld", dataAttr);
+    script.textContent = JSON.stringify(payload);
+    if (!existing) document.head.appendChild(script);
+  } else if (existing) {
+    existing.remove();
+  }
+}
+function usePageSeo({
+  title,
+  description,
+  path,
+  language,
+  image,
+  noIndex,
+  faqSchema,
+  howToSchema,
+  appSchema
+}) {
   reactExports.useEffect(() => {
     document.documentElement.lang = language === AppLanguage.FR ? "fr" : "en";
     document.title = title;
-    const canonicalUrl = typeof window !== "undefined" ? `${window.location.origin}${path.startsWith("/") ? path : `/${path}`}` : `https://mindora.dev${path}`;
+    const origin = typeof window !== "undefined" && window.location.origin ? window.location.origin : "https://mindora.dev";
+    const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+    const canonicalUrl = `${origin}${normalizedPath}`;
+    const ogImageUrl = image ? image.startsWith("http") ? image : `${origin}${image.startsWith("/") ? image : `/${image}`}` : `${origin}/mindora_logo.png`;
     upsertMeta("name", "description", description);
+    upsertMeta("name", "robots", noIndex ? "noindex,nofollow" : "index,follow");
     upsertMeta("property", "og:title", title);
     upsertMeta("property", "og:description", description);
     upsertMeta("property", "og:url", canonicalUrl);
+    upsertMeta("property", "og:image", ogImageUrl);
+    upsertMeta("property", "og:locale", language === AppLanguage.FR ? "fr_CM" : "en_CM");
     upsertMeta("property", "og:type", "website");
     upsertMeta("name", "twitter:card", "summary_large_image");
     upsertMeta("name", "twitter:title", title);
     upsertMeta("name", "twitter:description", description);
+    upsertMeta("name", "twitter:image", ogImageUrl);
     upsertCanonical(canonicalUrl);
-    const existingFaq = document.head.querySelector(
-      'script[data-mindora-faq-ld="true"]'
-    );
     if (faqSchema && faqSchema.length > 0) {
-      const ld = {
+      upsertJsonLd("faq", {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        mainEntity: faqSchema.slice(0, 15).map((item) => ({
+        mainEntity: faqSchema.slice(0, 20).map((item) => ({
           "@type": "Question",
           name: item.question,
           acceptedAnswer: {
@@ -74,305 +86,124 @@ function usePageSeo({ title, description, path, language, faqSchema }) {
             text: item.answer
           }
         }))
+      });
+    } else {
+      upsertJsonLd("faq", null);
+    }
+    if (howToSchema && howToSchema.steps.length > 0) {
+      upsertJsonLd("howto", {
+        "@context": "https://schema.org",
+        "@type": "HowTo",
+        name: howToSchema.name,
+        description: howToSchema.description,
+        step: howToSchema.steps.map((step, idx) => ({
+          "@type": "HowToStep",
+          position: idx + 1,
+          name: step.name,
+          text: step.text
+        }))
+      });
+    } else {
+      upsertJsonLd("howto", null);
+    }
+    if (appSchema) {
+      const mobileApp = {
+        "@context": "https://schema.org",
+        "@type": "MobileApplication",
+        name: "MINDORA",
+        applicationCategory: "EducationalApplication",
+        operatingSystem: "Android 8.0+, iOS 15.0+, Web",
+        description,
+        url: canonicalUrl,
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "XAF"
+        }
       };
-      const script = existingFaq || document.createElement("script");
-      script.type = "application/ld+json";
-      script.setAttribute("data-mindora-faq-ld", "true");
-      script.textContent = JSON.stringify(ld);
-      if (!existingFaq) document.head.appendChild(script);
-    } else if (existingFaq) {
-      existingFaq.remove();
+      if (typeof appSchema.ratingCount === "number" && appSchema.ratingCount > 0 && typeof appSchema.averageRating === "number" && appSchema.averageRating > 0) {
+        mobileApp.aggregateRating = {
+          "@type": "AggregateRating",
+          ratingValue: appSchema.averageRating,
+          reviewCount: appSchema.ratingCount,
+          bestRating: 5,
+          worstRating: 1
+        };
+      }
+      upsertJsonLd("app", mobileApp);
+    } else {
+      upsertJsonLd("app", null);
     }
-  }, [description, faqSchema, language, path, title]);
+  }, [appSchema, description, faqSchema, howToSchema, image, language, noIndex, path, title]);
 }
-const PhoneFrame = ({ children, className = "", compact = false }) => {
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-    "div",
+const FEATURE_SCREENSHOT_MAP = {
+  ai_tutor: {
+    src: "/screenshots/screenshot-02-ai-tutor.webp",
+    altFr: "Capture réelle du Tuteur IA MINDORA analysant un cours",
+    altEn: "Real MINDORA AI Tutor screenshot analyzing study material"
+  },
+  past_papers: {
+    src: "/screenshots/screenshot-04-past-papers.webp",
+    altFr: "Capture réelle du catalogue d'annales officielles GCE et BAC",
+    altEn: "Real MINDORA official past papers catalog screenshot"
+  },
+  flashcards: {
+    src: "/screenshots/screenshot-05-flashcards.webp",
+    altFr: "Capture réelle des flashcards SM-2 MINDORA",
+    altEn: "Real MINDORA SM-2 flashcards review screenshot"
+  },
+  mock_exams: {
+    src: "/screenshots/screenshot-03-mock-exam.webp",
+    altFr: "Capture réelle d'un examen blanc chronométré MINDORA",
+    altEn: "Real MINDORA timed mock exam screenshot"
+  },
+  planner: {
+    src: "/screenshots/screenshot-08-onboarding.webp",
+    altFr: "Capture réelle de la configuration du parcours et planning MINDORA",
+    altEn: "Real MINDORA onboarding and study setup screenshot"
+  },
+  study_groups: {
+    src: "/screenshots/screenshot-06-study-groups.webp",
+    altFr: "Capture réelle des groupes d'étude et discussions MINDORA",
+    altEn: "Real MINDORA study groups and chat screenshot"
+  },
+  progress: {
+    src: "/screenshots/screenshot-07-progress.webp",
+    altFr: "Capture réelle des statistiques de progression MINDORA",
+    altEn: "Real MINDORA progress analytics screenshot"
+  },
+  gamification: {
+    src: "/screenshots/screenshot-07-progress.webp",
+    altFr: "Capture réelle de la progression, des séries et badges MINDORA",
+    altEn: "Real MINDORA streaks, badges, and progress screenshot"
+  },
+  profile: {
+    src: "/screenshots/screenshot-01-dashboard.webp",
+    altFr: "Capture réelle du tableau de bord et profil MINDORA",
+    altEn: "Real MINDORA home dashboard and profile screenshot"
+  },
+  support: {
+    src: "/screenshots/screenshot-06-study-groups.webp",
+    altFr: "Capture réelle de l'espace entraide et support MINDORA",
+    altEn: "Real MINDORA community help and support screenshot"
+  }
+};
+const AppScreenshot = ({ src, alt, priority = false, className = "", caption }) => /* @__PURE__ */ jsxRuntimeExports.jsxs("figure", { className: `mx-auto flex max-w-[300px] flex-col items-center ${className}`, children: [
+  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "overflow-hidden rounded-[28px] border border-slate-200/80 bg-slate-950 shadow-2xl ring-1 ring-white/15 dark:border-slate-800", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "img",
     {
-      className: `relative mx-auto w-full ${compact ? "max-w-[270px]" : "max-w-[310px]"} rounded-[42px] border-[7px] border-slate-900 bg-slate-900 p-2 shadow-2xl ring-1 ring-white/15 ${className}`,
-      children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mx-auto mb-2 flex h-5 w-24 items-center justify-center rounded-full bg-slate-950", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "h-1.5 w-8 rounded-full bg-slate-800" }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "overflow-hidden rounded-[30px] bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100", children })
-      ]
+      src,
+      alt,
+      width: 540,
+      height: 960,
+      loading: priority ? "eager" : "lazy",
+      decoding: priority ? "sync" : "async",
+      fetchPriority: priority ? "high" : void 0,
+      className: "block h-auto w-full object-cover"
     }
-  );
-};
-const HeroDashboardMockup = ({ isFr, label, greeting, readinessLabel, streakLabel, nextExam }) => {
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(PhoneFrame, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3.5 bg-white p-4 text-slate-900", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-slate-500", children: label }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-sm font-bold text-slate-900", children: greeting })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 font-display text-xs font-bold text-white", children: "AN" })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-2.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-slate-200 bg-slate-50 p-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 text-[11px] font-medium text-slate-500", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(TrendingUp, { className: "h-3.5 w-3.5 text-indigo-600" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: readinessLabel })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums", children: "78%" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-full w-[78%] rounded-full bg-indigo-600" }) })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-slate-200 bg-slate-50 p-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1.5 text-[11px] font-medium text-slate-500", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "h-3.5 w-3.5 text-amber-500" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: streakLabel })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-1 font-mono text-xl font-bold text-slate-900 tabular-nums", children: [
-          "12 ",
-          isFr ? "j" : "d"
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-[10px] font-medium text-emerald-600", children: isFr ? "Objectif du jour validé" : "Daily target met" })
-      ] })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl bg-indigo-600 p-3.5 text-white", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-[11px] text-indigo-100", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Tuteur IA · Mode RAG" : "AI Tutor · RAG Mode" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3.5 w-3.5" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-xs font-semibold leading-snug", children: isFr ? "Dérivée de f(x) = ln(x² + 1) expliquée étape par étape" : "Derivative of f(x) = ln(x² + 1) solved step by step" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1.5 text-[10px] text-indigo-200", children: isFr ? "Source : Cours Analyse p. 4" : "Source: Calculus Notes p. 4" })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-indigo-600" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-semibold text-slate-900", children: nextExam }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] text-slate-500", children: isFr ? "25 min révision programmées" : "25 min focus session scheduled" })
-          ] })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-4 w-4 text-emerald-500" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Layers, { className: "h-4 w-4 text-amber-500" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-semibold text-slate-900", children: isFr ? "Fiches SM-2 dues" : "Due SM-2 Flashcards" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] text-slate-500", children: isFr ? "14 cartes · Physique & Chimie" : "14 cards · Physics & Chemistry" })
-          ] })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-xs font-bold text-indigo-600 tabular-nums", children: "14" })
-      ] })
-    ] })
-  ] }) });
-};
-const FeaturePhoneMockup = ({ type, isFr }) => {
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(PhoneFrame, { compact: true, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-[300px] bg-white p-4 text-slate-900", children: [
-    type === "ai_tutor" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: "AI Tutor" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[11px] font-semibold text-indigo-600", children: "Document RAG" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-indigo-600 px-3 py-2 text-[11px] text-white", children: isFr ? "Explique la loi d'Ohm selon mon PDF de Physique." : "Explain Ohm's law using my Physics PDF." }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 p-3 text-[11px] leading-relaxed text-slate-700", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-slate-900", children: "U = R × I" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1", children: isFr ? "La tension aux bornes d'un dipôle ohmique est proportionnelle à l'intensité." : "Voltage across an ohmic resistor is directly proportional to current." }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 border-t border-slate-200 pt-1.5 text-[10px] font-medium text-indigo-600", children: isFr ? "Source · Électrocinétique_1ère.pdf" : "Source · Circuits_Notes.pdf" })
-      ] })
-    ] }),
-    type === "past_papers" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: isFr ? "Annales officielles" : "Official Past Papers" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-4 w-4 text-indigo-600" })
-      ] }),
-      [
-        { title: "BAC C Mathematics · 2024", tag: isFr ? "Corrigé inclus" : "Mark scheme" },
-        { title: "GCE A-Level Physics P2 · 2023", tag: isFr ? "Hors ligne" : "Offline ready" },
-        { title: "Probatoire D SVT · 2022", tag: isFr ? "Corrigé inclus" : "Mark scheme" }
-      ].map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-slate-200 p-2.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-slate-900", children: item.title }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-[10px] font-medium text-emerald-600", children: item.tag })
-      ] }, item.title))
-    ] }),
-    type === "flashcards" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: "SM-2 Spaced Repetition" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[11px] font-semibold text-indigo-600 tabular-nums", children: "4 / 12" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 text-center", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] font-semibold text-indigo-600", children: isFr ? "Question · Chimie Organique" : "Prompt · Organic Chemistry" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 font-display text-sm font-bold text-slate-900", children: isFr ? "Formule générale d'un alcène ?" : "General formula of an alkene?" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 font-mono text-xs font-semibold text-emerald-700", children: "CnH2n" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-1.5 text-center text-[10px] font-semibold", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-lg border border-slate-200 py-2 text-rose-600", children: isFr ? "Revoir (1j)" : "Again (1d)" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-lg border border-slate-200 py-2 text-amber-600", children: isFr ? "Bien (6j)" : "Good (6d)" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-lg border border-indigo-200 bg-indigo-600 py-2 text-white", children: isFr ? "Facile (14j)" : "Easy (14d)" })
-      ] })
-    ] }),
-    type === "mock_exams" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 text-center", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2 text-left", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: isFr ? "Examen Blanc" : "Mock Exam" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-amber-600 tabular-nums", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3.5 w-3.5" }),
-          " 42:18"
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("svg", { viewBox: "0 0 100 100", className: "mx-auto h-24 w-24", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("circle", { cx: "50", cy: "50", r: "40", fill: "none", stroke: "#E2E8F0", strokeWidth: "9" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "circle",
-          {
-            cx: "50",
-            cy: "50",
-            r: "40",
-            fill: "none",
-            stroke: "#4F46E5",
-            strokeWidth: "9",
-            strokeLinecap: "round",
-            strokeDasharray: "251.2",
-            strokeDashoffset: "42",
-            transform: "rotate(-90 50 50)"
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "text",
-          {
-            x: "50",
-            y: "54",
-            textAnchor: "middle",
-            className: "fill-slate-900 font-mono text-lg font-bold",
-            children: "83%"
-          }
-        )
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-slate-900", children: isFr ? "15 / 18 réponses justes" : "15 / 18 correct answers" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: isFr ? "Corrigé complet disponible par notion" : "Full step-by-step rubric unlocked" })
-    ] }),
-    type === "planner" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: isFr ? "Feuille de route" : "Study Roadmap" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-indigo-600" })
-      ] }),
-      [
-        { time: "17:00", sub: "Maths · Intégrales", done: true },
-        { time: "18:00", sub: "Physics · Electromagnetism", done: false },
-        { time: "19:30", sub: isFr ? "Révision SM-2" : "SM-2 Review", done: false }
-      ].map((slot) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "div",
-        {
-          className: "flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[10px] font-semibold text-indigo-600 tabular-nums", children: slot.time }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-slate-900", children: slot.sub })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              CircleCheck,
-              {
-                className: `h-4 w-4 ${slot.done ? "text-emerald-500" : "text-slate-300"}`
-              }
-            )
-          ]
-        },
-        slot.time
-      ))
-    ] }),
-    type === "study_groups" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: "Terminale C · Yaoundé" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Users, { className: "h-4 w-4 text-indigo-600" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-slate-100 p-2.5 text-[11px]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-slate-900", children: "Paul M." }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-slate-600", children: isFr ? "Qui a résolu l'exercice 3 des nombres complexes ?" : "Anyone solved question 3 on complex numbers?" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "ml-auto max-w-[85%] rounded-xl bg-indigo-600 p-2.5 text-[11px] text-white", children: isFr ? "Voici la fiche PDF + ma note vocale de 25s !" : "Here is the PDF note + my 25s voice explanation!" })
-    ] }),
-    type === "progress" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: isFr ? "Analytique réelle" : "Real Analytics" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-xs font-bold text-amber-600 tabular-nums", children: [
-          "12 ",
-          isFr ? "jours" : "days"
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1", children: [1, 2, 3, 2, 4, 3, 1, 2, 4, 3, 2, 1, 3, 4].map((lvl, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "div",
-        {
-          className: `h-5 rounded ${lvl === 4 ? "bg-indigo-600" : lvl === 3 ? "bg-indigo-400" : lvl === 2 ? "bg-indigo-200" : "bg-slate-100"}`
-        },
-        idx
-      )) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 text-[11px]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-slate-600", children: "Mathematics" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono font-bold tabular-nums", children: "84%" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-between", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-slate-600", children: "Physics" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono font-bold tabular-nums", children: "71%" })
-        ] })
-      ] })
-    ] }),
-    type === "gamification" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: isFr ? "Duels & Classement" : "Battles & Leaderboard" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(Swords, { className: "h-4 w-4 text-indigo-600" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-amber-200 bg-amber-50 p-2.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Award, { className: "h-4 w-4 text-amber-600" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-bold text-slate-900", children: isFr ? "Série 7 jours débloquée" : "7-Day Streak Unlocked" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-[10px] text-amber-700", children: "+100 XP" })
-      ] }),
-      [
-        { rank: "1", name: "Amina N.", xp: "1 240 XP" },
-        { rank: "2", name: "Boris K.", xp: "1 120 XP" }
-      ].map((row) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "div",
-        {
-          className: "flex items-center justify-between rounded-xl border border-slate-200 px-3 py-2 text-xs",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-semibold text-slate-900", children: [
-              "#",
-              row.rank,
-              " · ",
-              row.name
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono font-bold text-indigo-600 tabular-nums", children: row.xp })
-          ]
-        },
-        row.rank
-      ))
-    ] }),
-    type === "profile" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "h-14 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "-mt-7 flex items-end gap-2.5 px-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-12 w-12 items-center justify-center rounded-full border-2 border-white bg-slate-900 font-display text-xs font-bold text-white", children: "AN" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "pb-0.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-bold text-slate-900", children: "Amina Njoya" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] text-slate-500", children: "Lycée Leclerc · Yaoundé" })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-2 pt-1 text-center text-[11px]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-slate-200 py-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(UserCheck, { className: "mx-auto h-3.5 w-3.5 text-indigo-600" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-1 block font-semibold", children: isFr ? "Suivi" : "Following" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-lg border border-slate-200 py-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "mx-auto h-3.5 w-3.5 text-indigo-600" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-1 block font-semibold", children: "Message" })
-        ] })
-      ] })
-    ] }),
-    type === "support" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-100 pb-2", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-slate-900", children: "Contribute & Help" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(BookOpen, { className: "h-4 w-4 text-indigo-600" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-emerald-200 bg-emerald-50 p-2.5 text-xs", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-emerald-900", children: isFr ? "Cours approuvé (+5 crédits)" : "Notes Approved (+5 credits)" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[10px] text-emerald-700", children: "Annale_Maths_2024.pdf" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-xl border border-slate-200 p-2.5 text-xs font-semibold text-indigo-600", children: isFr ? "Contacter le support WhatsApp →" : "Contact WhatsApp Support →" })
-    ] })
-  ] }) });
-};
+  ) }),
+  caption && /* @__PURE__ */ jsxRuntimeExports.jsx("figcaption", { className: "mt-3 text-center text-xs font-medium text-slate-600 dark:text-slate-400", children: caption })
+] });
 const ApkUnavailableModal = ({ open, onClose }) => {
   const { state, navigate } = useMindora();
   const isFr = state.language === AppLanguage.FR;
@@ -421,11 +252,10 @@ const ApkUnavailableModal = ({ open, onClose }) => {
   );
 };
 const PublicNavbar = ({ heroOverlay = false }) => {
-  const { state, navigate, setLanguage, currentPath, hasNativeApk } = useMindora();
+  const { state, navigate, setLanguage, currentPath } = useMindora();
   const copy = siteStrings(state.language);
   const [scrolled, setScrolled] = reactExports.useState(false);
   const [mobileOpen, setMobileOpen] = reactExports.useState(false);
-  const [apkModalOpen, setApkModalOpen] = reactExports.useState(false);
   reactExports.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -435,9 +265,9 @@ const PublicNavbar = ({ heroOverlay = false }) => {
   const isTransparent = heroOverlay && !scrolled && !mobileOpen;
   const navLinks = [
     { path: "/features", label: copy.nav.features },
+    { path: "/how-it-works", label: copy.nav.howItWorks },
     { path: "/pricing", label: copy.nav.pricing },
-    { path: "/help", label: copy.nav.help },
-    { path: "/about", label: copy.nav.about },
+    { path: "/faq", label: copy.nav.help },
     { path: "/contact", label: copy.nav.contact }
   ];
   const handleNav = (path) => {
@@ -504,17 +334,10 @@ const PublicNavbar = ({ heroOverlay = false }) => {
               }
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "a",
+              "button",
               {
-                href: "/app-release.apk",
-                download: "mindora-app-release.apk",
-                onClick: (e) => {
-                  trackEvent("apk_download_click", { source: "navbar", hasNativeApk });
-                  if (!hasNativeApk) {
-                    e.preventDefault();
-                    setApkModalOpen(true);
-                  }
-                },
+                type: "button",
+                onClick: () => handleNav("/download"),
                 className: `hidden h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap shrink-0 transition sm:inline-flex ${isTransparent ? "bg-white text-indigo-700 hover:bg-indigo-50" : "bg-[#4F46E5] text-white hover:bg-[#4338CA]"}`,
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-3.5 w-3.5" }),
@@ -565,18 +388,10 @@ const PublicNavbar = ({ heroOverlay = false }) => {
                   }
                 ),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "a",
+                  "button",
                   {
-                    href: "/app-release.apk",
-                    download: "mindora-app-release.apk",
-                    onClick: (e) => {
-                      trackEvent("apk_download_click", { source: "mobile_nav", hasNativeApk });
-                      if (!hasNativeApk) {
-                        e.preventDefault();
-                        setMobileOpen(false);
-                        setApkModalOpen(true);
-                      }
-                    },
+                    type: "button",
+                    onClick: () => handleNav("/download"),
                     className: "flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#4F46E5] text-xs font-semibold text-white",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-3.5 w-3.5" }),
@@ -587,14 +402,13 @@ const PublicNavbar = ({ heroOverlay = false }) => {
               ] })
             ] })
           }
-        ) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(ApkUnavailableModal, { open: apkModalOpen, onClose: () => setApkModalOpen(false) })
+        ) })
       ]
     }
   );
 };
 const PublicFooter = () => {
-  const { state, navigate, setLanguage, subscribeNewsletter, hasNativeApk } = useMindora();
+  const { state, navigate, setLanguage, subscribeNewsletter } = useMindora();
   const copy = siteStrings(state.language);
   const about = state.aboutMetadata;
   const primaryContact = state.supportContacts[0];
@@ -603,7 +417,6 @@ const PublicFooter = () => {
   const [submitting, setSubmitting] = reactExports.useState(false);
   const [statusMsg, setStatusMsg] = reactExports.useState(null);
   const [statusErr, setStatusErr] = reactExports.useState(null);
-  const [apkModalOpen, setApkModalOpen] = reactExports.useState(false);
   const handleNewsletter = async (e) => {
     e.preventDefault();
     if (!email.trim() || submitting) return;
@@ -684,22 +497,8 @@ const PublicFooter = () => {
           /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-2.5 text-sm text-slate-400", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/features"), className: "hover:text-white", children: copy.footer.links.features }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/pricing"), className: "hover:text-white", children: copy.footer.links.pricing }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "a",
-              {
-                href: "/app-release.apk",
-                download: "mindora-app-release.apk",
-                onClick: (e) => {
-                  trackEvent("apk_download_click", { source: "footer_link", hasNativeApk });
-                  if (!hasNativeApk) {
-                    e.preventDefault();
-                    setApkModalOpen(true);
-                  }
-                },
-                className: "hover:text-white",
-                children: copy.footer.links.download
-              }
-            ) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/download"), className: "hover:text-white", children: copy.footer.links.download }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/how-it-works"), className: "hover:text-white", children: copy.nav.howItWorks }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about"), className: "hover:text-white", children: copy.footer.links.roadmap }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about"), className: "hover:text-white", children: copy.footer.links.changelog }) })
           ] })
@@ -708,7 +507,7 @@ const PublicFooter = () => {
           /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-semibold text-white", children: copy.footer.columns.resources }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-2.5 text-sm text-slate-400", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/help"), className: "hover:text-white", children: copy.footer.links.help }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/help"), className: "hover:text-white", children: copy.footer.links.faq }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/faq"), className: "hover:text-white", children: copy.footer.links.faq }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/features"), className: "hover:text-white", children: copy.footer.links.documentation }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/login"), className: "hover:text-white", children: copy.nav.signIn }) })
           ] })
@@ -790,17 +589,10 @@ const PublicFooter = () => {
           statusErr && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-rose-400", children: statusErr }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-2.5 pt-1", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "a",
+              "button",
               {
-                href: "/app-release.apk",
-                download: "mindora-app-release.apk",
-                onClick: (e) => {
-                  trackEvent("apk_download_click", { source: "footer_badge", hasNativeApk });
-                  if (!hasNativeApk) {
-                    e.preventDefault();
-                    setApkModalOpen(true);
-                  }
-                },
+                type: "button",
+                onClick: () => navigate("/download"),
                 className: "rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-left transition hover:border-indigo-500/60",
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-white", children: copy.footer.storePlayLabel }),
@@ -808,10 +600,18 @@ const PublicFooter = () => {
                 ]
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-left opacity-75", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-slate-200", children: copy.footer.storeIosLabel }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[10px] text-slate-500", children: copy.footer.storeIosSub })
-            ] })
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => navigate("/download"),
+                className: "rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-left opacity-80 transition hover:border-slate-600",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-slate-200", children: copy.footer.storeIosLabel }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[10px] text-slate-400", children: copy.footer.storeIosSub })
+                ]
+              }
+            )
           ] })
         ] })
       ] }),
@@ -831,28 +631,25 @@ const PublicFooter = () => {
         )
       ] })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(ApkUnavailableModal, { open: apkModalOpen, onClose: () => setApkModalOpen(false) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CookieConsentBanner, {})
   ] });
 };
-const COOKIE_CONSENT_KEY = "mindora_cookie_consent_v1";
 const CookieConsentBanner = () => {
-  const { state, navigate } = useMindora();
+  const { state, navigate, currentPath } = useMindora();
   const isFr = state.language === AppLanguage.FR;
-  const [choice, setChoice] = reactExports.useState(() => {
-    try {
-      return localStorage.getItem(COOKIE_CONSENT_KEY);
-    } catch {
-      return "essential_only";
-    }
-  });
+  const [choice, setChoice] = reactExports.useState(() => getCookieConsent());
+  reactExports.useEffect(() => {
+    const onConsentChange = () => setChoice(getCookieConsent());
+    window.addEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, onConsentChange);
+  }, []);
   if (choice) return null;
   const saveChoice = (value) => {
-    try {
-      localStorage.setItem(COOKIE_CONSENT_KEY, value);
-    } catch {
-    }
+    setCookieConsent(value);
     setChoice(value);
+    if (value === "accepted") {
+      trackEvent("pageview", { page: currentPath || "/", lang: state.language });
+    }
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsx(
     "aside",
@@ -1083,13 +880,12 @@ const ReviewModal = ({ open, onClose }) => {
   );
 };
 export {
-  ApkUnavailableModal as A,
-  FeaturePhoneMockup as F,
-  HeroDashboardMockup as H,
+  AppScreenshot as A,
+  FEATURE_SCREENSHOT_MAP as F,
   IosNotifyModal as I,
   PublicNavbar as P,
   ReviewModal as R,
-  Star as S,
   PublicFooter as a,
+  ApkUnavailableModal as b,
   usePageSeo as u
 };

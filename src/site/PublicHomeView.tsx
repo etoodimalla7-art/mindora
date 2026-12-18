@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { MotionConfig, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import {
@@ -24,7 +24,7 @@ import { AppLanguage, SubscriptionPlan } from "../types/mindora";
 import { siteStrings, SiteFeatureItem } from "../i18n/site";
 import { usePageSeo } from "../utils/seo";
 import { trackEvent } from "../utils/analytics";
-import { FeaturePhoneMockup, HeroDashboardMockup } from "./PhoneMockups";
+import { AppScreenshot, FEATURE_SCREENSHOT_MAP } from "./AppScreenshot";
 import {
   ApkUnavailableModal,
   IosNotifyModal,
@@ -55,13 +55,7 @@ export const PublicHomeView: React.FC = () => {
   const [iosModalOpen, setIosModalOpen] = useState(false);
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [apkModalOpen, setApkModalOpen] = useState(false);
-
-  usePageSeo({
-    title: copy.seo.home.title,
-    description: copy.seo.home.description,
-    path: "/",
-    language: state.language,
-  });
+  const [reviewSort, setReviewSort] = useState<"recent" | "highest" | "lowest">("recent");
 
   useEffect(() => {
     trackEvent("pageview", { page: "home", lang: state.language });
@@ -72,8 +66,49 @@ export const PublicHomeView: React.FC = () => {
   const plans: SubscriptionPlan[] =
     state.publicPlans.length > 0 ? state.publicPlans : state.settings.subscriptionPlans;
   const reviews = state.publicReviews || [];
-  const apkFullUrl =
-    typeof window !== "undefined" ? `${window.location.origin}/app-release.apk` : "https://mindora.dev/app-release.apk";
+
+  const reviewStats = useMemo(() => {
+    const totalCount = reviews.length;
+    const averageRating =
+      totalCount > 0
+        ? Math.round((reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / totalCount) * 10) / 10
+        : 0;
+    return { totalCount, averageRating };
+  }, [reviews]);
+
+  const sortedReviews = useMemo(() => {
+    const list = [...reviews];
+    if (reviewSort === "highest") {
+      list.sort((a, b) => b.rating - a.rating || b.createdAt.localeCompare(a.createdAt));
+    } else if (reviewSort === "lowest") {
+      list.sort((a, b) => a.rating - b.rating || b.createdAt.localeCompare(a.createdAt));
+    } else {
+      list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    }
+    return list;
+  }, [reviews, reviewSort]);
+
+  const appSchema = useMemo(
+    () => ({
+      averageRating: reviewStats.averageRating,
+      ratingCount: reviewStats.totalCount,
+    }),
+    [reviewStats.averageRating, reviewStats.totalCount]
+  );
+
+  usePageSeo({
+    title: copy.seo.home.title,
+    description: copy.seo.home.description,
+    path: "/",
+    language: state.language,
+    image: "/screenshots/screenshot-01-dashboard.webp",
+    appSchema,
+  });
+
+  const qrTargetUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}${hasNativeApk ? "/app-release.apk" : "/download"}`
+      : `https://mindora.dev${hasNativeApk ? "/app-release.apk" : "/download"}`;
 
   const scrollToFeatures = () => {
     const el = document.getElementById("home-features");
@@ -143,21 +178,17 @@ export const PublicHomeView: React.FC = () => {
               </p>
 
               <div className="flex flex-wrap items-center gap-3.5 pt-2">
-                <a
-                  href="/app-release.apk"
-                  download="mindora-app-release.apk"
-                  onClick={(e) => {
-                    trackEvent("apk_download_click", { source: "hero", hasNativeApk });
-                    if (!hasNativeApk) {
-                      e.preventDefault();
-                      setApkModalOpen(true);
-                    }
+                <button
+                  type="button"
+                  onClick={() => {
+                    trackEvent("apk_download_click", { source: "hero_download_page" });
+                    navigate("/download");
                   }}
                   className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 active:scale-[0.98] whitespace-nowrap shrink-0 sm:w-auto sm:min-w-[200px]"
                 >
                   <Smartphone className="h-4 w-4" />
                   <span>{copy.hero.ctaApk}</span>
-                </a>
+                </button>
 
                 <button
                   type="button"
@@ -181,7 +212,7 @@ export const PublicHomeView: React.FC = () => {
               </div>
             </motion.div>
 
-            {/* Floating iPhone Mockup */}
+            {/* Real App Screenshot Preview */}
             <motion.div
               initial={{ opacity: 0, y: 28, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -192,13 +223,15 @@ export const PublicHomeView: React.FC = () => {
                 animate={{ y: [0, -10, 0] }}
                 transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
               >
-                <HeroDashboardMockup
-                  isFr={isFr}
-                  label={copy.hero.mockupLabel}
-                  greeting={copy.hero.mockupGreeting}
-                  readinessLabel={copy.hero.mockupReadiness}
-                  streakLabel={copy.hero.mockupStreak}
-                  nextExam={copy.hero.mockupNextExam}
+                <AppScreenshot
+                  src="/screenshots/screenshot-01-dashboard.webp"
+                  alt={
+                    isFr
+                      ? "Capture réelle du tableau de bord MINDORA sur mobile"
+                      : "Real MINDORA mobile dashboard screenshot"
+                  }
+                  priority
+                  className="max-w-[290px] sm:max-w-[310px]"
                 />
               </motion.div>
             </motion.div>
@@ -295,6 +328,17 @@ export const PublicHomeView: React.FC = () => {
                 );
               })}
             </div>
+
+            <div className="mt-10 text-center">
+              <button
+                type="button"
+                onClick={() => navigate("/how-it-works")}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#4F46E5] px-5 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+              >
+                <span>{copy.howItWorks.viewAllCta}</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </section>
 
@@ -369,7 +413,14 @@ export const PublicHomeView: React.FC = () => {
                       transition={{ duration: 0.45 }}
                       className={`lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`}
                     >
-                      <FeaturePhoneMockup type={feat.mockupType} isFr={isFr} />
+                      <AppScreenshot
+                        src={FEATURE_SCREENSHOT_MAP[feat.mockupType].src}
+                        alt={
+                          isFr
+                            ? FEATURE_SCREENSHOT_MAP[feat.mockupType].altFr
+                            : FEATURE_SCREENSHOT_MAP[feat.mockupType].altEn
+                        }
+                      />
                     </motion.div>
                   </div>
                 );
@@ -411,7 +462,48 @@ export const PublicHomeView: React.FC = () => {
               </button>
             </div>
 
-            {reviews.length === 0 ? (
+            {reviewStats.totalCount > 0 && (
+              <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center gap-4">
+                  <div className="flex items-center gap-2">
+                    <Star className="h-5 w-5 fill-amber-400 text-amber-400" />
+                    <span className="font-display text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white">
+                      {reviewStats.averageRating.toFixed(1)}
+                    </span>
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                      / 5 · {copy.reviews.averageLabel}
+                    </span>
+                  </div>
+                  <span className="font-mono text-xs font-semibold text-slate-600 tabular-nums dark:text-slate-300">
+                    {reviewStats.totalCount} {copy.reviews.countLabel}
+                  </span>
+                </div>
+                <div className="flex flex-wrap gap-2" role="group" aria-label="Sort reviews">
+                  {(
+                    [
+                      { id: "recent", label: copy.reviews.sortRecent },
+                      { id: "highest", label: copy.reviews.sortHighest },
+                      { id: "lowest", label: copy.reviews.sortLowest },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setReviewSort(opt.id)}
+                      className={`min-h-[38px] rounded-xl px-3 text-xs font-semibold transition ${
+                        reviewSort === opt.id
+                          ? "bg-[#4F46E5] text-white"
+                          : "border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {sortedReviews.length === 0 ? (
               <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
                 <Star className="mx-auto h-8 w-8 text-amber-400" />
                 <h3 className="mt-4 font-display text-lg font-bold text-slate-900 dark:text-white">
@@ -429,14 +521,14 @@ export const PublicHomeView: React.FC = () => {
                 </button>
               </div>
             ) : (
-              <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                {reviews.slice(0, 6).map((rev) => (
+              <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {sortedReviews.slice(0, 6).map((rev) => (
                   <article
                     key={rev.id}
                     className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
                   >
                     <div>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1" aria-label={`${rev.rating} / 5`}>
                         {[1, 2, 3, 4, 5].map((star) => (
                           <Star
                             key={star}
@@ -458,8 +550,11 @@ export const PublicHomeView: React.FC = () => {
                           <img
                             src={rev.userAvatarUrl}
                             alt={rev.userName}
+                            width={36}
+                            height={36}
                             referrerPolicy="no-referrer"
                             loading="lazy"
+                            decoding="async"
                             className="h-9 w-9 rounded-full object-cover"
                           />
                         ) : (
@@ -621,25 +716,34 @@ export const PublicHomeView: React.FC = () => {
               {/* QR Code card */}
               <div className="inline-flex items-center gap-4 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm">
                 <div className="rounded-xl bg-white p-2">
-                  <QRCodeSVG value={apkFullUrl} size={92} level="M" />
+                  <QRCodeSVG value={qrTargetUrl} size={92} level="M" />
                 </div>
                 <div className="max-w-xs space-y-1">
                   <p className="font-display text-sm font-bold text-white">
                     {copy.download.qrTitle}
                   </p>
                   <p className="text-xs leading-relaxed text-indigo-100">{copy.download.qrDesc}</p>
+                  <button
+                    type="button"
+                    onClick={() => navigate("/download")}
+                    className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-white underline underline-offset-4 hover:text-indigo-100"
+                  >
+                    <span>{isFr ? "Voir la page /download" : "Open /download page"}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
             </div>
 
             <div className="lg:col-span-5">
-              <HeroDashboardMockup
-                isFr={isFr}
-                label={copy.hero.mockupLabel}
-                greeting={copy.hero.mockupGreeting}
-                readinessLabel={copy.hero.mockupReadiness}
-                streakLabel={copy.hero.mockupStreak}
-                nextExam={copy.hero.mockupNextExam}
+              <AppScreenshot
+                src="/screenshots/screenshot-02-ai-tutor.webp"
+                alt={
+                  isFr
+                    ? "Capture réelle du Tuteur IA MINDORA sur mobile"
+                    : "Real MINDORA AI Tutor mobile screenshot"
+                }
+                className="max-w-[280px]"
               />
             </div>
           </div>

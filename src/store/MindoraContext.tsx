@@ -22,7 +22,9 @@ import {
   AnalyticsEventRecord,
   AnalyticsPeriod,
   AiConversation,
+  AiErrorKind,
   AiMessage,
+  AiMessageFeedback,
   AiTutorMode,
   AppLanguage,
   AppNotification,
@@ -34,11 +36,15 @@ import {
   BetaFeedbackStatus,
   BetaFeedbackType,
   ChatMessageType,
+  CommunityPost,
+  CommunityResourceType,
   ContentReport,
   DirectConversation,
   DirectMessage,
   DocumentRecord,
   ExamStatus,
+  MessageReactionEntry,
+  UserPresenceStatus,
   FaqEntry,
   FlashcardDeck,
   FollowerSummary,
@@ -104,6 +110,7 @@ import { identifyUser, resetAnalytics, trackEvent } from "../utils/analytics";
 import { API_FETCH_TIMEOUT_MS, isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
 import {
   enqueueOfflineMutation,
+  extractPendingPlannerIds,
   getOfflineOutbox,
   getOfflinePapersIndex,
   loadFavoritesLocal,
@@ -141,6 +148,7 @@ import {
   markInAppReminderShownToday,
   normalizeReminderTime,
   syncLocalStudyReminder,
+  syncPlannerSessionReminders,
   triggerTestStudyReminder,
   wasInAppReminderShownToday,
 } from "../utils/localReminders";
@@ -338,6 +346,7 @@ function buildEmptyState(): MindoraState {
       quietHoursEnd: "07:00",
       dailyStudyReminderEnabled: true,
       dailyStudyReminderTime: "18:00",
+      sessionRemindersEnabled: true,
     },
     supportTickets: [],
     supportContacts: [],
@@ -750,6 +759,8 @@ interface MindoraContextValue {
   // Derived metrics
   unreadNotificationCount: number;
   unreadDmCount: number;
+  unreadGroupCount: number;
+  presenceMap: Record<string, UserPresenceStatus>;
   totalDueFlashcards: number;
   totalFlashcards: number;
   examReadinessPercent: number;
@@ -817,6 +828,9 @@ interface MindoraContextValue {
   deleteCustomSubject: (id: string) => Promise<void>;
 
   // Planner
+  pendingPlannerSessionIds: string[];
+  pendingPlannerPlanIds: string[];
+  syncPendingChanges: () => Promise<void>;
   createStudyPlan: (input: {
     title: string;
     examName: string;
@@ -824,6 +838,34 @@ interface MindoraContextValue {
     subjects: string[];
     dailyMinutes: number;
   }) => Promise<string | null>;
+  createStudySession: (input: {
+    planId?: string;
+    subject: string;
+    topic: string;
+    scheduledDate: string;
+    scheduledTime: string;
+    durationMinutes: number;
+    notes?: string;
+    source?: "plan" | "manual" | "mistakes";
+  }) => Promise<StudySession | null>;
+  updateStudySession: (
+    sessionId: string,
+    patch: {
+      status?: SessionStatus;
+      scheduledDate?: string;
+      scheduledTime?: string;
+      durationMinutes?: number;
+      topic?: string;
+      subject?: string;
+      notes?: string;
+    }
+  ) => Promise<boolean>;
+  rescheduleStudySession: (
+    sessionId: string,
+    scheduledDate: string,
+    scheduledTime?: string
+  ) => Promise<boolean>;
+  deleteStudySession: (sessionId: string) => Promise<boolean>;
   completeStudySession: (sessionId: string, notes?: string) => Promise<void>;
   markSessionStatus: (sessionId: string, status: SessionStatus) => Promise<void>;
   deleteStudyPlan: (planId: string) => Promise<void>;
@@ -897,6 +939,13 @@ interface MindoraContextValue {
   createConversation: (subject?: string, mode?: AiTutorMode, attachedDocumentId?: string) => Promise<string | null>;
   selectConversation: (id: string) => void;
   deleteConversation: (id: string) => Promise<void>;
+  clearAllConversations: () => Promise<boolean>;
+  submitAiFeedback: (
+    conversationId: string,
+    messageId: string,
+    rating: AiMessageFeedback,
+    comment?: string
+  ) => Promise<boolean>;
   shareConversation: (id: string) => Promise<{ shareId: string; shareHashUrl: string; snapshot: SharedChatSnapshot } | null>;
   revokeSharedConversation: (shareId: string) => Promise<boolean>;
   importSharedConversation: (shareId: string) => Promise<string | null>;
@@ -960,7 +1009,17 @@ interface MindoraContextValue {
   editGroupMessage: (groupId: string, messageId: string, content: string) => Promise<void>;
   deleteGroupMessage: (groupId: string, messageId: string) => Promise<void>;
   markGroupReadAll: (groupId: string) => Promise<void>;
-  applyRealtimeGroupMessage: (groupId: string, msg: GroupMessage, action: "created" | "updated" | "deleted" | "read", extra?: { readByUserId?: string; messageId?: string }) => void;
+  toggleGroupReaction: (groupId: string, messageId: string, emoji: string) => Promise<MessageReactionEntry[] | null>;
+  fetchGroupMessagesPage: (
+    groupId: string,
+    opts?: { limit?: number; before?: string; q?: string; sender?: string; date?: string; filter?: string }
+  ) => Promise<{ messages: GroupMessage[]; hasMore: boolean; nextBefore?: string; totalCount: number } | null>;
+  applyRealtimeGroupMessage: (
+    groupId: string,
+    msg: GroupMessage,
+    action: "created" | "updated" | "deleted" | "read" | "reaction",
+    extra?: { readByUserId?: string; messageId?: string; reactions?: MessageReactionEntry[] }
+  ) => void;
 
   // Direct Messages & Peers (Q4) + UGC Blocking (Apple 1.2)
   searchPeers: (query: string) => Promise<PeerProfileSummary[]>;
@@ -969,12 +1028,46 @@ interface MindoraContextValue {
   unblockUser: (targetId: string) => Promise<boolean>;
   fetchBlockedUsers: () => Promise<PeerProfileSummary[]>;
   startOrOpenDmConversation: (recipientId: string) => Promise<DirectConversation | null>;
-  fetchDmMessages: (conversationId: string) => Promise<{ conversation: DirectConversation; messages: DirectMessage[] } | null>;
+  fetchDmMessages: (
+    conversationId: string,
+    opts?: { limit?: number; before?: string; q?: string; sender?: string; date?: string; filter?: string }
+  ) => Promise<{
+    conversation: DirectConversation;
+    messages: DirectMessage[];
+    hasMore?: boolean;
+    nextBefore?: string;
+    totalCount?: number;
+  } | null>;
   sendDmMessage: (conversationId: string, input: SendRichMessageInput) => Promise<DirectMessage | null>;
   editDmMessage: (conversationId: string, messageId: string, content: string) => Promise<DirectMessage | null>;
   deleteDmMessage: (conversationId: string, messageId: string) => Promise<boolean>;
+  toggleDmReaction: (conversationId: string, messageId: string, emoji: string) => Promise<MessageReactionEntry[] | null>;
+  archiveDmConversation: (conversationId: string, archived: boolean) => Promise<boolean>;
+  deleteDmConversation: (conversationId: string) => Promise<boolean>;
   markDmConversationRead: (conversationId: string) => Promise<void>;
   refreshDirectConversations: () => Promise<void>;
+  updatePresenceEntry: (userId: string, status: UserPresenceStatus) => void;
+  refreshPresence: (userIds: string[]) => Promise<void>;
+
+  // Community Feed (Lot 6)
+  fetchCommunityPosts: (opts?: {
+    type?: string;
+    subject?: string;
+    q?: string;
+    sort?: "recent" | "popular";
+    page?: number;
+    limit?: number;
+  }) => Promise<{ posts: CommunityPost[]; total: number } | null>;
+  createCommunityPost: (input: {
+    resourceType: CommunityResourceType;
+    resourceId?: string;
+    subject: string;
+    title: string;
+    summary: string;
+  }) => Promise<CommunityPost | null>;
+  voteCommunityPost: (postId: string) => Promise<CommunityPost | null>;
+  commentCommunityPost: (postId: string, content: string) => Promise<CommunityPost | null>;
+  deleteCommunityPost: (postId: string) => Promise<boolean>;
 
   // Gamification (Q6)
   createBattle: (
@@ -1166,6 +1259,11 @@ interface MindoraContextValue {
     id: string,
     input: { status?: BetaFeedbackStatus; adminReply?: string; markResolved?: boolean }
   ) => Promise<BetaFeedbackItem | null>;
+  adminFetchReviews: () => Promise<PublicReviewRecord[] | null>;
+  adminUpdateReviewStatus: (
+    id: string,
+    status: "pending" | "approved" | "rejected"
+  ) => Promise<PublicReviewRecord | null>;
 
   // WS2-C Lot 2: Admin Parity (Official Content, Quotas/Subscriptions/Payments, Broadcast & Battles)
   adminFetchOfficialPastPapers: () => Promise<PastPaper[]>;
@@ -1256,6 +1354,50 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [localReminderMode, setLocalReminderMode] = useState<"native" | "in_app" | "disabled">(
     () => (isCapacitorNative() && isPluginAvailable("LocalNotifications") ? "native" : "in_app")
   );
+  const [pendingPlannerSessionIds, setPendingPlannerSessionIds] = useState<string[]>([]);
+  const [pendingPlannerPlanIds, setPendingPlannerPlanIds] = useState<string[]>([]);
+  const [presenceMap, setPresenceMap] = useState<Record<string, UserPresenceStatus>>({});
+
+  const refreshPendingPlannerSyncIds = useCallback(async () => {
+    const queue = await getOfflineOutbox();
+    const ids = extractPendingPlannerIds(queue);
+    setPendingPlannerSessionIds(ids.sessionIds);
+    setPendingPlannerPlanIds(ids.planIds);
+  }, []);
+
+  useEffect(() => {
+    refreshPendingPlannerSyncIds().catch(() => {});
+  }, [refreshPendingPlannerSyncIds]);
+
+  const updatePresenceEntry = useCallback((userId: string, status: UserPresenceStatus) => {
+    if (!userId) return;
+    setPresenceMap((prev) => ({ ...prev, [userId]: status }));
+  }, []);
+
+  const refreshPresence = useCallback(async (userIds: string[]) => {
+    const unique = Array.from(new Set(userIds.filter(Boolean))).slice(0, 100);
+    if (unique.length === 0) return;
+    try {
+      const res = await apiFetch<{ presence: Record<string, UserPresenceStatus> }>(
+        `/api/presence?ids=${encodeURIComponent(unique.join(","))}`
+      );
+      if (res.presence) {
+        setPresenceMap((prev) => ({ ...prev, ...res.presence }));
+      }
+    } catch {
+      // Ignore presence lookup errors when offline
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!state.isAuthenticated || isOffline) return;
+    const sendHb = () => {
+      apiFetch("/api/presence/heartbeat", { method: "POST" }).catch(() => {});
+    };
+    sendHb();
+    const id = window.setInterval(sendHb, 45_000);
+    return () => window.clearInterval(id);
+  }, [isOffline, state.isAuthenticated]);
 
   const currentPath =
     historyStack[historyStack.length - 1] ||
@@ -1904,9 +2046,16 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const flushOfflineOutbox = useCallback(async () => {
     const queue = await getOfflineOutbox();
-    if (queue.length === 0) return;
+    if (queue.length === 0) {
+      setPendingPlannerSessionIds([]);
+      setPendingPlannerPlanIds([]);
+      return;
+    }
     const remaining = [];
     let syncedCount = 0;
+    const planIdMap = new Map<string, string>();
+    const sessionIdMap = new Map<string, string>();
+
     for (const mut of queue) {
       try {
         if (mut.type === "flashcard_review") {
@@ -1915,11 +2064,63 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             body: JSON.stringify({ quality: mut.quality }),
           });
           syncedCount += 1;
-        } else if (mut.type === "session_status") {
-          await apiFetch(`/api/sessions/${mut.sessionId}`, {
-            method: "PATCH",
-            body: JSON.stringify({ status: mut.status, notes: mut.notes }),
+        } else if (mut.type === "plan_create") {
+          const res = await apiFetch<{ plan: StudyPlan }>("/api/plans", {
+            method: "POST",
+            body: JSON.stringify({
+              title: mut.title,
+              examName: mut.examName,
+              examDate: mut.examDate,
+              subjects: mut.subjects,
+              dailyMinutes: mut.dailyMinutes,
+            }),
           });
+          if (res?.plan?.id) {
+            planIdMap.set(mut.tempPlanId, res.plan.id);
+          }
+          syncedCount += 1;
+        } else if (mut.type === "plan_delete") {
+          const resolvedPlanId = planIdMap.get(mut.planId) || mut.planId;
+          await apiFetch(`/api/plans/${resolvedPlanId}`, { method: "DELETE" });
+          syncedCount += 1;
+        } else if (mut.type === "session_create") {
+          const resolvedPlanId = mut.planId ? planIdMap.get(mut.planId) || mut.planId : undefined;
+          const res = await apiFetch<{ session: StudySession }>("/api/sessions", {
+            method: "POST",
+            body: JSON.stringify({
+              planId: resolvedPlanId?.startsWith("local-plan-") ? undefined : resolvedPlanId,
+              subject: mut.subject,
+              topic: mut.topic,
+              scheduledDate: mut.scheduledDate,
+              scheduledTime: mut.scheduledTime,
+              durationMinutes: mut.durationMinutes,
+              notes: mut.notes,
+              source: mut.source,
+            }),
+          });
+          if (res?.session?.id) {
+            sessionIdMap.set(mut.tempSessionId, res.session.id);
+          }
+          syncedCount += 1;
+        } else if (mut.type === "session_status") {
+          const resolvedSessId = sessionIdMap.get(mut.sessionId) || mut.sessionId;
+          await apiFetch(`/api/sessions/${resolvedSessId}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              status: mut.status,
+              notes: mut.notes,
+              scheduledDate: mut.scheduledDate,
+              scheduledTime: mut.scheduledTime,
+              durationMinutes: mut.durationMinutes,
+              topic: mut.topic,
+              subject: mut.subject,
+              updatedAt: mut.updatedAt || new Date(mut.createdAt).toISOString(),
+            }),
+          });
+          syncedCount += 1;
+        } else if (mut.type === "session_delete") {
+          const resolvedSessId = sessionIdMap.get(mut.sessionId) || mut.sessionId;
+          await apiFetch(`/api/sessions/${resolvedSessId}`, { method: "DELETE" });
           syncedCount += 1;
         } else if (mut.type === "favorite_toggle") {
           await apiFetch("/api/users/me/favorites/toggle", {
@@ -1963,6 +2164,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
     }
     await replaceOfflineOutbox(remaining);
+    const ids = extractPendingPlannerIds(remaining);
+    setPendingPlannerSessionIds(ids.sessionIds);
+    setPendingPlannerPlanIds(ids.planIds);
     if (syncedCount > 0) {
       refreshWorkspace().catch(() => {});
     }
@@ -3094,15 +3298,223 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         );
         return res.plan.id;
       } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          const tempPlanId = `local-plan-${Date.now()}`;
+          const chosenSubjects =
+            input.subjects.length > 0 ? input.subjects : [state.user.subjects[0] || "Mathematics"];
+          const slots = ["17:00", "18:30", "19:30", "09:00", "16:00"];
+          const nowIso = new Date().toISOString();
+          const sessions: StudySession[] = Array.from({ length: 7 }, (_, day) => {
+            const dt = new Date();
+            dt.setDate(dt.getDate() + day);
+            const subj = chosenSubjects[day % chosenSubjects.length];
+            return {
+              id: `local-sess-${Date.now()}-${day}`,
+              planId: tempPlanId,
+              subject: subj,
+              topic: `${subj} · ${state.language === AppLanguage.FR ? "Séance" : "Session"} ${day + 1}`,
+              scheduledDate: `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`,
+              scheduledTime: slots[day % slots.length],
+              durationMinutes: Math.max(25, Math.min(90, Math.round(input.dailyMinutes / 2))),
+              status: SessionStatus.SCHEDULED,
+              source: "plan",
+              updatedAt: nowIso,
+            };
+          });
+          const localPlan: StudyPlan = {
+            id: tempPlanId,
+            title: input.title,
+            examName: input.examName,
+            examDate: input.examDate,
+            subjects: chosenSubjects,
+            dailyMinutes: input.dailyMinutes,
+            totalSessions: sessions.length,
+            completedSessions: 0,
+            createdAt: nowIso.slice(0, 10),
+            sessions,
+          };
+          await enqueueOfflineMutation({
+            type: "plan_create",
+            tempPlanId,
+            title: input.title,
+            examName: input.examName,
+            examDate: input.examDate,
+            subjects: chosenSubjects,
+            dailyMinutes: input.dailyMinutes,
+          });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => ({
+            ...prev,
+            studyPlans: [localPlan, ...prev.studyPlans],
+          }));
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Planning créé hors-ligne (en attente de synchro)."
+              : "Plan created offline (pending sync).",
+            "info"
+          );
+          return tempPlanId;
+        }
         showToast(err instanceof Error ? err.message : "Failed to create study plan.", "error");
         return null;
       }
     },
-    [showToast, state.language]
+    [backendOffline, isOffline, refreshPendingPlannerSyncIds, showToast, state.language, state.user.subjects]
   );
 
-  const completeStudySession = useCallback(
-    async (sessionId: string, notes?: string) => {
+  const createStudySession = useCallback(
+    async (input: {
+      planId?: string;
+      subject: string;
+      topic: string;
+      scheduledDate: string;
+      scheduledTime: string;
+      durationMinutes: number;
+      notes?: string;
+      source?: "plan" | "manual" | "mistakes";
+    }): Promise<StudySession | null> => {
+      const nowIso = new Date().toISOString();
+      try {
+        const res = await apiFetch<{
+          session: StudySession;
+          plan: StudyPlan;
+          createdPlan: boolean;
+          progress: ProgressSummary;
+        }>("/api/sessions", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        setState((prev) => {
+          const exists = prev.studyPlans.some((p) => p.id === res.plan.id);
+          return {
+            ...prev,
+            progress: res.progress,
+            studyPlans: exists
+              ? prev.studyPlans.map((p) => (p.id === res.plan.id ? res.plan : p))
+              : [res.plan, ...prev.studyPlans],
+          };
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Séance ajoutée au planning !"
+            : "Session added to your planner!",
+          "success"
+        );
+        return res.session;
+      } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          const tempSessionId = `local-sess-${Date.now()}`;
+          const targetPlanId =
+            input.planId ||
+            state.studyPlans.find((p) => p.examName === "Targeted Revision")?.id ||
+            `local-plan-targeted-${Date.now()}`;
+          const localSession: StudySession = {
+            id: tempSessionId,
+            planId: targetPlanId,
+            subject: input.subject,
+            topic: input.topic,
+            scheduledDate: input.scheduledDate,
+            scheduledTime: input.scheduledTime,
+            durationMinutes: input.durationMinutes,
+            status: SessionStatus.SCHEDULED,
+            notes: input.notes,
+            source: input.source || "manual",
+            updatedAt: nowIso,
+          };
+          await enqueueOfflineMutation({
+            type: "session_create",
+            tempSessionId,
+            planId: input.planId,
+            subject: input.subject,
+            topic: input.topic,
+            scheduledDate: input.scheduledDate,
+            scheduledTime: input.scheduledTime,
+            durationMinutes: input.durationMinutes,
+            notes: input.notes,
+            source: input.source || "manual",
+            updatedAt: nowIso,
+          });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => {
+            const exists = prev.studyPlans.some((p) => p.id === targetPlanId);
+            if (exists) {
+              return {
+                ...prev,
+                studyPlans: prev.studyPlans.map((p) => {
+                  if (p.id !== targetPlanId) return p;
+                  const sessions = [...p.sessions, localSession].sort((a, b) =>
+                    `${a.scheduledDate} ${a.scheduledTime}`.localeCompare(
+                      `${b.scheduledDate} ${b.scheduledTime}`
+                    )
+                  );
+                  return {
+                    ...p,
+                    sessions,
+                    totalSessions: sessions.length,
+                    completedSessions: sessions.filter((s) => s.status === SessionStatus.COMPLETED)
+                      .length,
+                  };
+                }),
+              };
+            }
+            const newPlan: StudyPlan = {
+              id: targetPlanId,
+              title:
+                input.source === "mistakes"
+                  ? state.language === AppLanguage.FR
+                    ? "Révisions ciblées (Erreurs)"
+                    : "Targeted Revision (Mistakes)"
+                  : state.language === AppLanguage.FR
+                    ? "Séances libres"
+                    : "Custom Sessions",
+              examName: "Targeted Revision",
+              examDate: state.user.targetExamDate || input.scheduledDate,
+              subjects: [input.subject],
+              dailyMinutes: input.durationMinutes,
+              totalSessions: 1,
+              completedSessions: 0,
+              createdAt: nowIso.slice(0, 10),
+              sessions: [localSession],
+            };
+            return { ...prev, studyPlans: [newPlan, ...prev.studyPlans] };
+          });
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Séance enregistrée hors-ligne (en attente de synchro)."
+              : "Session saved offline (pending sync).",
+            "info"
+          );
+          return localSession;
+        }
+        showToast(err instanceof Error ? err.message : "Failed to create session.", "error");
+        return null;
+      }
+    },
+    [
+      backendOffline,
+      isOffline,
+      refreshPendingPlannerSyncIds,
+      showToast,
+      state.language,
+      state.studyPlans,
+      state.user.targetExamDate,
+    ]
+  );
+
+  const updateStudySession = useCallback(
+    async (
+      sessionId: string,
+      patch: {
+        status?: SessionStatus;
+        scheduledDate?: string;
+        scheduledTime?: string;
+        durationMinutes?: number;
+        topic?: string;
+        subject?: string;
+        notes?: string;
+      }
+    ): Promise<boolean> => {
+      const updatedAt = new Date().toISOString();
       try {
         const res = await apiFetch<{
           session: StudySession;
@@ -3112,7 +3524,182 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           userAchievements?: UserAchievement[];
         }>(`/api/sessions/${sessionId}`, {
           method: "PATCH",
-          body: JSON.stringify({ status: SessionStatus.COMPLETED, notes }),
+          body: JSON.stringify({ ...patch, updatedAt }),
+        });
+        setState((prev) => ({
+          ...prev,
+          user: res.user,
+          progress: res.progress,
+          studyPlans: prev.studyPlans.map((plan) => {
+            const sessions = plan.sessions.map((s) => (s.id === sessionId ? res.session : s));
+            return {
+              ...plan,
+              sessions,
+              totalSessions: sessions.length,
+              completedSessions: sessions.filter((s) => s.status === SessionStatus.COMPLETED).length,
+            };
+          }),
+        }));
+        handleAchievementRewards(res.newlyUnlockedAchievements, res.userAchievements);
+        return true;
+      } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          const currentSess = state.studyPlans
+            .flatMap((p) => p.sessions)
+            .find((s) => s.id === sessionId);
+          await enqueueOfflineMutation({
+            type: "session_status",
+            sessionId,
+            status: patch.status || currentSess?.status || SessionStatus.SCHEDULED,
+            notes: patch.notes,
+            scheduledDate: patch.scheduledDate,
+            scheduledTime: patch.scheduledTime,
+            durationMinutes: patch.durationMinutes,
+            topic: patch.topic,
+            subject: patch.subject,
+            updatedAt,
+          });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => ({
+            ...prev,
+            studyPlans: prev.studyPlans.map((plan) => {
+              const sessions = plan.sessions.map((s) =>
+                s.id === sessionId
+                  ? {
+                      ...s,
+                      ...patch,
+                      completedAt:
+                        patch.status === SessionStatus.COMPLETED
+                          ? updatedAt.slice(0, 10)
+                          : patch.status
+                            ? undefined
+                            : s.completedAt,
+                      updatedAt,
+                    }
+                  : s
+              );
+              return {
+                ...plan,
+                sessions,
+                totalSessions: sessions.length,
+                completedSessions: sessions.filter((s) => s.status === SessionStatus.COMPLETED)
+                  .length,
+              };
+            }),
+          }));
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Modification enregistrée hors-ligne (en attente de synchro)."
+              : "Changes saved offline (pending sync).",
+            "info"
+          );
+          return true;
+        }
+        showToast(err instanceof Error ? err.message : "Failed to update session.", "error");
+        return false;
+      }
+    },
+    [
+      backendOffline,
+      handleAchievementRewards,
+      isOffline,
+      refreshPendingPlannerSyncIds,
+      showToast,
+      state.language,
+      state.studyPlans,
+    ]
+  );
+
+  const rescheduleStudySession = useCallback(
+    async (sessionId: string, scheduledDate: string, scheduledTime?: string): Promise<boolean> => {
+      const ok = await updateStudySession(sessionId, {
+        scheduledDate,
+        ...(scheduledTime ? { scheduledTime } : {}),
+        status: SessionStatus.SCHEDULED,
+      });
+      if (ok) {
+        showToast(
+          state.language === AppLanguage.FR
+            ? `Séance reportée au ${scheduledDate}${scheduledTime ? ` à ${scheduledTime}` : ""}`
+            : `Session rescheduled to ${scheduledDate}${scheduledTime ? ` at ${scheduledTime}` : ""}`,
+          "success"
+        );
+      }
+      return ok;
+    },
+    [showToast, state.language, updateStudySession]
+  );
+
+  const deleteStudySession = useCallback(
+    async (sessionId: string): Promise<boolean> => {
+      try {
+        const res = await apiFetch<{ ok: boolean; progress: ProgressSummary }>(
+          `/api/sessions/${sessionId}`,
+          { method: "DELETE" }
+        );
+        setState((prev) => ({
+          ...prev,
+          progress: res.progress,
+          studyPlans: prev.studyPlans.map((plan) => {
+            const sessions = plan.sessions.filter((s) => s.id !== sessionId);
+            return {
+              ...plan,
+              sessions,
+              totalSessions: sessions.length,
+              completedSessions: sessions.filter((s) => s.status === SessionStatus.COMPLETED).length,
+            };
+          }),
+        }));
+        showToast(
+          state.language === AppLanguage.FR ? "Séance supprimée" : "Session deleted",
+          "info"
+        );
+        return true;
+      } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          await enqueueOfflineMutation({ type: "session_delete", sessionId });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => ({
+            ...prev,
+            studyPlans: prev.studyPlans.map((plan) => {
+              const sessions = plan.sessions.filter((s) => s.id !== sessionId);
+              return {
+                ...plan,
+                sessions,
+                totalSessions: sessions.length,
+                completedSessions: sessions.filter((s) => s.status === SessionStatus.COMPLETED)
+                  .length,
+              };
+            }),
+          }));
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Suppression en attente de synchro."
+              : "Deletion queued offline.",
+            "info"
+          );
+          return true;
+        }
+        showToast(err instanceof Error ? err.message : "Failed to delete session.", "error");
+        return false;
+      }
+    },
+    [backendOffline, isOffline, refreshPendingPlannerSyncIds, showToast, state.language]
+  );
+
+  const completeStudySession = useCallback(
+    async (sessionId: string, notes?: string) => {
+      const updatedAt = new Date().toISOString();
+      try {
+        const res = await apiFetch<{
+          session: StudySession;
+          user: UserProfile;
+          progress: ProgressSummary;
+          newlyUnlockedAchievements?: Array<AchievementCatalogItem & { unlockedAt: string }>;
+          userAchievements?: UserAchievement[];
+        }>(`/api/sessions/${sessionId}`, {
+          method: "PATCH",
+          body: JSON.stringify({ status: SessionStatus.COMPLETED, notes, updatedAt }),
         });
         const wasFirstSession = state.progress.completedSessions === 0;
         const streakIncreased = res.user.streakDays > state.user.streakDays;
@@ -3156,7 +3743,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             sessionId,
             status: SessionStatus.COMPLETED,
             notes,
+            updatedAt,
           });
+          await refreshPendingPlannerSyncIds();
           setState((prev) => ({
             ...prev,
             progress: {
@@ -3165,7 +3754,15 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
             },
             studyPlans: prev.studyPlans.map((plan) => {
               const sessions = plan.sessions.map((s) =>
-                s.id === sessionId ? { ...s, status: SessionStatus.COMPLETED, notes } : s
+                s.id === sessionId
+                  ? {
+                      ...s,
+                      status: SessionStatus.COMPLETED,
+                      notes,
+                      completedAt: updatedAt.slice(0, 10),
+                      updatedAt,
+                    }
+                  : s
               );
               return {
                 ...plan,
@@ -3189,6 +3786,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       backendOffline,
       handleAchievementRewards,
       isOffline,
+      refreshPendingPlannerSyncIds,
       showToast,
       state.language,
       state.progress.completedSessions,
@@ -3198,6 +3796,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const markSessionStatus = useCallback(
     async (sessionId: string, status: SessionStatus) => {
+      const updatedAt = new Date().toISOString();
       try {
         const res = await apiFetch<{
           session: StudySession;
@@ -3205,7 +3804,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           progress: ProgressSummary;
         }>(`/api/sessions/${sessionId}`, {
           method: "PATCH",
-          body: JSON.stringify({ status }),
+          body: JSON.stringify({ status, updatedAt }),
         });
         setState((prev) => ({
           ...prev,
@@ -3224,12 +3823,13 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }));
       } catch (err) {
         if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
-          await enqueueOfflineMutation({ type: "session_status", sessionId, status });
+          await enqueueOfflineMutation({ type: "session_status", sessionId, status, updatedAt });
+          await refreshPendingPlannerSyncIds();
           setState((prev) => ({
             ...prev,
             studyPlans: prev.studyPlans.map((plan) => {
               const sessions = plan.sessions.map((s) =>
-                s.id === sessionId ? { ...s, status } : s
+                s.id === sessionId ? { ...s, status, updatedAt } : s
               );
               return {
                 ...plan,
@@ -3249,7 +3849,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         showToast(err instanceof Error ? err.message : "Failed to update session.", "error");
       }
     },
-    [backendOffline, isOffline, showToast, state.language]
+    [backendOffline, isOffline, refreshPendingPlannerSyncIds, showToast, state.language]
   );
 
   const deleteStudyPlan = useCallback(
@@ -3265,10 +3865,25 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }));
         showToast(state.language === AppLanguage.FR ? "Planning supprimé" : "Study plan deleted", "info");
       } catch (err) {
+        if (isOffline || backendOffline || isNetworkOrHtmlError(err)) {
+          await enqueueOfflineMutation({ type: "plan_delete", planId });
+          await refreshPendingPlannerSyncIds();
+          setState((prev) => ({
+            ...prev,
+            studyPlans: prev.studyPlans.filter((p) => p.id !== planId),
+          }));
+          showToast(
+            state.language === AppLanguage.FR
+              ? "Suppression enregistrée hors-ligne (en attente de synchro)."
+              : "Deletion queued offline (pending sync).",
+            "info"
+          );
+          return;
+        }
         showToast(err instanceof Error ? err.message : "Failed to delete plan.", "error");
       }
     },
-    [showToast, state.language]
+    [backendOffline, isOffline, refreshPendingPlannerSyncIds, showToast, state.language]
   );
 
   // Lot 3 — Managed Downloads & Storage Quota Subscription
@@ -4222,6 +4837,96 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast]
   );
 
+  const clearAllConversations = useCallback(async () => {
+    try {
+      await apiFetch("/api/ai/conversations", { method: "DELETE" });
+      setState((prev) => ({
+        ...prev,
+        conversations: [],
+        activeConversationId: "",
+      }));
+      showToast(
+        state.language === AppLanguage.FR
+          ? "Historique IA intégralement effacé (RGPD)."
+          : "All AI conversations permanently cleared.",
+        "success"
+      );
+      return true;
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : state.language === AppLanguage.FR
+            ? "Impossible d'effacer l'historique IA."
+            : "Unable to clear AI history.",
+        "error"
+      );
+      return false;
+    }
+  }, [showToast, state.language]);
+
+  const submitAiFeedback = useCallback(
+    async (
+      conversationId: string,
+      messageId: string,
+      rating: AiMessageFeedback,
+      comment?: string
+    ) => {
+      const cleanComment = comment?.trim().slice(0, 400) || undefined;
+      setState((prev) => ({
+        ...prev,
+        conversations: prev.conversations.map((c) =>
+          c.id === conversationId
+            ? {
+                ...c,
+                messages: c.messages.map((m) =>
+                  m.id === messageId
+                    ? { ...m, feedback: rating, feedbackComment: cleanComment }
+                    : m
+                ),
+              }
+            : c
+        ),
+      }));
+      if (isOffline || backendOffline || conversationId.startsWith("conv-local-")) {
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Merci pour votre retour (enregistré localement)."
+            : "Thanks for your feedback (saved locally).",
+          "info"
+        );
+        return true;
+      }
+      try {
+        await apiFetch("/api/ai/feedback", {
+          method: "POST",
+          body: JSON.stringify({
+            conversationId,
+            messageId,
+            rating,
+            comment: cleanComment,
+          }),
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Merci pour votre avis sur cette réponse."
+            : "Thanks for rating this reply.",
+          "success"
+        );
+        return true;
+      } catch {
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Avis conservé localement."
+            : "Feedback kept locally.",
+          "info"
+        );
+        return false;
+      }
+    },
+    [backendOffline, isOffline, showToast, state.language]
+  );
+
   const shareConversation = useCallback(
     async (id: string) => {
       try {
@@ -4435,6 +5140,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           toolUsed: fallback.tool,
           isStreaming: false,
           isError: fallback.isError,
+          errorKind: fallback.isError ? "offline" : undefined,
+          retryPrompt: fallback.isError ? userText : undefined,
         };
         setState((prev) => ({
           ...prev,
@@ -4563,9 +5270,13 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           }
         }
 
+        if (!finalizedMessage && !accumulated.trim()) {
+          throw new Error("AI_EMPTY_RESPONSE");
+        }
+
         const resolvedMsg = finalizedMessage || {
           ...placeholderAssistant,
-          content: accumulated || "(Empty response)",
+          content: accumulated,
           isStreaming: false,
         };
         const resolvedPreview =
@@ -4600,11 +5311,35 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         });
       } catch (err) {
         const rawMsg = err instanceof Error ? err.message : "Failed to reach AI Tutor.";
-        const fallback = isNetworkOrHtmlError(err) || rawMsg.includes("503") || rawMsg.includes("502")
-          ? buildOfflineFallbackReply(rawMsg)
-          : mathCheck.ok
-            ? buildOfflineFallbackReply(rawMsg)
-            : { text: rawMsg, isError: true, tool: placeholderAssistant.toolUsed || "Mindora Tutor" };
+        const isFr = state.language === AppLanguage.FR;
+        let errorKind: AiErrorKind = "generic";
+        let displayMsg = rawMsg;
+
+        if (/GEMINI_API_KEY|AI_KEY_MISSING/i.test(rawMsg)) {
+          errorKind = "missing_key";
+          displayMsg = isFr
+            ? "La clé GEMINI_API_KEY n'est pas configurée côté serveur. Le moteur mathématique local reste disponible."
+            : "GEMINI_API_KEY is missing on the server. The offline math engine remains available.";
+        } else if (/AI_TIMEOUT|timeout|timed out|deadline/i.test(rawMsg)) {
+          errorKind = "timeout";
+          displayMsg = isFr
+            ? "Le délai de réponse de l'IA a expiré. Cliquez sur « Réessayer »."
+            : "The AI Tutor timed out. Tap Retry to send again.";
+        } else if (/AI_EMPTY_RESPONSE|empty response/i.test(rawMsg)) {
+          errorKind = "empty";
+          displayMsg = isFr
+            ? "L'IA a renvoyé une réponse vide. Reformulez ou cliquez sur « Réessayer »."
+            : "The AI Tutor returned an empty response. Rephrase or tap Retry.";
+        } else if (/quota|402|limit/i.test(rawMsg)) {
+          errorKind = "quota";
+        } else if (isNetworkOrHtmlError(err) || rawMsg.includes("503") || rawMsg.includes("502")) {
+          errorKind = "offline";
+        }
+
+        const fallback =
+          errorKind === "offline" || mathCheck.ok
+            ? buildOfflineFallbackReply(displayMsg)
+            : { text: displayMsg, isError: true, tool: placeholderAssistant.toolUsed || "Mindora Tutor" };
 
         setState((prev) => ({
           ...prev,
@@ -4621,6 +5356,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
                           toolUsed: fallback.tool,
                           isStreaming: false,
                           isError: fallback.isError,
+                          errorKind: fallback.isError ? errorKind : undefined,
+                          retryPrompt: fallback.isError ? userText : undefined,
                         }
                       : m
                   ),
@@ -4629,7 +5366,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ),
         }));
         if (fallback.isError) {
-          showToast(rawMsg, "error");
+          showToast(displayMsg, "error");
         }
       }
     },
@@ -5109,15 +5846,84 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const markGroupReadAll = useCallback(async (groupId: string) => {
+    setState((prev) => ({
+      ...prev,
+      studyGroups: prev.studyGroups.map((g) =>
+        g.id === groupId ? { ...g, unreadCount: 0 } : g
+      ),
+    }));
     await apiFetch(`/api/study-groups/${groupId}/read-all`, { method: "POST" }).catch(() => {});
   }, []);
+
+  const toggleGroupReaction = useCallback(
+    async (groupId: string, messageId: string, emoji: string) => {
+      try {
+        const res = await apiFetch<{ messageId: string; reactions: MessageReactionEntry[] }>(
+          `/api/study-groups/${groupId}/messages/${messageId}/reactions`,
+          { method: "POST", body: JSON.stringify({ emoji }) }
+        );
+        setState((prev) => ({
+          ...prev,
+          studyGroups: prev.studyGroups.map((g) =>
+            g.id !== groupId
+              ? g
+              : {
+                  ...g,
+                  messages: g.messages.map((m) =>
+                    m.id === messageId ? { ...m, reactions: res.reactions } : m
+                  ),
+                }
+          ),
+        }));
+        return res.reactions;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update reaction.", "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+
+  const fetchGroupMessagesPage = useCallback(
+    async (
+      groupId: string,
+      opts?: { limit?: number; before?: string; q?: string; sender?: string; date?: string; filter?: string }
+    ) => {
+      try {
+        const params = new URLSearchParams();
+        if (opts?.limit) params.set("limit", String(opts.limit));
+        if (opts?.before) params.set("before", opts.before);
+        if (opts?.q) params.set("q", opts.q);
+        if (opts?.sender) params.set("sender", opts.sender);
+        if (opts?.date) params.set("date", opts.date);
+        if (opts?.filter) params.set("filter", opts.filter);
+        const qs = params.toString();
+        const res = await apiFetch<{
+          group: StudyGroup;
+          messages: GroupMessage[];
+          hasMore: boolean;
+          nextBefore?: string;
+          totalCount: number;
+        }>(`/api/study-groups/${groupId}/messages${qs ? `?${qs}` : ""}`);
+        return {
+          messages: res.messages || [],
+          hasMore: Boolean(res.hasMore),
+          nextBefore: res.nextBefore,
+          totalCount: res.totalCount || 0,
+        };
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
 
   const applyRealtimeGroupMessage = useCallback(
     (
       groupId: string,
       msg: GroupMessage,
-      action: "created" | "updated" | "deleted" | "read",
-      extra?: { readByUserId?: string; messageId?: string }
+      action: "created" | "updated" | "deleted" | "read" | "reaction",
+      extra?: { readByUserId?: string; messageId?: string; reactions?: MessageReactionEntry[] }
     ) => {
       setState((prev) => ({
         ...prev,
@@ -5157,6 +5963,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 m.readBy.includes(extra.readByUserId!)
                   ? m
                   : { ...m, readBy: [...m.readBy, extra.readByUserId!] }
+              ),
+            };
+          }
+          if (action === "reaction" && extra?.messageId && extra.reactions) {
+            return {
+              ...g,
+              messages: g.messages.map((m) =>
+                m.id === extra.messageId ? { ...m, reactions: extra.reactions } : m
               ),
             };
           }
@@ -5299,24 +6113,53 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast]
   );
 
-  const fetchDmMessages = useCallback(async (conversationId: string) => {
-    try {
-      const res = await apiFetch<{ conversation: DirectConversation; messages: DirectMessage[] }>(
-        `/api/dm/conversations/${conversationId}/messages`
-      );
-      setState((prev) => ({
-        ...prev,
-        directConversations: prev.directConversations.some((c) => c.id === res.conversation.id)
-          ? prev.directConversations.map((c) =>
-              c.id === res.conversation.id ? res.conversation : c
-            )
-          : [res.conversation, ...prev.directConversations],
-      }));
-      return res;
-    } catch {
-      return null;
-    }
-  }, []);
+  const fetchDmMessages = useCallback(
+    async (
+      conversationId: string,
+      opts?: { limit?: number; before?: string; q?: string; sender?: string; date?: string; filter?: string }
+    ) => {
+      try {
+        const params = new URLSearchParams();
+        if (opts?.limit) params.set("limit", String(opts.limit));
+        if (opts?.before) params.set("before", opts.before);
+        if (opts?.q) params.set("q", opts.q);
+        if (opts?.sender) params.set("sender", opts.sender);
+        if (opts?.date) params.set("date", opts.date);
+        if (opts?.filter) params.set("filter", opts.filter);
+        const qs = params.toString();
+        const res = await apiFetch<{
+          conversation: DirectConversation;
+          messages: DirectMessage[];
+          hasMore?: boolean;
+          nextBefore?: string;
+          totalCount?: number;
+        }>(`/api/dm/conversations/${conversationId}/messages${qs ? `?${qs}` : ""}`);
+        if (res.conversation) {
+          setState((prev) => ({
+            ...prev,
+            directConversations: prev.directConversations.some((c) => c.id === res.conversation.id)
+              ? prev.directConversations.map((c) =>
+                  c.id === res.conversation.id ? res.conversation : c
+                )
+              : [res.conversation, ...prev.directConversations],
+          }));
+          if (res.conversation.peer?.id) {
+            setPresenceMap((prev) => ({
+              ...prev,
+              [res.conversation.peer.id]: {
+                isOnline: Boolean(res.conversation.peer.isOnline),
+                lastSeenAt: res.conversation.peer.lastSeenAt,
+              },
+            }));
+          }
+        }
+        return res;
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
 
   const sendDmMessage = useCallback(
     async (conversationId: string, input: SendRichMessageInput) => {
@@ -5392,6 +6235,175 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
       () => {}
     );
   }, []);
+
+  const toggleDmReaction = useCallback(
+    async (conversationId: string, messageId: string, emoji: string) => {
+      try {
+        const res = await apiFetch<{ messageId: string; reactions: MessageReactionEntry[] }>(
+          `/api/dm/conversations/${conversationId}/messages/${messageId}/reactions`,
+          { method: "POST", body: JSON.stringify({ emoji }) }
+        );
+        return res.reactions;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update reaction.", "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+
+  const archiveDmConversation = useCallback(
+    async (conversationId: string, archived: boolean) => {
+      try {
+        const res = await apiFetch<{ ok: boolean; archived: boolean; conversation?: DirectConversation }>(
+          `/api/dm/conversations/${conversationId}/archive`,
+          { method: "POST", body: JSON.stringify({ archived }) }
+        );
+        setState((prev) => ({
+          ...prev,
+          directConversations: prev.directConversations.map((c) =>
+            c.id === conversationId ? { ...(res.conversation || c), archived } : c
+          ),
+        }));
+        showToast(
+          state.language === AppLanguage.FR
+            ? archived
+              ? "Conversation archivée."
+              : "Conversation désarchivée."
+            : archived
+              ? "Conversation archived."
+              : "Conversation restored.",
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Action failed.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const deleteDmConversation = useCallback(
+    async (conversationId: string) => {
+      try {
+        await apiFetch(`/api/dm/conversations/${conversationId}`, { method: "DELETE" });
+        setState((prev) => ({
+          ...prev,
+          directConversations: prev.directConversations.filter((c) => c.id !== conversationId),
+        }));
+        showToast(
+          state.language === AppLanguage.FR ? "Conversation supprimée." : "Conversation deleted.",
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete conversation.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const fetchCommunityPosts = useCallback(
+    async (opts?: {
+      type?: string;
+      subject?: string;
+      q?: string;
+      sort?: "recent" | "popular";
+      page?: number;
+      limit?: number;
+    }) => {
+      try {
+        const params = new URLSearchParams();
+        if (opts?.type) params.set("type", opts.type);
+        if (opts?.subject) params.set("subject", opts.subject);
+        if (opts?.q) params.set("q", opts.q);
+        if (opts?.sort) params.set("sort", opts.sort);
+        if (opts?.page) params.set("page", String(opts.page));
+        if (opts?.limit) params.set("limit", String(opts.limit));
+        const qs = params.toString();
+        return await apiFetch<{ posts: CommunityPost[]; total: number }>(
+          `/api/community/posts${qs ? `?${qs}` : ""}`
+        );
+      } catch {
+        return null;
+      }
+    },
+    []
+  );
+
+  const createCommunityPost = useCallback(
+    async (input: {
+      resourceType: CommunityResourceType;
+      resourceId?: string;
+      subject: string;
+      title: string;
+      summary: string;
+    }) => {
+      try {
+        const res = await apiFetch<{ post: CommunityPost }>("/api/community/posts", {
+          method: "POST",
+          body: JSON.stringify(input),
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Publié dans la communauté !"
+            : "Shared to the community!",
+          "success"
+        );
+        return res.post;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to publish post.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
+  const voteCommunityPost = useCallback(async (postId: string) => {
+    try {
+      const res = await apiFetch<{ post: CommunityPost }>(`/api/community/posts/${postId}/vote`, {
+        method: "POST",
+      });
+      return res.post;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const commentCommunityPost = useCallback(
+    async (postId: string, content: string) => {
+      try {
+        const res = await apiFetch<{ post: CommunityPost }>(
+          `/api/community/posts/${postId}/comments`,
+          { method: "POST", body: JSON.stringify({ content }) }
+        );
+        return res.post;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to add comment.", "error");
+        return null;
+      }
+    },
+    [showToast]
+  );
+
+  const deleteCommunityPost = useCallback(
+    async (postId: string) => {
+      try {
+        await apiFetch(`/api/community/posts/${postId}`, { method: "DELETE" });
+        showToast(
+          state.language === AppLanguage.FR ? "Publication supprimée." : "Post deleted.",
+          "success"
+        );
+        return true;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to delete post.", "error");
+        return false;
+      }
+    },
+    [showToast, state.language]
+  );
 
   // Gamification (Q6)
   const createBattle = useCallback(
@@ -7044,6 +8056,41 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [showToast, state.language]
   );
 
+  const adminFetchReviews = useCallback(async () => {
+    try {
+      const res = await apiFetch<{ reviews: PublicReviewRecord[] }>("/api/admin/reviews");
+      return Array.isArray(res?.reviews) ? res.reviews : [];
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to load reviews.", "error");
+      return null;
+    }
+  }, [showToast]);
+
+  const adminUpdateReviewStatus = useCallback(
+    async (id: string, status: "pending" | "approved" | "rejected") => {
+      try {
+        const res = await apiFetch<{ review: PublicReviewRecord }>(
+          `/api/admin/reviews/${encodeURIComponent(id)}/status`,
+          {
+            method: "PATCH",
+            body: JSON.stringify({ status }),
+          }
+        );
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Statut de l'avis mis à jour"
+            : "Review status updated",
+          "success"
+        );
+        return res.review;
+      } catch (err) {
+        showToast(err instanceof Error ? err.message : "Failed to update review.", "error");
+        return null;
+      }
+    },
+    [showToast, state.language]
+  );
+
   // WS2-C Lot 2: Admin Parity CRUD
   const adminFetchOfficialPastPapers = useCallback(async () => {
     try {
@@ -7407,8 +8454,19 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const unreadDmCount = useMemo(
-    () => state.directConversations.reduce((acc, c) => acc + (c.unreadCount || 0), 0),
+    () =>
+      state.directConversations
+        .filter((c) => !c.archived)
+        .reduce((acc, c) => acc + (c.unreadCount || 0), 0),
     [state.directConversations]
+  );
+
+  const unreadGroupCount = useMemo(
+    () =>
+      state.studyGroups
+        .filter((g) => g.joined)
+        .reduce((acc, g) => acc + (g.unreadCount || 0), 0),
+    [state.studyGroups]
   );
 
   const { totalDueFlashcards, totalFlashcards } = useMemo(() => {
@@ -7530,6 +8588,26 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     state.notificationPrefs.dailyStudyReminderTime,
     todaySessions.length,
     totalDueFlashcards,
+  ]);
+
+  // Keep per-session local notifications synced for upcoming SCHEDULED planner sessions
+  useEffect(() => {
+    if (!state.isAuthenticated) return;
+    const enabled =
+      state.notificationPrefs.sessionRemindersEnabled !== false &&
+      state.notificationPrefs.studyReminders !== false;
+    const allSessions = state.studyPlans.flatMap((p) => p.sessions || []);
+    syncPlannerSessionReminders({
+      enabled,
+      sessions: allSessions,
+      isFr: state.language === AppLanguage.FR,
+    }).catch(() => {});
+  }, [
+    state.isAuthenticated,
+    state.language,
+    state.notificationPrefs.sessionRemindersEnabled,
+    state.notificationPrefs.studyReminders,
+    state.studyPlans,
   ]);
 
   // Navigate to target route when tapping a local reminder on Capacitor Android
@@ -7798,6 +8876,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     checkForUpdates,
     unreadNotificationCount,
     unreadDmCount,
+    unreadGroupCount,
+    presenceMap,
     totalDueFlashcards,
     totalFlashcards,
     examReadinessPercent,
@@ -7828,7 +8908,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     verifyEmailChangeOtp,
     addCustomSubject,
     deleteCustomSubject,
+    pendingPlannerSessionIds,
+    pendingPlannerPlanIds,
+    syncPendingChanges: flushOfflineOutbox,
     createStudyPlan,
+    createStudySession,
+    updateStudySession,
+    rescheduleStudySession,
+    deleteStudySession,
     completeStudySession,
     markSessionStatus,
     deleteStudyPlan,
@@ -7859,6 +8946,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     createConversation,
     selectConversation,
     deleteConversation,
+    clearAllConversations,
+    submitAiFeedback,
     shareConversation,
     revokeSharedConversation,
     importSharedConversation,
@@ -7882,6 +8971,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     editGroupMessage,
     deleteGroupMessage,
     markGroupReadAll,
+    toggleGroupReaction,
+    fetchGroupMessagesPage,
     applyRealtimeGroupMessage,
     searchPeers,
     toggleFriendPeer,
@@ -7893,8 +8984,18 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     sendDmMessage,
     editDmMessage,
     deleteDmMessage,
+    toggleDmReaction,
+    archiveDmConversation,
+    deleteDmConversation,
     markDmConversationRead,
     refreshDirectConversations,
+    updatePresenceEntry,
+    refreshPresence,
+    fetchCommunityPosts,
+    createCommunityPost,
+    voteCommunityPost,
+    commentCommunityPost,
+    deleteCommunityPost,
     createBattle,
     fetchBattle,
     acceptBattle,
@@ -7975,6 +9076,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     submitFeedback,
     adminFetchFeedbacks,
     adminUpdateFeedback,
+    adminFetchReviews,
+    adminUpdateReviewStatus,
     adminFetchOfficialPastPapers,
     adminCreateOfficialPastPaper,
     adminUpdateOfficialPastPaper,

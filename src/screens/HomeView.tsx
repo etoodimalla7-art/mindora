@@ -19,6 +19,7 @@ import {
   Trophy,
   Users,
   WifiOff,
+  Zap,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, ExamStatus, FriendScoreSummary, SessionStatus } from "../types/mindora";
@@ -253,6 +254,61 @@ export const HomeView: React.FC = () => {
             )}
           </div>
         </MindoraCard>
+
+        {(() => {
+          const examSoon = daysUntilExam !== null && daysUntilExam >= 0 && daysUntilExam <= 7;
+          return (
+            <MindoraCard
+              onClick={() => navigate("/express-revision")}
+              className={`flex flex-wrap items-center justify-between gap-3 p-4 transition ${
+                examSoon
+                  ? "border-amber-300 bg-amber-50/80 dark:border-amber-700/70 dark:bg-amber-950/30"
+                  : "border-indigo-100 bg-indigo-50/50 dark:border-indigo-900/60 dark:bg-indigo-950/25"
+              }`}
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <div
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                    examSoon
+                      ? "bg-amber-400 text-slate-950"
+                      : "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                  }`}
+                >
+                  <Zap className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
+                    {isFr ? "Révision Express (5 min)" : "5-Minute Express Revision"}
+                    {examSoon
+                      ? isFr
+                        ? ` · J-${daysUntilExam}`
+                        : ` · ${daysUntilExam}d left`
+                      : ""}
+                  </p>
+                  <p className="line-clamp-2 text-xs text-slate-600 dark:text-[#94A3B8]">
+                    {examSoon
+                      ? isFr
+                        ? "Examen imminent : 10 cartes critiques, 3 formules clés et vos erreurs fréquentes."
+                        : "Exam coming up: 10 critical cards, 3 key formulas, and your frequent mistakes."
+                      : isFr
+                        ? "10 cartes critiques, 3 formules clés et vos erreurs fréquentes avec minuteur."
+                        : "10 critical cards, 3 key formulas, and frequent mistakes with a timer."}
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${
+                  examSoon
+                    ? "bg-amber-400 text-slate-950"
+                    : "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                }`}
+              >
+                <span>{isFr ? "Lancer" : "Start"}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </MindoraCard>
+          );
+        })()}
       </section>
 
       {/* 2b. "Mes amis" — Friends scores, duel W/L & instant customizable challenge */}
