@@ -55,7 +55,14 @@ import { ResponsiveModal } from "../components/ResponsiveModal";
 import { PushNotifications } from "@capacitor/push-notifications";
 import { isCapacitorNative } from "../utils/apiBase";
 import { getNativePlatform, isFirebasePushAvailable } from "../utils/capacitorSafe";
-import { normalizeReminderTime, REMINDER_TIME_OPTIONS } from "../utils/localReminders";
+import {
+  getNotificationPermissionState,
+  getOsNotificationSettingsGuide,
+  markNotificationPermissionAsked,
+  normalizeReminderTime,
+  REMINDER_TIME_OPTIONS,
+  wasNotificationPermissionAsked,
+} from "../utils/localReminders";
 
 export const SubscriptionsView: React.FC = () => {
   const {
@@ -101,11 +108,11 @@ export const SubscriptionsView: React.FC = () => {
   };
 
   const nativePlatform = getNativePlatform();
-  const isIosNative = nativePlatform === "ios";
+  const betaFree = state.settings.betaFreeMode !== false;
+  const isIosNative = nativePlatform === "ios" || betaFree;
   const pendingTxs = isIosNative
     ? []
     : (state.paymentTransactions || []).filter((t) => t.status === "pending");
-  const betaFree = state.settings.betaFreeMode !== false;
 
   const statusMeta =
     !isIosNative && quota.subscriptionStatus === "expired"
@@ -726,12 +733,62 @@ function getNotificationMeta(n: AppNotification) {
   }
 }
 
+type NotifFilterTab = "all" | "battles" | "friends" | "system" | "revisions" | "community";
+
+function getNotificationTab(n: AppNotification): Exclude<NotifFilterTab, "all"> {
+  if (n.type === "BATTLE_CHALLENGE" || n.category === "BATTLE") return "battles";
+  if (n.type === "DM_MESSAGE" || n.category === "SOCIAL") return "friends";
+  if (
+    n.type === "GROUP_MESSAGE" ||
+    n.category === "COMMUNITY"
+  ) {
+    return "community";
+  }
+  if (
+    n.type === "SESSION_REMINDER" ||
+    n.type === "EXAM_COUNTDOWN" ||
+    n.type === "STREAK_PROTECTION" ||
+    n.category === "PLANNER" ||
+    n.category === "EXAM" ||
+    n.category === "FLASHCARD"
+  ) {
+    return "revisions";
+  }
+  return "system";
+}
+
+function getNotificationDayGroup(createdAt: string, isFr: boolean): { key: string; label: string } {
+  const parsed = new Date(createdAt);
+  if (Number.isNaN(parsed.getTime())) {
+    const raw = (createdAt || "").slice(0, 10) || "other";
+    return { key: raw, label: raw };
+  }
+  const key = parsed.toISOString().slice(0, 10);
+  const now = new Date();
+  const todayKey = now.toISOString().slice(0, 10);
+  const yesterday = new Date(now);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const yesterdayKey = yesterday.toISOString().slice(0, 10);
+  if (key === todayKey) return { key, label: isFr ? "Aujourd'hui" : "Today" };
+  if (key === yesterdayKey) return { key, label: isFr ? "Hier" : "Yesterday" };
+  return {
+    key,
+    label: parsed.toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+      weekday: "short",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }),
+  };
+}
+
 export const NotificationsView: React.FC = () => {
   const {
     state,
     goBack,
     navigate,
     markNotificationRead,
+    markNotificationUnread,
     markAllNotificationsRead,
     clearAllNotifications,
     updateNotificationPrefs,
@@ -747,15 +804,24 @@ export const NotificationsView: React.FC = () => {
   const [pushStatus, setPushStatus] = useState<string>(() =>
     typeof Notification !== "undefined" ? Notification.permission : "unsupported"
   );
+  const [showSettingsGuide, setShowSettingsGuide] = useState(false);
   const [checking, setChecking] = useState(false);
+  const [activeTab, setActiveTab] = useState<NotifFilterTab>("all");
+  const settingsGuide = getOsNotificationSettingsGuide(isFr);
 
   useEffect(() => {
     runNotificationDispatchCheck(false);
+    getNotificationPermissionState()
+      .then((perm) => {
+        if (perm === "granted") setPushStatus("granted");
+        else if (perm === "denied") setPushStatus("denied");
+      })
+      .catch(() => {});
     if (isCapacitorNative()) {
       isFirebasePushAvailable()
         .then((ready) => {
           if (!ready) {
-            setPushStatus("unconfigured");
+            setPushStatus((prev) => (prev === "denied" ? "denied" : "unconfigured"));
             return;
           }
           return PushNotifications.checkPermissions().then((perm) => {
@@ -769,21 +835,48 @@ export const NotificationsView: React.FC = () => {
   }, [runNotificationDispatchCheck]);
 
   const handleEnablePush = async () => {
+    if (pushStatus === "denied") {
+      // Never re-prompt in a loop when already denied; guide user to OS settings
+      setShowSettingsGuide(true);
+      return;
+    }
     try {
       if (isCapacitorNative()) {
         const pushPlatform = getNativePlatform() === "ios" ? "ios" : "android";
         const ready = await isFirebasePushAvailable();
         if (!ready) {
           await registerNotificationDevice(undefined, pushPlatform);
-          setPushStatus("unconfigured");
+          const localPerm = await getNotificationPermissionState();
+          setPushStatus(localPerm === "denied" ? "denied" : "unconfigured");
           return;
         }
+        const prePerm = await PushNotifications.checkPermissions().catch(() => null);
+        if (prePerm?.receive === "denied") {
+          setPushStatus("denied");
+          setShowSettingsGuide(true);
+          return;
+        }
+        markNotificationPermissionAsked();
         const ok = await registerNotificationDevice(undefined, pushPlatform);
         const perm = await PushNotifications.checkPermissions().catch(() => null);
-        setPushStatus(perm?.receive === "granted" || ok ? "granted" : "default");
+        if (perm?.receive === "denied") {
+          setPushStatus("denied");
+        } else {
+          setPushStatus(perm?.receive === "granted" || ok ? "granted" : "default");
+        }
         return;
       }
       if (typeof Notification !== "undefined" && Notification.requestPermission) {
+        if (Notification.permission === "denied") {
+          setPushStatus("denied");
+          setShowSettingsGuide(true);
+          return;
+        }
+        if (wasNotificationPermissionAsked() && Notification.permission === "default") {
+          setShowSettingsGuide(true);
+          return;
+        }
+        markNotificationPermissionAsked();
         const perm = await Notification.requestPermission();
         setPushStatus(perm);
         if (perm === "granted") {
@@ -798,15 +891,64 @@ export const NotificationsView: React.FC = () => {
     }
   };
 
+  const tabDefinitions: Array<{ id: NotifFilterTab; label: string }> = [
+    { id: "all", label: isFr ? "Tout" : "All" },
+    { id: "battles", label: isFr ? "Défis" : "Battles" },
+    { id: "friends", label: isFr ? "Amis" : "Friends" },
+    { id: "revisions", label: isFr ? "Révisions" : "Study" },
+    { id: "community", label: isFr ? "Communauté" : "Community" },
+    { id: "system", label: isFr ? "Système" : "System" },
+  ];
+
+  const unreadByTab = React.useMemo(() => {
+    const counts: Record<NotifFilterTab, number> = {
+      all: 0,
+      battles: 0,
+      friends: 0,
+      revisions: 0,
+      community: 0,
+      system: 0,
+    };
+    for (const n of state.notifications) {
+      if (!n.read) {
+        counts.all += 1;
+        counts[getNotificationTab(n)] += 1;
+      }
+    }
+    return counts;
+  }, [state.notifications]);
+
+  const filteredNotifications = React.useMemo(
+    () =>
+      activeTab === "all"
+        ? state.notifications
+        : state.notifications.filter((n) => getNotificationTab(n) === activeTab),
+    [state.notifications, activeTab]
+  );
+
   const [confirmClearAll, setConfirmClearAll] = useState(false);
   const [notifPage, setNotifPage] = useState(1);
   const NOTIFS_PAGE_SIZE = 15;
-  const notifTotalPages = Math.max(1, Math.ceil(state.notifications.length / NOTIFS_PAGE_SIZE));
+  const notifTotalPages = Math.max(1, Math.ceil(filteredNotifications.length / NOTIFS_PAGE_SIZE));
   const safeNotifPage = Math.min(notifPage, notifTotalPages);
-  const pagedNotifications = state.notifications.slice(
+  const pagedNotifications = filteredNotifications.slice(
     (safeNotifPage - 1) * NOTIFS_PAGE_SIZE,
     safeNotifPage * NOTIFS_PAGE_SIZE
   );
+
+  const groupedByDay = React.useMemo(() => {
+    const groups: Array<{ key: string; label: string; items: AppNotification[] }> = [];
+    for (const n of pagedNotifications) {
+      const g = getNotificationDayGroup(n.createdAt, isFr);
+      const last = groups[groups.length - 1];
+      if (last && last.key === g.key) {
+        last.items.push(n);
+      } else {
+        groups.push({ key: g.key, label: g.label, items: [n] });
+      }
+    }
+    return groups;
+  }, [pagedNotifications, isFr]);
 
   const handleDispatchRefresh = async () => {
     setChecking(true);
@@ -820,8 +962,8 @@ export const NotificationsView: React.FC = () => {
         title={s.profile.notifications}
         subtitle={
           isFr
-            ? `${state.notifications.filter((n) => !n.read).length} non lue(s) · Rappels, duels, messages et bilans`
-            : `${state.notifications.filter((n) => !n.read).length} unread · Study reminders, battles, messages & reports`
+            ? `${unreadByTab.all} non lue(s) · Rappels, duels, amis, communauté et système`
+            : `${unreadByTab.all} unread · Study reminders, battles, friends, community & system`
         }
         onBack={goBack}
         actions={
@@ -838,11 +980,11 @@ export const NotificationsView: React.FC = () => {
             <button
               type="button"
               onClick={markAllNotificationsRead}
-              disabled={state.notifications.length === 0}
+              disabled={unreadByTab.all === 0}
               className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
             >
               <Check className="h-3.5 w-3.5" />
-              <span>{isFr ? "Tout marquer lu" : "Mark all read"}</span>
+              <span>{isFr ? "Tout marquer comme lu" : "Mark all as read"}</span>
             </button>
             <button
               type="button"
@@ -857,126 +999,269 @@ export const NotificationsView: React.FC = () => {
         }
       />
 
-      {pushStatus !== "granted" && (
-        <MindoraCard className="flex flex-col justify-between gap-4 border-indigo-200 bg-indigo-50/70 p-4 sm:flex-row sm:items-center dark:border-indigo-900/60 dark:bg-indigo-950/30">
+      {pushStatus === "denied" ? (
+        <MindoraCard className="flex flex-col justify-between gap-4 border-amber-300 bg-amber-50/80 p-4 sm:flex-row sm:items-center dark:border-amber-800 dark:bg-amber-950/35">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
-              <BellRing className="h-5 w-5" />
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white">
+              <AlertTriangle className="h-5 w-5" />
             </div>
             <div>
-              <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+              <p className="font-display text-sm font-bold text-amber-950 dark:text-amber-100">
                 {isFr
-                  ? "Activer les notifications push en temps réel"
-                  : "Enable real-time push notifications"}
+                  ? "Notifications bloquées dans les paramètres"
+                  : "Notifications are blocked in device settings"}
               </p>
-              <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
-                {isFr
-                  ? "Recevez vos rappels 15 min avant chaque séance, alertes J-7/J-3/J-1, défis et messages."
-                  : "Receive 15-min session reminders, J-7/J-3/J-1 exam countdowns, battles, and messages."}
+              <p className="mt-0.5 text-xs text-amber-900 dark:text-amber-200">
+                {settingsGuide.summary}
               </p>
             </div>
           </div>
           <button
             type="button"
-            onClick={handleEnablePush}
-            className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+            onClick={() => setShowSettingsGuide(true)}
+            className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-700 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-[#0A0E1A]"
           >
-            <BellRing className="h-3.5 w-3.5" />
-            <span>{isFr ? "Activer les push" : "Enable Push"}</span>
+            <span>{settingsGuide.buttonLabel}</span>
           </button>
         </MindoraCard>
+      ) : (
+        pushStatus !== "granted" && (
+          <MindoraCard className="flex flex-col justify-between gap-4 border-indigo-200 bg-indigo-50/70 p-4 sm:flex-row sm:items-center dark:border-indigo-900/60 dark:bg-indigo-950/30">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
+                <BellRing className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                  {isFr
+                    ? "Activer les notifications push en temps réel"
+                    : "Enable real-time push notifications"}
+                </p>
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
+                  {isFr
+                    ? "Recevez vos rappels 15 min avant chaque séance, alertes J-7/J-3/J-1, défis et messages."
+                    : "Receive 15-min session reminders, J-7/J-3/J-1 exam countdowns, battles, and messages."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleEnablePush}
+              className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              <BellRing className="h-3.5 w-3.5" />
+              <span>{isFr ? "Activer les push" : "Enable Push"}</span>
+            </button>
+          </MindoraCard>
+        )
       )}
 
-      {state.notifications.length === 0 ? (
+      {/* Category Filter Tabs */}
+      <div
+        role="tablist"
+        aria-label={isFr ? "Catégories de notifications" : "Notification categories"}
+        className="flex gap-2 overflow-x-auto pb-1"
+      >
+        {tabDefinitions.map((tab) => {
+          const active = activeTab === tab.id;
+          const unreadCount = unreadByTab[tab.id];
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => {
+                setActiveTab(tab.id);
+                setNotifPage(1);
+              }}
+              className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                active
+                  ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+              }`}
+            >
+              <span>{tab.label}</span>
+              {unreadCount > 0 && (
+                <span
+                  className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-bold tabular-nums ${
+                    active
+                      ? "bg-white text-indigo-700 dark:bg-[#0A0E1A] dark:text-[#818CF8]"
+                      : "bg-rose-600 text-white"
+                  }`}
+                >
+                  {unreadCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {filteredNotifications.length === 0 ? (
         <EmptyState
           illustration="notifications"
-          title={isFr ? "Tu es à jour !" : "You're all caught up!"}
+          title={
+            activeTab === "all"
+              ? isFr
+                ? "Tu es à jour !"
+                : "You're all caught up!"
+              : isFr
+                ? "Aucune alerte dans cette catégorie"
+                : "No alerts in this category"
+          }
           description={
-            isFr
-              ? "Aucune alerte en attente. Vos prochains rappels de révision, défis et messages apparaîtront ici."
-              : "No pending alerts. Your upcoming study reminders, peer battles, and messages will appear here."
+            activeTab === "all"
+              ? isFr
+                ? "Aucune alerte en attente. Vos prochains rappels de révision, défis, amis et messages apparaîtront ici."
+                : "No pending alerts. Your upcoming study reminders, peer battles, friends, and messages will appear here."
+              : isFr
+                ? "Essayez un autre onglet ou revenez à la vue Tout pour voir l'ensemble de vos notifications."
+                : "Try another tab or return to All to view your complete notification history."
+          }
+          action={
+            activeTab !== "all" ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveTab("all");
+                  setNotifPage(1);
+                }}
+                className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                {isFr ? "Voir toutes les notifications" : "Show all notifications"}
+              </button>
+            ) : undefined
           }
         />
       ) : (
-        <div className="space-y-3">
-          {pagedNotifications.map((n) => {
-            const meta = getNotificationMeta(n);
-            const Icon = meta.icon;
-            return (
-              <MindoraCard
-                key={n.id}
-                onClick={() => {
-                  if (!n.read) markNotificationRead(n.id);
-                  if (n.targetRoute) navigate(n.targetRoute);
-                }}
-                className={`rounded-2xl p-4 transition ${
-                  !n.read
-                    ? "border-indigo-300 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-950/25"
-                    : ""
-                }`}
-              >
-                <div className="flex items-start gap-3">
-                  <div
-                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${meta.tone}`}
+        <div className="space-y-5">
+          {groupedByDay.map((group) => (
+            <section key={group.key} className="space-y-3" aria-label={group.label}>
+              <h2 className="font-display text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]">
+                {group.label}
+              </h2>
+              {group.items.map((n) => {
+                const meta = getNotificationMeta(n);
+                const Icon = meta.icon;
+                const timeLabel = !Number.isNaN(Date.parse(n.createdAt))
+                  ? new Date(n.createdAt).toLocaleTimeString(isFr ? "fr-FR" : "en-US", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })
+                  : n.createdAt;
+                return (
+                  <MindoraCard
+                    key={n.id}
+                    onClick={() => {
+                      if (!n.read) markNotificationRead(n.id);
+                      if (n.targetRoute) navigate(n.targetRoute);
+                    }}
+                    className={`rounded-2xl p-4 transition ${
+                      !n.read
+                        ? "border-indigo-300 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-950/25"
+                        : ""
+                    }`}
                   >
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2">
-                        {!n.read && (
-                          <span
-                            aria-label={isFr ? "Non lue" : "Unread"}
-                            className="h-2 w-2 shrink-0 rounded-full bg-indigo-600 dark:bg-indigo-400"
-                          />
-                        )}
-                        <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
-                          {isFr ? n.titleFr : n.title}
-                        </p>
+                    <div className="flex items-start gap-3">
+                      <div
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${meta.tone}`}
+                      >
+                        <Icon className="h-4 w-4" />
                       </div>
-                      <span className="shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
-                        {n.createdAt}
-                      </span>
-                    </div>
-                    <p className="text-xs leading-relaxed text-slate-600 break-words dark:text-slate-400">
-                      {isFr ? n.bodyFr : n.body}
-                    </p>
-                    {(n.targetRoute || !n.read) && (
-                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                        {n.targetRoute ? (
-                          <span className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                            {isFr ? "Ouvrir →" : "Open →"}
+                      <div className="min-w-0 flex-1 space-y-1.5">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <div className="flex min-w-0 items-center gap-2">
+                            {!n.read && (
+                              <span
+                                aria-label={isFr ? "Non lue" : "Unread"}
+                                className="h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-600 dark:bg-indigo-400"
+                              />
+                            )}
+                            <p className="truncate font-display text-sm font-bold text-slate-900 dark:text-white">
+                              {isFr ? n.titleFr : n.title}
+                            </p>
+                          </div>
+                          <span className="shrink-0 font-mono text-[11px] text-slate-600 tabular-nums dark:text-[#94A3B8]">
+                            {timeLabel}
                           </span>
-                        ) : (
-                          <span />
-                        )}
-                        {!n.read && (
+                        </div>
+                        <p className="text-xs leading-relaxed text-slate-700 break-words dark:text-slate-300">
+                          {isFr ? n.bodyFr : n.body}
+                        </p>
+                        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                          {n.targetRoute ? (
+                            <span className="text-xs font-semibold text-indigo-700 dark:text-[#818CF8]">
+                              {isFr ? "Ouvrir →" : "Open →"}
+                            </span>
+                          ) : (
+                            <span />
+                          )}
                           <button
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
-                              markNotificationRead(n.id);
+                              if (n.read) markNotificationUnread(n.id);
+                              else markNotificationRead(n.id);
                             }}
-                            className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200 dark:hover:bg-[#1E2433]"
+                            className="min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200 dark:hover:bg-[#1E2433]"
                           >
-                            {isFr ? "Marquer lu" : "Mark read"}
+                            {n.read
+                              ? isFr
+                                ? "Marquer non lu"
+                                : "Mark unread"
+                              : isFr
+                                ? "Marquer lu"
+                                : "Mark read"}
                           </button>
-                        )}
+                        </div>
                       </div>
-                    )}
-                  </div>
-                </div>
-              </MindoraCard>
-            );
-          })}
+                    </div>
+                  </MindoraCard>
+                );
+              })}
+            </section>
+          ))}
           <PaginationBar
             page={safeNotifPage}
-            totalItems={state.notifications.length}
+            totalItems={filteredNotifications.length}
             pageSize={NOTIFS_PAGE_SIZE}
             onPageChange={setNotifPage}
           />
         </div>
       )}
+
+      <ResponsiveModal
+        open={showSettingsGuide}
+        onClose={() => setShowSettingsGuide(false)}
+        title={settingsGuide.title}
+        subtitle={settingsGuide.summary}
+      >
+        <div className="space-y-4">
+          <ol className="space-y-2.5 text-sm text-slate-700 dark:text-[#E2E8F0]">
+            {settingsGuide.steps.map((step, idx) => (
+              <li
+                key={step}
+                className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]"
+              >
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 font-mono text-xs font-bold text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]">
+                  {idx + 1}
+                </span>
+                <span className="pt-0.5 leading-relaxed">{step}</span>
+              </li>
+            ))}
+          </ol>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowSettingsGuide(false)}
+              className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+            >
+              {isFr ? "J'ai compris" : "Got it"}
+            </button>
+          </div>
+        </div>
+      </ResponsiveModal>
 
       <MindoraCard className="space-y-4">
         <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">

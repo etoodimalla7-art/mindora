@@ -104,6 +104,10 @@ jobs:
             set_plist_key "NSMicrophoneUsageDescription" "string" "MINDORA uses the microphone for voice dictation to the AI Tutor and study group voice notes."
             set_plist_key "NSSpeechRecognitionUsageDescription" "string" "MINDORA uses speech recognition to transcribe your spoken study questions into text."
             set_plist_key "CFBundleDisplayName" "string" "MINDORA"
+            if ! /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$PLIST" >/dev/null 2>&1; then
+              /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes array" "$PLIST"
+              /usr/libexec/PlistBuddy -c "Add :UIBackgroundModes:0 string remote-notification" "$PLIST"
+            fi
           fi
 
       - name: Install CocoaPods

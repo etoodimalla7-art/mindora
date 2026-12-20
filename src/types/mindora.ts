@@ -219,12 +219,21 @@ export interface UserProfile {
   subscriptionExpiresAt?: string;
   quotaSummary?: QuotaSummary;
   streakDays: number;
+  streakShield?: StreakShieldStatus;
   totalMinutesStudied: number;
   xp?: number;
   battlesWon?: number;
   suspended?: boolean;
   suspendedReason?: string;
   lastActivityAt?: string;
+}
+
+export interface StreakShieldStatus {
+  available: boolean;
+  status: "ready" | "active_today" | "used";
+  usedAt?: string;
+  nextAvailableAt?: string;
+  protectedDatesCount: number;
 }
 
 export interface FollowerSummary {

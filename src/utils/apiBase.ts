@@ -19,6 +19,13 @@ export function isCapacitorNative(): boolean {
   }
 }
 
+export function isStudentWebAppEnabled(): boolean {
+  if (isCapacitorNative()) return true;
+  const flag = String(import.meta.env?.VITE_ENABLE_WEB_APP || "").trim().toLowerCase();
+  if (flag === "true" || flag === "1") return true;
+  return false;
+}
+
 export function getApiBaseUrl(): string {
   const configured = (import.meta.env?.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
   if (configured) return configured;

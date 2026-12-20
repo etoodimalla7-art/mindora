@@ -27,7 +27,6 @@ import {
   Volume2,
   WifiOff,
   X,
-  Zap,
 } from "lucide-react";
 import { useMindora } from "../store/MindoraContext";
 import {
@@ -48,6 +47,7 @@ import {
 import { EmptyIllustration } from "../components/EmptyIllustrations";
 import { ChatSkeleton } from "../components/Skeletons";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
+import { AiMarkdown } from "../components/AiMarkdown";
 import { evaluateMathExpression } from "../utils/mathEvaluator";
 import { getShareBaseUrl, isCapacitorNative, resolveApiUrl } from "../utils/apiBase";
 import { Browser } from "@capacitor/browser";
@@ -127,11 +127,20 @@ export const AiTutorView: React.FC = () => {
   const [downCommentDraft, setDownCommentDraft] = useState("");
 
   const [docUploadProgress, setDocUploadProgress] = useState<number | null>(null);
+  const [showAttachMenu, setShowAttachMenu] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const ragDocFileInputRef = useRef<HTMLInputElement | null>(null);
+  const composerRef = useRef<HTMLTextAreaElement | null>(null);
   const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+
+  useEffect(() => {
+    const el = composerRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 144)}px`;
+  }, [inputText]);
 
   useEffect(() => {
     if (activeConv?.subject) setSubject(activeConv.subject);
@@ -433,52 +442,152 @@ export const AiTutorView: React.FC = () => {
   };
 
   return (
-    <div className="flex min-w-0 h-[calc(100dvh-8.5rem)] flex-col md:h-[calc(100dvh-4rem)]">
-      <PageHeader
-        title={s.ai.title}
-        subtitle={`${s.ai.subtitle} · ${state.documents.length} ${isFr ? "cours" : "docs"} · ${aiRemaining}/${aiLimit} ${isFr ? "messages IA" : "AI prompts"}`}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-white dark:bg-[#0A0E1A]">
+      {/* Desktop Conversation Sidebar */}
+      <aside className="hidden w-72 shrink-0 flex-col border-r border-slate-200/80 bg-slate-50/70 p-3 dark:border-[#1E293B] dark:bg-[#0E1320] lg:flex">
+        <button
+          type="button"
+          onClick={() => {
+            setAttachedDocId(undefined);
+            setMode("standard");
+            createConversation(subject, "standard");
+          }}
+          className="btn-interactive mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+        >
+          <MessageSquarePlus className="h-4 w-4" />
+          <span>{s.ai.newChat}</span>
+        </button>
+
+        <div className="relative mb-2">
+          <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="search"
+            value={historyQuery}
+            onChange={(e) => {
+              setHistoryQuery(e.target.value);
+              setHistoryVisibleCount(10);
+            }}
+            placeholder={isFr ? "Rechercher..." : "Search history..."}
+            className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+          />
+        </div>
+
+        <div className="mb-1.5 flex items-center justify-between px-1">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            {s.ai.history} ({filteredConversations.length})
+          </p>
+          {state.conversations.length > 0 && (
             <button
               type="button"
-              onClick={() => navigate("/express-revision")}
-              className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+              onClick={() => setConfirmClearAll(true)}
+              title={isFr ? "Tout effacer" : "Clear all"}
+              aria-label={isFr ? "Tout effacer" : "Clear all"}
+              className="inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
             >
-              <Zap className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{isFr ? "Express 5 min" : "5m Express"}</span>
+              <Trash2 className="h-3 w-3" />
+              <span>{isFr ? "Purger" : "Clear"}</span>
             </button>
+          )}
+        </div>
+
+        <div className="flex-1 space-y-1 overflow-y-auto">
+          {pagedConversations.length === 0 ? (
+            <p className="px-2 py-6 text-center text-xs text-slate-400">
+              {historyQuery.trim()
+                ? isFr
+                  ? "Aucun résultat."
+                  : "No matching chats."
+                : isFr
+                  ? "Vos discussions apparaîtront ici."
+                  : "Your conversations will appear here."}
+            </p>
+          ) : (
+            <>
+              {pagedConversations.map((conv) => (
+                <div
+                  key={conv.id}
+                  className={`group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${
+                    conv.id === activeConv?.id
+                      ? "bg-indigo-100/80 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200"
+                      : "text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-slate-800/70"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => selectConversation(conv.id)}
+                    className="min-w-0 flex-1 text-left"
+                  >
+                    <p className="truncate font-semibold">{conv.title}</p>
+                    <p className="mt-0.5 truncate text-[10px] opacity-65">
+                      {conv.subject} · {conv.updatedAt}
+                    </p>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmDeleteConv({ id: conv.id, title: conv.title })}
+                    aria-label={isFr ? "Supprimer la discussion" : "Delete conversation"}
+                    className="ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 opacity-70 transition hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {hasMoreHistory && (
+                <button
+                  type="button"
+                  onClick={() => setHistoryVisibleCount((n) => n + 10)}
+                  className="mt-1 w-full rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-indigo-600 hover:bg-white dark:border-[#2D3748] dark:text-[#818CF8]"
+                >
+                  {isFr
+                    ? `Charger plus (${filteredConversations.length - historyVisibleCount})`
+                    : `Load more (${filteredConversations.length - historyVisibleCount})`}
+                </button>
+              )}
+            </>
+          )}
+        </div>
+      </aside>
+
+      {/* Main Full-Screen Chat Column */}
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {/* Minimal Contextual Header: Tuteur IA + Historique + Nouveau chat */}
+        <header className="pt-safe flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-md dark:border-[#1E293B] dark:bg-[#0A0E1A]/95 sm:px-5">
+          <div className="flex min-w-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => navigate("/subscriptions")}
-              className={`btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
-                aiRemaining === 0 && state.user.credits === 0
-                  ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
-              }`}
+              onClick={() => setShowHistoryDrawer(true)}
+              aria-label={s.ai.history}
+              title={s.ai.history}
+              className="btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#1E2433] lg:hidden"
             >
-              <Sparkles className="h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" />
-              <span className="font-mono tabular-nums">
-                {aiRemaining}/{aiLimit} · {state.user.credits} cr
-              </span>
+              <History className="h-5 w-5" />
             </button>
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]">
+              <Sparkles className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <h1 className="truncate font-display text-base font-bold leading-tight text-slate-900 dark:text-white">
+                {s.ai.title}
+              </h1>
+              <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                {subject}
+                {attachedDoc ? ` · ${attachedDoc.title}` : mode === "socratic" ? (isFr ? " · Socratique" : " · Socratic") : ""}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1.5">
             {activeConv && activeConv.messages.length > 0 && (
               <button
                 type="button"
                 onClick={handleShare}
-                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+                aria-label={s.ai.shareChat}
+                title={s.ai.shareChat}
+                className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#1E2433]"
               >
-                <Share2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{s.ai.shareChat}</span>
+                <Share2 className="h-4 w-4" />
               </button>
             )}
-            <button
-              type="button"
-              onClick={() => setShowHistoryDrawer(true)}
-              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] lg:hidden"
-            >
-              <History className="h-3.5 w-3.5" />
-              <span>{s.ai.history}</span>
-            </button>
             <button
               type="button"
               onClick={() => {
@@ -486,201 +595,79 @@ export const AiTutorView: React.FC = () => {
                 setMode("standard");
                 createConversation(subject, "standard");
               }}
-              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              aria-label={s.ai.newChat}
+              className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
             >
-              <MessageSquarePlus className="h-3.5 w-3.5" />
-              <span>{s.ai.newChat}</span>
+              <MessageSquarePlus className="h-4 w-4" />
+              <span className="hidden sm:inline">{s.ai.newChat}</span>
             </button>
           </div>
-        }
-      />
+        </header>
 
-      <div className="flex min-h-0 flex-1 gap-4">
-        {/* Desktop Conversation Sidebar */}
-        <aside className="hidden w-64 shrink-0 flex-col rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2D3748] dark:bg-[#131824] lg:flex">
-          <div className="mb-2 flex items-center justify-between px-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              {s.ai.history} ({filteredConversations.length})
-            </p>
-            {state.conversations.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setConfirmClearAll(true)}
-                title={isFr ? "Tout effacer (RGPD)" : "Clear all (GDPR)"}
-                aria-label={isFr ? "Tout effacer (RGPD)" : "Clear all (GDPR)"}
-                className="inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
-              >
-                <Trash2 className="h-3 w-3" />
-                <span>{isFr ? "Purger" : "Clear"}</span>
-              </button>
-            )}
-          </div>
-          <div className="relative mb-2">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              value={historyQuery}
-              onChange={(e) => {
-                setHistoryQuery(e.target.value);
-                setHistoryVisibleCount(10);
-              }}
-              placeholder={isFr ? "Chercher (titre, matière)..." : "Search history..."}
-              className="min-h-[34px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-            />
-          </div>
-          <div className="flex-1 space-y-1 overflow-y-auto">
-            {pagedConversations.length === 0 ? (
-              <p className="px-2 py-4 text-xs text-slate-400">
-                {historyQuery.trim()
-                  ? isFr
-                    ? "Aucun résultat."
-                    : "No matching chats."
-                  : isFr
-                    ? "Vos discussions apparaîtront ici."
-                    : "Your conversations will appear here."}
-              </p>
-            ) : (
-              <>
-                {pagedConversations.map((conv) => (
-                  <div
-                    key={conv.id}
-                    className={`group flex items-center justify-between rounded-xl px-3 py-2 text-xs transition ${
-                      conv.id === activeConv?.id
-                        ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
-                        : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => selectConversation(conv.id)}
-                      className="min-w-0 flex-1 text-left"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <p className="truncate font-semibold">{conv.title}</p>
-                        <span className="shrink-0 font-mono text-[10px] opacity-60 tabular-nums">
-                          {conv.updatedAt}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 truncate text-[10px] font-medium text-indigo-600/80 dark:text-indigo-300/80">
-                        {conv.subject}
-                      </p>
-                      <p className="mt-0.5 truncate text-[11px] opacity-75">
-                        {conv.lastMessagePreview || ""}
-                      </p>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setConfirmDeleteConv({ id: conv.id, title: conv.title })}
-                      aria-label={isFr ? "Supprimer la discussion" : "Delete conversation"}
-                      className="ml-1 inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-slate-400 opacity-80 transition active:scale-95 hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))}
-                {hasMoreHistory && (
-                  <button
-                    type="button"
-                    onClick={() => setHistoryVisibleCount((n) => n + 10)}
-                    className="mt-1 w-full rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-indigo-600 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#818CF8] dark:hover:bg-[#1E2433]"
-                  >
-                    {isFr
-                      ? `Charger plus (${filteredConversations.length - historyVisibleCount})`
-                      : `Load more (${filteredConversations.length - historyVisibleCount})`}
-                  </button>
-                )}
-              </>
-            )}
-          </div>
-        </aside>
-
-        {/* Chat Area */}
-        <section className="flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]">
-          {/* Subject & Mode Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[#2D3748]">
-            <div className="flex flex-wrap items-center gap-2">
-              <BottomSheetPicker
-                value={subject}
-                options={state.settings.mergedSubjects.map((subj) => ({
-                  value: subj,
-                  label: subj,
-                }))}
-                sheetTitle={isFr ? "Matière du Tuteur IA" : "AI Tutor Subject"}
-                searchable
-                searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
-                onSelect={(val) => setSubject(val)}
-                buttonClassName="mt-0 min-h-[38px] rounded-lg border-slate-200 bg-slate-50 px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
-              />
-
-              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800">
-                {(
-                  [
-                    { id: "standard", label: "Standard" },
-                    { id: "socratic", label: isFr ? "Socratique" : "Socratic" },
-                    { id: "rag_document", label: "Doc RAG" },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      setMode(m.id);
-                      if (m.id === "rag_document" && !attachedDocId) {
-                        setShowDocPicker(true);
-                      } else if (m.id !== "rag_document") {
-                        setAttachedDocId(undefined);
-                      }
-                    }}
-                    className={`rounded-md px-2.5 py-1 transition ${
-                      mode === m.id
-                        ? "bg-indigo-600 text-white"
-                        : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              <button
-                type="button"
-                onClick={() => setShowDocPicker(true)}
-                className="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400"
-              >
-                <BookMarked className="h-3.5 w-3.5" />
-                <span>{s.ai.attachDoc}</span>
-              </button>
-              <span className="hidden items-center gap-1 sm:inline-flex">
-                <Calculator className="h-3.5 w-3.5 text-amber-500" />
-                {s.ai.mathTool}
-              </span>
-            </div>
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-5">
+        {/* Scrollable Message Thread */}
+        <div className="flex-1 overflow-y-auto">
+          <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6">
             {(!activeConv || activeConv.messages.length === 0) && (
-              <div className="mx-auto max-w-xl py-8 text-center">
-                <EmptyIllustration type="chat" className="mx-auto mb-3 h-24 w-32" />
-                <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+              <div className="mx-auto max-w-xl py-8 text-center sm:py-14">
+                <EmptyIllustration type="chat" className="mx-auto mb-4 h-24 w-32" />
+                <h2 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
                   {isFr
-                    ? `Salut ${firstName} ! On révise quoi en ${subject} ?`
-                    : `Hey ${firstName}! What should we tackle in ${subject}?`}
+                    ? `Salut ${firstName}, comment puis-je t'aider ?`
+                    : `Hey ${firstName}, what are we studying today?`}
                 </h2>
-                <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
                   {isFr
-                    ? `Pose n'importe quelle question, résous une équation étape par étape ou attache un cours pour travailler dessus.`
-                    : `Ask any concept naturally, solve equations step by step, or attach a study document for strict RAG answers.`}
+                    ? "Pose une question, résous une équation étape par étape ou joins un cours PDF ou une photo d'exercice."
+                    : "Ask anything, solve equations step by step, or attach a PDF note or exercise photo."}
                 </p>
-                <div className="mt-5 grid gap-2 sm:grid-cols-2">
+
+                {/* Compact inline subject & mode controls on empty state */}
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                  <BottomSheetPicker
+                    value={subject}
+                    options={state.settings.mergedSubjects.map((subj) => ({
+                      value: subj,
+                      label: subj,
+                    }))}
+                    sheetTitle={isFr ? "Matière du Tuteur IA" : "AI Tutor Subject"}
+                    searchable
+                    searchPlaceholder={isFr ? "Rechercher une matière..." : "Search subject..."}
+                    onSelect={(val) => setSubject(val)}
+                    buttonClassName="mt-0 min-h-[38px] rounded-xl border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800/80"
+                  />
+                  <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800/80">
+                    {(
+                      [
+                        { id: "standard", label: "Standard" },
+                        { id: "socratic", label: isFr ? "Socratique" : "Socratic" },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          setMode(m.id);
+                          setAttachedDocId(undefined);
+                        }}
+                        className={`rounded-lg px-2.5 py-1.5 transition ${
+                          mode === m.id
+                            ? "bg-indigo-600 text-white"
+                            : "text-slate-600 hover:text-slate-900 dark:text-slate-300"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
                   {samplePrompts.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
                       onClick={() => handleSend(prompt)}
-                      className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-200 dark:hover:border-indigo-700"
+                      className="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 text-left text-xs font-medium leading-relaxed text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 dark:border-[#2D3748] dark:bg-[#131824] dark:text-slate-200 dark:hover:border-indigo-700"
                     >
                       {prompt}
                     </button>
@@ -691,280 +678,289 @@ export const AiTutorView: React.FC = () => {
 
             {activeConv?.messages.map((msg) => {
               const isUser = msg.role === "user";
-              return (
-                <div
-                  key={msg.id}
-                  className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
-                >
-                  <div
-                    className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[78%] ${
-                      isUser
-                        ? "bg-indigo-600 text-white"
-                        : msg.isError
-                          ? "border border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200"
-                          : "border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-100"
-                    }`}
-                  >
-                    {msg.imageDataUrl && (
-                      <img
-                        src={msg.imageDataUrl}
-                        alt="Attached exercise"
-                        className="mb-2 max-h-48 rounded-xl object-contain"
-                      />
-                    )}
-                    {!isUser && msg.toolUsed && (
-                      <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
-                        {msg.isError && <AlertTriangle className="h-3 w-3 text-rose-500" />}
-                        <span>{msg.toolUsed}</span>
-                      </p>
-                    )}
-                    <div className="whitespace-pre-wrap break-words">
-                      {msg.content || (msg.isStreaming ? s.common.loading : "")}
+              if (isUser) {
+                return (
+                  <div key={msg.id} className="flex items-end justify-end gap-2.5">
+                    <div className="max-w-[85%] rounded-3xl rounded-br-md bg-indigo-600 px-4 py-3 text-[15px] leading-relaxed text-white shadow-xs sm:max-w-[75%]">
+                      {msg.imageDataUrl && (
+                        <img
+                          src={msg.imageDataUrl}
+                          alt={isFr ? "Exercice joint" : "Attached exercise"}
+                          className="mb-2 max-h-56 rounded-xl object-contain"
+                        />
+                      )}
+                      <p className="whitespace-pre-wrap break-words">{msg.content}</p>
                     </div>
+                  </div>
+                );
+              }
 
-                    {/* Clickable Cited Documents */}
-                    {!isUser && msg.citationDocs && msg.citationDocs.length > 0 && (
-                      <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/70">
-                        {msg.citationDocs.map((doc) => (
-                          <button
-                            key={doc.id}
-                            type="button"
-                            onClick={() => setCitedDocPreview(doc)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300"
-                          >
-                            <FileText className="h-3 w-3" />
-                            <span>{doc.title}</span>
-                          </button>
-                        ))}
-                      </div>
+              return (
+                <div key={msg.id} className="flex items-start gap-3">
+                  <div
+                    className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
+                      msg.isError
+                        ? "bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300"
+                        : "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-[#818CF8]"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    {msg.isError ? (
+                      <AlertTriangle className="h-4 w-4" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
                     )}
                   </div>
 
-                  {!isUser && !msg.isStreaming && msg.isError && msg.retryPrompt && (
-                    <div className="mt-1.5 flex items-center gap-2 px-1">
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <div
+                      className={`text-slate-800 dark:text-slate-100 ${
+                        msg.isError
+                          ? "rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200"
+                          : ""
+                      }`}
+                    >
+                      {msg.toolUsed && !msg.isError && (
+                        <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                          <Calculator className="h-3 w-3" />
+                          <span>{msg.toolUsed}</span>
+                        </p>
+                      )}
+                      {msg.content ? (
+                        msg.isError ? (
+                          <div className="whitespace-pre-wrap break-words text-sm">{msg.content}</div>
+                        ) : (
+                          <AiMarkdown content={msg.content} />
+                        )
+                      ) : msg.isStreaming ? (
+                        <span className="inline-flex items-center gap-1.5 py-1 text-sm text-slate-500 dark:text-slate-400">
+                          <Loader2 className="h-4 w-4 animate-spin text-indigo-500" />
+                          <span>{s.common.loading}</span>
+                        </span>
+                      ) : null}
+
+                      {msg.citationDocs && msg.citationDocs.length > 0 && (
+                        <div className="mt-3 flex flex-wrap gap-2 pt-1">
+                          {msg.citationDocs.map((doc) => (
+                            <button
+                              key={doc.id}
+                              type="button"
+                              onClick={() => setCitedDocPreview(doc)}
+                              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/60 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300"
+                            >
+                              <FileText className="h-3 w-3" />
+                              <span>{doc.title}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {!msg.isStreaming && msg.isError && msg.retryPrompt && (
                       <button
                         type="button"
                         disabled={isSending}
                         onClick={() => handleSend(msg.retryPrompt)}
-                        className="btn-interactive inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-[#131824] dark:text-rose-300"
+                        className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-[#131824] dark:text-rose-300"
                       >
                         <RotateCcw className="h-3.5 w-3.5" />
                         <span>{isFr ? "Réessayer" : "Retry"}</span>
                       </button>
-                    </div>
-                  )}
+                    )}
 
-                  {!isUser && !msg.isStreaming && !msg.isError && (
-                    <div className="mt-1 space-y-1.5 px-1">
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400">
-                        <span>{msg.timestamp}</span>
-                        <button
-                          type="button"
-                          onClick={() => toggleSpeak(msg.id, msg.content)}
-                          className="inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400"
-                        >
-                          {speakingMsgId === msg.id ? (
-                            <>
-                              <Square className="h-3 w-3" />
-                              <span>{s.ai.stopAudio}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Volume2 className="h-3 w-3" />
-                              <span>{s.ai.listen}</span>
-                            </>
-                          )}
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={isFr ? "Bonne réponse" : "Helpful response"}
-                          onClick={() => {
-                            if (activeConv) {
-                              setDownCommentMsgId(null);
-                              submitAiFeedback(activeConv.id, msg.id, "up");
-                            }
-                          }}
-                          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition ${
-                            msg.feedback === "up"
-                              ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
-                              : "hover:text-emerald-600"
-                          }`}
-                        >
-                          <ThumbsUp className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          aria-label={isFr ? "Réponse à améliorer" : "Needs improvement"}
-                          onClick={() => {
-                            if (activeConv) {
-                              setDownCommentMsgId(downCommentMsgId === msg.id ? null : msg.id);
-                              setDownCommentDraft(msg.feedbackComment || "");
-                            }
-                          }}
-                          className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition ${
-                            msg.feedback === "down"
-                              ? "bg-rose-50 font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300"
-                              : "hover:text-rose-600"
-                          }`}
-                        >
-                          <ThumbsDown className="h-3 w-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReportTarget(msg.content);
-                            setReportReason("");
-                          }}
-                          className="inline-flex items-center gap-1 hover:text-rose-600"
-                        >
-                          <Flag className="h-3 w-3" />
-                          <span>{s.ai.report}</span>
-                        </button>
-                      </div>
-
-                      {downCommentMsgId === msg.id && activeConv && (
-                        <div className="flex max-w-md items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
-                          <input
-                            type="text"
-                            maxLength={400}
-                            value={downCommentDraft}
-                            onChange={(e) => setDownCommentDraft(e.target.value)}
-                            placeholder={
-                              isFr
-                                ? "Pourquoi cette réponse n'était-elle pas idéale ? (optionnel)"
-                                : "What could be better? (optional)"
-                            }
-                            className="min-h-[34px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
-                          />
+                    {!msg.isStreaming && !msg.isError && (
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-1 text-slate-400 dark:text-slate-500">
                           <button
                             type="button"
-                            onClick={() => {
-                              submitAiFeedback(activeConv.id, msg.id, "down", downCommentDraft);
-                              setDownCommentMsgId(null);
-                              setDownCommentDraft("");
-                            }}
-                            className="min-h-[34px] rounded-lg bg-rose-600 px-2.5 text-[11px] font-semibold text-white hover:bg-rose-700"
+                            onClick={() => toggleSpeak(msg.id, msg.content)}
+                            aria-label={speakingMsgId === msg.id ? s.ai.stopAudio : s.ai.listen}
+                            title={speakingMsgId === msg.id ? s.ai.stopAudio : s.ai.listen}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-[#1E2433] dark:hover:text-indigo-400"
                           >
-                            {isFr ? "Envoyer" : "Send"}
+                            {speakingMsgId === msg.id ? (
+                              <Square className="h-3.5 w-3.5" />
+                            ) : (
+                              <Volume2 className="h-3.5 w-3.5" />
+                            )}
                           </button>
                           <button
                             type="button"
-                            aria-label={isFr ? "Annuler" : "Cancel"}
-                            onClick={() => setDownCommentMsgId(null)}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-[#1E2433]"
+                            aria-label={isFr ? "Bonne réponse" : "Helpful response"}
+                            onClick={() => {
+                              if (activeConv) {
+                                setDownCommentMsgId(null);
+                                submitAiFeedback(activeConv.id, msg.id, "up");
+                              }
+                            }}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                              msg.feedback === "up"
+                                ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300"
+                                : "hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-[#1E2433]"
+                            }`}
                           >
-                            <X className="h-3.5 w-3.5" />
+                            <ThumbsUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={isFr ? "Réponse à améliorer" : "Needs improvement"}
+                            onClick={() => {
+                              if (activeConv) {
+                                setDownCommentMsgId(downCommentMsgId === msg.id ? null : msg.id);
+                                setDownCommentDraft(msg.feedbackComment || "");
+                              }
+                            }}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${
+                              msg.feedback === "down"
+                                ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300"
+                                : "hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-[#1E2433]"
+                            }`}
+                          >
+                            <ThumbsDown className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            aria-label={s.ai.report}
+                            title={s.ai.report}
+                            onClick={() => {
+                              setReportTarget(msg.content);
+                              setReportReason("");
+                            }}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-[#1E2433]"
+                          >
+                            <Flag className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                      )}
-                    </div>
-                  )}
+
+                        {downCommentMsgId === msg.id && activeConv && (
+                          <div className="flex max-w-md items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-[#2D3748] dark:bg-[#131824]">
+                            <input
+                              type="text"
+                              maxLength={400}
+                              value={downCommentDraft}
+                              onChange={(e) => setDownCommentDraft(e.target.value)}
+                              placeholder={
+                                isFr
+                                  ? "Pourquoi cette réponse n'était-elle pas idéale ?"
+                                  : "What could be better? (optional)"
+                              }
+                              className="min-h-[40px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                submitAiFeedback(activeConv.id, msg.id, "down", downCommentDraft);
+                                setDownCommentMsgId(null);
+                                setDownCommentDraft("");
+                              }}
+                              className="min-h-[40px] rounded-lg bg-rose-600 px-3 text-[11px] font-semibold text-white hover:bg-rose-700"
+                            >
+                              {isFr ? "Envoyer" : "Send"}
+                            </button>
+                            <button
+                              type="button"
+                              aria-label={isFr ? "Annuler" : "Cancel"}
+                              onClick={() => setDownCommentMsgId(null)}
+                              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
+                            >
+                              <X className="h-4 w-4" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}
             <div ref={messagesEndRef} />
           </div>
+        </div>
 
-          {/* Offline Math Engine Fallback Banner */}
-          {networkUnavailable && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 bg-amber-50/90 px-4 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
-              <div className="flex items-center gap-2">
-                <WifiOff className="h-3.5 w-3.5 shrink-0" />
-                <span>
+        {/* Fixed Bottom Floating Composer */}
+        <div className="shrink-0 bg-gradient-to-t from-white via-white to-white/90 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:from-[#0A0E1A] dark:via-[#0A0E1A] dark:to-[#0A0E1A]/90 sm:px-6">
+          <div className="mx-auto max-w-3xl space-y-2">
+            {/* Offline math engine notice */}
+            {networkUnavailable && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200">
+                <span className="flex items-center gap-1.5 font-medium">
+                  <WifiOff className="h-3.5 w-3.5 shrink-0" />
                   {isFr
-                    ? "Hors-ligne — le moteur mathématique local reste actif."
-                    : "Offline — local math engine remains active."}
+                    ? "Hors-ligne — calculatrice mathématique locale active."
+                    : "Offline — local math solver active."}
                 </span>
+                <div className="flex flex-wrap gap-1">
+                  {["(12*5)+8", "sqrt(144)+2^5"].map((expr) => (
+                    <button
+                      key={expr}
+                      type="button"
+                      onClick={() => handleSend(expr)}
+                      className="rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold dark:border-amber-700 dark:bg-[#131824]"
+                    >
+                      {expr}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {["(12*5)+8", "sqrt(144)+2^5", "sin(pi/2)"].map((expr) => (
-                  <button
-                    key={expr}
-                    type="button"
-                    onClick={() => handleSend(expr)}
-                    className="rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200"
-                  >
-                    {expr}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+            )}
 
-          {/* Attached Document Banner */}
-          {attachedDoc && (
-            <div className="flex items-center justify-between gap-3 border-t border-slate-100 bg-indigo-50/70 px-4 py-2 text-xs dark:border-slate-800 dark:bg-indigo-950/30">
-              <div className="flex items-center gap-2 truncate text-indigo-700 dark:text-indigo-300">
-                <FileText className="h-4 w-4 shrink-0" />
-                <span className="truncate font-semibold">
-                  {isFr ? "RAG Document strict :" : "Strict Document RAG:"} {attachedDoc.title}
+            {/* Quota alert */}
+            {quotaAlert && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
+                <span className="flex min-w-0 flex-1 items-center gap-2 font-medium">
+                  <AlertTriangle className="h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <span>{quotaAlert.message}</span>
                 </span>
-              </div>
-              <button
-                type="button"
-                aria-label={isFr ? "Détacher le document" : "Remove attached document"}
-                onClick={() => {
-                  setAttachedDocId(undefined);
-                  setMode("standard");
-                }}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-indigo-500 hover:text-indigo-800"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Image Attachment Preview */}
-          {imageDataUrl && (
-            <div className="flex items-center gap-3 border-t border-slate-100 bg-slate-50 px-4 py-2 dark:border-[#2D3748] dark:bg-[#0A0E1A]">
-              <img src={imageDataUrl} alt="Preview" className="h-12 w-12 rounded-lg object-cover" />
-              <span className="flex-1 text-xs font-medium text-slate-600 dark:text-[#E2E8F0]">
-                {s.ai.visionTool}
-              </span>
-              <button
-                type="button"
-                aria-label={isFr ? "Retirer l'image" : "Remove image"}
-                onClick={() => setImageDataUrl(undefined)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Quota Reached / Upgrade Banner */}
-          {quotaAlert && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200">
-              <div className="flex min-w-0 flex-1 items-start gap-2">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
-                <span className="font-medium">{quotaAlert.message}</span>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    dismissQuotaAlert();
-                    navigate("/subscriptions");
-                  }}
-                  className="btn-interactive rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
-                >
-                  {isFr ? "Voir les forfaits" : "Upgrade Plan"}
-                </button>
                 <button
                   type="button"
                   aria-label={isFr ? "Fermer" : "Dismiss"}
                   onClick={dismissQuotaAlert}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-100"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-rose-100"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </button>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Composer */}
-          <div className="border-t border-slate-100 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3 dark:border-[#2D3748]">
-            <div className="flex items-end gap-1.5 sm:gap-2">
+            {/* Attachment chips */}
+            {(attachedDoc || imageDataUrl) && (
+              <div className="flex flex-wrap items-center gap-2">
+                {attachedDoc && (
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300">
+                    <FileText className="h-3.5 w-3.5 shrink-0" />
+                    <span className="max-w-[200px] truncate">{attachedDoc.title}</span>
+                    <button
+                      type="button"
+                      aria-label={isFr ? "Détacher" : "Remove"}
+                      onClick={() => {
+                        setAttachedDocId(undefined);
+                        setMode("standard");
+                      }}
+                      className="rounded-md p-0.5 hover:bg-indigo-100 dark:hover:bg-indigo-900/50"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+                {imageDataUrl && (
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 dark:border-[#2D3748] dark:bg-[#131824] dark:text-slate-200">
+                    <img src={imageDataUrl} alt="Preview" className="h-8 w-8 rounded-lg object-cover" />
+                    <span>{s.ai.visionTool}</span>
+                    <button
+                      type="button"
+                      aria-label={isFr ? "Retirer l'image" : "Remove image"}
+                      onClick={() => setImageDataUrl(undefined)}
+                      className="rounded-md p-1 hover:bg-slate-200 dark:hover:bg-[#1E2433]"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Rounded ChatGPT-style Composer Container */}
+            <div className="relative rounded-3xl border border-slate-300/90 bg-slate-50/80 p-1.5 shadow-sm transition focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/15 dark:border-[#2D3748] dark:bg-[#131824] dark:focus-within:border-[#818CF8]">
               <input
                 ref={fileInputRef}
                 type="file"
@@ -972,69 +968,98 @@ export const AiTutorView: React.FC = () => {
                 onChange={handleFileChange}
                 className="hidden"
               />
-              <button
-                type="button"
-                onClick={() => setShowDocPicker(true)}
-                title={s.ai.attachDoc}
-                aria-label={s.ai.attachDoc}
-                className={`btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border transition ${
-                  attachedDocId
-                    ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]"
-                    : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
-                }`}
-              >
-                <Paperclip className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title={s.ai.attachImage}
-                aria-label={s.ai.attachImage}
-                className="btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
-              >
-                <ImagePlus className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={toggleVoiceInput}
-                title={s.ai.voiceInput}
-                aria-label={s.ai.voiceInput}
-                className={`btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border transition ${
-                  listening
-                    ? "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/60"
-                    : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
-                }`}
-              >
-                {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
-              </button>
-              <textarea
-                rows={1}
-                enterKeyHint="send"
-                value={inputText}
-                onChange={(e) => setInputText(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSend();
-                  }
-                }}
-                placeholder={listening ? s.ai.listening : s.ai.placeholder}
-                className="max-h-32 min-h-[40px] sm:min-h-[44px] min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white sm:px-3.5 sm:py-2.5"
-              />
-              <button
-                type="button"
-                disabled={isSending || (!inputText.trim() && !imageDataUrl)}
-                onClick={() => handleSend()}
-                aria-label={s.ai.send}
-                className="btn-interactive inline-flex h-10 sm:h-11 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 sm:px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
-              >
-                {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-                <span className="hidden sm:inline">{s.ai.send}</span>
-              </button>
+
+              {/* Compact Attach Menu Popover */}
+              {showAttachMenu && (
+                <div className="absolute bottom-14 left-1.5 z-20 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-[#2D3748] dark:bg-[#131824]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAttachMenu(false);
+                      setShowDocPicker(true);
+                    }}
+                    className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1E2433]"
+                  >
+                    <BookMarked className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+                    <span>{isFr ? "Joindre un cours (PDF / RAG)" : "Attach study PDF (RAG)"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowAttachMenu(false);
+                      fileInputRef.current?.click();
+                    }}
+                    className="flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1E2433]"
+                  >
+                    <ImagePlus className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
+                    <span>{isFr ? "Photo d'exercice" : "Exercise image"}</span>
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-end gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowAttachMenu((v) => !v)}
+                  title={isFr ? "Joindre un fichier ou une image" : "Attach PDF or image"}
+                  aria-label={isFr ? "Joindre un fichier ou une image" : "Attach PDF or image"}
+                  className={`btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${
+                    attachedDocId || imageDataUrl || showAttachMenu
+                      ? "bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                      : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-[#1E2433]"
+                  }`}
+                >
+                  <Paperclip className="h-5 w-5" />
+                </button>
+
+                <textarea
+                  ref={composerRef}
+                  rows={1}
+                  enterKeyHint="send"
+                  value={inputText}
+                  onChange={(e) => setInputText(e.target.value)}
+                  onFocus={() => setShowAttachMenu(false)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleSend();
+                    }
+                  }}
+                  placeholder={listening ? s.ai.listening : s.ai.placeholder}
+                  className="max-h-36 min-h-[44px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-[15px] leading-snug text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+                />
+
+                <button
+                  type="button"
+                  onClick={toggleVoiceInput}
+                  title={s.ai.voiceInput}
+                  aria-label={s.ai.voiceInput}
+                  className={`btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${
+                    listening
+                      ? "bg-rose-100 text-rose-600 dark:bg-rose-950/60"
+                      : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-[#1E2433]"
+                  }`}
+                >
+                  {listening ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isSending || (!inputText.trim() && !imageDataUrl)}
+                  onClick={() => handleSend()}
+                  aria-label={s.ai.send}
+                  className="btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-35 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                >
+                  {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
+            <p className="text-center text-[10px] text-slate-400 dark:text-slate-500">
+              {aiRemaining}/{aiLimit} {isFr ? "prompts restants ce mois" : "prompts left this month"}
+            </p>
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
 
       {/* Document Picker Modal (Single-Document RAG) */}
       <ModalContainer
@@ -1279,9 +1304,9 @@ export const AiTutorView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setConfirmClearAll(true)}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400"
+                    className="inline-flex h-11 items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400"
                   >
-                    <Trash2 className="h-3 w-3" />
+                    <Trash2 className="h-3.5 w-3.5" />
                     <span>{isFr ? "Purger" : "Clear"}</span>
                   </button>
                 )}
@@ -1289,7 +1314,7 @@ export const AiTutorView: React.FC = () => {
                   type="button"
                   aria-label={isFr ? "Fermer" : "Close"}
                   onClick={() => setShowHistoryDrawer(false)}
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1305,7 +1330,7 @@ export const AiTutorView: React.FC = () => {
                   setHistoryVisibleCount(10);
                 }}
                 placeholder={isFr ? "Chercher (titre, matière)..." : "Search history..."}
-                className="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
               />
             </div>
             <div className="flex-1 space-y-1.5 overflow-y-auto">
@@ -1343,7 +1368,7 @@ export const AiTutorView: React.FC = () => {
                     type="button"
                     aria-label={isFr ? "Supprimer" : "Delete"}
                     onClick={() => setConfirmDeleteConv({ id: conv.id, title: conv.title })}
-                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600"
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-rose-950/40"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

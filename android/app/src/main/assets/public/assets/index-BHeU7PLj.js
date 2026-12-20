@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/PublicHomeView-C5mxDogk.js","assets/PublicLayout-CFi2zpa5.js","assets/PublicPages-DIfjVKWY.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/PublicHomeView-CA9knlET.js","assets/PublicLayout-Mx8Nrrnn.js","assets/PublicPages-MgjaGa0w.js"])))=>i.map(i=>d[i]);
 var __defProp = Object.defineProperty;
 var __typeError = (msg) => {
   throw TypeError(msg);
@@ -24404,7 +24404,7 @@ registerPlugin("CapacitorHttp", {
   web: () => new CapacitorHttpPluginWeb()
 });
 const App$1 = registerPlugin("App", {
-  web: () => __vitePreload(() => import("./web-ZpUDfGB-.js"), true ? [] : void 0).then((m2) => new m2.AppWeb())
+  web: () => __vitePreload(() => import("./web-TpBK5-tz.js"), true ? [] : void 0).then((m2) => new m2.AppWeb())
 });
 var Weekday;
 (function(Weekday2) {
@@ -24417,10 +24417,10 @@ var Weekday;
   Weekday2[Weekday2["Saturday"] = 7] = "Saturday";
 })(Weekday || (Weekday = {}));
 const LocalNotifications = registerPlugin("LocalNotifications", {
-  web: () => __vitePreload(() => import("./web-C5N0zepJ.js"), true ? [] : void 0).then((m2) => new m2.LocalNotificationsWeb())
+  web: () => __vitePreload(() => import("./web-CaJ-gO07.js"), true ? [] : void 0).then((m2) => new m2.LocalNotificationsWeb())
 });
 const Network = registerPlugin("Network", {
-  web: () => __vitePreload(() => import("./web-wnIV5puS.js"), true ? [] : void 0).then((m2) => new m2.NetworkWeb())
+  web: () => __vitePreload(() => import("./web-DJuIAXEp.js"), true ? [] : void 0).then((m2) => new m2.NetworkWeb())
 });
 const PushNotifications = registerPlugin("PushNotifications", {});
 var AppLanguage = /* @__PURE__ */ ((AppLanguage2) => {
@@ -25847,7 +25847,7 @@ function triggerConfetti(intensity = "standard") {
   }
 }
 const Preferences = registerPlugin("Preferences", {
-  web: () => __vitePreload(() => import("./web-BB_mbNkk.js"), true ? [] : void 0).then((m2) => new m2.PreferencesWeb())
+  web: () => __vitePreload(() => import("./web-c0UyR2-3.js"), true ? [] : void 0).then((m2) => new m2.PreferencesWeb())
 });
 const ACCESS_KEY = "mindora_access_token";
 const REFRESH_KEY = "mindora_refresh_token";
@@ -35950,6 +35950,12 @@ function isCapacitorNative() {
     return false;
   }
 }
+function isStudentWebAppEnabled() {
+  if (isCapacitorNative()) return true;
+  const flag = String((__vite_import_meta_env__$2 == null ? void 0 : __vite_import_meta_env__$2.VITE_ENABLE_WEB_APP) || "").trim().toLowerCase();
+  if (flag === "true" || flag === "1") return true;
+  return false;
+}
 function getApiBaseUrl() {
   const configured = "https://mindora-w3jv.onrender.com/api/v1".trim().replace(/\/+$/, "");
   if (configured) return configured;
@@ -36185,10 +36191,10 @@ var Encoding;
   Encoding2["UTF16"] = "utf16";
 })(Encoding || (Encoding = {}));
 const Filesystem = registerPlugin("Filesystem", {
-  web: () => __vitePreload(() => import("./web-CoO8nw92.js"), true ? [] : void 0).then((m2) => new m2.FilesystemWeb())
+  web: () => __vitePreload(() => import("./web-D5mPLJrD.js"), true ? [] : void 0).then((m2) => new m2.FilesystemWeb())
 });
 const SplashScreen = registerPlugin("SplashScreen", {
-  web: () => __vitePreload(() => import("./web-BX1xunlj.js"), true ? [] : void 0).then((m2) => new m2.SplashScreenWeb())
+  web: () => __vitePreload(() => import("./web-CFT18s2m.js"), true ? [] : void 0).then((m2) => new m2.SplashScreenWeb())
 });
 const MindoraRuntime = registerPlugin("MindoraRuntime");
 let cachedFirebaseAvailablePromise = null;
@@ -47682,6 +47688,101 @@ const TEST_REMINDER_NOTIFICATION_ID = 10043;
 const CHANNEL_ID = "mindora_study_reminders";
 const PREFS_KEY = "mindora_local_reminder_prefs_v1";
 const LAST_IN_APP_DATE_KEY = "mindora_local_reminder_last_date_v1";
+const PERMISSION_ASKED_KEY = "mindora_notif_permission_asked_v1";
+function markNotificationPermissionAsked() {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(PERMISSION_ASKED_KEY, "1");
+    }
+  } catch {
+  }
+}
+function wasNotificationPermissionAsked() {
+  try {
+    if (typeof window !== "undefined") {
+      return window.localStorage.getItem(PERMISSION_ASKED_KEY) === "1";
+    }
+  } catch {
+  }
+  return false;
+}
+async function getNotificationPermissionState() {
+  if (isCapacitorNative() && isPluginAvailable("LocalNotifications")) {
+    try {
+      const perm = await LocalNotifications.checkPermissions();
+      if (perm.display === "granted") return "granted";
+      if (perm.display === "denied") return "denied";
+      return "prompt";
+    } catch {
+      return "in_app";
+    }
+  }
+  if (typeof window !== "undefined" && typeof Notification !== "undefined") {
+    if (Notification.permission === "granted") return "granted";
+    if (Notification.permission === "denied") return "denied";
+    return "prompt";
+  }
+  return "in_app";
+}
+function getOsNotificationSettingsGuide(isFr) {
+  if (isCapacitorNative()) {
+    const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const isIos = /iPad|iPhone|iPod/i.test(userAgent);
+    if (isIos) {
+      return {
+        platform: "ios",
+        title: isFr ? "Réactiver les notifications (iOS)" : "Re-enable Notifications (iOS)",
+        summary: isFr ? "Les notifications sont bloquées dans les Réglages de votre iPhone/iPad. MINDORA ne vous redemandera pas la permission en boucle." : "Notifications are blocked in your iPhone/iPad Settings. MINDORA will not keep prompting you.",
+        steps: isFr ? [
+          "Ouvrez l'app Réglages de votre appareil iOS.",
+          "Faites défiler jusqu'à « MINDORA ».",
+          "Touchez « Notifications ».",
+          "Activez « Autoriser les notifications » puis revenez dans MINDORA."
+        ] : [
+          "Open the iOS Settings app on your device.",
+          'Scroll down and tap "MINDORA".',
+          'Tap "Notifications".',
+          'Enable "Allow Notifications", then return to MINDORA.'
+        ],
+        buttonLabel: isFr ? "Ouvrir les paramètres" : "Open Settings"
+      };
+    }
+    return {
+      platform: "android",
+      title: isFr ? "Réactiver les notifications (Android)" : "Re-enable Notifications (Android)",
+      summary: isFr ? "Les notifications sont désactivées dans les paramètres Android (13+). MINDORA ne vous redemandera pas l'autorisation en boucle." : "Notifications are disabled in Android (13+) settings. MINDORA will not keep prompting you.",
+      steps: isFr ? [
+        "Ouvrez les Paramètres de votre téléphone Android.",
+        "Allez dans « Applications » → « MINDORA ».",
+        "Touchez « Notifications ».",
+        "Activez « Toutes les notifications MINDORA » puis revenez dans l'app."
+      ] : [
+        "Open your Android device Settings.",
+        'Go to "Apps" → "MINDORA".',
+        'Tap "Notifications".',
+        'Toggle on "All MINDORA notifications", then return to the app.'
+      ],
+      buttonLabel: isFr ? "Ouvrir les paramètres" : "Open Settings"
+    };
+  }
+  return {
+    platform: "web",
+    title: isFr ? "Réactiver les notifications (Navigateur)" : "Re-enable Notifications (Browser)",
+    summary: isFr ? "Votre navigateur bloque actuellement les notifications pour MINDORA. Nous ne vous redemanderons plus automatiquement." : "Your browser currently blocks notifications for MINDORA. We will not prompt you again automatically.",
+    steps: isFr ? [
+      "Cliquez sur l'icône de cadenas ou de paramètres à gauche de la barre d'adresse.",
+      "Repérez la ligne « Notifications ».",
+      "Sélectionnez « Autoriser ».",
+      "Actualisez ensuite la page pour appliquer le changement."
+    ] : [
+      "Click the lock or site-settings icon next to the address bar.",
+      'Find the "Notifications" permission.',
+      'Switch it to "Allow".',
+      "Refresh this page to apply the change."
+    ],
+    buttonLabel: isFr ? "Ouvrir les paramètres" : "Open Settings"
+  };
+}
 const REMINDER_TIME_OPTIONS = [
   { value: "06:30", label: "06:30", subtitleEn: "Early morning", subtitleFr: "Tôt le matin" },
   { value: "07:00", label: "07:00", subtitleEn: "Morning warm-up", subtitleFr: "Réveil matinal" },
@@ -47845,7 +47946,14 @@ async function syncLocalStudyReminder(params) {
       };
     }
     let perm = await LocalNotifications.checkPermissions();
-    if (perm.display !== "granted" && params.requestPermission) {
+    if (perm.display === "denied") {
+      return {
+        mode: "in_app",
+        permission: "denied"
+      };
+    }
+    if (perm.display !== "granted" && params.requestPermission && !wasNotificationPermissionAsked()) {
+      markNotificationPermissionAsked();
       perm = await LocalNotifications.requestPermissions();
     }
     if (perm.display !== "granted") {
@@ -47890,7 +47998,11 @@ async function triggerTestStudyReminder(params) {
   if (isCapacitorNative() && isPluginAvailable("LocalNotifications")) {
     try {
       let perm = await LocalNotifications.checkPermissions();
+      if (perm.display === "denied") {
+        return "in_app";
+      }
       if (perm.display !== "granted") {
+        markNotificationPermissionAsked();
         perm = await LocalNotifications.requestPermissions();
       }
       if (perm.display === "granted") {
@@ -52693,6 +52805,68 @@ Reported AI Output:
     },
     [backendOffline, isOffline, showToast, state.language]
   );
+  const rematchBattle = reactExports.useCallback(
+    async (battleId) => {
+      if (isOffline || backendOffline) {
+        showToast(
+          state.language === AppLanguage.FR ? "Connexion requise pour lancer une revanche." : "Internet connection required to launch a rematch.",
+          "info"
+        );
+        return null;
+      }
+      try {
+        const res = await apiFetch(`/api/battles/${battleId}/rematch`, {
+          method: "POST"
+        });
+        setState((prev) => ({ ...prev, battles: [res.battle, ...prev.battles] }));
+        trackEvent("battle_started", {
+          battleId: res.battle.id,
+          subject: res.battle.subject,
+          questionCount: res.battle.questionCount || res.battle.questions.length
+        });
+        showToast(
+          state.language === AppLanguage.FR ? "Revanche envoyée ! En attente de votre adversaire." : "Rematch challenge sent!",
+          "success"
+        );
+        return res.battle;
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : "Failed to send rematch.",
+          "error"
+        );
+        return null;
+      }
+    },
+    [backendOffline, isOffline, showToast, state.language]
+  );
+  const activateStreakShield = reactExports.useCallback(async () => {
+    if (isOffline || backendOffline) {
+      showToast(
+        state.language === AppLanguage.FR ? "Connexion requise pour activer le bouclier de série." : "Internet connection required to activate the streak shield.",
+        "info"
+      );
+      return false;
+    }
+    try {
+      const res = await apiFetch("/api/users/me/streak-shield", { method: "POST" });
+      setState((prev) => ({
+        ...prev,
+        user: res.user
+      }));
+      triggerHaptic([15, 30, 15]);
+      showToast(
+        state.language === AppLanguage.FR ? `Bouclier activé ! Votre série est protégée pour le ${res.protectedDate}.` : `Shield activated! Your streak is protected for ${res.protectedDate}.`,
+        "success"
+      );
+      return true;
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : state.language === AppLanguage.FR ? "Impossible d'activer le bouclier." : "Could not activate streak shield.",
+        "error"
+      );
+      return false;
+    }
+  }, [backendOffline, isOffline, showToast, state.language]);
   const fetchBattle = reactExports.useCallback(async (battleId) => {
     try {
       const res = await apiFetch(`/api/battles/${battleId}`);
@@ -52930,6 +53104,14 @@ Reported AI Output:
     await apiFetch(`/api/notifications/${id2}/read`, { method: "POST" }).catch(() => {
     });
   }, []);
+  const markNotificationUnread = reactExports.useCallback(async (id2) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n2) => n2.id === id2 ? { ...n2, read: false } : n2)
+    }));
+    await apiFetch(`/api/notifications/${id2}/unread`, { method: "POST" }).catch(() => {
+    });
+  }, []);
   const markNotificationsReadBulk = reactExports.useCallback(async (ids, all = false) => {
     const idSet = new Set(ids);
     setState((prev) => ({
@@ -53024,6 +53206,9 @@ Reported AI Output:
         }
         try {
           let perm = await PushNotifications.checkPermissions();
+          if (perm.receive === "denied") {
+            return false;
+          }
           if (perm.receive !== "granted") {
             perm = await PushNotifications.requestPermissions();
           }
@@ -54900,6 +55085,8 @@ Reported AI Output:
     commentCommunityPost,
     deleteCommunityPost,
     createBattle,
+    rematchBattle,
+    activateStreakShield,
     fetchBattle,
     acceptBattle,
     declineBattle,
@@ -54910,6 +55097,7 @@ Reported AI Output:
     startSubscriptionCheckout,
     confirmSubscriptionTransaction,
     markNotificationRead,
+    markNotificationUnread,
     markNotificationsReadBulk,
     markAllNotificationsRead,
     clearAllNotifications,
@@ -58525,7 +58713,7 @@ const strings = {
 function tStrings(lang) {
   return lang === AppLanguage.FR ? strings.FR : strings.EN;
 }
-const LayoutShell = ({ children }) => {
+const LayoutShell = ({ children, fullBleed = false }) => {
   var _a3, _b2;
   const {
     state,
@@ -58537,8 +58725,7 @@ const LayoutShell = ({ children }) => {
     unreadNotificationCount,
     unreadDmCount,
     unreadGroupCount,
-    navigate,
-    setLanguage
+    navigate
   } = useMindora();
   const totalUnreadChatCount = unreadDmCount + unreadGroupCount;
   const s2 = tStrings(state.language);
@@ -58606,32 +58793,18 @@ const LayoutShell = ({ children }) => {
     navigate(path);
   };
   return /* @__PURE__ */ jsxRuntimeExports.jsx(MotionConfig, { reducedMotion: "user", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-screen bg-[#F8FAFC] text-[#0F172A] transition-colors duration-300 dark:bg-[#0A0E1A] dark:text-white md:flex", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-200 md:bg-white md:dark:border-[#2D3748] md:dark:bg-[#131824]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-[#2D3748]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => handleNavClick("/home"),
-            "aria-label": "MINDORA Home",
-            className: "text-left",
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraLogo, { size: "sm" })
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => {
-              triggerHaptic(8);
-              setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN);
-            },
-            className: "btn-interactive rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0] dark:hover:bg-[#2D3748]",
-            "aria-label": isFr ? "Changer de langue" : "Switch language",
-            children: state.language
-          }
-        )
-      ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: "#main-content", className: "skip-to-content", children: isFr ? "Aller au contenu principal" : "Skip to main content" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "hidden md:flex md:w-56 lg:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-200 md:bg-white md:dark:border-[#2D3748] md:dark:bg-[#131824]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-16 items-center border-b border-slate-200 px-5 dark:border-[#2D3748]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => handleNavClick("/home"),
+          "aria-label": "MINDORA Home",
+          className: "text-left",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraLogo, { size: "sm" })
+        }
+      ) }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("nav", { className: "flex-1 space-y-1 p-3", "aria-label": isFr ? "Navigation principale" : "Main navigation", children: desktopNavItems.map((item) => {
         const Icon2 = item.icon;
         const active = isActive(item.match);
@@ -58791,7 +58964,7 @@ const LayoutShell = ({ children }) => {
             {
               type: "button",
               onClick: () => handleNavClick(adm.path),
-              className: `flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${(adm.path === "/admin" ? routePath === "/admin" : routePath.startsWith(adm.path)) ? "border-indigo-500 bg-indigo-600 text-white" : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"}`,
+              className: `flex min-h-[44px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${(adm.path === "/admin" ? routePath === "/admin" : routePath.startsWith(adm.path)) ? "border-indigo-500 bg-indigo-600 text-white" : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"}`,
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-3 w-3 shrink-0" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: adm.label })
@@ -58802,138 +58975,85 @@ const LayoutShell = ({ children }) => {
         ] })
       ] })
     ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-screen min-w-0 w-full flex-1 flex-col overflow-x-hidden", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "pt-safe sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => handleNavClick("/home"),
-            "aria-label": "MINDORA Home",
-            className: "flex min-h-[44px] min-w-0 shrink items-center",
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraLogo, { size: "sm" })
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "max-w-[68px] truncate font-mono text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]", children: [
-            state.user.credits,
-            " cr"
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "div",
+      {
+        className: `flex min-w-0 w-full flex-1 flex-col overflow-x-hidden ${fullBleed ? "h-[100dvh] overflow-hidden" : "min-h-screen"}`,
+        children: [
+          (isOffline || backendOffline) && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
             {
-              type: "button",
-              onClick: () => handleNavClick("/search"),
-              "aria-label": s2.common.search,
-              className: `relative inline-flex h-11 w-11 items-center justify-center rounded-xl transition ${routePath === "/search" ? "bg-indigo-50 text-indigo-600 dark:bg-[#1E2433] dark:text-[#818CF8]" : "text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"}`,
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "h-4 w-4" })
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => handleNavClick("/messages"),
-              "aria-label": s2.nav.messages,
-              className: "relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+              role: "status",
+              className: "flex items-center justify-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200",
               children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(MessageCircle, { className: "h-4 w-4" }),
-                totalUnreadChatCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums", children: totalUnreadChatCount })
+                /* @__PURE__ */ jsxRuntimeExports.jsx(WifiOff, { className: "h-3.5 w-3.5 shrink-0" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: s2.common.offlineBanner })
               ]
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
+          storageQuotaWarning && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "div",
             {
-              type: "button",
-              onClick: () => handleNavClick("/notifications"),
-              "aria-label": s2.profile.notifications,
-              className: "relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+              role: "alert",
+              className: "flex flex-wrap items-center justify-between gap-2 border-b border-rose-300/70 bg-rose-50 px-4 py-2 text-xs text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200",
               children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Bell, { className: "h-4 w-4" }),
-                unreadNotificationCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums", children: unreadNotificationCount })
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2 font-semibold", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: isFr ? "Stockage local plein — videz le cache ou supprimez des fichiers hors-ligne." : "Local storage full — clear cache or remove offline files." })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => {
+                        dismissStorageQuotaWarning();
+                        navigate("/settings?section=storage");
+                      },
+                      className: "inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700",
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(HardDrive, { className: "h-3.5 w-3.5" }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Vider le cache" : "Manage Storage" })
+                      ]
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: dismissStorageQuotaWarning,
+                      "aria-label": isFr ? "Fermer" : "Dismiss",
+                      className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-rose-700 hover:bg-rose-100 dark:text-rose-300",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
+                    }
+                  )
+                ] })
               ]
             }
           ),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
+            "main",
             {
-              type: "button",
-              onClick: () => {
-                triggerHaptic(8);
-                setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN);
-              },
-              "aria-label": isFr ? "Changer de langue" : "Switch language",
-              className: "inline-flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 px-2 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]",
-              children: state.language
+              id: "main-content",
+              tabIndex: -1,
+              className: fullBleed ? "flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden pb-[calc(3.6rem+env(safe-area-inset-bottom,0px))] outline-none md:pb-0" : "pt-safe mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] outline-none sm:px-6 md:px-8 md:py-6 md:pb-8",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(AnimatePresence, { mode: "wait", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                motion.div,
+                {
+                  initial: { opacity: 0, x: fullBleed ? 0 : 18 },
+                  animate: { opacity: 1, x: 0 },
+                  exit: { opacity: 0, x: fullBleed ? 0 : -14 },
+                  transition: { duration: 0.2, ease: [0.22, 1, 0.36, 1] },
+                  className: fullBleed ? "flex min-h-0 flex-1 flex-col min-w-0" : "min-w-0",
+                  children
+                },
+                routePath
+              ) })
             }
           )
-        ] })
-      ] }),
-      (isOffline || backendOffline) && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "div",
-        {
-          role: "status",
-          className: "flex items-center justify-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(WifiOff, { className: "h-3.5 w-3.5 shrink-0" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: s2.common.offlineBanner })
-          ]
-        }
-      ),
-      storageQuotaWarning && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-        "div",
-        {
-          role: "alert",
-          className: "flex flex-wrap items-center justify-between gap-2 border-b border-rose-300/70 bg-rose-50 px-4 py-2 text-xs text-rose-900 dark:border-rose-800/60 dark:bg-rose-950/50 dark:text-rose-200",
-          children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2 font-semibold", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: isFr ? "Stockage local plein — videz le cache ou supprimez des fichiers hors-ligne." : "Local storage full — clear cache or remove offline files." })
-            ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                "button",
-                {
-                  type: "button",
-                  onClick: () => {
-                    dismissStorageQuotaWarning();
-                    navigate("/settings?section=storage");
-                  },
-                  className: "inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700",
-                  children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(HardDrive, { className: "h-3.5 w-3.5" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Vider le cache" : "Manage Storage" })
-                  ]
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  type: "button",
-                  onClick: dismissStorageQuotaWarning,
-                  "aria-label": isFr ? "Fermer" : "Dismiss",
-                  className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-700 hover:bg-rose-100 dark:text-rose-300",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
-                }
-              )
-            ] })
-          ]
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("main", { className: "mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:px-6 md:px-8 md:py-6 md:pb-8", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AnimatePresence, { mode: "wait", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-        motion.div,
-        {
-          initial: { opacity: 0, x: 18 },
-          animate: { opacity: 1, x: 0 },
-          exit: { opacity: 0, x: -14 },
-          transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] },
-          className: "min-w-0",
-          children
-        },
-        routePath
-      ) }) })
-    ] }),
+        ]
+      }
+    ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       "nav",
       {
@@ -59055,6 +59175,909 @@ const AiConsentModal = () => {
       ] })
     }
   );
+};
+const BottomSheetPicker = ({
+  label,
+  sheetTitle,
+  sheetSubtitle,
+  value,
+  options,
+  placeholder = "Choose option",
+  searchable = false,
+  searchPlaceholder = "Search...",
+  emptyText = "No matching options.",
+  icon,
+  onSelect,
+  buttonClassName = ""
+}) => {
+  const [open, setOpen] = reactExports.useState(false);
+  const [query, setQuery] = reactExports.useState("");
+  const selected = reactExports.useMemo(
+    () => options.find((opt) => opt.value === value),
+    [options, value]
+  );
+  const filteredOptions = reactExports.useMemo(() => {
+    const q2 = query.trim().toLowerCase();
+    if (!q2) return options;
+    return options.filter(
+      (opt) => opt.label.toLowerCase().includes(q2) || opt.subtitle && opt.subtitle.toLowerCase().includes(q2)
+    );
+  }, [options, query]);
+  const handleOpen = () => {
+    triggerHaptic(8);
+    setQuery("");
+    setOpen(true);
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+    label && /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: label }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "button",
+      {
+        type: "button",
+        onClick: handleOpen,
+        className: `mt-1.5 flex min-h-[48px] w-full items-center justify-between gap-2.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm transition hover:border-indigo-400 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:hover:border-[#818CF8] ${buttonClassName}`,
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex min-w-0 flex-1 items-center gap-2.5", children: [
+            icon && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-indigo-600 dark:text-[#818CF8]", children: icon }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: `truncate font-medium ${selected ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-[#94A3B8]"}`,
+                children: (selected == null ? void 0 : selected.label) || value || placeholder
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 shrink-0 text-slate-400" })
+        ]
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ResponsiveModal,
+      {
+        open,
+        onClose: () => setOpen(false),
+        title: sheetTitle || label || placeholder,
+        subtitle: sheetSubtitle,
+        maxWidthClass: "max-w-md",
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+          searchable && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "search",
+                enterKeyHint: "search",
+                value: query,
+                onChange: (e2) => setQuery(e2.target.value),
+                placeholder: searchPlaceholder,
+                className: "min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              }
+            )
+          ] }),
+          filteredOptions.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "py-6 text-center text-xs text-slate-500 dark:text-[#94A3B8]", children: emptyText }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-h-[55dvh] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-100 dark:divide-[#2D3748] dark:border-[#2D3748]", children: filteredOptions.map((opt) => {
+            const active = opt.value === value;
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  triggerHaptic(8);
+                  onSelect(opt.value);
+                  setOpen(false);
+                },
+                className: `flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${active ? "bg-indigo-50/80 dark:bg-[#1E2433]" : "bg-white hover:bg-slate-50 dark:bg-[#131824] dark:hover:bg-[#1E2433]/60"}`,
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "p",
+                      {
+                        className: `text-sm font-semibold ${active ? "text-indigo-700 dark:text-[#818CF8]" : "text-slate-900 dark:text-white"}`,
+                        children: opt.label
+                      }
+                    ),
+                    opt.subtitle && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]", children: opt.subtitle })
+                  ] }),
+                  active && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) })
+                ]
+              },
+              opt.value
+            );
+          }) })
+        ] })
+      }
+    )
+  ] });
+};
+function toLocalIsoDate(date = /* @__PURE__ */ new Date()) {
+  const y2 = date.getFullYear();
+  const m2 = String(date.getMonth() + 1).padStart(2, "0");
+  const d2 = String(date.getDate()).padStart(2, "0");
+  return `${y2}-${m2}-${d2}`;
+}
+function parseIsoDate(iso) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
+  if (!match) return /* @__PURE__ */ new Date();
+  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0);
+}
+function addDaysIso(iso, days) {
+  const d2 = parseIsoDate(iso);
+  d2.setDate(d2.getDate() + days);
+  return toLocalIsoDate(d2);
+}
+function addMonthsIso(iso, months) {
+  const d2 = parseIsoDate(iso);
+  d2.setDate(1);
+  d2.setMonth(d2.getMonth() + months);
+  return toLocalIsoDate(d2);
+}
+function getWeekDates(anchorIso) {
+  const d2 = parseIsoDate(anchorIso);
+  const dow = (d2.getDay() + 6) % 7;
+  const start = new Date(d2);
+  start.setDate(d2.getDate() - dow);
+  return Array.from({ length: 7 }, (_2, i4) => {
+    const day = new Date(start);
+    day.setDate(start.getDate() + i4);
+    return toLocalIsoDate(day);
+  });
+}
+function getMonthGridDates(anchorIso) {
+  const d2 = parseIsoDate(anchorIso);
+  const year = d2.getFullYear();
+  const month = d2.getMonth();
+  const firstOfMonth = new Date(year, month, 1, 12, 0, 0);
+  const startOffset = (firstOfMonth.getDay() + 6) % 7;
+  const start = new Date(year, month, 1 - startOffset, 12, 0, 0);
+  return Array.from({ length: 42 }, (_2, idx) => {
+    const cell = new Date(start);
+    cell.setDate(start.getDate() + idx);
+    return {
+      iso: toLocalIsoDate(cell),
+      day: cell.getDate(),
+      inCurrentMonth: cell.getMonth() === month
+    };
+  });
+}
+function formatPeriodLabel(anchorIso, view, isFr) {
+  const locale = isFr ? "fr-FR" : "en-US";
+  const d2 = parseIsoDate(anchorIso);
+  if (view === "day") {
+    return d2.toLocaleDateString(locale, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    });
+  }
+  if (view === "week") {
+    const week = getWeekDates(anchorIso);
+    const start = parseIsoDate(week[0]);
+    const end = parseIsoDate(week[6]);
+    const startTxt = start.toLocaleDateString(locale, { day: "numeric", month: "short" });
+    const endTxt = end.toLocaleDateString(locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    });
+    return `${startTxt} – ${endTxt}`;
+  }
+  return d2.toLocaleDateString(locale, { month: "long", year: "numeric" });
+}
+function flattenSessions(plans) {
+  const out = [];
+  for (const plan of plans) {
+    for (const s2 of plan.sessions || []) {
+      out.push({
+        ...s2,
+        planTitle: plan.title,
+        examName: plan.examName
+      });
+    }
+  }
+  return out.sort((a2, b2) => {
+    const cmp = a2.scheduledDate.localeCompare(b2.scheduledDate);
+    if (cmp !== 0) return cmp;
+    return (a2.scheduledTime || "00:00").localeCompare(b2.scheduledTime || "00:00");
+  });
+}
+function computeWindow(sessions2) {
+  let completed = 0;
+  let missed = 0;
+  let cancelled = 0;
+  let scheduled = 0;
+  for (const s2 of sessions2) {
+    if (s2.status === SessionStatus.COMPLETED) completed += 1;
+    else if (s2.status === SessionStatus.MISSED) missed += 1;
+    else if (s2.status === SessionStatus.CANCELLED) cancelled += 1;
+    else scheduled += 1;
+  }
+  const planned = completed + missed + scheduled;
+  const ratePercent = planned > 0 ? Math.round(completed / planned * 100) : 0;
+  return { planned, completed, missed, cancelled, scheduled, ratePercent };
+}
+function computePlannerAdherenceStats(plans, todayIso = toLocalIsoDate(), isFr = false) {
+  const allSessions = plans.flatMap((p2) => p2.sessions || []);
+  const start7 = addDaysIso(todayIso, -6);
+  const start30 = addDaysIso(todayIso, -29);
+  const in7 = allSessions.filter(
+    (s2) => s2.scheduledDate >= start7 && s2.scheduledDate <= todayIso
+  );
+  const in30 = allSessions.filter(
+    (s2) => s2.scheduledDate >= start30 && s2.scheduledDate <= todayIso
+  );
+  const completedDates = /* @__PURE__ */ new Set();
+  for (const s2 of allSessions) {
+    if (s2.status === SessionStatus.COMPLETED) {
+      completedDates.add((s2.completedAt || s2.scheduledDate || "").slice(0, 10));
+    }
+  }
+  let streakDays = 0;
+  let cursor = completedDates.has(todayIso) ? todayIso : addDaysIso(todayIso, -1);
+  while (completedDates.has(cursor) && streakDays < 3650) {
+    streakDays += 1;
+    cursor = addDaysIso(cursor, -1);
+  }
+  const locale = isFr ? "fr-FR" : "en-US";
+  const dailyBars7 = Array.from({ length: 7 }, (_2, i4) => {
+    const iso = addDaysIso(start7, i4);
+    const daySessions = allSessions.filter(
+      (s2) => s2.scheduledDate === iso && s2.status !== SessionStatus.CANCELLED
+    );
+    const d2 = parseIsoDate(iso);
+    const label = d2.toLocaleDateString(locale, { weekday: "short" }).replace(".", "").slice(0, 3);
+    return {
+      iso,
+      label,
+      planned: daySessions.length,
+      completed: daySessions.filter((s2) => s2.status === SessionStatus.COMPLETED).length
+    };
+  });
+  return {
+    days7: computeWindow(in7),
+    days30: computeWindow(in30),
+    all: computeWindow(allSessions),
+    streakDays,
+    dailyBars7
+  };
+}
+const PLANNER_TIME_SLOTS = [
+  "06:30",
+  "07:00",
+  "08:00",
+  "09:00",
+  "10:00",
+  "11:00",
+  "12:00",
+  "14:00",
+  "15:00",
+  "16:00",
+  "17:00",
+  "18:00",
+  "19:00",
+  "20:00",
+  "21:00",
+  "21:30"
+];
+const DURATION_OPTIONS = [30, 45, 60, 90];
+function weekdayHeaders(isFr) {
+  return isFr ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"];
+}
+function formatShortDate(iso, isFr) {
+  const d2 = parseIsoDate(iso);
+  return d2.toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+    weekday: "short",
+    day: "numeric",
+    month: "short"
+  });
+}
+const InlineMonthCalendar = ({
+  selectedDate,
+  onSelectDate,
+  isFr,
+  minDate,
+  maxDate,
+  allowYearJump
+}) => {
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const [cursorIso, setCursorIso] = reactExports.useState(selectedDate || (maxDate && maxDate < todayIso ? maxDate : todayIso));
+  reactExports.useEffect(() => {
+    if (selectedDate) {
+      setCursorIso(selectedDate);
+    }
+  }, [selectedDate]);
+  const parsedCursor = reactExports.useMemo(() => parseIsoDate(cursorIso), [cursorIso]);
+  const cells = reactExports.useMemo(() => getMonthGridDates(cursorIso), [cursorIso]);
+  const monthLabel = reactExports.useMemo(
+    () => parsedCursor.toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+      month: "long",
+      year: "numeric"
+    }),
+    [parsedCursor, isFr]
+  );
+  const yearOptions = reactExports.useMemo(() => {
+    const currentYear = (/* @__PURE__ */ new Date()).getFullYear();
+    const minY = minDate ? Number(minDate.slice(0, 4)) : currentYear - 100;
+    const maxY = maxDate ? Number(maxDate.slice(0, 4)) : currentYear + 10;
+    const list = [];
+    for (let y2 = maxY; y2 >= minY; y2 -= 1) {
+      list.push({ value: String(y2), label: String(y2) });
+    }
+    return list;
+  }, [minDate, maxDate]);
+  const monthOptions = reactExports.useMemo(
+    () => Array.from({ length: 12 }, (_2, idx) => {
+      const d2 = new Date(2024, idx, 1);
+      return {
+        value: String(idx + 1).padStart(2, "0"),
+        label: d2.toLocaleDateString(isFr ? "fr-FR" : "en-US", { month: "long" })
+      };
+    }),
+    [isFr]
+  );
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]/70", children: [
+    allowYearJump && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        BottomSheetPicker,
+        {
+          label: isFr ? "Mois" : "Month",
+          sheetTitle: isFr ? "Choisir le mois" : "Select Month",
+          value: String(parsedCursor.getMonth() + 1).padStart(2, "0"),
+          options: monthOptions,
+          onSelect: (mm) => {
+            const yyyy = String(parsedCursor.getFullYear());
+            setCursorIso(`${yyyy}-${mm}-01`);
+          }
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        BottomSheetPicker,
+        {
+          label: isFr ? "Année" : "Year",
+          sheetTitle: isFr ? "Choisir l'année" : "Select Year",
+          value: String(parsedCursor.getFullYear()),
+          options: yearOptions,
+          searchable: true,
+          searchPlaceholder: isFr ? "Ex : 2005..." : "e.g. 2005...",
+          onSelect: (yyyy) => {
+            const mm = String(parsedCursor.getMonth() + 1).padStart(2, "0");
+            setCursorIso(`${yyyy}-${mm}-01`);
+          }
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          "aria-label": isFr ? "Mois précédent" : "Previous month",
+          onClick: () => setCursorIso((prev) => addMonthsIso(prev, -1)),
+          className: "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "h-4 w-4" })
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold capitalize text-slate-900 dark:text-white", children: monthLabel }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          "aria-label": isFr ? "Mois suivant" : "Next month",
+          onClick: () => setCursorIso((prev) => addMonthsIso(prev, 1)),
+          className: "inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]", children: weekdayHeaders(isFr).map((h2, i4) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "py-1", children: h2 }, `${h2}-${i4}`)) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1", children: cells.map((cell) => {
+      const isSelected = cell.iso === selectedDate;
+      const isToday = cell.iso === todayIso;
+      const disabled = Boolean(minDate && cell.iso < minDate || maxDate && cell.iso > maxDate);
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          disabled,
+          "aria-label": cell.iso,
+          "aria-pressed": isSelected,
+          onClick: () => {
+            triggerHaptic(8);
+            onSelectDate(cell.iso);
+          },
+          className: `inline-flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold tabular-nums transition ${isSelected ? "bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8] dark:text-[#0A0E1A]" : isToday ? "border border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : cell.inCurrentMonth ? "text-slate-800 hover:bg-white dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]" : "text-slate-400 dark:text-slate-500"} ${disabled ? "cursor-not-allowed opacity-35" : ""}`,
+          children: cell.day
+        },
+        cell.iso
+      );
+    }) })
+  ] });
+};
+const DatePickerSheet = ({
+  open,
+  onClose,
+  title,
+  subtitle,
+  value,
+  onSelect,
+  isFr,
+  minDate,
+  maxDate,
+  allowYearJump,
+  allowClear,
+  hideQuickChoices
+}) => {
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const quickChoices = hideQuickChoices ? [] : [
+    { label: isFr ? "Aujourd'hui" : "Today", iso: todayIso },
+    { label: isFr ? "Demain" : "Tomorrow", iso: addDaysIso(todayIso, 1) },
+    { label: isFr ? "+3 jours" : "+3 days", iso: addDaysIso(todayIso, 3) },
+    { label: isFr ? "+7 jours" : "+7 days", iso: addDaysIso(todayIso, 7) }
+  ].filter((q2) => (!minDate || q2.iso >= minDate) && (!maxDate || q2.iso <= maxDate));
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ResponsiveModal,
+    {
+      open,
+      onClose,
+      title,
+      subtitle,
+      maxWidthClass: "max-w-md",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+        quickChoices.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: quickChoices.map((q2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              triggerHaptic(8);
+              onSelect(q2.iso);
+              onClose();
+            },
+            className: `min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition ${value === q2.iso ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"}`,
+            children: q2.label
+          },
+          q2.label
+        )) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          InlineMonthCalendar,
+          {
+            selectedDate: value || (maxDate && maxDate < todayIso ? maxDate : todayIso),
+            minDate,
+            maxDate,
+            allowYearJump,
+            isFr,
+            onSelectDate: (iso) => {
+              onSelect(iso);
+              onClose();
+            }
+          }
+        ),
+        allowClear && value && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => {
+              onSelect("");
+              onClose();
+            },
+            className: "min-h-[44px] rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            children: isFr ? "Effacer la date" : "Clear date"
+          }
+        ) })
+      ] })
+    }
+  );
+};
+const RescheduleSessionSheet = ({
+  session,
+  onClose,
+  onReschedule,
+  isFr
+}) => {
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const [date, setDate] = reactExports.useState(todayIso);
+  const [time2, setTime2] = reactExports.useState("18:00");
+  const [showCalendar, setShowCalendar] = reactExports.useState(false);
+  const [busy, setBusy] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    if (!session) return;
+    setDate(session.scheduledDate || todayIso);
+    setTime2(session.scheduledTime || "18:00");
+    setShowCalendar(false);
+  }, [session, todayIso]);
+  const timeOptions = reactExports.useMemo(() => {
+    const set = new Set(PLANNER_TIME_SLOTS);
+    if (time2) set.add(time2);
+    return Array.from(set).sort().map((slot) => ({ value: slot, label: slot }));
+  }, [time2]);
+  const quickApply = async (targetIso) => {
+    if (!session || busy) return;
+    setBusy(true);
+    await onReschedule(session.id, targetIso, time2);
+    setBusy(false);
+    onClose();
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ResponsiveModal,
+    {
+      open: Boolean(session),
+      onClose,
+      title: isFr ? "Reporter la séance" : "Reschedule Session",
+      subtitle: session ? `${session.subject} · ${session.topic}` : void 0,
+      maxWidthClass: "max-w-md",
+      children: session && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-slate-600 dark:text-[#94A3B8]", children: isFr ? "Report rapide en 1 tap" : "1-tap quick reschedule" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2", children: [
+            { label: isFr ? "Demain" : "Tomorrow", iso: addDaysIso(todayIso, 1) },
+            { label: isFr ? "Dans 3 j" : "In 3 days", iso: addDaysIso(todayIso, 3) },
+            { label: isFr ? "Dans 7 j" : "In 7 days", iso: addDaysIso(todayIso, 7) }
+          ].map((opt) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: busy,
+              onClick: () => quickApply(opt.iso),
+              className: "btn-interactive flex min-h-[56px] flex-col items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50/70 px-2 py-2 text-center hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-[#818CF8]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-indigo-700 dark:text-[#818CF8]", children: opt.label }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-0.5 text-[10px] font-medium text-indigo-600/80 dark:text-indigo-300/80", children: formatShortDate(opt.iso, isFr) })
+              ]
+            },
+            opt.label
+          )) })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Heure de la séance" : "Session time",
+            sheetTitle: isFr ? "Choisir l'horaire" : "Choose time",
+            value: time2,
+            options: timeOptions,
+            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4" }),
+            onSelect: setTime2
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Date personnalisée" : "Custom date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => setShowCalendar((prev) => !prev),
+                className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatShortDate(date, isFr) })
+                ]
+              }
+            )
+          ] }),
+          showCalendar && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            InlineMonthCalendar,
+            {
+              selectedDate: date,
+              isFr,
+              onSelectDate: (iso) => setDate(iso)
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: onClose,
+              className: "btn-interactive min-h-[46px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]",
+              children: isFr ? "Fermer" : "Cancel"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: busy,
+              onClick: () => quickApply(date),
+              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarClock, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Confirmer le report" : "Confirm reschedule" })
+              ]
+            }
+          )
+        ] })
+      ] })
+    }
+  );
+};
+const CreateSessionSheet = ({
+  open,
+  onClose,
+  subjects,
+  initial,
+  onSubmit,
+  isFr
+}) => {
+  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
+  const availableSubjects = reactExports.useMemo(() => {
+    const list = subjects.length > 0 ? [...subjects] : ["Mathematics", "Physics", "English"];
+    if ((initial == null ? void 0 : initial.subject) && !list.includes(initial.subject)) {
+      list.unshift(initial.subject);
+    }
+    return list;
+  }, [initial == null ? void 0 : initial.subject, subjects]);
+  const [subject, setSubject] = reactExports.useState(availableSubjects[0]);
+  const [topic, setTopic] = reactExports.useState("");
+  const [scheduledDate, setScheduledDate] = reactExports.useState(todayIso);
+  const [scheduledTime, setScheduledTime] = reactExports.useState("18:00");
+  const [durationMinutes, setDurationMinutes] = reactExports.useState(45);
+  const [notes, setNotes] = reactExports.useState("");
+  const [showCalendar, setShowCalendar] = reactExports.useState(false);
+  const [busy, setBusy] = reactExports.useState(false);
+  reactExports.useEffect(() => {
+    if (!open) return;
+    setSubject((initial == null ? void 0 : initial.subject) || availableSubjects[0] || "Mathematics");
+    setTopic((initial == null ? void 0 : initial.topic) || "");
+    setScheduledDate((initial == null ? void 0 : initial.scheduledDate) || todayIso);
+    setScheduledTime((initial == null ? void 0 : initial.scheduledTime) || "18:00");
+    setDurationMinutes((initial == null ? void 0 : initial.durationMinutes) || 45);
+    setNotes((initial == null ? void 0 : initial.notes) || "");
+    setShowCalendar(false);
+  }, [availableSubjects, initial, open, todayIso]);
+  const timeOptions = reactExports.useMemo(() => {
+    const set = new Set(PLANNER_TIME_SLOTS);
+    if (scheduledTime) set.add(scheduledTime);
+    return Array.from(set).sort().map((slot) => ({ value: slot, label: slot }));
+  }, [scheduledTime]);
+  const handleSave = async (e2) => {
+    e2.preventDefault();
+    if (!topic.trim() || busy) return;
+    setBusy(true);
+    await onSubmit({
+      planId: initial == null ? void 0 : initial.planId,
+      subject,
+      topic: topic.trim(),
+      scheduledDate,
+      scheduledTime,
+      durationMinutes,
+      notes: notes.trim() || void 0,
+      source: (initial == null ? void 0 : initial.source) || "manual"
+    });
+    setBusy(false);
+    onClose();
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(
+    ResponsiveModal,
+    {
+      open,
+      onClose,
+      title: (initial == null ? void 0 : initial.source) === "mistakes" ? isFr ? "Planifier une révision ciblée" : "Schedule Mistake Review" : isFr ? "Ajouter une séance" : "Add Study Session",
+      subtitle: (initial == null ? void 0 : initial.source) === "mistakes" ? isFr ? "Créez une séance dédiée aux notions ratées dans votre carnet d'erreurs." : "Create a focused session targeting concepts from your Mistake Notebook." : isFr ? "Fonctionne même hors-ligne — synchronisation automatique au retour du réseau." : "Works offline — automatically synced when back online.",
+      maxWidthClass: "max-w-md",
+      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSave, className: "space-y-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Matière" : "Subject",
+            sheetTitle: isFr ? "Choisir la matière" : "Select subject",
+            value: subject,
+            searchable: availableSubjects.length > 6,
+            searchPlaceholder: isFr ? "Rechercher..." : "Search...",
+            options: availableSubjects.map((sub) => ({ value: sub, label: sub })),
+            onSelect: setSubject
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Objectif / chapitre" : "Topic / Goal" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              required: true,
+              enterKeyHint: "done",
+              value: topic,
+              onChange: (e2) => setTopic(e2.target.value),
+              placeholder: isFr ? "Ex : Corriger mes erreurs sur les dérivées" : "e.g. Review missed calculus rules",
+              className: "mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Date" : "Date" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => setShowCalendar((prev) => !prev),
+                className: "inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-400 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatShortDate(scheduledDate, isFr) })
+                ]
+              }
+            )
+          ] }),
+          showCalendar && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            InlineMonthCalendar,
+            {
+              selectedDate: scheduledDate,
+              isFr,
+              onSelectDate: (iso) => {
+                setScheduledDate(iso);
+                setShowCalendar(false);
+              }
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Heure" : "Time",
+            sheetTitle: isFr ? "Choisir l'horaire" : "Select time",
+            value: scheduledTime,
+            options: timeOptions,
+            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4" }),
+            onSelect: setScheduledTime
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Durée" : "Duration" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 grid grid-cols-4 gap-2", children: DURATION_OPTIONS.map((mins) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setDurationMinutes(mins),
+              className: `min-h-[44px] rounded-xl border text-xs font-bold tabular-nums transition ${durationMinutes === mins ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"}`,
+              children: [
+                mins,
+                "m"
+              ]
+            },
+            mins
+          )) })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Notes (optionnel)" : "Notes (optional)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "textarea",
+            {
+              rows: 2,
+              value: notes,
+              onChange: (e2) => setNotes(e2.target.value),
+              placeholder: isFr ? "Points clés à revoir, page ou chapitre..." : "Key areas to revise, page or chapter...",
+              className: "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: onClose,
+              className: "btn-interactive min-h-[46px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]",
+              children: isFr ? "Annuler" : "Cancel"
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "submit",
+              disabled: busy || !topic.trim(),
+              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Enregistrer la séance" : "Save session" })
+              ]
+            }
+          )
+        ] })
+      ] })
+    }
+  );
+};
+const PlannerAdherenceCard = ({ stats, isFr }) => {
+  const [windowKey, setWindowKey] = reactExports.useState("days7");
+  const current = stats[windowKey];
+  const maxBarPlanned = Math.max(1, ...stats.dailyBars7.map((b2) => Math.max(b2.planned, b2.completed)));
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4 p-4 sm:p-5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-0.5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Adhérence au planning" : "Plan Adherence" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-display text-2xl font-bold text-slate-900 tabular-nums dark:text-white", children: [
+            current.ratePercent,
+            "%"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 tabular-nums dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "h-3.5 w-3.5" }),
+            stats.streakDays,
+            " ",
+            isFr ? "j consécutifs" : stats.streakDays === 1 ? "day streak" : "days streak"
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-[#0A0E1A]", children: [
+        { key: "days7", label: isFr ? "7 j" : "7d" },
+        { key: "days30", label: isFr ? "30 j" : "30d" },
+        { key: "all", label: isFr ? "Tout" : "All" }
+      ].map((tab) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => setWindowKey(tab.key),
+          className: `min-h-[36px] rounded-xl px-3 text-xs font-bold transition ${windowKey === tab.key ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]" : "text-slate-600 dark:text-[#94A3B8]"}`,
+          children: tab.label
+        },
+        tab.key
+      )) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2 text-center sm:grid-cols-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-emerald-50/70 px-2 py-2 dark:bg-emerald-950/30", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-300", children: current.completed }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-emerald-700/80 dark:text-emerald-300/80", children: isFr ? "Faites" : "Done" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-indigo-50/70 px-2 py-2 dark:bg-indigo-950/30", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-indigo-700 tabular-nums dark:text-[#818CF8]", children: current.planned }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-indigo-700/80 dark:text-[#818CF8]/80", children: isFr ? "Planifiées" : "Planned" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-rose-50/70 px-2 py-2 dark:bg-rose-950/30", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-rose-700 tabular-nums dark:text-rose-300", children: current.missed }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-rose-700/80 dark:text-rose-300/80", children: isFr ? "Manquées" : "Missed" })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "col-span-3 rounded-xl bg-slate-100/80 px-2 py-2 sm:col-span-1 dark:bg-[#1E2433]/70", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: current.cancelled }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Annulées" : "Cancelled" })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-[11px] text-slate-500 dark:text-[#94A3B8]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Rythme des 7 derniers jours" : "Last 7 days pace" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block h-2 w-2 rounded-xs bg-emerald-500" }),
+            isFr ? "Faites" : "Done"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block h-2 w-2 rounded-xs bg-slate-200 dark:bg-slate-700" }),
+            isFr ? "Prévues" : "Planned"
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-2 pt-1", children: stats.dailyBars7.map((bar) => {
+        const plannedPct = Math.round(bar.planned / maxBarPlanned * 100);
+        const completedPct = Math.round(bar.completed / maxBarPlanned * 100);
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex h-16 w-full max-w-[34px] items-end justify-center overflow-hidden rounded-lg bg-slate-100 dark:bg-[#0A0E1A]", children: [
+            bar.planned > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: "w-full rounded-t-md bg-indigo-200 transition-all dark:bg-indigo-900/70",
+                style: { height: `${Math.max(12, plannedPct)}%` }
+              }
+            ),
+            bar.completed > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "div",
+              {
+                className: "absolute bottom-0 left-0 right-0 rounded-t-md bg-emerald-500 transition-all",
+                style: { height: `${Math.max(12, completedPct)}%` }
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] font-semibold capitalize text-slate-500 dark:text-[#94A3B8]", children: bar.label }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-[10px] font-bold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: [
+            bar.completed,
+            "/",
+            bar.planned
+          ] })
+        ] }, bar.iso);
+      }) })
+    ] }),
+    current.planned === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-[#94A3B8]", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3 w-3 shrink-0" }),
+      isFr ? "Ajoutez ou terminez une séance pour suivre votre taux d'adhérence." : "Add or complete a session to start tracking adherence."
+    ] })
+  ] });
 };
 function evaluatePasswordStrength(rawPassword) {
   const password = String(rawPassword || "");
@@ -60075,6 +61098,7 @@ const OnboardingWizardScreen = () => {
   const [direction, setDirection] = reactExports.useState(1);
   const [subjectSearch, setSubjectSearch] = reactExports.useState("");
   const [saving, setSaving] = reactExports.useState(false);
+  const [examDatePickerOpen, setExamDatePickerOpen] = reactExports.useState(false);
   const isFr = state.language === AppLanguage.FR;
   const user = state.user;
   const catalog = state.settings;
@@ -60512,13 +61536,29 @@ const OnboardingWizardScreen = () => {
           step === OnboardingStep.EXAM_DATE && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-xl font-bold text-slate-900 dark:text-white", children: isFr ? "Date cible d'examen" : "Target exam date" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm text-slate-600 dark:text-slate-400", children: isFr ? "MINDORA ajuste votre rythme de révision jusqu'au jour J." : "MINDORA paces your daily planner and readiness milestones to this date." }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "input",
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
               {
-                type: "date",
+                type: "button",
+                onClick: () => setExamDatePickerOpen(true),
+                className: "flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:hover:bg-[#1E2433]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono tabular-nums", children: user.targetExamDate || (isFr ? "Choisir une date..." : "Select target date...") }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              DatePickerSheet,
+              {
+                open: examDatePickerOpen,
+                onClose: () => setExamDatePickerOpen(false),
+                title: isFr ? "Date cible d'examen" : "Target exam date",
                 value: user.targetExamDate,
-                onChange: (e2) => updateOnboarding({ targetExamDate: e2.target.value }),
-                className: "w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                isFr,
+                allowYearJump: true,
+                minDate: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
+                onSelect: (iso) => updateOnboarding({ targetExamDate: iso })
               }
             )
           ] }),
@@ -60643,118 +61683,134 @@ const MaintenanceScreen = () => {
     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-4 text-sm text-slate-600 dark:text-slate-300", children: msg })
   ] }) });
 };
-const BottomSheetPicker = ({
-  label,
-  sheetTitle,
-  sheetSubtitle,
-  value,
-  options,
-  placeholder = "Choose option",
-  searchable = false,
-  searchPlaceholder = "Search...",
-  emptyText = "No matching options.",
-  icon,
-  onSelect,
-  buttonClassName = ""
-}) => {
-  const [open, setOpen] = reactExports.useState(false);
-  const [query, setQuery] = reactExports.useState("");
-  const selected = reactExports.useMemo(
-    () => options.find((opt) => opt.value === value),
-    [options, value]
-  );
-  const filteredOptions = reactExports.useMemo(() => {
-    const q2 = query.trim().toLowerCase();
-    if (!q2) return options;
-    return options.filter(
-      (opt) => opt.label.toLowerCase().includes(q2) || opt.subtitle && opt.subtitle.toLowerCase().includes(q2)
-    );
-  }, [options, query]);
-  const handleOpen = () => {
-    triggerHaptic(8);
-    setQuery("");
-    setOpen(true);
+function computeNextBestAction(input) {
+  const {
+    isFr,
+    daysUntilExam,
+    totalDueFlashcards,
+    pendingMistakesCount,
+    streakDays,
+    streakShieldAvailable,
+    streakShieldActiveToday,
+    todaySessions,
+    incomingBattles,
+    friendsCount,
+    totalPlansCount
+  } = input;
+  if (incomingBattles.length > 0) {
+    const first = incomingBattles[0];
+    const qCount = first.questionCount || first.questions.length || 10;
+    return {
+      kind: "battle_invite",
+      urgency: "high",
+      reasonLabel: isFr ? "Défi reçu" : "Battle invite",
+      title: isFr ? `${first.challengerName} t'a défié en duel !` : `${first.challengerName} challenged you!`,
+      description: isFr ? `${first.subject} · ${qCount} questions. Réponds pour tenter de gagner +60 XP.` : `${first.subject} · ${qCount} questions. Accept now to compete for +60 XP.`,
+      ctaLabel: isFr ? "Relever le défi" : "Accept Challenge",
+      route: `/battles/${first.id}`
+    };
+  }
+  if (daysUntilExam !== null && daysUntilExam >= 0 && daysUntilExam <= 7 && totalDueFlashcards > 0) {
+    const criticalCount = Math.min(totalDueFlashcards, 10);
+    return {
+      kind: "exam_urgent_flashcards",
+      urgency: "high",
+      reasonLabel: isFr ? `Examen dans J-${daysUntilExam}` : `Exam in ${daysUntilExam}d`,
+      title: isFr ? `Il te reste ${daysUntilExam} jour${daysUntilExam > 1 ? "s" : ""} avant ton examen — révise ${criticalCount} cartes critiques` : `${daysUntilExam} day${daysUntilExam === 1 ? "" : "s"} until your exam — review ${criticalCount} critical cards`,
+      description: isFr ? `${totalDueFlashcards} carte(s) dues en répétition espacée SM-2 pour ancrer l'essentiel avant le jour J.` : `${totalDueFlashcards} SM-2 flashcard(s) are due now to lock in key concepts before exam day.`,
+      ctaLabel: isFr ? "Réviser maintenant" : "Review Cards",
+      route: "/flashcards"
+    };
+  }
+  if (streakDays >= 2 && !streakShieldActiveToday && todaySessions.length > 0) {
+    const nextSess = todaySessions[0];
+    return {
+      kind: "streak_protect",
+      urgency: "high",
+      reasonLabel: isFr ? `Série de ${streakDays}j` : `${streakDays}-day streak`,
+      title: isFr ? `Garde ta série de ${streakDays} jours vivante` : `Keep your ${streakDays}-day streak alive`,
+      description: isFr ? `Termine « ${nextSess.topic} » (${nextSess.durationMinutes} min)${streakShieldAvailable ? " ou active ton bouclier de série hebdomadaire." : "."}` : `Complete "${nextSess.topic}" (${nextSess.durationMinutes} min)${streakShieldAvailable ? " or arm your weekly streak shield." : "."}`,
+      ctaLabel: isFr ? "Lancer la séance" : "Start Session",
+      route: `/session/${nextSess.id}`
+    };
+  }
+  if (pendingMistakesCount > 0) {
+    return {
+      kind: "mistakes_review",
+      urgency: "medium",
+      reasonLabel: isFr ? "Carnet d'erreurs" : "Mistake Notebook",
+      title: isFr ? `Tu as ${pendingMistakesCount} erreur${pendingMistakesCount > 1 ? "s" : ""} à revoir` : `You have ${pendingMistakesCount} mistake${pendingMistakesCount === 1 ? "" : "s"} to review`,
+      description: isFr ? "Rejoue tes erreurs récentes pour ne plus les refaire le jour de l'examen." : "Replay your recent missed questions so they turn into mastered points.",
+      ctaLabel: isFr ? "Corriger mes erreurs" : "Review Mistakes",
+      route: "/mistakes"
+    };
+  }
+  if (todaySessions.length > 0) {
+    const nextSess = todaySessions[0];
+    return {
+      kind: "today_session",
+      urgency: "medium",
+      reasonLabel: isFr ? "Séance du jour" : "Today's plan",
+      title: isFr ? `Prochaine séance : ${nextSess.topic}` : `Next session: ${nextSess.topic}`,
+      description: isFr ? `${nextSess.subject} · ${nextSess.scheduledTime} · ${nextSess.durationMinutes} min.` : `${nextSess.subject} · ${nextSess.scheduledTime} · ${nextSess.durationMinutes} min.`,
+      ctaLabel: isFr ? "Commencer" : "Start Session",
+      route: `/session/${nextSess.id}`
+    };
+  }
+  if (totalDueFlashcards > 0) {
+    return {
+      kind: "due_flashcards",
+      urgency: "medium",
+      reasonLabel: isFr ? "Répétition espacée" : "Spaced repetition",
+      title: isFr ? `${totalDueFlashcards} carte${totalDueFlashcards > 1 ? "s" : ""} mémoire prête${totalDueFlashcards > 1 ? "s" : ""} à réviser` : `${totalDueFlashcards} flashcard${totalDueFlashcards === 1 ? "" : "s"} due for review`,
+      description: isFr ? "Quelques minutes de rappel actif SM-2 renforcent durablement ta mémoire." : "A few minutes of SM-2 active recall locks concepts into long-term memory.",
+      ctaLabel: isFr ? "Ouvrir les fiches" : "Open Flashcards",
+      route: "/flashcards"
+    };
+  }
+  if (daysUntilExam !== null && daysUntilExam >= 0 && daysUntilExam <= 7) {
+    return {
+      kind: "exam_urgent_express",
+      urgency: "high",
+      reasonLabel: isFr ? `Examen dans J-${daysUntilExam}` : `Exam in ${daysUntilExam}d`,
+      title: isFr ? `Sprint pré-examen : Révision Express (5 min)` : `Pre-exam sprint: 5-Minute Express Revision`,
+      description: isFr ? "Repasse tes cartes critiques, formules clés et points sensibles avec minuteur." : "Quickly drill your critical cards, key formulas, and weak spots with a timer.",
+      ctaLabel: isFr ? "Lancer l'Express" : "Start Express",
+      route: "/express-revision"
+    };
+  }
+  if (totalPlansCount === 0) {
+    return {
+      kind: "plan_week",
+      urgency: "normal",
+      reasonLabel: isFr ? "Organisation" : "Planner",
+      title: isFr ? "Planifie ta semaine de révisions" : "Plan your study week",
+      description: isFr ? "Crée un planning adapté à ta date d'examen pour recevoir des séances guidées chaque jour." : "Generate a schedule around your exam date to get focused daily sessions.",
+      ctaLabel: isFr ? "Créer un planning" : "Create Study Plan",
+      route: "/planner/create"
+    };
+  }
+  if (friendsCount === 0) {
+    return {
+      kind: "add_friend",
+      urgency: "normal",
+      reasonLabel: isFr ? "Communauté" : "Social",
+      title: isFr ? "Ajoute un camarade pour réviser ensemble" : "Add a classmate to study together",
+      description: isFr ? "Comparez vos séries, échangez des fiches et lancez des duels 1v1 en temps réel." : "Compare streaks, share resources, and challenge each other to 1v1 quiz battles.",
+      ctaLabel: isFr ? "Trouver des amis" : "Find Friends",
+      route: "/leaderboard"
+    };
+  }
+  return {
+    kind: "mock_exam",
+    urgency: "normal",
+    reasonLabel: isFr ? "À jour" : "All caught up",
+    title: isFr ? "Tout est à jour — teste-toi en examen blanc" : "All caught up — test yourself with a Mock Exam",
+    description: isFr ? "Évalue ton niveau en conditions réelles pour cibler tes prochains progrès." : "Measure your readiness under real exam conditions and discover weak topics.",
+    ctaLabel: isFr ? "Créer un examen blanc" : "Create Mock Exam",
+    route: "/mock-exams/create"
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
-    label && /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: label }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs(
-      "button",
-      {
-        type: "button",
-        onClick: handleOpen,
-        className: `mt-1.5 flex min-h-[48px] w-full items-center justify-between gap-2.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-left text-sm transition hover:border-indigo-400 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:hover:border-[#818CF8] ${buttonClassName}`,
-        children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex min-w-0 flex-1 items-center gap-2.5", children: [
-            icon && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 text-indigo-600 dark:text-[#818CF8]", children: icon }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "span",
-              {
-                className: `truncate font-medium ${selected ? "text-slate-900 dark:text-white" : "text-slate-400 dark:text-[#94A3B8]"}`,
-                children: (selected == null ? void 0 : selected.label) || value || placeholder
-              }
-            )
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 shrink-0 text-slate-400" })
-        ]
-      }
-    ),
-    /* @__PURE__ */ jsxRuntimeExports.jsx(
-      ResponsiveModal,
-      {
-        open,
-        onClose: () => setOpen(false),
-        title: sheetTitle || label || placeholder,
-        subtitle: sheetSubtitle,
-        maxWidthClass: "max-w-md",
-        children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-          searchable && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "input",
-              {
-                type: "search",
-                enterKeyHint: "search",
-                value: query,
-                onChange: (e2) => setQuery(e2.target.value),
-                placeholder: searchPlaceholder,
-                className: "min-h-[48px] w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-3.5 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-              }
-            )
-          ] }),
-          filteredOptions.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "py-6 text-center text-xs text-slate-500 dark:text-[#94A3B8]", children: emptyText }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-h-[55dvh] divide-y divide-slate-100 overflow-y-auto rounded-2xl border border-slate-100 dark:divide-[#2D3748] dark:border-[#2D3748]", children: filteredOptions.map((opt) => {
-            const active = opt.value === value;
-            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                onClick: () => {
-                  triggerHaptic(8);
-                  onSelect(opt.value);
-                  setOpen(false);
-                },
-                className: `flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-3 text-left transition ${active ? "bg-indigo-50/80 dark:bg-[#1E2433]" : "bg-white hover:bg-slate-50 dark:bg-[#131824] dark:hover:bg-[#1E2433]/60"}`,
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "p",
-                      {
-                        className: `text-sm font-semibold ${active ? "text-indigo-700 dark:text-[#818CF8]" : "text-slate-900 dark:text-white"}`,
-                        children: opt.label
-                      }
-                    ),
-                    opt.subtitle && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-slate-500 dark:text-[#94A3B8]", children: opt.subtitle })
-                  ] }),
-                  active && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }) })
-                ]
-              },
-              opt.value
-            );
-          }) })
-        ] })
-      }
-    )
-  ] });
-};
+}
 const HomeView = () => {
   const {
     state,
@@ -60767,6 +61823,8 @@ const HomeView = () => {
     completeStudySession,
     favorites,
     createBattle,
+    activateStreakShield,
+    unreadNotificationCount,
     isOffline,
     backendOffline,
     workspaceError,
@@ -60781,6 +61839,7 @@ const HomeView = () => {
   );
   const [challengeCount, setChallengeCount] = reactExports.useState(10);
   const [sendingChallenge, setSendingChallenge] = reactExports.useState(false);
+  const [activatingShield, setActivatingShield] = reactExports.useState(false);
   const viewedRef = reactExports.useRef(false);
   reactExports.useEffect(() => {
     if (viewedRef.current) return;
@@ -60845,7 +61904,49 @@ const HomeView = () => {
       kind: "ai"
     }))
   ].sort((a2, b2) => (b2.date || "").localeCompare(a2.date || "")).slice(0, 5);
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PullToRefresh, { onRefresh: refreshWorkspace, className: "space-y-8", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PullToRefresh, { onRefresh: refreshWorkspace, className: "space-y-6", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "flex items-center justify-between gap-2 md:hidden", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "truncate font-display text-lg font-bold text-slate-900 dark:text-white", children: [
+          greeting,
+          ", ",
+          firstName
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-[#FBBF24]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "h-3.5 w-3.5" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "tabular-nums", children: [
+            state.user.streakDays,
+            " ",
+            isFr ? "j de série" : "d streak"
+          ] })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/search"),
+            "aria-label": s2.common.search,
+            className: "btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "h-5 w-5" })
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/notifications"),
+            "aria-label": s2.profile.notifications,
+            className: "btn-interactive relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Bell, { className: "h-5 w-5" }),
+              unreadNotificationCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums", children: unreadNotificationCount })
+            ]
+          }
+        )
+      ] })
+    ] }),
     workspaceError && /* @__PURE__ */ jsxRuntimeExports.jsx(ErrorRetryCard, { message: workspaceError, onRetry: refreshWorkspace }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "max-h-[240px] overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-indigo-600 to-indigo-800 p-5 text-white shadow-md sm:max-h-none sm:p-7", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-1.5", children: [
@@ -60888,6 +61989,55 @@ const HomeView = () => {
         )
       ] })
     ] }) }),
+    (() => {
+      const incomingBattles = state.battles.filter(
+        (b2) => b2.status === "pending" && b2.opponentId === state.user.id
+      );
+      const pendingMistakesCount = state.mistakes.filter(
+        (m2) => m2.status !== "mastered"
+      ).length;
+      const shield = state.user.streakShield;
+      const nba = computeNextBestAction({
+        isFr,
+        userId: state.user.id,
+        daysUntilExam,
+        totalDueFlashcards,
+        pendingMistakesCount,
+        streakDays: state.user.streakDays,
+        streakShieldAvailable: shield ? shield.available : true,
+        streakShieldActiveToday: (shield == null ? void 0 : shield.status) === "active_today",
+        todaySessions,
+        incomingBattles,
+        friendsCount: state.friends.length,
+        totalPlansCount: state.studyPlans.length
+      });
+      const urgencyBorder = nba.urgency === "high" ? "border-amber-300 bg-amber-50/75 dark:border-amber-700/70 dark:bg-amber-950/25" : "border-indigo-200 bg-indigo-50/60 dark:border-indigo-800/70 dark:bg-indigo-950/25";
+      const ctaTone = nba.urgency === "high" ? "bg-amber-400 text-slate-950 hover:bg-amber-300" : "bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]";
+      return /* @__PURE__ */ jsxRuntimeExports.jsx("section", { "aria-label": isFr ? "Prochaine meilleure action" : "Next Best Action", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: `flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${urgencyBorder}`, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex flex-wrap items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3.5 w-3.5 shrink-0" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Prochaine meilleure action" : "Next Best Action" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { "aria-hidden": "true", children: "·" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: nba.reasonLabel })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-base font-bold text-slate-900 dark:text-white", children: nba.title }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-slate-700 dark:text-[#E2E8F0]", children: nba.description })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate(nba.route),
+            className: `btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${ctaTone}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: nba.ctaLabel }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-3.5 w-3.5" })
+            ]
+          }
+        )
+      ] }) });
+    })(),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "space-y-3 border-t border-slate-200/70 pt-6 dark:border-[#2D3748]/80", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-[length:var(--text-h2)] font-bold text-slate-900 dark:text-white", children: s2.home.yourProgress }),
@@ -60904,47 +62054,86 @@ const HomeView = () => {
           }
         )
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraCard, { className: "p-4 sm:p-5", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-4", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-4", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(ReadinessRing, { percent: examReadinessPercent, size: 76, strokeWidth: 7 }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-1", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-medium text-slate-500 dark:text-[#94A3B8]", children: s2.home.readiness }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-1 text-xs", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-semibold text-amber-600 tabular-nums dark:text-[#FBBF24]", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "h-3.5 w-3.5" }),
-                state.user.streakDays,
-                "d"
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-semibold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-emerald-500" }),
-                totalDoneSessions
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-semibold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3.5 w-3.5 text-blue-500" }),
-                studiedHours,
-                " ",
-                s2.common.hours
-              ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]", children: [
-                state.user.credits,
-                " cr"
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4 sm:p-5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-4", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ReadinessRing, { percent: examReadinessPercent, size: 76, strokeWidth: 7 }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 space-y-1", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-medium text-slate-500 dark:text-[#94A3B8]", children: s2.home.readiness }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-x-4 gap-y-1 text-xs", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-semibold text-amber-600 tabular-nums dark:text-[#FBBF24]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "h-3.5 w-3.5" }),
+                  state.user.streakDays,
+                  "d"
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-semibold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5 text-emerald-500" }),
+                  totalDoneSessions
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 font-semibold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3.5 w-3.5 text-blue-500" }),
+                  studiedHours,
+                  " ",
+                  s2.common.hours
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]", children: [
+                  state.user.credits,
+                  " cr"
+                ] })
               ] })
             ] })
-          ] })
+          ] }),
+          submittedMockExamsCount === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/mock-exams/create"),
+              className: "btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 sm:w-auto dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "h-4 w-4 shrink-0" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.home.startFirstMockExam })
+              ]
+            }
+          )
         ] }),
-        submittedMockExamsCount === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-          "button",
-          {
-            type: "button",
-            onClick: () => navigate("/mock-exams/create"),
-            className: "btn-interactive inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 sm:w-auto dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]",
-            children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(GraduationCap, { className: "h-4 w-4 shrink-0" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.home.startFirstMockExam })
-            ]
-          }
-        )
-      ] }) }),
+        (() => {
+          const shield = state.user.streakShield || {
+            available: true,
+            status: "ready"
+          };
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-[#2D3748]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2.5 text-xs", children: [
+              shield.status === "active_today" ? /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Shield,
+                {
+                  className: `h-4 w-4 shrink-0 ${shield.available ? "text-indigo-600 dark:text-[#818CF8]" : "text-slate-400 dark:text-slate-500"}`
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold text-slate-900 dark:text-white", children: shield.status === "active_today" ? isFr ? "Bouclier actif aujourd'hui" : "Streak Shield active today" : shield.available ? isFr ? "Bouclier de série disponible (1/semaine)" : "Weekly Streak Shield available (1/week)" : isFr ? "Bouclier utilisé cette semaine" : "Streak Shield used this week" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500 dark:text-[#94A3B8]", children: shield.status === "active_today" ? isFr ? `Votre série est protégée · Prochain bouclier : ${shield.nextAvailableAt || "bientôt"}` : `Your streak is protected · Next shield: ${shield.nextAvailableAt || "soon"}` : shield.available ? isFr ? "Protège votre série en cas de jour manqué." : "Protects your streak if you miss a day." : isFr ? `Prochain bouclier disponible le ${shield.nextAvailableAt || "—"}` : `Next shield unlocks on ${shield.nextAvailableAt || "—"}` })
+              ] })
+            ] }),
+            shield.available && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                disabled: activatingShield || networkUnavailable,
+                onClick: async () => {
+                  setActivatingShield(true);
+                  await activateStreakShield();
+                  setActivatingShield(false);
+                },
+                className: "btn-interactive inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: activatingShield ? s2.common.loading : isFr ? "Activer le bouclier" : "Activate Shield" })
+                ]
+              }
+            )
+          ] });
+        })()
+      ] }),
       (() => {
         const examSoon = daysUntilExam !== null && daysUntilExam >= 0 && daysUntilExam <= 7;
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -62125,11 +63314,148 @@ const StudySessionFocusView = ({ sessionId }) => {
     ] })
   ] });
 };
+function renderInline(text, keyPrefix) {
+  const nodes = [];
+  const pattern = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g;
+  let lastIndex = 0;
+  let match;
+  let i4 = 0;
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith("`") && token.endsWith("`")) {
+      nodes.push(
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "code",
+          {
+            className: "rounded-md bg-slate-200/80 px-1.5 py-0.5 font-mono text-[0.85em] text-slate-900 dark:bg-slate-800 dark:text-indigo-200",
+            children: token.slice(1, -1)
+          },
+          `${keyPrefix}-code-${i4++}`
+        )
+      );
+    } else if (token.startsWith("**") && token.endsWith("**")) {
+      nodes.push(
+        /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { className: "font-semibold text-slate-950 dark:text-white", children: token.slice(2, -2) }, `${keyPrefix}-b-${i4++}`)
+      );
+    } else if (token.startsWith("*") && token.endsWith("*")) {
+      nodes.push(
+        /* @__PURE__ */ jsxRuntimeExports.jsx("em", { className: "italic", children: token.slice(1, -1) }, `${keyPrefix}-i-${i4++}`)
+      );
+    }
+    lastIndex = pattern.lastIndex;
+  }
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex));
+  }
+  return nodes;
+}
+const CodeBlock = ({ code, lang }) => {
+  const [copied, setCopied] = reactExports.useState(false);
+  const handleCopy = () => {
+    var _a3;
+    (_a3 = navigator.clipboard) == null ? void 0 : _a3.writeText(code).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    }).catch(() => {
+    });
+  };
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "my-2.5 overflow-hidden rounded-xl border border-slate-200 bg-slate-950 text-slate-100 dark:border-slate-700", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-[11px] font-medium text-slate-400", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: lang || "code" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: handleCopy,
+          className: "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-slate-300 hover:bg-slate-800 hover:text-white",
+          children: [
+            copied ? /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3 w-3 text-emerald-400" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Copy, { className: "h-3 w-3" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copied ? "OK" : "Copy" })
+          ]
+        }
+      )
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("pre", { className: "overflow-x-auto p-3 font-mono text-xs leading-relaxed", children: /* @__PURE__ */ jsxRuntimeExports.jsx("code", { children: code }) })
+  ] });
+};
+const AiMarkdown = ({
+  content,
+  className = ""
+}) => {
+  if (!content) return null;
+  const segments2 = content.split(/(```[\s\S]*?```)/g);
+  return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: `space-y-2 break-words text-[15px] leading-relaxed ${className}`, children: segments2.map((seg, segIdx) => {
+    if (seg.startsWith("```") && seg.endsWith("```")) {
+      const inner = seg.slice(3, -3);
+      const firstNewline = inner.indexOf("\n");
+      const lang = firstNewline >= 0 ? inner.slice(0, firstNewline).trim() : "";
+      const code = firstNewline >= 0 ? inner.slice(firstNewline + 1).replace(/\n$/, "") : inner.trim();
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(CodeBlock, { lang, code }, `cb-${segIdx}`);
+    }
+    const lines = seg.split("\n");
+    const blocks = [];
+    let listItems = [];
+    let orderedItems = [];
+    const flushList = (keyBase) => {
+      if (listItems.length > 0) {
+        blocks.push(
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: "list-disc space-y-1 pl-5", children: listItems.map((item, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: renderInline(item, `${keyBase}-u-${idx}`) }, `li-${keyBase}-${idx}`)) }, `ul-${keyBase}`)
+        );
+        listItems = [];
+      }
+      if (orderedItems.length > 0) {
+        blocks.push(
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { className: "list-decimal space-y-1 pl-5", children: orderedItems.map((item, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: renderInline(item, `${keyBase}-o-${idx}`) }, `oli-${keyBase}-${idx}`)) }, `ol-${keyBase}`)
+        );
+        orderedItems = [];
+      }
+    };
+    lines.forEach((rawLine, lineIdx) => {
+      const line = rawLine.trimEnd();
+      const keyBase = `${segIdx}-${lineIdx}`;
+      if (!line.trim()) {
+        flushList(keyBase);
+        return;
+      }
+      const ulMatch = /^\s*[-*•]\s+(.*)$/.exec(line);
+      if (ulMatch) {
+        if (orderedItems.length > 0) flushList(`${keyBase}-swap`);
+        listItems.push(ulMatch[1]);
+        return;
+      }
+      const olMatch = /^\s*\d+[.)]\s+(.*)$/.exec(line);
+      if (olMatch) {
+        if (listItems.length > 0) flushList(`${keyBase}-swap`);
+        orderedItems.push(olMatch[1]);
+        return;
+      }
+      flushList(keyBase);
+      if (/^###\s+/.test(line)) {
+        blocks.push(
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h4", { className: "pt-1 font-display text-sm font-bold text-slate-950 dark:text-white", children: renderInline(line.replace(/^###\s+/, ""), keyBase) }, `h4-${keyBase}`)
+        );
+      } else if (/^##?\s+/.test(line)) {
+        blocks.push(
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "pt-1 font-display text-base font-bold text-slate-950 dark:text-white", children: renderInline(line.replace(/^##?\s+/, ""), keyBase) }, `h3-${keyBase}`)
+        );
+      } else {
+        blocks.push(
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap", children: renderInline(line, keyBase) }, `p-${keyBase}`)
+        );
+      }
+    });
+    flushList(`${segIdx}-end`);
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(React.Fragment, { children: blocks }, `seg-${segIdx}`);
+  }) });
+};
 const Browser = registerPlugin("Browser", {
-  web: () => __vitePreload(() => import("./web-B3owPyK5.js"), true ? [] : void 0).then((m2) => new m2.BrowserWeb())
+  web: () => __vitePreload(() => import("./web-BPdzgRMu.js"), true ? [] : void 0).then((m2) => new m2.BrowserWeb())
 });
 const SpeechRecognition = registerPlugin("SpeechRecognition", {
-  web: () => __vitePreload(() => import("./web-CfrlMJxL.js"), true ? [] : void 0).then((m2) => new m2.SpeechRecognitionWeb())
+  web: () => __vitePreload(() => import("./web-DJZ6cw5f.js"), true ? [] : void 0).then((m2) => new m2.SpeechRecognitionWeb())
 });
 var QueueStrategy;
 (function(QueueStrategy2) {
@@ -62137,7 +63463,7 @@ var QueueStrategy;
   QueueStrategy2[QueueStrategy2["Add"] = 1] = "Add";
 })(QueueStrategy || (QueueStrategy = {}));
 const TextToSpeech = registerPlugin("TextToSpeech", {
-  web: () => __vitePreload(() => import("./web-DtJqbs1A.js"), true ? [] : void 0).then((m2) => new m2.TextToSpeechWeb())
+  web: () => __vitePreload(() => import("./web-l0ATdMda.js"), true ? [] : void 0).then((m2) => new m2.TextToSpeechWeb())
 });
 const AiTutorView = () => {
   var _a3, _b2;
@@ -62193,10 +63519,18 @@ const AiTutorView = () => {
   const [downCommentMsgId, setDownCommentMsgId] = reactExports.useState(null);
   const [downCommentDraft, setDownCommentDraft] = reactExports.useState("");
   const [docUploadProgress, setDocUploadProgress] = reactExports.useState(null);
+  const [showAttachMenu, setShowAttachMenu] = reactExports.useState(false);
   const messagesEndRef = reactExports.useRef(null);
   const fileInputRef = reactExports.useRef(null);
   const ragDocFileInputRef = reactExports.useRef(null);
+  const composerRef = reactExports.useRef(null);
   const recognitionRef = reactExports.useRef(null);
+  reactExports.useEffect(() => {
+    const el2 = composerRef.current;
+    if (!el2) return;
+    el2.style.height = "auto";
+    el2.style.height = `${Math.min(el2.scrollHeight, 144)}px`;
+  }, [inputText]);
   reactExports.useEffect(() => {
     if (activeConv == null ? void 0 : activeConv.subject) setSubject(activeConv.subject);
     if (activeConv == null ? void 0 : activeConv.mode) setMode(activeConv.mode);
@@ -62474,66 +63808,142 @@ const AiTutorView = () => {
     setHistoryQuery("");
     setShowHistoryDrawer(false);
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 h-[calc(100dvh-8.5rem)] flex-col md:h-[calc(100dvh-4rem)]", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(
-      PageHeader,
-      {
-        title: s2.ai.title,
-        subtitle: `${s2.ai.subtitle} · ${state.documents.length} ${isFr ? "cours" : "docs"} · ${aiRemaining}/${aiLimit} ${isFr ? "messages IA" : "AI prompts"}`,
-        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => navigate("/express-revision"),
-              className: "btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 whitespace-nowrap shrink-0 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Zap, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: isFr ? "Express 5 min" : "5m Express" })
-              ]
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => navigate("/subscriptions"),
-              className: `btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${aiRemaining === 0 && state.user.credits === 0 ? "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"}`,
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono tabular-nums", children: [
-                  aiRemaining,
-                  "/",
-                  aiLimit,
-                  " · ",
-                  state.user.credits,
-                  " cr"
-                ] })
-              ]
-            }
-          ),
-          activeConv && activeConv.messages.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: handleShare,
-              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Share2, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: s2.ai.shareChat })
-              ]
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full min-h-0 min-w-0 flex-1 overflow-hidden bg-white dark:bg-[#0A0E1A]", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "hidden w-72 shrink-0 flex-col border-r border-slate-200/80 bg-slate-50/70 p-3 dark:border-[#1E293B] dark:bg-[#0E1320] lg:flex", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => {
+            setAttachedDocId(void 0);
+            setMode("standard");
+            createConversation(subject, "standard");
+          },
+          className: "btn-interactive mb-3 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquarePlus, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.newChat })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative mb-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "input",
+          {
+            type: "search",
+            value: historyQuery,
+            onChange: (e2) => {
+              setHistoryQuery(e2.target.value);
+              setHistoryVisibleCount(10);
+            },
+            placeholder: isFr ? "Rechercher..." : "Search history...",
+            className: "min-h-[38px] w-full rounded-xl border border-slate-200 bg-white py-1.5 pl-8 pr-2.5 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-1.5 flex items-center justify-between px-1", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-400", children: [
+          s2.ai.history,
+          " (",
+          filteredConversations.length,
+          ")"
+        ] }),
+        state.conversations.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setConfirmClearAll(true),
+            title: isFr ? "Tout effacer" : "Clear all",
+            "aria-label": isFr ? "Tout effacer" : "Clear all",
+            className: "inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3 w-3" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Purger" : "Clear" })
+            ]
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 space-y-1 overflow-y-auto", children: pagedConversations.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-2 py-6 text-center text-xs text-slate-400", children: historyQuery.trim() ? isFr ? "Aucun résultat." : "No matching chats." : isFr ? "Vos discussions apparaîtront ici." : "Your conversations will appear here." }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        pagedConversations.map((conv) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            className: `group flex items-center justify-between rounded-xl px-2.5 py-2 text-xs transition ${conv.id === (activeConv == null ? void 0 : activeConv.id) ? "bg-indigo-100/80 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-200" : "text-slate-600 hover:bg-slate-200/60 dark:text-slate-300 dark:hover:bg-slate-800/70"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => selectConversation(conv.id),
+                  className: "min-w-0 flex-1 text-left",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-semibold", children: conv.title }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-0.5 truncate text-[10px] opacity-65", children: [
+                      conv.subject,
+                      " · ",
+                      conv.updatedAt
+                    ] })
+                  ]
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setConfirmDeleteConv({ id: conv.id, title: conv.title }),
+                  "aria-label": isFr ? "Supprimer la discussion" : "Delete conversation",
+                  className: "ml-1 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 opacity-70 transition hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
+                }
+              )
+            ]
+          },
+          conv.id
+        )),
+        hasMoreHistory && /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setHistoryVisibleCount((n2) => n2 + 10),
+            className: "mt-1 w-full rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-indigo-600 hover:bg-white dark:border-[#2D3748] dark:text-[#818CF8]",
+            children: isFr ? `Charger plus (${filteredConversations.length - historyVisibleCount})` : `Load more (${filteredConversations.length - historyVisibleCount})`
+          }
+        )
+      ] }) })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "flex min-h-0 min-w-0 flex-1 flex-col", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "pt-safe flex min-h-14 shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/95 px-3 backdrop-blur-md dark:border-[#1E293B] dark:bg-[#0A0E1A]/95 sm:px-5", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
               type: "button",
               onClick: () => setShowHistoryDrawer(true),
-              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] lg:hidden",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(History, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.history })
-              ]
+              "aria-label": s2.ai.history,
+              title: s2.ai.history,
+              className: "btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#1E2433] lg:hidden",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(History, { className: "h-5 w-5" })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-4 w-4" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "truncate font-display text-base font-bold leading-tight text-slate-900 dark:text-white", children: s2.ai.title }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "truncate text-[11px] text-slate-500 dark:text-slate-400", children: [
+              subject,
+              attachedDoc ? ` · ${attachedDoc.title}` : mode2 === "socratic" ? isFr ? " · Socratique" : " · Socratic" : ""
+            ] })
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1.5", children: [
+          activeConv && activeConv.messages.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: handleShare,
+              "aria-label": s2.ai.shareChat,
+              title: s2.ai.shareChat,
+              className: "btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-[#1E2433]",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Share2, { className: "h-4 w-4" })
             }
           ),
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -62545,106 +63955,22 @@ const AiTutorView = () => {
                 setMode("standard");
                 createConversation(subject, "standard");
               },
-              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              "aria-label": s2.ai.newChat,
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-semibold text-white hover:bg-indigo-700 whitespace-nowrap shrink-0 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
               children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquarePlus, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.newChat })
+                /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquarePlus, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: s2.ai.newChat })
               ]
             }
           )
         ] })
-      }
-    ),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-0 flex-1 gap-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "hidden w-64 shrink-0 flex-col rounded-2xl border border-slate-200 bg-white p-3 dark:border-[#2D3748] dark:bg-[#131824] lg:flex", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mb-2 flex items-center justify-between px-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-bold uppercase tracking-wider text-slate-400", children: [
-            s2.ai.history,
-            " (",
-            filteredConversations.length,
-            ")"
-          ] }),
-          state.conversations.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => setConfirmClearAll(true),
-              title: isFr ? "Tout effacer (RGPD)" : "Clear all (GDPR)",
-              "aria-label": isFr ? "Tout effacer (RGPD)" : "Clear all (GDPR)",
-              className: "inline-flex h-7 items-center gap-1 rounded-lg px-1.5 text-[10px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3 w-3" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Purger" : "Clear" })
-              ]
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative mb-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "input",
-            {
-              type: "search",
-              value: historyQuery,
-              onChange: (e2) => {
-                setHistoryQuery(e2.target.value);
-                setHistoryVisibleCount(10);
-              },
-              placeholder: isFr ? "Chercher (titre, matière)..." : "Search history...",
-              className: "min-h-[34px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 space-y-1 overflow-y-auto", children: pagedConversations.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-2 py-4 text-xs text-slate-400", children: historyQuery.trim() ? isFr ? "Aucun résultat." : "No matching chats." : isFr ? "Vos discussions apparaîtront ici." : "Your conversations will appear here." }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          pagedConversations.map((conv) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "div",
-            {
-              className: `group flex items-center justify-between rounded-xl px-3 py-2 text-xs transition ${conv.id === (activeConv == null ? void 0 : activeConv.id) ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300" : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"}`,
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => selectConversation(conv.id),
-                    className: "min-w-0 flex-1 text-left",
-                    children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-semibold", children: conv.title }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-mono text-[10px] opacity-60 tabular-nums", children: conv.updatedAt })
-                      ] }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-[10px] font-medium text-indigo-600/80 dark:text-indigo-300/80", children: conv.subject }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 truncate text-[11px] opacity-75", children: conv.lastMessagePreview || "" })
-                    ]
-                  }
-                ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "button",
-                  {
-                    type: "button",
-                    onClick: () => setConfirmDeleteConv({ id: conv.id, title: conv.title }),
-                    "aria-label": isFr ? "Supprimer la discussion" : "Delete conversation",
-                    className: "ml-1 inline-flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg p-1.5 text-slate-400 opacity-80 transition active:scale-95 hover:text-rose-500 md:opacity-0 md:group-hover:opacity-100",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
-                  }
-                )
-              ]
-            },
-            conv.id
-          )),
-          hasMoreHistory && /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              onClick: () => setHistoryVisibleCount((n2) => n2 + 10),
-              className: "mt-1 w-full rounded-xl border border-slate-200 py-1.5 text-[11px] font-semibold text-indigo-600 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#818CF8] dark:hover:bg-[#1E2433]",
-              children: isFr ? `Charger plus (${filteredConversations.length - historyVisibleCount})` : `Load more (${filteredConversations.length - historyVisibleCount})`
-            }
-          )
-        ] }) })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "flex min-h-0 min-w-0 flex-1 flex-col rounded-2xl border border-slate-200 bg-white dark:border-[#2D3748] dark:bg-[#131824]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 dark:border-[#2D3748]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex-1 overflow-y-auto", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 sm:px-6", children: [
+        (!activeConv || activeConv.messages.length === 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-xl py-8 text-center sm:py-14", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyIllustration, { type: "chat", className: "mx-auto mb-4 h-24 w-32" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white", children: isFr ? `Salut ${firstName}, comment puis-je t'aider ?` : `Hey ${firstName}, what are we studying today?` }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-sm text-slate-500 dark:text-slate-400", children: isFr ? "Pose une question, résous une équation étape par étape ou joins un cours PDF ou une photo d'exercice." : "Ask anything, solve equations step by step, or attach a PDF note or exercise photo." }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-5 flex flex-wrap items-center justify-center gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               BottomSheetPicker,
               {
@@ -62657,312 +63983,271 @@ const AiTutorView = () => {
                 searchable: true,
                 searchPlaceholder: isFr ? "Rechercher une matière..." : "Search subject...",
                 onSelect: (val) => setSubject(val),
-                buttonClassName: "mt-0 min-h-[38px] rounded-lg border-slate-200 bg-slate-50 px-2.5 py-1 text-xs dark:border-slate-700 dark:bg-slate-800"
+                buttonClassName: "mt-0 min-h-[38px] rounded-xl border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold dark:border-slate-700 dark:bg-slate-800/80"
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "inline-flex rounded-xl border border-slate-200 bg-slate-50 p-0.5 text-[11px] font-semibold dark:border-slate-700 dark:bg-slate-800/80", children: [
               { id: "standard", label: "Standard" },
-              { id: "socratic", label: isFr ? "Socratique" : "Socratic" },
-              { id: "rag_document", label: "Doc RAG" }
+              { id: "socratic", label: isFr ? "Socratique" : "Socratic" }
             ].map((m2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
                 onClick: () => {
                   setMode(m2.id);
-                  if (m2.id === "rag_document" && !attachedDocId) {
-                    setShowDocPicker(true);
-                  } else if (m2.id !== "rag_document") {
-                    setAttachedDocId(void 0);
-                  }
+                  setAttachedDocId(void 0);
                 },
-                className: `rounded-md px-2.5 py-1 transition ${mode2 === m2.id ? "bg-indigo-600 text-white" : "text-slate-600 hover:text-slate-900 dark:text-slate-300"}`,
+                className: `rounded-lg px-2.5 py-1.5 transition ${mode2 === m2.id ? "bg-indigo-600 text-white" : "text-slate-600 hover:text-slate-900 dark:text-slate-300"}`,
                 children: m2.label
               },
               m2.id
             )) })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 text-[11px] font-medium text-slate-500 dark:text-slate-400", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                onClick: () => setShowDocPicker(true),
-                className: "inline-flex items-center gap-1 font-semibold text-indigo-600 hover:underline dark:text-indigo-400",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(BookMarked, { className: "h-3.5 w-3.5" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.attachDoc })
-                ]
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "hidden items-center gap-1 sm:inline-flex", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Calculator, { className: "h-3.5 w-3.5 text-amber-500" }),
-              s2.ai.mathTool
-            ] })
-          ] })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-6 grid gap-2.5 sm:grid-cols-2", children: samplePrompts.map((prompt) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleSend(prompt),
+              className: "rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 text-left text-xs font-medium leading-relaxed text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 dark:border-[#2D3748] dark:bg-[#131824] dark:text-slate-200 dark:hover:border-indigo-700",
+              children: prompt
+            },
+            prompt
+          )) })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 space-y-4 overflow-y-auto p-4 sm:p-5", children: [
-          (!activeConv || activeConv.messages.length === 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-xl py-8 text-center", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(EmptyIllustration, { type: "chat", className: "mx-auto mb-3 h-24 w-32" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-xl font-bold text-slate-900 dark:text-white", children: isFr ? `Salut ${firstName} ! On révise quoi en ${subject} ?` : `Hey ${firstName}! What should we tackle in ${subject}?` }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1.5 text-sm text-slate-500 dark:text-slate-400", children: isFr ? `Pose n'importe quelle question, résous une équation étape par étape ou attache un cours pour travailler dessus.` : `Ask any concept naturally, solve equations step by step, or attach a study document for strict RAG answers.` }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-5 grid gap-2 sm:grid-cols-2", children: samplePrompts.map((prompt) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                onClick: () => handleSend(prompt),
-                className: "rounded-xl border border-slate-200 bg-slate-50 p-3 text-left text-xs font-medium text-slate-700 transition hover:border-indigo-300 hover:bg-indigo-50/60 dark:border-slate-800 dark:bg-slate-800/50 dark:text-slate-200 dark:hover:border-indigo-700",
-                children: prompt
-              },
-              prompt
-            )) })
-          ] }),
-          activeConv == null ? void 0 : activeConv.messages.map((msg) => {
-            const isUser = msg.role === "user";
-            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        activeConv == null ? void 0 : activeConv.messages.map((msg) => {
+          const isUser = msg.role === "user";
+          if (isUser) {
+            return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-end justify-end gap-2.5", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[85%] rounded-3xl rounded-br-md bg-indigo-600 px-4 py-3 text-[15px] leading-relaxed text-white shadow-xs sm:max-w-[75%]", children: [
+              msg.imageDataUrl && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "img",
+                {
+                  src: msg.imageDataUrl,
+                  alt: isFr ? "Exercice joint" : "Attached exercise",
+                  className: "mb-2 max-h-56 rounded-xl object-contain"
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap break-words", children: msg.content })
+            ] }) }, msg.id);
+          }
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
               "div",
               {
-                className: `flex flex-col ${isUser ? "items-end" : "items-start"}`,
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                    "div",
-                    {
-                      className: `max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-relaxed sm:max-w-[78%] ${isUser ? "bg-indigo-600 text-white" : msg.isError ? "border border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900 dark:bg-rose-950/50 dark:text-rose-200" : "border border-slate-200 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-100"}`,
-                      children: [
-                        msg.imageDataUrl && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                          "img",
-                          {
-                            src: msg.imageDataUrl,
-                            alt: "Attached exercise",
-                            className: "mb-2 max-h-48 rounded-xl object-contain"
-                          }
-                        ),
-                        !isUser && msg.toolUsed && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400", children: [
-                          msg.isError && /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-3 w-3 text-rose-500" }),
-                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: msg.toolUsed })
-                        ] }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "whitespace-pre-wrap break-words", children: msg.content || (msg.isStreaming ? s2.common.loading : "") }),
-                        !isUser && msg.citationDocs && msg.citationDocs.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 flex flex-wrap gap-2 border-t border-slate-200/70 pt-2.5 dark:border-slate-700/70", children: msg.citationDocs.map((doc) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                          "button",
-                          {
-                            type: "button",
-                            onClick: () => setCitedDocPreview(doc),
-                            className: "inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-800 dark:bg-slate-900 dark:text-indigo-300",
-                            children: [
-                              /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-3 w-3" }),
-                              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: doc.title })
-                            ]
-                          },
-                          doc.id
-                        )) })
-                      ]
-                    }
-                  ),
-                  !isUser && !msg.isStreaming && msg.isError && msg.retryPrompt && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 flex items-center gap-2 px-1", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                className: `mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${msg.isError ? "bg-rose-100 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300" : "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-[#818CF8]"}`,
+                "aria-hidden": "true",
+                children: msg.isError ? /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Sparkles, { className: "h-4 w-4" })
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "div",
+                {
+                  className: `text-slate-800 dark:text-slate-100 ${msg.isError ? "rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200" : ""}`,
+                  children: [
+                    msg.toolUsed && !msg.isError && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Calculator, { className: "h-3 w-3" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: msg.toolUsed })
+                    ] }),
+                    msg.content ? msg.isError ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "whitespace-pre-wrap break-words text-sm", children: msg.content }) : /* @__PURE__ */ jsxRuntimeExports.jsx(AiMarkdown, { content: msg.content }) : msg.isStreaming ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1.5 py-1 text-sm text-slate-500 dark:text-slate-400", children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin text-indigo-500" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.common.loading })
+                    ] }) : null,
+                    msg.citationDocs && msg.citationDocs.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 flex flex-wrap gap-2 pt-1", children: msg.citationDocs.map((doc) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: () => setCitedDocPreview(doc),
+                        className: "inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/60 px-2.5 py-1 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 dark:border-indigo-800 dark:bg-indigo-950/40 dark:text-indigo-300",
+                        children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-3 w-3" }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: doc.title })
+                        ]
+                      },
+                      doc.id
+                    )) })
+                  ]
+                }
+              ),
+              !msg.isStreaming && msg.isError && msg.retryPrompt && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  disabled: isSending,
+                  onClick: () => handleSend(msg.retryPrompt),
+                  className: "btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-[#131824] dark:text-rose-300",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réessayer" : "Retry" })
+                  ]
+                }
+              ),
+              !msg.isStreaming && !msg.isError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-1 text-slate-400 dark:text-slate-500", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
                     "button",
                     {
                       type: "button",
-                      disabled: isSending,
-                      onClick: () => handleSend(msg.retryPrompt),
-                      className: "btn-interactive inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border border-rose-300 bg-white px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50 dark:border-rose-800 dark:bg-[#131824] dark:text-rose-300",
-                      children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3.5 w-3.5" }),
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réessayer" : "Retry" })
-                      ]
+                      onClick: () => toggleSpeak(msg.id, msg.content),
+                      "aria-label": speakingMsgId === msg.id ? s2.ai.stopAudio : s2.ai.listen,
+                      title: speakingMsgId === msg.id ? s2.ai.stopAudio : s2.ai.listen,
+                      className: "inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-[#1E2433] dark:hover:text-indigo-400",
+                      children: speakingMsgId === msg.id ? /* @__PURE__ */ jsxRuntimeExports.jsx(Square, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Volume2, { className: "h-3.5 w-3.5" })
                     }
-                  ) }),
-                  !isUser && !msg.isStreaming && !msg.isError && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-1 space-y-1.5 px-1", children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: msg.timestamp }),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "button",
-                        {
-                          type: "button",
-                          onClick: () => toggleSpeak(msg.id, msg.content),
-                          className: "inline-flex items-center gap-1 hover:text-indigo-600 dark:hover:text-indigo-400",
-                          children: speakingMsgId === msg.id ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(Square, { className: "h-3 w-3" }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.stopAudio })
-                          ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(Volume2, { className: "h-3 w-3" }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.listen })
-                          ] })
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      "aria-label": isFr ? "Bonne réponse" : "Helpful response",
+                      onClick: () => {
+                        if (activeConv) {
+                          setDownCommentMsgId(null);
+                          submitAiFeedback(activeConv.id, msg.id, "up");
                         }
-                      ),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "button",
-                        {
-                          type: "button",
-                          "aria-label": isFr ? "Bonne réponse" : "Helpful response",
-                          onClick: () => {
-                            if (activeConv) {
-                              setDownCommentMsgId(null);
-                              submitAiFeedback(activeConv.id, msg.id, "up");
-                            }
-                          },
-                          className: `inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition ${msg.feedback === "up" ? "bg-emerald-50 font-semibold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" : "hover:text-emerald-600"}`,
-                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThumbsUp, { className: "h-3 w-3" })
+                      },
+                      className: `inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${msg.feedback === "up" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-300" : "hover:bg-slate-100 hover:text-emerald-600 dark:hover:bg-[#1E2433]"}`,
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThumbsUp, { className: "h-3.5 w-3.5" })
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      "aria-label": isFr ? "Réponse à améliorer" : "Needs improvement",
+                      onClick: () => {
+                        if (activeConv) {
+                          setDownCommentMsgId(downCommentMsgId === msg.id ? null : msg.id);
+                          setDownCommentDraft(msg.feedbackComment || "");
                         }
-                      ),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "button",
-                        {
-                          type: "button",
-                          "aria-label": isFr ? "Réponse à améliorer" : "Needs improvement",
-                          onClick: () => {
-                            if (activeConv) {
-                              setDownCommentMsgId(downCommentMsgId === msg.id ? null : msg.id);
-                              setDownCommentDraft(msg.feedbackComment || "");
-                            }
-                          },
-                          className: `inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 transition ${msg.feedback === "down" ? "bg-rose-50 font-semibold text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" : "hover:text-rose-600"}`,
-                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThumbsDown, { className: "h-3 w-3" })
-                        }
-                      ),
-                      /* @__PURE__ */ jsxRuntimeExports.jsxs(
-                        "button",
-                        {
-                          type: "button",
-                          onClick: () => {
-                            setReportTarget(msg.content);
-                            setReportReason("");
-                          },
-                          className: "inline-flex items-center gap-1 hover:text-rose-600",
-                          children: [
-                            /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3 w-3" }),
-                            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.report })
-                          ]
-                        }
-                      )
-                    ] }),
-                    downCommentMsgId === msg.id && activeConv && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex max-w-md items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-[#2D3748] dark:bg-[#0A0E1A]", children: [
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "input",
-                        {
-                          type: "text",
-                          maxLength: 400,
-                          value: downCommentDraft,
-                          onChange: (e2) => setDownCommentDraft(e2.target.value),
-                          placeholder: isFr ? "Pourquoi cette réponse n'était-elle pas idéale ? (optionnel)" : "What could be better? (optional)",
-                          className: "min-h-[34px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#131824] dark:text-white"
-                        }
-                      ),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "button",
-                        {
-                          type: "button",
-                          onClick: () => {
-                            submitAiFeedback(activeConv.id, msg.id, "down", downCommentDraft);
-                            setDownCommentMsgId(null);
-                            setDownCommentDraft("");
-                          },
-                          className: "min-h-[34px] rounded-lg bg-rose-600 px-2.5 text-[11px] font-semibold text-white hover:bg-rose-700",
-                          children: isFr ? "Envoyer" : "Send"
-                        }
-                      ),
-                      /* @__PURE__ */ jsxRuntimeExports.jsx(
-                        "button",
-                        {
-                          type: "button",
-                          "aria-label": isFr ? "Annuler" : "Cancel",
-                          onClick: () => setDownCommentMsgId(null),
-                          className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200 dark:hover:bg-[#1E2433]",
-                          children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
-                        }
-                      )
-                    ] })
-                  ] })
-                ]
-              },
-              msg.id
-            );
-          }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: messagesEndRef })
-        ] }),
-        networkUnavailable && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border-t border-amber-200 bg-amber-50/90 px-4 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+                      },
+                      className: `inline-flex h-8 w-8 items-center justify-center rounded-lg transition ${msg.feedback === "down" ? "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300" : "hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-[#1E2433]"}`,
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThumbsDown, { className: "h-3.5 w-3.5" })
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      "aria-label": s2.ai.report,
+                      title: s2.ai.report,
+                      onClick: () => {
+                        setReportTarget(msg.content);
+                        setReportReason("");
+                      },
+                      className: "inline-flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-[#1E2433]",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3.5 w-3.5" })
+                    }
+                  )
+                ] }),
+                downCommentMsgId === msg.id && activeConv && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex max-w-md items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 p-2 dark:border-[#2D3748] dark:bg-[#131824]", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "input",
+                    {
+                      type: "text",
+                      maxLength: 400,
+                      value: downCommentDraft,
+                      onChange: (e2) => setDownCommentDraft(e2.target.value),
+                      placeholder: isFr ? "Pourquoi cette réponse n'était-elle pas idéale ?" : "What could be better? (optional)",
+                      className: "min-h-[40px] flex-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => {
+                        submitAiFeedback(activeConv.id, msg.id, "down", downCommentDraft);
+                        setDownCommentMsgId(null);
+                        setDownCommentDraft("");
+                      },
+                      className: "min-h-[40px] rounded-lg bg-rose-600 px-3 text-[11px] font-semibold text-white hover:bg-rose-700",
+                      children: isFr ? "Envoyer" : "Send"
+                    }
+                  ),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      "aria-label": isFr ? "Annuler" : "Cancel",
+                      onClick: () => setDownCommentMsgId(null),
+                      className: "inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-200 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]",
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
+                    }
+                  )
+                ] })
+              ] })
+            ] })
+          ] }, msg.id);
+        }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: messagesEndRef })
+      ] }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "shrink-0 bg-gradient-to-t from-white via-white to-white/90 px-3 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:from-[#0A0E1A] dark:via-[#0A0E1A] dark:to-[#0A0E1A]/90 sm:px-6", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-3xl space-y-2", children: [
+        networkUnavailable && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50/90 px-3 py-2 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-200", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-1.5 font-medium", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(WifiOff, { className: "h-3.5 w-3.5 shrink-0" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Hors-ligne — le moteur mathématique local reste actif." : "Offline — local math engine remains active." })
+            isFr ? "Hors-ligne — calculatrice mathématique locale active." : "Offline — local math solver active."
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap items-center gap-1.5", children: ["(12*5)+8", "sqrt(144)+2^5", "sin(pi/2)"].map((expr) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-1", children: ["(12*5)+8", "sqrt(144)+2^5"].map((expr) => /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
               type: "button",
               onClick: () => handleSend(expr),
-              className: "rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700 dark:bg-[#131824] dark:text-amber-200",
+              className: "rounded-lg border border-amber-300 bg-white px-2 py-0.5 font-mono text-[11px] font-semibold dark:border-amber-700 dark:bg-[#131824]",
               children: expr
             },
             expr
           )) })
         ] }),
-        attachedDoc && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-3 border-t border-slate-100 bg-indigo-50/70 px-4 py-2 text-xs dark:border-slate-800 dark:bg-indigo-950/30", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 truncate text-indigo-700 dark:text-indigo-300", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-4 w-4 shrink-0" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "truncate font-semibold", children: [
-              isFr ? "RAG Document strict :" : "Strict Document RAG:",
-              " ",
-              attachedDoc.title
-            ] })
+        quotaAlert && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex min-w-0 flex-1 items-center gap-2 font-medium", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: quotaAlert.message })
           ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
               type: "button",
-              "aria-label": isFr ? "Détacher le document" : "Remove attached document",
-              onClick: () => {
-                setAttachedDocId(void 0);
-                setMode("standard");
-              },
-              className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-indigo-500 hover:text-indigo-800",
+              "aria-label": isFr ? "Fermer" : "Dismiss",
+              onClick: dismissQuotaAlert,
+              className: "inline-flex h-8 w-8 items-center justify-center rounded-lg hover:bg-rose-100",
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
             }
           )
         ] }),
-        imageDataUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-3 border-t border-slate-100 bg-slate-50 px-4 py-2 dark:border-[#2D3748] dark:bg-[#0A0E1A]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: imageDataUrl, alt: "Preview", className: "h-12 w-12 rounded-lg object-cover" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex-1 text-xs font-medium text-slate-600 dark:text-[#E2E8F0]", children: s2.ai.visionTool }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              "aria-label": isFr ? "Retirer l'image" : "Remove image",
-              onClick: () => setImageDataUrl(void 0),
-              className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:text-slate-700",
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
-            }
-          )
-        ] }),
-        quotaAlert && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 border-t border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-800 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-200", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 flex-1 items-start gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-medium", children: quotaAlert.message })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2 shrink-0", children: [
+        (attachedDoc || imageDataUrl) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+          attachedDoc && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-3.5 w-3.5 shrink-0" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "max-w-[200px] truncate", children: attachedDoc.title }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
+                "aria-label": isFr ? "Détacher" : "Remove",
                 onClick: () => {
-                  dismissQuotaAlert();
-                  navigate("/subscriptions");
+                  setAttachedDocId(void 0);
+                  setMode("standard");
                 },
-                className: "btn-interactive rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
-                children: isFr ? "Voir les forfaits" : "Upgrade Plan"
+                className: "rounded-md p-0.5 hover:bg-indigo-100 dark:hover:bg-indigo-900/50",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
               }
-            ),
+            )
+          ] }),
+          imageDataUrl && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-700 dark:border-[#2D3748] dark:bg-[#131824] dark:text-slate-200", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: imageDataUrl, alt: "Preview", className: "h-8 w-8 rounded-lg object-cover" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.ai.visionTool }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
-                "aria-label": isFr ? "Fermer" : "Dismiss",
-                onClick: dismissQuotaAlert,
-                className: "inline-flex h-7 w-7 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-100",
+                "aria-label": isFr ? "Retirer l'image" : "Remove image",
+                onClick: () => setImageDataUrl(void 0),
+                className: "rounded-md p-1 hover:bg-slate-200 dark:hover:bg-[#1E2433]",
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
               }
             )
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-slate-100 p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-3 dark:border-[#2D3748]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-end gap-1.5 sm:gap-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative rounded-3xl border border-slate-300/90 bg-slate-50/80 p-1.5 shadow-sm transition focus-within:border-indigo-500 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-500/15 dark:border-[#2D3748] dark:bg-[#131824] dark:focus-within:border-[#818CF8]", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "input",
             {
@@ -62973,75 +64258,102 @@ const AiTutorView = () => {
               className: "hidden"
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              onClick: () => setShowDocPicker(true),
-              title: s2.ai.attachDoc,
-              "aria-label": s2.ai.attachDoc,
-              className: `btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border transition ${attachedDocId ? "border-indigo-500 bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]" : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"}`,
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Paperclip, { className: "h-4 w-4" })
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              onClick: () => {
-                var _a4;
-                return (_a4 = fileInputRef.current) == null ? void 0 : _a4.click();
-              },
-              title: s2.ai.attachImage,
-              "aria-label": s2.ai.attachImage,
-              className: "btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
-              children: /* @__PURE__ */ jsxRuntimeExports.jsx(ImagePlus, { className: "h-4 w-4" })
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              onClick: toggleVoiceInput,
-              title: s2.ai.voiceInput,
-              "aria-label": s2.ai.voiceInput,
-              className: `btn-interactive inline-flex h-10 w-10 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl border transition ${listening ? "border-rose-500 bg-rose-50 text-rose-600 dark:bg-rose-950/60" : "border-slate-200 text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"}`,
-              children: listening ? /* @__PURE__ */ jsxRuntimeExports.jsx(MicOff, { className: "h-4 w-4" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Mic, { className: "h-4 w-4" })
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "textarea",
-            {
-              rows: 1,
-              enterKeyHint: "send",
-              value: inputText,
-              onChange: (e2) => setInputText(e2.target.value),
-              onKeyDown: (e2) => {
-                if (e2.key === "Enter" && !e2.shiftKey) {
-                  e2.preventDefault();
-                  handleSend();
-                }
-              },
-              placeholder: listening ? s2.ai.listening : s2.ai.placeholder,
-              className: "max-h-32 min-h-[40px] sm:min-h-[44px] min-w-0 flex-1 resize-none rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white sm:px-3.5 sm:py-2.5"
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              disabled: isSending || !inputText.trim() && !imageDataUrl,
-              onClick: () => handleSend(),
-              "aria-label": s2.ai.send,
-              className: "btn-interactive inline-flex h-10 sm:h-11 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-3 sm:px-4 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-40 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
-              children: [
-                isSending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "h-4 w-4" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: s2.ai.send })
-              ]
-            }
-          )
-        ] }) })
-      ] })
+          showAttachMenu && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "absolute bottom-14 left-1.5 z-20 w-56 overflow-hidden rounded-2xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-[#2D3748] dark:bg-[#131824]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  setShowAttachMenu(false);
+                  setShowDocPicker(true);
+                },
+                className: "flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1E2433]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(BookMarked, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Joindre un cours (PDF / RAG)" : "Attach study PDF (RAG)" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  var _a4;
+                  setShowAttachMenu(false);
+                  (_a4 = fileInputRef.current) == null ? void 0 : _a4.click();
+                },
+                className: "flex min-h-[42px] w-full items-center gap-2.5 rounded-xl px-3 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-[#1E2433]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(ImagePlus, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Photo d'exercice" : "Exercise image" })
+                ]
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-end gap-1.5", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setShowAttachMenu((v2) => !v2),
+                title: isFr ? "Joindre un fichier ou une image" : "Attach PDF or image",
+                "aria-label": isFr ? "Joindre un fichier ou une image" : "Attach PDF or image",
+                className: `btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${attachedDocId || imageDataUrl || showAttachMenu ? "bg-indigo-100 text-indigo-600 dark:bg-indigo-950/60 dark:text-[#818CF8]" : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-[#1E2433]"}`,
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Paperclip, { className: "h-5 w-5" })
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "textarea",
+              {
+                ref: composerRef,
+                rows: 1,
+                enterKeyHint: "send",
+                value: inputText,
+                onChange: (e2) => setInputText(e2.target.value),
+                onFocus: () => setShowAttachMenu(false),
+                onKeyDown: (e2) => {
+                  if (e2.key === "Enter" && !e2.shiftKey) {
+                    e2.preventDefault();
+                    handleSend();
+                  }
+                },
+                placeholder: listening ? s2.ai.listening : s2.ai.placeholder,
+                className: "max-h-36 min-h-[44px] min-w-0 flex-1 resize-none bg-transparent px-1 py-2.5 text-[15px] leading-snug text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: toggleVoiceInput,
+                title: s2.ai.voiceInput,
+                "aria-label": s2.ai.voiceInput,
+                className: `btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition ${listening ? "bg-rose-100 text-rose-600 dark:bg-rose-950/60" : "text-slate-600 hover:bg-slate-200/70 dark:text-slate-300 dark:hover:bg-[#1E2433]"}`,
+                children: listening ? /* @__PURE__ */ jsxRuntimeExports.jsx(MicOff, { className: "h-5 w-5" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Mic, { className: "h-5 w-5" })
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                disabled: isSending || !inputText.trim() && !imageDataUrl,
+                onClick: () => handleSend(),
+                "aria-label": s2.ai.send,
+                className: "btn-interactive inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-35 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+                children: isSending ? /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-4 w-4 animate-spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "h-4 w-4" })
+              }
+            )
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-center text-[10px] text-slate-400 dark:text-slate-500", children: [
+          aiRemaining,
+          "/",
+          aiLimit,
+          " ",
+          isFr ? "prompts restants ce mois" : "prompts left this month"
+        ] })
+      ] }) })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       ModalContainer,
@@ -63285,9 +64597,9 @@ const AiTutorView = () => {
               {
                 type: "button",
                 onClick: () => setConfirmClearAll(true),
-                className: "inline-flex h-8 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400",
+                className: "inline-flex h-11 items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 dark:text-rose-400",
                 children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3 w-3" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Purger" : "Clear" })
                 ]
               }
@@ -63298,7 +64610,7 @@ const AiTutorView = () => {
                 type: "button",
                 "aria-label": isFr ? "Fermer" : "Close",
                 onClick: () => setShowHistoryDrawer(false),
-                className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500",
+                className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]",
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
               }
             )
@@ -63316,7 +64628,7 @@ const AiTutorView = () => {
                 setHistoryVisibleCount(10);
               },
               placeholder: isFr ? "Chercher (titre, matière)..." : "Search history...",
-              className: "min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              className: "min-h-[44px] w-full rounded-xl border border-slate-200 bg-slate-50 py-1.5 pl-8 pr-2 text-xs text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             }
           )
         ] }),
@@ -63351,7 +64663,7 @@ const AiTutorView = () => {
                     type: "button",
                     "aria-label": isFr ? "Supprimer" : "Delete",
                     onClick: () => setConfirmDeleteConv({ id: conv.id, title: conv.title }),
-                    className: "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-slate-400 hover:text-rose-600",
+                    className: "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-rose-950/40",
                     children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
                   }
                 )
@@ -64043,724 +65355,6 @@ const ExpressRevisionView = () => {
         }
       ) })
     ] }))
-  ] });
-};
-function toLocalIsoDate(date = /* @__PURE__ */ new Date()) {
-  const y2 = date.getFullYear();
-  const m2 = String(date.getMonth() + 1).padStart(2, "0");
-  const d2 = String(date.getDate()).padStart(2, "0");
-  return `${y2}-${m2}-${d2}`;
-}
-function parseIsoDate(iso) {
-  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || "");
-  if (!match) return /* @__PURE__ */ new Date();
-  return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0);
-}
-function addDaysIso(iso, days) {
-  const d2 = parseIsoDate(iso);
-  d2.setDate(d2.getDate() + days);
-  return toLocalIsoDate(d2);
-}
-function addMonthsIso(iso, months) {
-  const d2 = parseIsoDate(iso);
-  d2.setDate(1);
-  d2.setMonth(d2.getMonth() + months);
-  return toLocalIsoDate(d2);
-}
-function getWeekDates(anchorIso) {
-  const d2 = parseIsoDate(anchorIso);
-  const dow = (d2.getDay() + 6) % 7;
-  const start = new Date(d2);
-  start.setDate(d2.getDate() - dow);
-  return Array.from({ length: 7 }, (_2, i4) => {
-    const day = new Date(start);
-    day.setDate(start.getDate() + i4);
-    return toLocalIsoDate(day);
-  });
-}
-function getMonthGridDates(anchorIso) {
-  const d2 = parseIsoDate(anchorIso);
-  const year = d2.getFullYear();
-  const month = d2.getMonth();
-  const firstOfMonth = new Date(year, month, 1, 12, 0, 0);
-  const startOffset = (firstOfMonth.getDay() + 6) % 7;
-  const start = new Date(year, month, 1 - startOffset, 12, 0, 0);
-  return Array.from({ length: 42 }, (_2, idx) => {
-    const cell = new Date(start);
-    cell.setDate(start.getDate() + idx);
-    return {
-      iso: toLocalIsoDate(cell),
-      day: cell.getDate(),
-      inCurrentMonth: cell.getMonth() === month
-    };
-  });
-}
-function formatPeriodLabel(anchorIso, view, isFr) {
-  const locale = isFr ? "fr-FR" : "en-US";
-  const d2 = parseIsoDate(anchorIso);
-  if (view === "day") {
-    return d2.toLocaleDateString(locale, {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
-    });
-  }
-  if (view === "week") {
-    const week = getWeekDates(anchorIso);
-    const start = parseIsoDate(week[0]);
-    const end = parseIsoDate(week[6]);
-    const startTxt = start.toLocaleDateString(locale, { day: "numeric", month: "short" });
-    const endTxt = end.toLocaleDateString(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric"
-    });
-    return `${startTxt} – ${endTxt}`;
-  }
-  return d2.toLocaleDateString(locale, { month: "long", year: "numeric" });
-}
-function flattenSessions(plans) {
-  const out = [];
-  for (const plan of plans) {
-    for (const s2 of plan.sessions || []) {
-      out.push({
-        ...s2,
-        planTitle: plan.title,
-        examName: plan.examName
-      });
-    }
-  }
-  return out.sort((a2, b2) => {
-    const cmp = a2.scheduledDate.localeCompare(b2.scheduledDate);
-    if (cmp !== 0) return cmp;
-    return (a2.scheduledTime || "00:00").localeCompare(b2.scheduledTime || "00:00");
-  });
-}
-function computeWindow(sessions2) {
-  let completed = 0;
-  let missed = 0;
-  let cancelled = 0;
-  let scheduled = 0;
-  for (const s2 of sessions2) {
-    if (s2.status === SessionStatus.COMPLETED) completed += 1;
-    else if (s2.status === SessionStatus.MISSED) missed += 1;
-    else if (s2.status === SessionStatus.CANCELLED) cancelled += 1;
-    else scheduled += 1;
-  }
-  const planned = completed + missed + scheduled;
-  const ratePercent = planned > 0 ? Math.round(completed / planned * 100) : 0;
-  return { planned, completed, missed, cancelled, scheduled, ratePercent };
-}
-function computePlannerAdherenceStats(plans, todayIso = toLocalIsoDate(), isFr = false) {
-  const allSessions = plans.flatMap((p2) => p2.sessions || []);
-  const start7 = addDaysIso(todayIso, -6);
-  const start30 = addDaysIso(todayIso, -29);
-  const in7 = allSessions.filter(
-    (s2) => s2.scheduledDate >= start7 && s2.scheduledDate <= todayIso
-  );
-  const in30 = allSessions.filter(
-    (s2) => s2.scheduledDate >= start30 && s2.scheduledDate <= todayIso
-  );
-  const completedDates = /* @__PURE__ */ new Set();
-  for (const s2 of allSessions) {
-    if (s2.status === SessionStatus.COMPLETED) {
-      completedDates.add((s2.completedAt || s2.scheduledDate || "").slice(0, 10));
-    }
-  }
-  let streakDays = 0;
-  let cursor = completedDates.has(todayIso) ? todayIso : addDaysIso(todayIso, -1);
-  while (completedDates.has(cursor) && streakDays < 3650) {
-    streakDays += 1;
-    cursor = addDaysIso(cursor, -1);
-  }
-  const locale = isFr ? "fr-FR" : "en-US";
-  const dailyBars7 = Array.from({ length: 7 }, (_2, i4) => {
-    const iso = addDaysIso(start7, i4);
-    const daySessions = allSessions.filter(
-      (s2) => s2.scheduledDate === iso && s2.status !== SessionStatus.CANCELLED
-    );
-    const d2 = parseIsoDate(iso);
-    const label = d2.toLocaleDateString(locale, { weekday: "short" }).replace(".", "").slice(0, 3);
-    return {
-      iso,
-      label,
-      planned: daySessions.length,
-      completed: daySessions.filter((s2) => s2.status === SessionStatus.COMPLETED).length
-    };
-  });
-  return {
-    days7: computeWindow(in7),
-    days30: computeWindow(in30),
-    all: computeWindow(allSessions),
-    streakDays,
-    dailyBars7
-  };
-}
-const PLANNER_TIME_SLOTS = [
-  "06:30",
-  "07:00",
-  "08:00",
-  "09:00",
-  "10:00",
-  "11:00",
-  "12:00",
-  "14:00",
-  "15:00",
-  "16:00",
-  "17:00",
-  "18:00",
-  "19:00",
-  "20:00",
-  "21:00",
-  "21:30"
-];
-const DURATION_OPTIONS = [30, 45, 60, 90];
-function weekdayHeaders(isFr) {
-  return isFr ? ["L", "M", "M", "J", "V", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"];
-}
-function formatShortDate(iso, isFr) {
-  const d2 = parseIsoDate(iso);
-  return d2.toLocaleDateString(isFr ? "fr-FR" : "en-US", {
-    weekday: "short",
-    day: "numeric",
-    month: "short"
-  });
-}
-const InlineMonthCalendar = ({
-  selectedDate,
-  onSelectDate,
-  isFr,
-  minDate
-}) => {
-  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
-  const [cursorIso, setCursorIso] = reactExports.useState(selectedDate || todayIso);
-  reactExports.useEffect(() => {
-    if (selectedDate) {
-      setCursorIso(selectedDate);
-    }
-  }, [selectedDate]);
-  const cells = reactExports.useMemo(() => getMonthGridDates(cursorIso), [cursorIso]);
-  const monthLabel = reactExports.useMemo(
-    () => parseIsoDate(cursorIso).toLocaleDateString(isFr ? "fr-FR" : "en-US", {
-      month: "long",
-      year: "numeric"
-    }),
-    [cursorIso, isFr]
-  );
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]/70", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "button",
-        {
-          type: "button",
-          "aria-label": isFr ? "Mois précédent" : "Previous month",
-          onClick: () => setCursorIso((prev) => addMonthsIso(prev, -1)),
-          className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
-          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "h-4 w-4" })
-        }
-      ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold capitalize text-slate-900 dark:text-white", children: monthLabel }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "button",
-        {
-          type: "button",
-          "aria-label": isFr ? "Mois suivant" : "Next month",
-          onClick: () => setCursorIso((prev) => addMonthsIso(prev, 1)),
-          className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
-          children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
-        }
-      )
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400", children: weekdayHeaders(isFr).map((h2, i4) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "py-1", children: h2 }, `${h2}-${i4}`)) }),
-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-1", children: cells.map((cell) => {
-      const isSelected = cell.iso === selectedDate;
-      const isToday = cell.iso === todayIso;
-      const disabled = Boolean(minDate && cell.iso < minDate);
-      return /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "button",
-        {
-          type: "button",
-          disabled,
-          onClick: () => {
-            triggerHaptic(8);
-            onSelectDate(cell.iso);
-          },
-          className: `inline-flex h-10 w-full items-center justify-center rounded-xl text-xs font-semibold tabular-nums transition ${isSelected ? "bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8] dark:text-[#0A0E1A]" : isToday ? "border border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]" : cell.inCurrentMonth ? "text-slate-800 hover:bg-white dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]" : "text-slate-300 dark:text-slate-600"} ${disabled ? "cursor-not-allowed opacity-35" : ""}`,
-          children: cell.day
-        },
-        cell.iso
-      );
-    }) })
-  ] });
-};
-const DatePickerSheet = ({
-  open,
-  onClose,
-  title,
-  subtitle,
-  value,
-  onSelect,
-  isFr,
-  minDate
-}) => {
-  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
-  const quickChoices = [
-    { label: isFr ? "Aujourd'hui" : "Today", iso: todayIso },
-    { label: isFr ? "Demain" : "Tomorrow", iso: addDaysIso(todayIso, 1) },
-    { label: isFr ? "+3 jours" : "+3 days", iso: addDaysIso(todayIso, 3) },
-    { label: isFr ? "+7 jours" : "+7 days", iso: addDaysIso(todayIso, 7) }
-  ].filter((q2) => !minDate || q2.iso >= minDate);
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    ResponsiveModal,
-    {
-      open,
-      onClose,
-      title,
-      subtitle,
-      maxWidthClass: "max-w-md",
-      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: quickChoices.map((q2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => {
-              triggerHaptic(8);
-              onSelect(q2.iso);
-              onClose();
-            },
-            className: `min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${value === q2.iso ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"}`,
-            children: q2.label
-          },
-          q2.label
-        )) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          InlineMonthCalendar,
-          {
-            selectedDate: value || todayIso,
-            minDate,
-            isFr,
-            onSelectDate: (iso) => {
-              onSelect(iso);
-              onClose();
-            }
-          }
-        )
-      ] })
-    }
-  );
-};
-const RescheduleSessionSheet = ({
-  session,
-  onClose,
-  onReschedule,
-  isFr
-}) => {
-  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
-  const [date, setDate] = reactExports.useState(todayIso);
-  const [time2, setTime2] = reactExports.useState("18:00");
-  const [showCalendar, setShowCalendar] = reactExports.useState(false);
-  const [busy, setBusy] = reactExports.useState(false);
-  reactExports.useEffect(() => {
-    if (!session) return;
-    setDate(session.scheduledDate || todayIso);
-    setTime2(session.scheduledTime || "18:00");
-    setShowCalendar(false);
-  }, [session, todayIso]);
-  const timeOptions = reactExports.useMemo(() => {
-    const set = new Set(PLANNER_TIME_SLOTS);
-    if (time2) set.add(time2);
-    return Array.from(set).sort().map((slot) => ({ value: slot, label: slot }));
-  }, [time2]);
-  const quickApply = async (targetIso) => {
-    if (!session || busy) return;
-    setBusy(true);
-    await onReschedule(session.id, targetIso, time2);
-    setBusy(false);
-    onClose();
-  };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    ResponsiveModal,
-    {
-      open: Boolean(session),
-      onClose,
-      title: isFr ? "Reporter la séance" : "Reschedule Session",
-      subtitle: session ? `${session.subject} · ${session.topic}` : void 0,
-      maxWidthClass: "max-w-md",
-      children: session && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold text-slate-600 dark:text-[#94A3B8]", children: isFr ? "Report rapide en 1 tap" : "1-tap quick reschedule" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-2", children: [
-            { label: isFr ? "Demain" : "Tomorrow", iso: addDaysIso(todayIso, 1) },
-            { label: isFr ? "Dans 3 j" : "In 3 days", iso: addDaysIso(todayIso, 3) },
-            { label: isFr ? "Dans 7 j" : "In 7 days", iso: addDaysIso(todayIso, 7) }
-          ].map((opt) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              disabled: busy,
-              onClick: () => quickApply(opt.iso),
-              className: "btn-interactive flex min-h-[56px] flex-col items-center justify-center rounded-xl border border-indigo-200 bg-indigo-50/70 px-2 py-2 text-center hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-900 dark:bg-indigo-950/50 dark:text-[#818CF8]",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-bold text-indigo-700 dark:text-[#818CF8]", children: opt.label }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mt-0.5 text-[10px] font-medium text-indigo-600/80 dark:text-indigo-300/80", children: formatShortDate(opt.iso, isFr) })
-              ]
-            },
-            opt.label
-          )) })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          BottomSheetPicker,
-          {
-            label: isFr ? "Heure de la séance" : "Session time",
-            sheetTitle: isFr ? "Choisir l'horaire" : "Choose time",
-            value: time2,
-            options: timeOptions,
-            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4" }),
-            onSelect: setTime2
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Date personnalisée" : "Custom date" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                onClick: () => setShowCalendar((prev) => !prev),
-                className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatShortDate(date, isFr) })
-                ]
-              }
-            )
-          ] }),
-          showCalendar && /* @__PURE__ */ jsxRuntimeExports.jsx(
-            InlineMonthCalendar,
-            {
-              selectedDate: date,
-              isFr,
-              onSelectDate: (iso) => setDate(iso)
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              onClick: onClose,
-              className: "btn-interactive min-h-[46px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]",
-              children: isFr ? "Fermer" : "Cancel"
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              disabled: busy,
-              onClick: () => quickApply(date),
-              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(CalendarClock, { className: "h-4 w-4" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Confirmer le report" : "Confirm reschedule" })
-              ]
-            }
-          )
-        ] })
-      ] })
-    }
-  );
-};
-const CreateSessionSheet = ({
-  open,
-  onClose,
-  subjects,
-  initial,
-  onSubmit,
-  isFr
-}) => {
-  const todayIso = reactExports.useMemo(() => toLocalIsoDate(), []);
-  const availableSubjects = reactExports.useMemo(() => {
-    const list = subjects.length > 0 ? [...subjects] : ["Mathematics", "Physics", "English"];
-    if ((initial == null ? void 0 : initial.subject) && !list.includes(initial.subject)) {
-      list.unshift(initial.subject);
-    }
-    return list;
-  }, [initial == null ? void 0 : initial.subject, subjects]);
-  const [subject, setSubject] = reactExports.useState(availableSubjects[0]);
-  const [topic, setTopic] = reactExports.useState("");
-  const [scheduledDate, setScheduledDate] = reactExports.useState(todayIso);
-  const [scheduledTime, setScheduledTime] = reactExports.useState("18:00");
-  const [durationMinutes, setDurationMinutes] = reactExports.useState(45);
-  const [notes, setNotes] = reactExports.useState("");
-  const [showCalendar, setShowCalendar] = reactExports.useState(false);
-  const [busy, setBusy] = reactExports.useState(false);
-  reactExports.useEffect(() => {
-    if (!open) return;
-    setSubject((initial == null ? void 0 : initial.subject) || availableSubjects[0] || "Mathematics");
-    setTopic((initial == null ? void 0 : initial.topic) || "");
-    setScheduledDate((initial == null ? void 0 : initial.scheduledDate) || todayIso);
-    setScheduledTime((initial == null ? void 0 : initial.scheduledTime) || "18:00");
-    setDurationMinutes((initial == null ? void 0 : initial.durationMinutes) || 45);
-    setNotes((initial == null ? void 0 : initial.notes) || "");
-    setShowCalendar(false);
-  }, [availableSubjects, initial, open, todayIso]);
-  const timeOptions = reactExports.useMemo(() => {
-    const set = new Set(PLANNER_TIME_SLOTS);
-    if (scheduledTime) set.add(scheduledTime);
-    return Array.from(set).sort().map((slot) => ({ value: slot, label: slot }));
-  }, [scheduledTime]);
-  const handleSave = async (e2) => {
-    e2.preventDefault();
-    if (!topic.trim() || busy) return;
-    setBusy(true);
-    await onSubmit({
-      planId: initial == null ? void 0 : initial.planId,
-      subject,
-      topic: topic.trim(),
-      scheduledDate,
-      scheduledTime,
-      durationMinutes,
-      notes: notes.trim() || void 0,
-      source: (initial == null ? void 0 : initial.source) || "manual"
-    });
-    setBusy(false);
-    onClose();
-  };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(
-    ResponsiveModal,
-    {
-      open,
-      onClose,
-      title: (initial == null ? void 0 : initial.source) === "mistakes" ? isFr ? "Planifier une révision ciblée" : "Schedule Mistake Review" : isFr ? "Ajouter une séance" : "Add Study Session",
-      subtitle: (initial == null ? void 0 : initial.source) === "mistakes" ? isFr ? "Créez une séance dédiée aux notions ratées dans votre carnet d'erreurs." : "Create a focused session targeting concepts from your Mistake Notebook." : isFr ? "Fonctionne même hors-ligne — synchronisation automatique au retour du réseau." : "Works offline — automatically synced when back online.",
-      maxWidthClass: "max-w-md",
-      children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSave, className: "space-y-4", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          BottomSheetPicker,
-          {
-            label: isFr ? "Matière" : "Subject",
-            sheetTitle: isFr ? "Choisir la matière" : "Select subject",
-            value: subject,
-            searchable: availableSubjects.length > 6,
-            searchPlaceholder: isFr ? "Rechercher..." : "Search...",
-            options: availableSubjects.map((sub) => ({ value: sub, label: sub })),
-            onSelect: setSubject
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Objectif / chapitre" : "Topic / Goal" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "input",
-            {
-              type: "text",
-              required: true,
-              enterKeyHint: "done",
-              value: topic,
-              onChange: (e2) => setTopic(e2.target.value),
-              placeholder: isFr ? "Ex : Corriger mes erreurs sur les dérivées" : "e.g. Review missed calculus rules",
-              className: "mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Date" : "Date" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
-              "button",
-              {
-                type: "button",
-                onClick: () => setShowCalendar((prev) => !prev),
-                className: "inline-flex min-h-[42px] items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 hover:border-indigo-400 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white",
-                children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: formatShortDate(scheduledDate, isFr) })
-                ]
-              }
-            )
-          ] }),
-          showCalendar && /* @__PURE__ */ jsxRuntimeExports.jsx(
-            InlineMonthCalendar,
-            {
-              selectedDate: scheduledDate,
-              isFr,
-              onSelectDate: (iso) => {
-                setScheduledDate(iso);
-                setShowCalendar(false);
-              }
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(
-          BottomSheetPicker,
-          {
-            label: isFr ? "Heure" : "Time",
-            sheetTitle: isFr ? "Choisir l'horaire" : "Select time",
-            value: scheduledTime,
-            options: timeOptions,
-            icon: /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4" }),
-            onSelect: setScheduledTime
-          }
-        ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Durée" : "Duration" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-1.5 grid grid-cols-4 gap-2", children: DURATION_OPTIONS.map((mins) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => setDurationMinutes(mins),
-              className: `min-h-[44px] rounded-xl border text-xs font-bold tabular-nums transition ${durationMinutes === mins ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"}`,
-              children: [
-                mins,
-                "m"
-              ]
-            },
-            mins
-          )) })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Notes (optionnel)" : "Notes (optional)" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "textarea",
-            {
-              rows: 2,
-              value: notes,
-              onChange: (e2) => setNotes(e2.target.value),
-              placeholder: isFr ? "Points clés à revoir, page ou chapitre..." : "Key areas to revise, page or chapter...",
-              className: "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-end gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "button",
-            {
-              type: "button",
-              onClick: onClose,
-              className: "btn-interactive min-h-[46px] rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 dark:text-[#E2E8F0]",
-              children: isFr ? "Annuler" : "Cancel"
-            }
-          ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "submit",
-              disabled: busy || !topic.trim(),
-              className: "btn-interactive inline-flex min-h-[46px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Enregistrer la séance" : "Save session" })
-              ]
-            }
-          )
-        ] })
-      ] })
-    }
-  );
-};
-const PlannerAdherenceCard = ({ stats, isFr }) => {
-  const [windowKey, setWindowKey] = reactExports.useState("days7");
-  const current = stats[windowKey];
-  const maxBarPlanned = Math.max(1, ...stats.dailyBars7.map((b2) => Math.max(b2.planned, b2.completed)));
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4 p-4 sm:p-5", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-0.5", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Adhérence au planning" : "Plan Adherence" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2.5", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-display text-2xl font-bold text-slate-900 tabular-nums dark:text-white", children: [
-            current.ratePercent,
-            "%"
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1 rounded-xl border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-bold text-amber-700 tabular-nums dark:border-amber-900/60 dark:bg-amber-950/40 dark:text-amber-300", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(Flame, { className: "h-3.5 w-3.5" }),
-            stats.streakDays,
-            " ",
-            isFr ? "j consécutifs" : stats.streakDays === 1 ? "day streak" : "days streak"
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1 dark:bg-[#0A0E1A]", children: [
-        { key: "days7", label: isFr ? "7 j" : "7d" },
-        { key: "days30", label: isFr ? "30 j" : "30d" },
-        { key: "all", label: isFr ? "Tout" : "All" }
-      ].map((tab) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "button",
-        {
-          type: "button",
-          onClick: () => setWindowKey(tab.key),
-          className: `min-h-[36px] rounded-xl px-3 text-xs font-bold transition ${windowKey === tab.key ? "bg-white text-indigo-600 shadow-xs dark:bg-[#1E2433] dark:text-[#818CF8]" : "text-slate-600 dark:text-[#94A3B8]"}`,
-          children: tab.label
-        },
-        tab.key
-      )) })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-3 gap-2 text-center sm:grid-cols-4", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-emerald-50/70 px-2 py-2 dark:bg-emerald-950/30", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-emerald-700 tabular-nums dark:text-emerald-300", children: current.completed }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-emerald-700/80 dark:text-emerald-300/80", children: isFr ? "Faites" : "Done" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-indigo-50/70 px-2 py-2 dark:bg-indigo-950/30", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-indigo-700 tabular-nums dark:text-[#818CF8]", children: current.planned }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-indigo-700/80 dark:text-[#818CF8]/80", children: isFr ? "Planifiées" : "Planned" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-xl bg-rose-50/70 px-2 py-2 dark:bg-rose-950/30", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-rose-700 tabular-nums dark:text-rose-300", children: current.missed }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-rose-700/80 dark:text-rose-300/80", children: isFr ? "Manquées" : "Missed" })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "col-span-3 rounded-xl bg-slate-100/80 px-2 py-2 sm:col-span-1 dark:bg-[#1E2433]/70", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-sm font-bold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: current.cancelled }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Annulées" : "Cancelled" })
-      ] })
-    ] }),
-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-[11px] text-slate-500 dark:text-[#94A3B8]", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Rythme des 7 derniers jours" : "Last 7 days pace" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block h-2 w-2 rounded-xs bg-emerald-500" }),
-            isFr ? "Faites" : "Done"
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-1", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "inline-block h-2 w-2 rounded-xs bg-slate-200 dark:bg-slate-700" }),
-            isFr ? "Prévues" : "Planned"
-          ] })
-        ] })
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-7 gap-2 pt-1", children: stats.dailyBars7.map((bar) => {
-        const plannedPct = Math.round(bar.planned / maxBarPlanned * 100);
-        const completedPct = Math.round(bar.completed / maxBarPlanned * 100);
-        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-center gap-1", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex h-16 w-full max-w-[34px] items-end justify-center overflow-hidden rounded-lg bg-slate-100 dark:bg-[#0A0E1A]", children: [
-            bar.planned > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "div",
-              {
-                className: "w-full rounded-t-md bg-indigo-200 transition-all dark:bg-indigo-900/70",
-                style: { height: `${Math.max(12, plannedPct)}%` }
-              }
-            ),
-            bar.completed > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "div",
-              {
-                className: "absolute bottom-0 left-0 right-0 rounded-t-md bg-emerald-500 transition-all",
-                style: { height: `${Math.max(12, completedPct)}%` }
-              }
-            )
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-[10px] font-semibold capitalize text-slate-500 dark:text-[#94A3B8]", children: bar.label }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-[10px] font-bold text-slate-700 tabular-nums dark:text-[#E2E8F0]", children: [
-            bar.completed,
-            "/",
-            bar.planned
-          ] })
-        ] }, bar.iso);
-      }) })
-    ] }),
-    current.planned === 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-[#94A3B8]", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3 w-3 shrink-0" }),
-      isFr ? "Ajoutez ou terminez une séance pour suivre votre taux d'adhérence." : "Add or complete a session to start tracking adherence."
-    ] })
   ] });
 };
 function futureIsoDate(daysAhead) {
@@ -88003,7 +88597,7 @@ const PdfCanvasViewer = ({
               "aria-label": isFr ? "Page précédente" : "Previous page",
               disabled: pageNumber <= 1,
               onClick: () => setPageNumber((p2) => Math.max(1, p2 - 1)),
-              className: "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+              className: "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronLeft, { className: "h-4 w-4" })
             }
           ),
@@ -88019,7 +88613,7 @@ const PdfCanvasViewer = ({
               "aria-label": isFr ? "Page suivante" : "Next page",
               disabled: pageNumber >= numPages,
               onClick: () => setPageNumber((p2) => Math.min(numPages, p2 + 1)),
-              className: "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+              className: "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4" })
             }
           )
@@ -88031,7 +88625,7 @@ const PdfCanvasViewer = ({
             "aria-label": isFr ? "Dézoomer" : "Zoom out",
             disabled: zoom <= 0.6,
             onClick: () => setZoom((z2) => Math.max(0.6, Number((z2 - 0.2).toFixed(2)))),
-            className: "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            className: "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(ZoomOut, { className: "h-3.5 w-3.5" })
           }
         ),
@@ -88046,7 +88640,7 @@ const PdfCanvasViewer = ({
             "aria-label": isFr ? "Zoomer" : "Zoom in",
             disabled: zoom >= 2,
             onClick: () => setZoom((z2) => Math.min(2, Number((z2 + 0.2).toFixed(2)))),
-            className: "inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            className: "inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
             children: /* @__PURE__ */ jsxRuntimeExports.jsx(ZoomIn, { className: "h-3.5 w-3.5" })
           }
         )
@@ -88747,7 +89341,7 @@ const PastPapersView = () => {
                 type: "button",
                 onClick: () => setQuery(""),
                 "aria-label": isFr ? "Effacer la recherche" : "Clear search",
-                className: "absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]",
+                className: "absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]",
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
               }
             )
@@ -88839,7 +89433,7 @@ const PastPapersView = () => {
               {
                 type: "button",
                 onClick: resetFilters,
-                className: "inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-[#818CF8] dark:hover:bg-[#1E2433]",
+                className: "inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-[#818CF8] dark:hover:bg-[#1E2433]",
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3.5 w-3.5" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réinitialiser les filtres" : "Reset filters" })
@@ -89340,7 +89934,7 @@ const DocumentsView = () => {
                           e2.stopPropagation();
                           toggleFavorite(doc.id);
                         },
-                        className: `inline-flex h-9 w-9 items-center justify-center rounded-xl transition ${isFav ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40" : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"}`,
+                        className: `inline-flex h-11 w-11 items-center justify-center rounded-xl transition ${isFav ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400" : "text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"}`,
                         children: /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: `h-4 w-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}` })
                       }
                     )
@@ -90452,7 +91046,7 @@ function formatNextReviewLabel(nextReviewAt, dueCount, isFr, nowMs = Date.now())
   return isFr ? `Dans ${days} j` : `In ${days}d`;
 }
 const Share = registerPlugin("Share", {
-  web: () => __vitePreload(() => import("./web-CU2XPtVB.js"), true ? [] : void 0).then((m2) => new m2.ShareWeb())
+  web: () => __vitePreload(() => import("./web-ByAjM6OJ.js"), true ? [] : void 0).then((m2) => new m2.ShareWeb())
 });
 function uint8ToBase64(bytes) {
   let binary = "";
@@ -91072,9 +91666,10 @@ const FlashcardsListView = () => {
           "button",
           {
             type: "button",
+            "aria-label": isFr ? "Fermer" : "Dismiss",
             onClick: dismissQuotaAlert,
-            className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-100",
-            children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
+            className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-100 dark:text-rose-300",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
           }
         )
       ] })
@@ -91115,7 +91710,7 @@ const FlashcardsListView = () => {
                   await cloneOfficialDeck(odeck.id);
                   setCloningOfficialId(null);
                 },
-                className: "btn-interactive inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+                className: "btn-interactive inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-3.5 w-3.5" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: cloningOfficialId === odeck.id ? "..." : isFr ? "Ajouter à mes fiches" : "Add to My Decks" })
@@ -91169,8 +91764,8 @@ const FlashcardsListView = () => {
                     "aria-label": isFr ? "Ajouter aux favoris" : "Toggle favorite",
                     "aria-pressed": isFav,
                     onClick: () => toggleFavorite(deck.id),
-                    className: `inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${isFav ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40" : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"}`,
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: `h-3.5 w-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}` })
+                    className: `inline-flex h-11 w-11 items-center justify-center rounded-lg transition ${isFav ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400" : "text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"}`,
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: `h-4 w-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}` })
                   }
                 ),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -91179,8 +91774,8 @@ const FlashcardsListView = () => {
                     type: "button",
                     "aria-label": isFr ? "Modifier le paquet" : "Edit deck",
                     onClick: () => openEditDeck(deck.id),
-                    className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-[#1E2433]",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(PenLine, { className: "h-3.5 w-3.5" })
+                    className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]",
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(PenLine, { className: "h-4 w-4" })
                   }
                 ),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -91189,8 +91784,8 @@ const FlashcardsListView = () => {
                     type: "button",
                     "aria-label": isFr ? "Supprimer le paquet" : "Delete deck",
                     onClick: () => setConfirmDeleteDeckId(deck.id),
-                    className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40",
-                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
+                    className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-rose-950/40",
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
                   }
                 )
               ] })
@@ -91869,7 +92464,7 @@ const FlashcardsListView = () => {
                       type: "button",
                       "aria-label": isFr ? "Modifier la fiche" : "Edit card",
                       onClick: () => openEditCard(inspectedDeck.id, card),
-                      className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-[#1E2433]",
+                      className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]",
                       children: /* @__PURE__ */ jsxRuntimeExports.jsx(PenLine, { className: "h-4 w-4" })
                     }
                   ),
@@ -91879,7 +92474,7 @@ const FlashcardsListView = () => {
                       type: "button",
                       "aria-label": isFr ? "Supprimer la fiche" : "Delete card",
                       onClick: () => deleteCard(inspectedDeck.id, card.id),
-                      className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:text-rose-500",
+                      className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-rose-950/40",
                       children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
                     }
                   )
@@ -93780,9 +94375,9 @@ const SubscriptionsView = () => {
     expiresAt: state.user.subscriptionExpiresAt
   };
   const nativePlatform = getNativePlatform();
-  const isIosNative = nativePlatform === "ios";
-  const pendingTxs = isIosNative ? [] : (state.paymentTransactions || []).filter((t3) => t3.status === "pending");
   const betaFree = state.settings.betaFreeMode !== false;
+  const isIosNative = nativePlatform === "ios" || betaFree;
+  const pendingTxs = isIosNative ? [] : (state.paymentTransactions || []).filter((t3) => t3.status === "pending");
   const statusMeta = !isIosNative && quota.subscriptionStatus === "expired" ? {
     badge: isFr ? "Abonnement expiré" : "Subscription Expired",
     cls: "bg-rose-600 text-white",
@@ -94212,12 +94807,48 @@ function getNotificationMeta(n2) {
       };
   }
 }
+function getNotificationTab(n2) {
+  if (n2.type === "BATTLE_CHALLENGE" || n2.category === "BATTLE") return "battles";
+  if (n2.type === "DM_MESSAGE" || n2.category === "SOCIAL") return "friends";
+  if (n2.type === "GROUP_MESSAGE" || n2.category === "COMMUNITY") {
+    return "community";
+  }
+  if (n2.type === "SESSION_REMINDER" || n2.type === "EXAM_COUNTDOWN" || n2.type === "STREAK_PROTECTION" || n2.category === "PLANNER" || n2.category === "EXAM" || n2.category === "FLASHCARD") {
+    return "revisions";
+  }
+  return "system";
+}
+function getNotificationDayGroup(createdAt, isFr) {
+  const parsed = new Date(createdAt);
+  if (Number.isNaN(parsed.getTime())) {
+    const raw = (createdAt || "").slice(0, 10) || "other";
+    return { key: raw, label: raw };
+  }
+  const key = parsed.toISOString().slice(0, 10);
+  const now2 = /* @__PURE__ */ new Date();
+  const todayKey = now2.toISOString().slice(0, 10);
+  const yesterday = new Date(now2);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const yesterdayKey = yesterday.toISOString().slice(0, 10);
+  if (key === todayKey) return { key, label: isFr ? "Aujourd'hui" : "Today" };
+  if (key === yesterdayKey) return { key, label: isFr ? "Hier" : "Yesterday" };
+  return {
+    key,
+    label: parsed.toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+      weekday: "short",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    })
+  };
+}
 const NotificationsView = () => {
   const {
     state,
     goBack,
     navigate,
     markNotificationRead,
+    markNotificationUnread,
     markAllNotificationsRead,
     clearAllNotifications,
     updateNotificationPrefs,
@@ -94233,13 +94864,21 @@ const NotificationsView = () => {
   const [pushStatus, setPushStatus] = reactExports.useState(
     () => typeof Notification !== "undefined" ? Notification.permission : "unsupported"
   );
+  const [showSettingsGuide, setShowSettingsGuide] = reactExports.useState(false);
   const [checking, setChecking] = reactExports.useState(false);
+  const [activeTab, setActiveTab] = reactExports.useState("all");
+  const settingsGuide = getOsNotificationSettingsGuide(isFr);
   reactExports.useEffect(() => {
     runNotificationDispatchCheck(false);
+    getNotificationPermissionState().then((perm) => {
+      if (perm === "granted") setPushStatus("granted");
+      else if (perm === "denied") setPushStatus("denied");
+    }).catch(() => {
+    });
     if (isCapacitorNative()) {
       isFirebasePushAvailable().then((ready) => {
         if (!ready) {
-          setPushStatus("unconfigured");
+          setPushStatus((prev) => prev === "denied" ? "denied" : "unconfigured");
           return;
         }
         return PushNotifications.checkPermissions().then((perm) => {
@@ -94252,21 +94891,47 @@ const NotificationsView = () => {
     }
   }, [runNotificationDispatchCheck]);
   const handleEnablePush = async () => {
+    if (pushStatus === "denied") {
+      setShowSettingsGuide(true);
+      return;
+    }
     try {
       if (isCapacitorNative()) {
         const pushPlatform = getNativePlatform() === "ios" ? "ios" : "android";
         const ready = await isFirebasePushAvailable();
         if (!ready) {
           await registerNotificationDevice(void 0, pushPlatform);
-          setPushStatus("unconfigured");
+          const localPerm = await getNotificationPermissionState();
+          setPushStatus(localPerm === "denied" ? "denied" : "unconfigured");
           return;
         }
+        const prePerm = await PushNotifications.checkPermissions().catch(() => null);
+        if ((prePerm == null ? void 0 : prePerm.receive) === "denied") {
+          setPushStatus("denied");
+          setShowSettingsGuide(true);
+          return;
+        }
+        markNotificationPermissionAsked();
         const ok = await registerNotificationDevice(void 0, pushPlatform);
         const perm = await PushNotifications.checkPermissions().catch(() => null);
-        setPushStatus((perm == null ? void 0 : perm.receive) === "granted" || ok ? "granted" : "default");
+        if ((perm == null ? void 0 : perm.receive) === "denied") {
+          setPushStatus("denied");
+        } else {
+          setPushStatus((perm == null ? void 0 : perm.receive) === "granted" || ok ? "granted" : "default");
+        }
         return;
       }
       if (typeof Notification !== "undefined" && Notification.requestPermission) {
+        if (Notification.permission === "denied") {
+          setPushStatus("denied");
+          setShowSettingsGuide(true);
+          return;
+        }
+        if (wasNotificationPermissionAsked() && Notification.permission === "default") {
+          setShowSettingsGuide(true);
+          return;
+        }
+        markNotificationPermissionAsked();
         const perm = await Notification.requestPermission();
         setPushStatus(perm);
         if (perm === "granted") {
@@ -94280,15 +94945,57 @@ const NotificationsView = () => {
       await registerNotificationDevice(void 0, "web");
     }
   };
+  const tabDefinitions = [
+    { id: "all", label: isFr ? "Tout" : "All" },
+    { id: "battles", label: isFr ? "Défis" : "Battles" },
+    { id: "friends", label: isFr ? "Amis" : "Friends" },
+    { id: "revisions", label: isFr ? "Révisions" : "Study" },
+    { id: "community", label: isFr ? "Communauté" : "Community" },
+    { id: "system", label: isFr ? "Système" : "System" }
+  ];
+  const unreadByTab = React.useMemo(() => {
+    const counts = {
+      all: 0,
+      battles: 0,
+      friends: 0,
+      revisions: 0,
+      community: 0,
+      system: 0
+    };
+    for (const n2 of state.notifications) {
+      if (!n2.read) {
+        counts.all += 1;
+        counts[getNotificationTab(n2)] += 1;
+      }
+    }
+    return counts;
+  }, [state.notifications]);
+  const filteredNotifications = React.useMemo(
+    () => activeTab === "all" ? state.notifications : state.notifications.filter((n2) => getNotificationTab(n2) === activeTab),
+    [state.notifications, activeTab]
+  );
   const [confirmClearAll, setConfirmClearAll] = reactExports.useState(false);
   const [notifPage, setNotifPage] = reactExports.useState(1);
   const NOTIFS_PAGE_SIZE = 15;
-  const notifTotalPages = Math.max(1, Math.ceil(state.notifications.length / NOTIFS_PAGE_SIZE));
+  const notifTotalPages = Math.max(1, Math.ceil(filteredNotifications.length / NOTIFS_PAGE_SIZE));
   const safeNotifPage = Math.min(notifPage, notifTotalPages);
-  const pagedNotifications = state.notifications.slice(
+  const pagedNotifications = filteredNotifications.slice(
     (safeNotifPage - 1) * NOTIFS_PAGE_SIZE,
     safeNotifPage * NOTIFS_PAGE_SIZE
   );
+  const groupedByDay = React.useMemo(() => {
+    const groups = [];
+    for (const n2 of pagedNotifications) {
+      const g2 = getNotificationDayGroup(n2.createdAt, isFr);
+      const last = groups[groups.length - 1];
+      if (last && last.key === g2.key) {
+        last.items.push(n2);
+      } else {
+        groups.push({ key: g2.key, label: g2.label, items: [n2] });
+      }
+    }
+    return groups;
+  }, [pagedNotifications, isFr]);
   const handleDispatchRefresh = async () => {
     setChecking(true);
     await runNotificationDispatchCheck(false);
@@ -94299,7 +95006,7 @@ const NotificationsView = () => {
       PageHeader,
       {
         title: s2.profile.notifications,
-        subtitle: isFr ? `${state.notifications.filter((n2) => !n2.read).length} non lue(s) · Rappels, duels, messages et bilans` : `${state.notifications.filter((n2) => !n2.read).length} unread · Study reminders, battles, messages & reports`,
+        subtitle: isFr ? `${unreadByTab.all} non lue(s) · Rappels, duels, amis, communauté et système` : `${unreadByTab.all} unread · Study reminders, battles, friends, community & system`,
         onBack: goBack,
         actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -94320,11 +95027,11 @@ const NotificationsView = () => {
             {
               type: "button",
               onClick: markAllNotificationsRead,
-              disabled: state.notifications.length === 0,
+              disabled: unreadByTab.all === 0,
               className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Tout marquer lu" : "Mark all read" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Tout marquer comme lu" : "Mark all as read" })
               ]
             }
           ),
@@ -94344,9 +95051,26 @@ const NotificationsView = () => {
         ] })
       }
     ),
-    pushStatus !== "granted" && /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col justify-between gap-4 border-indigo-200 bg-indigo-50/70 p-4 sm:flex-row sm:items-center dark:border-indigo-900/60 dark:bg-indigo-950/30", children: [
+    pushStatus === "denied" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col justify-between gap-4 border-amber-300 bg-amber-50/80 p-4 sm:flex-row sm:items-center dark:border-amber-800 dark:bg-amber-950/35", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white", children: /* @__PURE__ */ jsxRuntimeExports.jsx(BellRing, { className: "h-5 w-5" }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-600 text-white", children: /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "h-5 w-5" }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-sm font-bold text-amber-950 dark:text-amber-100", children: isFr ? "Notifications bloquées dans les paramètres" : "Notifications are blocked in device settings" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-amber-900 dark:text-amber-200", children: settingsGuide.summary })
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "button",
+        {
+          type: "button",
+          onClick: () => setShowSettingsGuide(true),
+          className: "btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-amber-700 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-[#0A0E1A]",
+          children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: settingsGuide.buttonLabel })
+        }
+      )
+    ] }) : pushStatus !== "granted" && /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col justify-between gap-4 border-indigo-200 bg-indigo-50/70 p-4 sm:flex-row sm:items-center dark:border-indigo-900/60 dark:bg-indigo-950/30", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white", children: /* @__PURE__ */ jsxRuntimeExports.jsx(BellRing, { className: "h-5 w-5" }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-sm font-bold text-slate-900 dark:text-white", children: isFr ? "Activer les notifications push en temps réel" : "Enable real-time push notifications" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-xs text-slate-600 dark:text-slate-300", children: isFr ? "Recevez vos rappels 15 min avant chaque séance, alertes J-7/J-3/J-1, défis et messages." : "Receive 15-min session reminders, J-7/J-3/J-1 exam countdowns, battles, and messages." })
@@ -94357,7 +95081,7 @@ const NotificationsView = () => {
         {
           type: "button",
           onClick: handleEnablePush,
-          className: "btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700",
+          className: "btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
           children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(BellRing, { className: "h-3.5 w-3.5" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Activer les push" : "Enable Push" })
@@ -94365,79 +95089,166 @@ const NotificationsView = () => {
         }
       )
     ] }),
-    state.notifications.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        role: "tablist",
+        "aria-label": isFr ? "Catégories de notifications" : "Notification categories",
+        className: "flex gap-2 overflow-x-auto pb-1",
+        children: tabDefinitions.map((tab) => {
+          const active = activeTab === tab.id;
+          const unreadCount = unreadByTab[tab.id];
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              role: "tab",
+              "aria-selected": active,
+              onClick: () => {
+                setActiveTab(tab.id);
+                setNotifPage(1);
+              },
+              className: `inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${active ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: tab.label }),
+                unreadCount > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "span",
+                  {
+                    className: `inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[11px] font-bold tabular-nums ${active ? "bg-white text-indigo-700 dark:bg-[#0A0E1A] dark:text-[#818CF8]" : "bg-rose-600 text-white"}`,
+                    children: unreadCount
+                  }
+                )
+              ]
+            },
+            tab.id
+          );
+        })
+      }
+    ),
+    filteredNotifications.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
       EmptyState,
       {
         illustration: "notifications",
-        title: isFr ? "Tu es à jour !" : "You're all caught up!",
-        description: isFr ? "Aucune alerte en attente. Vos prochains rappels de révision, défis et messages apparaîtront ici." : "No pending alerts. Your upcoming study reminders, peer battles, and messages will appear here."
-      }
-    ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
-      pagedNotifications.map((n2) => {
-        const meta = getNotificationMeta(n2);
-        const Icon2 = meta.icon;
-        return /* @__PURE__ */ jsxRuntimeExports.jsx(
-          MindoraCard,
+        title: activeTab === "all" ? isFr ? "Tu es à jour !" : "You're all caught up!" : isFr ? "Aucune alerte dans cette catégorie" : "No alerts in this category",
+        description: activeTab === "all" ? isFr ? "Aucune alerte en attente. Vos prochains rappels de révision, défis, amis et messages apparaîtront ici." : "No pending alerts. Your upcoming study reminders, peer battles, friends, and messages will appear here." : isFr ? "Essayez un autre onglet ou revenez à la vue Tout pour voir l'ensemble de vos notifications." : "Try another tab or return to All to view your complete notification history.",
+        action: activeTab !== "all" ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
           {
+            type: "button",
             onClick: () => {
-              if (!n2.read) markNotificationRead(n2.id);
-              if (n2.targetRoute) navigate(n2.targetRoute);
+              setActiveTab("all");
+              setNotifPage(1);
             },
-            className: `rounded-2xl p-4 transition ${!n2.read ? "border-indigo-300 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-950/25" : ""}`,
-            children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3", children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "div",
-                {
-                  className: `flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${meta.tone}`,
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4" })
-                }
-              ),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-1.5", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-2", children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2", children: [
-                    !n2.read && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                      "span",
-                      {
-                        "aria-label": isFr ? "Non lue" : "Unread",
-                        className: "h-2 w-2 shrink-0 rounded-full bg-indigo-600 dark:bg-indigo-400"
-                      }
-                    ),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-display text-sm font-bold text-slate-900 dark:text-white", children: isFr ? n2.titleFr : n2.title })
+            className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            children: isFr ? "Voir toutes les notifications" : "Show all notifications"
+          }
+        ) : void 0
+      }
+    ) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-5", children: [
+      groupedByDay.map((group) => /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: "space-y-3", "aria-label": group.label, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-[#94A3B8]", children: group.label }),
+        group.items.map((n2) => {
+          const meta = getNotificationMeta(n2);
+          const Icon2 = meta.icon;
+          const timeLabel = !Number.isNaN(Date.parse(n2.createdAt)) ? new Date(n2.createdAt).toLocaleTimeString(isFr ? "fr-FR" : "en-US", {
+            hour: "2-digit",
+            minute: "2-digit"
+          }) : n2.createdAt;
+          return /* @__PURE__ */ jsxRuntimeExports.jsx(
+            MindoraCard,
+            {
+              onClick: () => {
+                if (!n2.read) markNotificationRead(n2.id);
+                if (n2.targetRoute) navigate(n2.targetRoute);
+              },
+              className: `rounded-2xl p-4 transition ${!n2.read ? "border-indigo-300 bg-indigo-50/50 dark:border-indigo-800 dark:bg-indigo-950/25" : ""}`,
+              children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-3", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "div",
+                  {
+                    className: `flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${meta.tone}`,
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4" })
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-1.5", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-baseline justify-between gap-2", children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2", children: [
+                      !n2.read && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "span",
+                        {
+                          "aria-label": isFr ? "Non lue" : "Unread",
+                          className: "h-2.5 w-2.5 shrink-0 rounded-full bg-indigo-600 dark:bg-indigo-400"
+                        }
+                      ),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate font-display text-sm font-bold text-slate-900 dark:text-white", children: isFr ? n2.titleFr : n2.title })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-mono text-[11px] text-slate-600 tabular-nums dark:text-[#94A3B8]", children: timeLabel })
                   ] }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-mono text-[11px] text-slate-400 tabular-nums", children: n2.createdAt })
-                ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-slate-600 break-words dark:text-slate-400", children: isFr ? n2.bodyFr : n2.body }),
-                (n2.targetRoute || !n2.read) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 pt-1", children: [
-                  n2.targetRoute ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-indigo-600 dark:text-indigo-400", children: isFr ? "Ouvrir →" : "Open →" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", {}),
-                  !n2.read && /* @__PURE__ */ jsxRuntimeExports.jsx(
-                    "button",
-                    {
-                      type: "button",
-                      onClick: (e2) => {
-                        e2.stopPropagation();
-                        markNotificationRead(n2.id);
-                      },
-                      className: "min-h-[44px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200 dark:hover:bg-[#1E2433]",
-                      children: isFr ? "Marquer lu" : "Mark read"
-                    }
-                  )
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-slate-700 break-words dark:text-slate-300", children: isFr ? n2.bodyFr : n2.body }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-2 pt-1", children: [
+                    n2.targetRoute ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-xs font-semibold text-indigo-700 dark:text-[#818CF8]", children: isFr ? "Ouvrir →" : "Open →" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", {}),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        onClick: (e2) => {
+                          e2.stopPropagation();
+                          if (n2.read) markNotificationUnread(n2.id);
+                          else markNotificationRead(n2.id);
+                        },
+                        className: "min-h-[44px] rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-slate-200 dark:hover:bg-[#1E2433]",
+                        children: n2.read ? isFr ? "Marquer non lu" : "Mark unread" : isFr ? "Marquer lu" : "Mark read"
+                      }
+                    )
+                  ] })
                 ] })
               ] })
-            ] })
-          },
-          n2.id
-        );
-      }),
+            },
+            n2.id
+          );
+        })
+      ] }, group.key)),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         PaginationBar,
         {
           page: safeNotifPage,
-          totalItems: state.notifications.length,
+          totalItems: filteredNotifications.length,
           pageSize: NOTIFS_PAGE_SIZE,
           onPageChange: setNotifPage
         }
       )
     ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ResponsiveModal,
+      {
+        open: showSettingsGuide,
+        onClose: () => setShowSettingsGuide(false),
+        title: settingsGuide.title,
+        subtitle: settingsGuide.summary,
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { className: "space-y-2.5 text-sm text-slate-700 dark:text-[#E2E8F0]", children: settingsGuide.steps.map((step, idx) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "li",
+            {
+              className: "flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 font-mono text-xs font-bold text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]", children: idx + 1 }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "pt-0.5 leading-relaxed", children: step })
+              ]
+            },
+            step
+          )) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end gap-2", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => setShowSettingsGuide(false),
+              className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+              children: isFr ? "J'ai compris" : "Got it"
+            }
+          ) })
+        ] })
+      }
+    ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-base font-bold text-slate-900 dark:text-white", children: isFr ? "Préférences d'alertes par type" : "Alert Preferences by Type" }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 border-b border-slate-100 pb-4 dark:border-[#2D3748]", children: [
@@ -97152,7 +97963,7 @@ const ChatMessageList = ({
         type: "button",
         disabled: loadingMore,
         onClick: onLoadMore,
-        className: "btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]",
+        className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]",
         children: [
           loadingMore && /* @__PURE__ */ jsxRuntimeExports.jsx(LoaderCircle, { className: "h-3.5 w-3.5 animate-spin" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: loadingMore ? isFr ? "Chargement..." : "Loading..." : isFr ? "Charger les messages plus anciens" : "Load older messages" })
@@ -97335,7 +98146,7 @@ const ChatMessageList = ({
                         onClick: () => setReactionPickerFor((prev) => prev === m2.id ? null : m2.id),
                         title: isFr ? "Réagir" : "React",
                         "aria-label": isFr ? "Réagir" : "React",
-                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-500 dark:hover:bg-slate-800",
+                        className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-slate-800",
                         children: /* @__PURE__ */ jsxRuntimeExports.jsx(SmilePlus, { className: "h-3.5 w-3.5" })
                       }
                     ),
@@ -97346,7 +98157,7 @@ const ChatMessageList = ({
                         onClick: () => onReply(m2),
                         title: isFr ? "Répondre" : "Reply",
                         "aria-label": isFr ? "Répondre" : "Reply",
-                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800",
+                        className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:text-[#94A3B8] dark:hover:bg-slate-800",
                         children: /* @__PURE__ */ jsxRuntimeExports.jsx(Reply, { className: "h-3.5 w-3.5" })
                       }
                     ),
@@ -97357,7 +98168,7 @@ const ChatMessageList = ({
                         onClick: () => startEdit(m2),
                         title: isFr ? "Modifier" : "Edit",
                         "aria-label": isFr ? "Modifier" : "Edit",
-                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800",
+                        className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:text-[#94A3B8] dark:hover:bg-slate-800",
                         children: /* @__PURE__ */ jsxRuntimeExports.jsx(PenLine, { className: "h-3.5 w-3.5" })
                       }
                     ),
@@ -97368,7 +98179,7 @@ const ChatMessageList = ({
                         onClick: () => onDelete(m2.id),
                         title: isFr ? "Supprimer" : "Delete",
                         "aria-label": isFr ? "Supprimer" : "Delete",
-                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800",
+                        className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-slate-800",
                         children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" })
                       }
                     ),
@@ -97379,7 +98190,7 @@ const ChatMessageList = ({
                         onClick: () => onReport(m2),
                         title: isFr ? "Signaler ce message" : "Report message",
                         "aria-label": isFr ? "Signaler ce message" : "Report message",
-                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-600 dark:hover:bg-slate-800",
+                        className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-amber-600 dark:text-[#94A3B8] dark:hover:bg-slate-800",
                         children: /* @__PURE__ */ jsxRuntimeExports.jsx(Flag, { className: "h-3.5 w-3.5" })
                       }
                     ),
@@ -97390,7 +98201,7 @@ const ChatMessageList = ({
                         onClick: () => onBlockUser(m2),
                         title: isFr ? "Bloquer cet utilisateur" : "Block user",
                         "aria-label": isFr ? "Bloquer cet utilisateur" : "Block user",
-                        className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800",
+                        className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-slate-800",
                         children: /* @__PURE__ */ jsxRuntimeExports.jsx(Ban, { className: "h-3.5 w-3.5" })
                       }
                     )
@@ -97403,11 +98214,12 @@ const ChatMessageList = ({
                 "button",
                 {
                   type: "button",
+                  "aria-label": isFr ? `Réagir avec ${emoji}` : `React with ${emoji}`,
                   onClick: async () => {
                     setReactionPickerFor(null);
                     await onReact(m2.id, emoji);
                   },
-                  className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-slate-100 dark:hover:bg-slate-700",
+                  className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-base hover:bg-slate-100 dark:hover:bg-slate-700",
                   children: emoji
                 },
                 emoji
@@ -97418,8 +98230,8 @@ const ChatMessageList = ({
                   type: "button",
                   "aria-label": isFr ? "Fermer" : "Close",
                   onClick: () => setReactionPickerFor(null),
-                  className: "inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700",
-                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-3.5 w-3.5" })
+                  className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-slate-700",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
                 }
               )
             ] }),
@@ -97453,11 +98265,19 @@ const ChatMessageList = ({
         m2.id
       );
     }),
-    typingUsers.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs font-medium italic text-indigo-600 dark:text-indigo-400", children: [
-      typingUsers.join(", "),
-      " ",
-      isFr ? "est en train d'écrire..." : "is typing..."
-    ] }),
+    typingUsers.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "p",
+      {
+        role: "status",
+        "aria-live": "polite",
+        className: "text-xs font-medium italic text-indigo-600 dark:text-indigo-400",
+        children: [
+          typingUsers.join(", "),
+          " ",
+          typingUsers.length > 1 ? isFr ? "sont en train d'écrire..." : "are typing..." : isFr ? "est en train d'écrire..." : "is typing..."
+        ]
+      }
+    ),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: endRef }),
     reactionDetail && /* @__PURE__ */ jsxRuntimeExports.jsx(
       "div",
@@ -97487,7 +98307,7 @@ const ChatMessageList = ({
                     type: "button",
                     "aria-label": isFr ? "Fermer" : "Close",
                     onClick: () => setReactionDetail(null),
-                    className: "inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]",
+                    className: "inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]",
                     children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
                   }
                 )
@@ -97787,7 +98607,7 @@ const ChatComposer = ({
           type: "button",
           onClick: clearPendingAttachment,
           "aria-label": isFr ? "Retirer la pièce jointe" : "Remove attachment",
-          className: "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700",
+          className: "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200 hover:text-slate-700 dark:text-[#94A3B8] dark:hover:bg-slate-700",
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
         }
       )
@@ -102000,7 +102820,7 @@ const AdminCommunityView = () => {
             {
               type: "button",
               onClick: () => setDeleteTarget(post),
-              className: "btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 whitespace-nowrap shrink-0 dark:border-rose-900/60 dark:bg-[#0A0E1A] dark:text-rose-400",
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 whitespace-nowrap shrink-0 dark:border-rose-900/60 dark:bg-[#0A0E1A] dark:text-rose-400",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-3.5 w-3.5" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Supprimer" : "Remove" })
@@ -102204,10 +103024,12 @@ const AchievementBadgeSvg = ({
   );
 };
 const AchievementsView = () => {
-  const { state, goBack } = useMindora();
+  const { state, goBack, activateStreakShield, isOffline, backendOffline } = useMindora();
   const s2 = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const networkUnavailable = isOffline || backendOffline;
   const [filter2, setFilter] = reactExports.useState("all");
+  const [activatingShield, setActivatingShield] = reactExports.useState(false);
   const unlockedMap = reactExports.useMemo(() => {
     const map = /* @__PURE__ */ new Map();
     for (const ua2 of state.userAchievements) {
@@ -102273,6 +103095,44 @@ const AchievementsView = () => {
         ] })
       ] })
     ] }),
+    (() => {
+      const shield = state.user.streakShield || {
+        available: true,
+        status: "ready"
+      };
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-wrap items-center justify-between gap-3 p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "div",
+            {
+              className: `flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${shield.status === "active_today" ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400" : shield.available ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-[#818CF8]" : "bg-slate-100 text-slate-500 dark:bg-[#1E2433] dark:text-[#94A3B8]"}`,
+              children: shield.status === "active_today" ? /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "h-5 w-5" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-5 w-5" })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-sm font-bold text-slate-900 dark:text-white", children: shield.status === "active_today" ? isFr ? "Série protégée aujourd'hui" : "Streak protected today" : shield.available ? isFr ? "Bouclier de série disponible" : "Streak Shield available" : isFr ? "Bouclier déjà utilisé cette semaine" : "Streak Shield used this week" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-[#94A3B8]", children: shield.available ? isFr ? "1 bouclier par semaine pour sauver votre série en cas de jour manqué." : "1 shield per week to save your streak if you miss a day." : isFr ? `Prochain bouclier disponible le ${shield.nextAvailableAt || "—"}` : `Next shield unlocks on ${shield.nextAvailableAt || "—"}` })
+          ] })
+        ] }),
+        shield.available && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            disabled: activatingShield || networkUnavailable,
+            onClick: async () => {
+              setActivatingShield(true);
+              await activateStreakShield();
+              setActivatingShield(false);
+            },
+            className: "btn-interactive inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ShieldCheck, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: activatingShield ? s2.common.loading : isFr ? "Protéger ma série" : "Protect Streak" })
+            ]
+          }
+        )
+      ] });
+    })(),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: tabs.map((tab) => {
       const active = filter2 === tab.id;
       return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -102348,6 +103208,7 @@ const BattlesListView = () => {
     navigate,
     searchPeers,
     createBattle,
+    rematchBattle,
     acceptBattle,
     declineBattle,
     isOffline,
@@ -102368,6 +103229,7 @@ const BattlesListView = () => {
   const [questionCount, setQuestionCount] = reactExports.useState(10);
   const [statusFilter, setStatusFilter] = reactExports.useState("all");
   const [creating, setCreating] = reactExports.useState(false);
+  const [rematchingId, setRematchingId] = reactExports.useState(null);
   const battleSummary = reactExports.useMemo(() => {
     let won = 0;
     let lost = 0;
@@ -102653,13 +103515,31 @@ const BattlesListView = () => {
                 peerName
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "shrink-0 text-right", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 flex-col items-end gap-1.5 text-right", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-display text-lg font-bold tabular-nums text-slate-900 dark:text-white", children: [
                 myScore,
                 " - ",
                 peerScore
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-400", children: isFr ? "Ouvrir l'arène" : "Enter Arena" })
+              b2.status === "finished" || b2.status === "declined" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  disabled: networkUnavailable || rematchingId === b2.id,
+                  onClick: async (e2) => {
+                    e2.stopPropagation();
+                    setRematchingId(b2.id);
+                    const next = await rematchBattle(b2.id);
+                    setRematchingId(null);
+                    if (next) navigate(`/battles/${next.id}`);
+                  },
+                  className: "btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-[#818CF8]",
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-3.5 w-3.5" }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: rematchingId === b2.id ? "..." : isFr ? "Revanche" : "Rematch" })
+                  ]
+                }
+              ) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-400", children: isFr ? "Ouvrir l'arène" : "Enter Arena" })
             ] })
           ]
         },
@@ -102763,6 +103643,7 @@ const BattleArenaView = ({ battleId }) => {
     goBack,
     navigate,
     fetchBattle,
+    rematchBattle,
     acceptBattle,
     declineBattle,
     submitBattleAnswer,
@@ -102780,6 +103661,7 @@ const BattleArenaView = ({ battleId }) => {
   const [currentIdx, setCurrentIdx] = reactExports.useState(0);
   const [remainingSec, setRemainingSec] = reactExports.useState(300);
   const [submitting, setSubmitting] = reactExports.useState(false);
+  const [rematching, setRematching] = reactExports.useState(false);
   const loadBattle = reactExports.useCallback(async () => {
     const b2 = await fetchBattle(battleId);
     if (b2) setBattle(b2);
@@ -102980,9 +103862,27 @@ const BattleArenaView = ({ battleId }) => {
         ] })
       ] })
     ] }),
-    battle.status === "declined" && /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "py-8 text-center", children: [
+    battle.status === "declined" && /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-3 py-8 text-center", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "mx-auto h-8 w-8 text-rose-500" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200", children: isFr ? "Ce défi a été refusé." : "This battle invitation was declined." })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold text-slate-700 dark:text-slate-200", children: isFr ? "Ce défi a été refusé." : "This battle invitation was declined." }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          disabled: rematching || networkUnavailable,
+          onClick: async () => {
+            setRematching(true);
+            const next = await rematchBattle(battle.id);
+            setRematching(false);
+            if (next) navigate(`/battles/${next.id}`);
+          },
+          className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: rematching ? "..." : isFr ? "Proposer une revanche" : "Send Rematch" })
+          ]
+        }
+      )
     ] }),
     battle.status === "active" && !iFinished && battle.questions[currentIdx] && /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-5", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400", children: [
@@ -103048,15 +103948,35 @@ const BattleArenaView = ({ battleId }) => {
           }
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "mt-2 font-display text-xl font-bold text-slate-900 dark:text-white", children: battle.winnerId === state.user.id ? isFr ? "Victoire ! +60 XP" : "Victory! +60 XP" : battle.winnerId === null ? isFr ? "Match nul ! +20 XP" : "Draw! +20 XP" : isFr ? "Défaite — continuez à vous entraîner ! +20 XP" : "Good effort! +20 XP" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-4 flex justify-center gap-3", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-          "button",
-          {
-            type: "button",
-            onClick: () => navigate("/leaderboard"),
-            className: "rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700",
-            children: isFr ? "Voir le classement" : "View Leaderboard"
-          }
-        ) })
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-4 flex flex-wrap justify-center gap-3", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              disabled: rematching || networkUnavailable,
+              onClick: async () => {
+                setRematching(true);
+                const next = await rematchBattle(battle.id);
+                setRematching(false);
+                if (next) navigate(`/battles/${next.id}`);
+              },
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: rematching ? "..." : isFr ? `Revanche (${battle.questions.length}Q · ${battle.subject})` : `Rematch (${battle.questions.length}Q · ${battle.subject})` })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/leaderboard"),
+              className: "btn-interactive inline-flex min-h-[44px] items-center rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700",
+              children: isFr ? "Voir le classement" : "View Leaderboard"
+            }
+          )
+        ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: battle.questions.map((q2, idx) => {
         const mine = myAnswers[q2.id];
@@ -105077,7 +105997,21 @@ const ProfileView = () => {
   const unlockedBadges = ((richData == null ? void 0 : richData.achievements) || []).slice(0, 6);
   const recentActivities = ((richData == null ? void 0 : richData.activities) || []).slice(0, 3);
   return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-3xl space-y-6", children: [
-    /* @__PURE__ */ jsxRuntimeExports.jsx(PageHeader, { title: s2.profile.title }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      PageHeader,
+      {
+        title: s2.profile.title,
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/profile/edit"),
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Éditer" : "Edit" })
+          }
+        )
+      }
+    ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "overflow-hidden p-0 sm:p-0", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative h-40 w-full bg-gradient-to-r from-indigo-600 via-violet-600 to-indigo-800", children: [
         state.user.coverUrl && /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -105756,6 +106690,7 @@ const EditProfileView = () => {
   const [specialty, setSpecialty] = reactExports.useState(user.specialty || "");
   const [subjects, setSubjects] = reactExports.useState(user.subjects);
   const [targetExamDate, setTargetExamDate] = reactExports.useState(user.targetExamDate || "");
+  const [datePickerTarget, setDatePickerTarget] = reactExports.useState(null);
   const [language, setLanguage] = reactExports.useState(user.language);
   const [aiStyle, setAiStyle] = reactExports.useState(user.aiStyle);
   const [subjectSearch, setSubjectSearch] = reactExports.useState("");
@@ -106009,13 +106944,16 @@ const EditProfileView = () => {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-slate-300", children: isFr ? "Date de naissance" : "Date of Birth" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "input",
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
             {
-              type: "date",
-              value: dateOfBirth,
-              onChange: (e2) => setDateOfBirth(e2.target.value),
-              className: "mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              type: "button",
+              onClick: () => setDatePickerTarget("dob"),
+              className: "mt-1.5 flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:hover:bg-[#1E2433]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono tabular-nums", children: dateOfBirth || (isFr ? "Choisir une date..." : "Select date...") }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" })
+              ]
             }
           )
         ] })
@@ -106163,17 +107101,38 @@ const EditProfileView = () => {
         ),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "block text-xs font-semibold text-slate-700 dark:text-slate-300", children: s2.planner.examDate }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "input",
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
             {
-              type: "date",
-              value: targetExamDate,
-              onChange: (e2) => setTargetExamDate(e2.target.value),
-              className: "mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+              type: "button",
+              onClick: () => setDatePickerTarget("exam"),
+              className: "mt-1.5 flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:hover:bg-[#1E2433]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono tabular-nums", children: targetExamDate || (isFr ? "Choisir une date..." : "Select exam date...") }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" })
+              ]
             }
           )
         ] })
       ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        DatePickerSheet,
+        {
+          open: datePickerTarget !== null,
+          onClose: () => setDatePickerTarget(null),
+          title: datePickerTarget === "dob" ? isFr ? "Date de naissance" : "Date of Birth" : s2.planner.examDate,
+          value: datePickerTarget === "dob" ? dateOfBirth : targetExamDate,
+          isFr,
+          allowYearJump: true,
+          allowClear: datePickerTarget === "dob",
+          hideQuickChoices: datePickerTarget === "dob",
+          maxDate: datePickerTarget === "dob" ? (/* @__PURE__ */ new Date()).toISOString().slice(0, 10) : void 0,
+          onSelect: (iso) => {
+            if (datePickerTarget === "dob") setDateOfBirth(iso);
+            else setTargetExamDate(iso);
+          }
+        }
+      ),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 sm:grid-cols-2", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           BottomSheetPicker,
@@ -106393,6 +107352,9 @@ const SettingsView = () => {
   const [loadingStorage, setLoadingStorage] = reactExports.useState(true);
   const [confirmPurgeOpen, setConfirmPurgeOpen] = reactExports.useState(false);
   const [purgingCache, setPurgingCache] = reactExports.useState(false);
+  const [notifPermState, setNotifPermState] = reactExports.useState("prompt");
+  const [notifGuideOpen, setNotifGuideOpen] = reactExports.useState(false);
+  const osNotifGuide = getOsNotificationSettingsGuide(isFr);
   const storageSectionRef = reactExports.useRef(null);
   const reloadStorageStats = reactExports.useCallback(async () => {
     setLoadingStorage(true);
@@ -106406,6 +107368,8 @@ const SettingsView = () => {
   }, []);
   reactExports.useEffect(() => {
     getLocalCrashLogs().then(setCrashLogs).catch(() => {
+    });
+    getNotificationPermissionState().then(setNotifPermState).catch(() => {
     });
     reloadStorageStats();
   }, [reloadStorageStats]);
@@ -106643,7 +107607,56 @@ const SettingsView = () => {
                 }
               )
             ] })
-          ] })
+          ] }),
+          notifPermState === "denied" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col justify-between gap-2.5 rounded-xl border border-amber-300 bg-amber-50/80 p-3 sm:flex-row sm:items-center dark:border-amber-800 dark:bg-amber-950/35", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-100", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(TriangleAlert, { className: "mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-bold", children: isFr ? "Notifications bloquées" : "Notifications blocked" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-amber-900 dark:text-amber-200", children: osNotifGuide.summary })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setNotifGuideOpen(true),
+                className: "btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-amber-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-[#0A0E1A]",
+                children: osNotifGuide.buttonLabel
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            ResponsiveModal,
+            {
+              open: notifGuideOpen,
+              onClose: () => setNotifGuideOpen(false),
+              title: osNotifGuide.title,
+              subtitle: osNotifGuide.summary,
+              children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("ol", { className: "space-y-2.5 text-sm text-slate-700 dark:text-[#E2E8F0]", children: osNotifGuide.steps.map((step, idx) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "li",
+                  {
+                    className: "flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 font-mono text-xs font-bold text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]", children: idx + 1 }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "pt-0.5 leading-relaxed", children: step })
+                    ]
+                  },
+                  step
+                )) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => setNotifGuideOpen(false),
+                    className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+                    children: isFr ? "J'ai compris" : "Got it"
+                  }
+                ) })
+              ] })
+            }
+          )
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "px-4 py-3.5 sm:px-5", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
           MindoraSwitch,
@@ -106898,6 +107911,21 @@ const SettingsView = () => {
             /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-2", children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(Info, { className: "h-4 w-4 text-indigo-600 dark:text-[#818CF8]" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: s2.profile.about })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 text-slate-400" })
+          ]
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate("/support"),
+          className: "flex min-h-[48px] w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Heart, { className: "h-4 w-4 text-rose-500" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Soutenir MINDORA (optionnel)" : "Support MINDORA (optional)" })
             ] }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(ChevronRight, { className: "h-4 w-4 text-slate-400" })
           ]
@@ -109672,7 +110700,7 @@ const AdminDashboardView = () => {
             type: "button",
             disabled: loading2fa,
             onClick: () => handleLoadOrRotateQr(false),
-            className: "btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50",
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(KeyRound, { className: "h-3.5 w-3.5" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: otpauthUrl ? isFr ? "Actualiser le QR 2FA" : "Refresh 2FA QR" : isFr ? "Afficher QR & Clé secrète 2FA" : "Show 2FA QR & Secret Key" })
@@ -109685,7 +110713,7 @@ const AdminDashboardView = () => {
             type: "button",
             disabled: loading2fa,
             onClick: () => handleLoadOrRotateQr(true),
-            className: "btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "h-3.5 w-3.5" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Régénérer le secret" : "Rotate Secret" })
@@ -111620,7 +112648,7 @@ const AdminFeedbackView = () => {
               type: "button",
               disabled: savingId === item.id,
               onClick: () => handleStatusChange(item.id, "resolved"),
-              className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50",
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Marquer comme traité" : "Mark Resolved" })
@@ -111632,7 +112660,7 @@ const AdminFeedbackView = () => {
               type: "button",
               disabled: savingId === item.id,
               onClick: () => handleStatusChange(item.id, "open"),
-              className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200",
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "h-3.5 w-3.5" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Rouvrir" : "Reopen" })
@@ -111645,7 +112673,7 @@ const AdminFeedbackView = () => {
               type: "button",
               disabled: savingId === item.id,
               onClick: () => handleStatusChange(item.id, "reviewed"),
-              className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-900 dark:text-indigo-300",
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-900 dark:text-indigo-300",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Check, { className: "h-3.5 w-3.5" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Marquer vu" : "Mark Reviewed" })
@@ -111665,7 +112693,7 @@ const AdminFeedbackView = () => {
                   setReplyMarkResolved(true);
                 }
               },
-              className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200",
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200",
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(MessageSquare, { className: "h-3.5 w-3.5" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Répondre (notif)" : "Reply & Notify" })
@@ -111746,8 +112774,9 @@ const AdminFeedbackView = () => {
               "button",
               {
                 type: "button",
+                "aria-label": isFr ? "Fermer" : "Close",
                 onClick: () => setPreviewUrl(null),
-                className: "flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-[#1E2433]",
+                className: "flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]",
                 children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
               }
             )
@@ -115151,6 +116180,7 @@ const AdminSubscriptionsView = () => {
   const [overrideTier, setOverrideTier] = reactExports.useState("Starter");
   const [overrideCredits, setOverrideCredits] = reactExports.useState(0);
   const [overrideExpiresAt, setOverrideExpiresAt] = reactExports.useState("");
+  const [expiryPickerOpen, setExpiryPickerOpen] = reactExports.useState(false);
   const [savingUserSub, setSavingUserSub] = reactExports.useState(false);
   const loadOverview = reactExports.useCallback(async () => {
     setLoading(true);
@@ -115650,13 +116680,29 @@ const AdminSubscriptionsView = () => {
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: "text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: isFr ? "Date d'expiration (AAAA-MM-JJ)" : "Expiry Date (YYYY-MM-DD)" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(
-                  "input",
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
                   {
-                    type: "date",
+                    type: "button",
+                    onClick: () => setExpiryPickerOpen(true),
+                    className: "mt-1.5 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:hover:bg-[#1E2433]",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono tabular-nums", children: overrideExpiresAt || (isFr ? "Choisir une date..." : "Select expiry date...") }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  DatePickerSheet,
+                  {
+                    open: expiryPickerOpen,
+                    onClose: () => setExpiryPickerOpen(false),
+                    title: isFr ? "Date d'expiration" : "Expiry Date",
                     value: overrideExpiresAt,
-                    onChange: (e2) => setOverrideExpiresAt(e2.target.value),
-                    className: "mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                    isFr,
+                    allowYearJump: true,
+                    allowClear: true,
+                    onSelect: setOverrideExpiresAt
                   }
                 )
               ] }),
@@ -116039,6 +117085,7 @@ const AdminAuditLogsView = () => {
   const [targetFilter, setTargetFilter] = reactExports.useState("");
   const [fromDate, setFromDate] = reactExports.useState("");
   const [toDate, setToDate] = reactExports.useState("");
+  const [openDateField, setOpenDateField] = reactExports.useState(null);
   const loadLogs = reactExports.useCallback(async () => {
     setLoading(true);
     const res = await adminFetchAuditLogs({
@@ -116163,7 +117210,7 @@ const AdminAuditLogsView = () => {
           {
             type: "button",
             onClick: resetFilters,
-            className: "inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
             children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(FunnelX, { className: "h-3.5 w-3.5" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réinitialiser" : "Reset" })
@@ -116256,37 +117303,53 @@ const AdminAuditLogsView = () => {
             className: "min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-semibold", children: isFr ? "Du" : "From" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "input",
-            {
-              type: "date",
-              value: fromDate,
-              onChange: (e2) => {
-                setFromDate(e2.target.value);
-                setPage(1);
-              },
-              className: "min-h-[42px] w-full bg-transparent text-xs text-slate-900 outline-none dark:text-white"
-            }
-          )
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "shrink-0 font-semibold", children: isFr ? "Au" : "To" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx(
-            "input",
-            {
-              type: "date",
-              value: toDate,
-              onChange: (e2) => {
-                setToDate(e2.target.value);
-                setPage(1);
-              },
-              className: "min-h-[42px] w-full bg-transparent text-xs text-slate-900 outline-none dark:text-white"
-            }
-          )
-        ] })
-      ] })
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setOpenDateField("from"),
+            className: "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2 truncate", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-[#818CF8]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Du" : "From" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono tabular-nums text-slate-900 dark:text-white", children: fromDate || (isFr ? "Toutes" : "Any") })
+            ] })
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setOpenDateField("to"),
+            className: "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "inline-flex items-center gap-2 truncate", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Calendar, { className: "h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-[#818CF8]" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-semibold text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Au" : "To" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono tabular-nums text-slate-900 dark:text-white", children: toDate || (isFr ? "Toutes" : "Any") })
+            ] })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        DatePickerSheet,
+        {
+          open: openDateField !== null,
+          onClose: () => setOpenDateField(null),
+          title: openDateField === "from" ? isFr ? "Date de début" : "Start Date" : isFr ? "Date de fin" : "End Date",
+          value: openDateField === "from" ? fromDate : toDate,
+          isFr,
+          allowYearJump: true,
+          allowClear: true,
+          hideQuickChoices: true,
+          maxDate: openDateField === "from" && toDate ? toDate : void 0,
+          minDate: openDateField === "to" && fromDate ? fromDate : void 0,
+          onSelect: (iso) => {
+            if (openDateField === "from") setFromDate(iso);
+            else setToDate(iso);
+            setPage(1);
+          }
+        }
+      )
     ] }),
     loading ? /* @__PURE__ */ jsxRuntimeExports.jsx(CardListSkeleton, { cards: 5 }) : logs.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
       EmptyState,
@@ -116858,36 +117921,46 @@ const AdminReviewsView = () => {
   ] }) });
 };
 const PublicHomeView = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicHomeView-C5mxDogk.js"), true ? __vite__mapDeps([0,1]) : void 0).then((m2) => ({ default: m2.PublicHomeView }))
+  () => __vitePreload(() => import("./PublicHomeView-CA9knlET.js"), true ? __vite__mapDeps([0,1]) : void 0).then((m2) => ({ default: m2.PublicHomeView }))
 );
 const FeaturesPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.FeaturesPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.FeaturesPage }))
 );
 const PricingPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PricingPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PricingPage }))
 );
 const PublicHelpPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicHelpPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicHelpPage }))
 );
 const DownloadPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.DownloadPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.DownloadPage }))
 );
 const HowItWorksPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.HowItWorksPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.HowItWorksPage }))
+);
+const ReviewsPage = reactExports.lazy(
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ReviewsPage }))
 );
 const PublicAboutPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicAboutPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicAboutPage }))
 );
 const ContactPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ContactPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ContactPage }))
 );
 const LegalPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.LegalPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.LegalPage }))
 );
 const NotFoundPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-DIfjVKWY.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.NotFoundPage }))
+  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.NotFoundPage }))
 );
 const PublicPageFallback = () => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen bg-[#F8FAFC] dark:bg-[#0A0E1A]", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mx-auto max-w-5xl px-4 py-12", children: /* @__PURE__ */ jsxRuntimeExports.jsx(DashboardSkeleton, {}) }) });
+const RedirectToRoute = ({ to: to2 }) => {
+  const { navigate } = useMindora();
+  React.useEffect(() => {
+    navigate(to2);
+  }, [navigate, to2]);
+  return null;
+};
 const RedirectToLogin = () => {
   const { navigate } = useMindora();
   React.useEffect(() => {
@@ -116895,6 +117968,23 @@ const RedirectToLogin = () => {
   }, [navigate]);
   return /* @__PURE__ */ jsxRuntimeExports.jsx(LoginScreen, {});
 };
+const PUBLIC_SHOWCASE_PATHS = [
+  "/",
+  "/welcome",
+  "/features",
+  "/how-it-works",
+  "/download",
+  "/faq",
+  "/reviews",
+  "/pricing",
+  "/contact",
+  "/help",
+  "/about",
+  "/privacy",
+  "/terms",
+  "/cookies",
+  "/404"
+];
 const PROTECTED_ROUTE_PREFIXES = [
   "/home",
   "/search",
@@ -116941,6 +118031,9 @@ const MindoraRouter = () => {
   const routePath = rawRoutePath.length > 1 && rawRoutePath.endsWith("/") ? rawRoutePath.slice(0, -1) : rawRoutePath;
   const searchParams = new URLSearchParams(queryString || "");
   const isNativeMobile = isCapacitorNative();
+  const webAppEnabled = isStudentWebAppEnabled();
+  const isAdminRoute = routePath === "/admin" || routePath.startsWith("/admin/");
+  const isPublicShowcaseRoute = !isNativeMobile && PUBLIC_SHOWCASE_PATHS.includes(routePath);
   reactExports.useEffect(() => {
     if (!isNativeMobile) return;
     if (!isLoadingWorkspace) {
@@ -116961,7 +118054,7 @@ const MindoraRouter = () => {
   if (routePath.startsWith("/shared/")) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(SharedChatView, { shareId: routePath.replace("/shared/", "") });
   }
-  if (isLoadingWorkspace) {
+  if (isLoadingWorkspace && !isPublicShowcaseRoute) {
     const isFr = state.language === AppLanguage.FR;
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen bg-[#F8FAFC] dark:bg-[#0A0E1A]", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-4xl space-y-5 px-4 py-12", children: [
       isSlowServerWakeup && /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -116989,7 +118082,7 @@ const MindoraRouter = () => {
       /* @__PURE__ */ jsxRuntimeExports.jsx(DashboardSkeleton, {})
     ] }) });
   }
-  if (workspaceError && !state.isAuthenticated && !isNativeMobile) {
+  if (workspaceError && !state.isAuthenticated && !isNativeMobile && !isPublicShowcaseRoute) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#0A0E1A]", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "w-full max-w-xl", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
       ErrorRetryCard,
       {
@@ -116999,7 +118092,7 @@ const MindoraRouter = () => {
       }
     ) }) });
   }
-  if (state.maintenance.enabled) {
+  if (state.maintenance.enabled && !isPublicShowcaseRoute) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(MaintenanceScreen, {});
   }
   const renderPublicStandalone = () => {
@@ -117012,6 +118105,7 @@ const MindoraRouter = () => {
     if (routePath === "/how-it-works") return /* @__PURE__ */ jsxRuntimeExports.jsx(HowItWorksPage, {});
     if (routePath === "/download") return /* @__PURE__ */ jsxRuntimeExports.jsx(DownloadPage, {});
     if (routePath === "/faq") return /* @__PURE__ */ jsxRuntimeExports.jsx(PublicHelpPage, {});
+    if (routePath === "/reviews") return /* @__PURE__ */ jsxRuntimeExports.jsx(ReviewsPage, {});
     if (routePath === "/pricing") return /* @__PURE__ */ jsxRuntimeExports.jsx(PricingPage, {});
     if (routePath === "/contact") return /* @__PURE__ */ jsxRuntimeExports.jsx(ContactPage, {});
     if (routePath === "/404") return /* @__PURE__ */ jsxRuntimeExports.jsx(NotFoundPage, {});
@@ -117019,18 +118113,22 @@ const MindoraRouter = () => {
   };
   if (!state.isAuthenticated) {
     let authScreen = null;
-    if (routePath === "/register") authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(RegisterScreen, {});
-    else if (routePath === "/verify-otp") authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(VerifyOtpScreen, {});
-    else if (isNativeMobile) {
-      if (!welcomeOnboardingDone && !["/login", "/register", "/verify-otp"].includes(routePath)) {
-        authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(WelcomeScreen, {});
-      } else {
+    if (isNativeMobile || webAppEnabled) {
+      if (routePath === "/register") authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(RegisterScreen, {});
+      else if (routePath === "/verify-otp") authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(VerifyOtpScreen, {});
+      else if (isNativeMobile) {
+        if (!welcomeOnboardingDone && !["/login", "/register", "/verify-otp"].includes(routePath)) {
+          authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(WelcomeScreen, {});
+        } else {
+          authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(LoginScreen, {});
+        }
+      } else if (routePath === "/login" || isAdminRoute) {
         authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(LoginScreen, {});
       }
-    } else if (routePath === "/welcome") {
-      authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(WelcomeScreen, {});
-    } else if (routePath === "/login" || routePath === "/admin" || routePath.startsWith("/admin/")) {
+    } else if (routePath === "/login" || isAdminRoute) {
       authScreen = /* @__PURE__ */ jsxRuntimeExports.jsx(LoginScreen, {});
+    } else if (routePath === "/register" || routePath === "/verify-otp") {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(RedirectToRoute, { to: "/download" });
     }
     if (authScreen) {
       return /* @__PURE__ */ jsxRuntimeExports.jsx(MotionConfig, { reducedMotion: "user", children: /* @__PURE__ */ jsxRuntimeExports.jsx(AnimatePresence, { mode: "wait", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -117050,6 +118148,9 @@ const MindoraRouter = () => {
       (prefix) => routePath === prefix || routePath.startsWith(`${prefix}/`) || prefix.endsWith("/") && routePath.startsWith(prefix)
     );
     if (isProtected) {
+      if (!webAppEnabled && !isAdminRoute) {
+        return /* @__PURE__ */ jsxRuntimeExports.jsx(RedirectToRoute, { to: "/download" });
+      }
       return /* @__PURE__ */ jsxRuntimeExports.jsx(RedirectToLogin, {});
     }
     const pub = renderPublicStandalone() || (routePath === "/help" || routePath === "/faq" ? /* @__PURE__ */ jsxRuntimeExports.jsx(PublicHelpPage, {}) : routePath === "/about" ? /* @__PURE__ */ jsxRuntimeExports.jsx(PublicAboutPage, {}) : /* @__PURE__ */ jsxRuntimeExports.jsx(NotFoundPage, {}));
@@ -117068,9 +118169,13 @@ const MindoraRouter = () => {
     ) });
   }
   const isLegalRoute = ["/privacy", "/terms", "/cookies"].includes(routePath);
-  const standaloneForAuthed = isLegalRoute || !isNativeMobile && routePath !== "/" && routePath !== "/welcome" && ["/features", "/how-it-works", "/download", "/faq", "/pricing", "/contact", "/404"].includes(routePath) ? renderPublicStandalone() : null;
+  const standaloneForAuthed = isLegalRoute || !isNativeMobile && routePath !== "/" && routePath !== "/welcome" && ["/features", "/how-it-works", "/download", "/faq", "/reviews", "/pricing", "/contact", "/404"].includes(routePath) ? renderPublicStandalone() : null;
   if (standaloneForAuthed) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.Suspense, { fallback: /* @__PURE__ */ jsxRuntimeExports.jsx(PublicPageFallback, {}), children: standaloneForAuthed });
+  }
+  if (!webAppEnabled && !isAdminRoute && !isPublicShowcaseRoute) {
+    const isAdminUser = Boolean(state.user.role && state.user.role !== "student");
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(RedirectToRoute, { to: isAdminUser ? "/admin" : "/download" });
   }
   const renderMainScreen = () => {
     if (routePath === "/home" || routePath === "/") return /* @__PURE__ */ jsxRuntimeExports.jsx(HomeView, {});
@@ -117183,7 +118288,7 @@ const MindoraRouter = () => {
     if (routePath === "/about") return /* @__PURE__ */ jsxRuntimeExports.jsx(AboutView, {});
     return /* @__PURE__ */ jsxRuntimeExports.jsx(HomeView, {});
   };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(LayoutShell, { children: renderMainScreen() });
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(LayoutShell, { fullBleed: routePath === "/ai", children: renderMainScreen() });
 };
 function App() {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraProvider, { children: [

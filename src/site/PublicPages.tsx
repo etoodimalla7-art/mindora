@@ -271,10 +271,10 @@ export const FeaturesPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => navigate("/register")}
+            onClick={() => navigate("/reviews")}
             className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-7 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
           >
-            <span>{copy.hero.ctaWebApp}</span>
+            <span>{copy.reviews.title}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -499,11 +499,11 @@ export const DownloadPage: React.FC = () => {
                   </a>
                   <button
                     type="button"
-                    onClick={() => navigate("/register")}
+                    onClick={() => navigate("/features")}
                     className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/35 bg-indigo-950/30 px-4 text-xs font-semibold text-white transition hover:bg-indigo-950/50"
                   >
                     <Globe className="h-4 w-4" />
-                    <span>{isFr ? "Utiliser la Web App" : "Open Web App"}</span>
+                    <span>{copy.nav.features}</span>
                   </button>
                 </div>
 
@@ -773,10 +773,10 @@ export const HowItWorksPage: React.FC = () => {
           </button>
           <button
             type="button"
-            onClick={() => navigate("/register")}
+            onClick={() => navigate("/faq")}
             className="inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-7 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
           >
-            <span>{copy.hero.ctaWebApp}</span>
+            <span>{copy.nav.help}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </div>
@@ -871,14 +871,14 @@ export const PricingPage: React.FC = () => {
                 </div>
                 <button
                   type="button"
-                  onClick={() => navigate("/register")}
+                  onClick={() => navigate("/download")}
                   className={`mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${
                     isPopular
                       ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
                       : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
                   }`}
                 >
-                  {copy.pricing.choosePlan}
+                  {copy.nav.download}
                 </button>
               </div>
             );
@@ -1644,6 +1644,123 @@ export const LegalPage: React.FC<{ variant: "privacy" | "terms" | "cookies" }> =
           ))}
         </div>
       </article>
+    </PublicShell>
+  );
+};
+
+export const ReviewsPage: React.FC = () => {
+  const { state, navigate, refreshPublicSiteData } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const reviews = state.publicReviews || [];
+
+  usePageSeo({
+    title: `${copy.reviews.title} — MINDORA`,
+    description: copy.reviews.subtitle,
+    path: "/reviews",
+    language: state.language,
+  });
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "reviews", lang: state.language });
+    refreshPublicSiteData();
+  }, [refreshPublicSiteData, state.language]);
+
+  const avg =
+    reviews.length > 0
+      ? (reviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1)
+      : null;
+
+  return (
+    <PublicShell>
+      <section className="py-16 lg:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="max-w-2xl">
+              <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+                {copy.reviews.title}
+              </h1>
+              <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+                {copy.reviews.subtitle}
+              </p>
+            </div>
+            {avg && (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900">
+                <p className="font-display text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white">
+                  {avg} / 5
+                </p>
+                <p className="text-xs text-slate-500 tabular-nums">
+                  {reviews.length} {copy.reviews.countLabel}
+                </p>
+              </div>
+            )}
+          </div>
+
+          {reviews.length === 0 ? (
+            <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+              <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {copy.reviews.emptyTitle}
+              </p>
+              <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-400">
+                {copy.reviews.emptyDescription}
+              </p>
+              <button
+                type="button"
+                onClick={() => navigate("/download")}
+                className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-xs font-semibold text-white hover:bg-[#4338CA]"
+              >
+                <Download className="h-4 w-4" />
+                <span>{copy.nav.download}</span>
+              </button>
+            </div>
+          ) : (
+            <div className="mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {reviews.map((rev) => (
+                <article
+                  key={rev.id}
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div>
+                    <p className="font-mono text-xs font-bold text-amber-500 tabular-nums">
+                      {"★".repeat(Math.max(1, Math.min(5, Math.round(rev.rating))))}
+                    </p>
+                    <p className="mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                      “{rev.comment}”
+                    </p>
+                  </div>
+                  <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
+                    <div>
+                      <p className="font-bold text-slate-900 dark:text-white">{rev.userName}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {[rev.school, rev.city].filter(Boolean).join(" · ") || rev.level}
+                      </p>
+                    </div>
+                    <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      {rev.createdAt}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-12 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-6 text-center dark:border-indigo-900 dark:bg-indigo-950/30">
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+              {isFr
+                ? "Envie de tester MINDORA sur votre téléphone ?"
+                : "Ready to try MINDORA on your phone?"}
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate("/download")}
+              className="mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-xs font-semibold text-white hover:bg-[#4338CA]"
+            >
+              <Download className="h-4 w-4" />
+              <span>{copy.nav.download}</span>
+            </button>
+          </div>
+        </div>
+      </section>
     </PublicShell>
   );
 };

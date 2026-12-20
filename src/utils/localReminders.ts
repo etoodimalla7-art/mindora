@@ -8,6 +8,127 @@ const TEST_REMINDER_NOTIFICATION_ID = 10043;
 const CHANNEL_ID = "mindora_study_reminders";
 const PREFS_KEY = "mindora_local_reminder_prefs_v1";
 const LAST_IN_APP_DATE_KEY = "mindora_local_reminder_last_date_v1";
+const PERMISSION_ASKED_KEY = "mindora_notif_permission_asked_v1";
+
+export type NotificationPermissionState = "granted" | "denied" | "prompt" | "in_app";
+
+export function markNotificationPermissionAsked(): void {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(PERMISSION_ASKED_KEY, "1");
+    }
+  } catch {
+    // Ignore storage error
+  }
+}
+
+export function wasNotificationPermissionAsked(): boolean {
+  try {
+    if (typeof window !== "undefined") {
+      return window.localStorage.getItem(PERMISSION_ASKED_KEY) === "1";
+    }
+  } catch {
+    // Ignore
+  }
+  return false;
+}
+
+export async function getNotificationPermissionState(): Promise<NotificationPermissionState> {
+  if (isCapacitorNative() && isPluginAvailable("LocalNotifications")) {
+    try {
+      const perm = await LocalNotifications.checkPermissions();
+      if (perm.display === "granted") return "granted";
+      if (perm.display === "denied") return "denied";
+      return "prompt";
+    } catch {
+      return "in_app";
+    }
+  }
+  if (typeof window !== "undefined" && typeof Notification !== "undefined") {
+    if (Notification.permission === "granted") return "granted";
+    if (Notification.permission === "denied") return "denied";
+    return "prompt";
+  }
+  return "in_app";
+}
+
+export function getOsNotificationSettingsGuide(isFr: boolean): {
+  platform: "android" | "ios" | "web";
+  title: string;
+  summary: string;
+  steps: string[];
+  buttonLabel: string;
+} {
+  if (isCapacitorNative()) {
+    const userAgent = typeof navigator !== "undefined" ? navigator.userAgent : "";
+    const isIos = /iPad|iPhone|iPod/i.test(userAgent);
+    if (isIos) {
+      return {
+        platform: "ios",
+        title: isFr ? "Réactiver les notifications (iOS)" : "Re-enable Notifications (iOS)",
+        summary: isFr
+          ? "Les notifications sont bloquées dans les Réglages de votre iPhone/iPad. MINDORA ne vous redemandera pas la permission en boucle."
+          : "Notifications are blocked in your iPhone/iPad Settings. MINDORA will not keep prompting you.",
+        steps: isFr
+          ? [
+              "Ouvrez l'app Réglages de votre appareil iOS.",
+              "Faites défiler jusqu'à « MINDORA ».",
+              "Touchez « Notifications ».",
+              "Activez « Autoriser les notifications » puis revenez dans MINDORA.",
+            ]
+          : [
+              "Open the iOS Settings app on your device.",
+              "Scroll down and tap \"MINDORA\".",
+              "Tap \"Notifications\".",
+              "Enable \"Allow Notifications\", then return to MINDORA.",
+            ],
+        buttonLabel: isFr ? "Ouvrir les paramètres" : "Open Settings",
+      };
+    }
+    return {
+      platform: "android",
+      title: isFr ? "Réactiver les notifications (Android)" : "Re-enable Notifications (Android)",
+      summary: isFr
+        ? "Les notifications sont désactivées dans les paramètres Android (13+). MINDORA ne vous redemandera pas l'autorisation en boucle."
+        : "Notifications are disabled in Android (13+) settings. MINDORA will not keep prompting you.",
+      steps: isFr
+        ? [
+            "Ouvrez les Paramètres de votre téléphone Android.",
+            "Allez dans « Applications » → « MINDORA ».",
+            "Touchez « Notifications ».",
+            "Activez « Toutes les notifications MINDORA » puis revenez dans l'app.",
+          ]
+        : [
+            "Open your Android device Settings.",
+            "Go to \"Apps\" → \"MINDORA\".",
+            "Tap \"Notifications\".",
+            "Toggle on \"All MINDORA notifications\", then return to the app.",
+          ],
+      buttonLabel: isFr ? "Ouvrir les paramètres" : "Open Settings",
+    };
+  }
+  return {
+    platform: "web",
+    title: isFr ? "Réactiver les notifications (Navigateur)" : "Re-enable Notifications (Browser)",
+    summary: isFr
+      ? "Votre navigateur bloque actuellement les notifications pour MINDORA. Nous ne vous redemanderons plus automatiquement."
+      : "Your browser currently blocks notifications for MINDORA. We will not prompt you again automatically.",
+    steps: isFr
+      ? [
+          "Cliquez sur l'icône de cadenas ou de paramètres à gauche de la barre d'adresse.",
+          "Repérez la ligne « Notifications ».",
+          "Sélectionnez « Autoriser ».",
+          "Actualisez ensuite la page pour appliquer le changement.",
+        ]
+      : [
+          "Click the lock or site-settings icon next to the address bar.",
+          "Find the \"Notifications\" permission.",
+          "Switch it to \"Allow\".",
+          "Refresh this page to apply the change.",
+        ],
+    buttonLabel: isFr ? "Ouvrir les paramètres" : "Open Settings",
+  };
+}
 
 export interface LocalReminderPrefs {
   enabled: boolean;
@@ -224,7 +345,15 @@ export async function syncLocalStudyReminder(params: {
     }
 
     let perm = await LocalNotifications.checkPermissions();
-    if (perm.display !== "granted" && params.requestPermission) {
+    if (perm.display === "denied") {
+      // Never re-prompt in a loop when OS permission is already denied
+      return {
+        mode: "in_app",
+        permission: "denied",
+      };
+    }
+    if (perm.display !== "granted" && params.requestPermission && !wasNotificationPermissionAsked()) {
+      markNotificationPermissionAsked();
       perm = await LocalNotifications.requestPermissions();
     }
 
@@ -279,7 +408,12 @@ export async function triggerTestStudyReminder(params: {
   if (isCapacitorNative() && isPluginAvailable("LocalNotifications")) {
     try {
       let perm = await LocalNotifications.checkPermissions();
+      if (perm.display === "denied") {
+        // Respect OS denial and fall back quietly to in-app preview
+        return "in_app";
+      }
       if (perm.display !== "granted") {
+        markNotificationPermissionAsked();
         perm = await LocalNotifications.requestPermissions();
       }
       if (perm.display === "granted") {

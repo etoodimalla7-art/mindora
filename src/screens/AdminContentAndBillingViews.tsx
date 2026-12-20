@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Bell,
+  Calendar,
   CheckCircle2,
   Coins,
   CreditCard,
@@ -36,6 +37,7 @@ import {
   isAdminRole,
 } from "../types/mindora";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
+import { DatePickerSheet } from "../components/PlannerCalendarWidgets";
 import {
   EmptyState,
   MindoraCard,
@@ -1454,6 +1456,7 @@ export const AdminSubscriptionsView: React.FC = () => {
   const [overrideTier, setOverrideTier] = useState<"Starter" | "Scholar Plus" | "Distinction Pro">("Starter");
   const [overrideCredits, setOverrideCredits] = useState<number>(0);
   const [overrideExpiresAt, setOverrideExpiresAt] = useState<string>("");
+  const [expiryPickerOpen, setExpiryPickerOpen] = useState(false);
   const [savingUserSub, setSavingUserSub] = useState(false);
 
   const loadOverview = useCallback(async () => {
@@ -2038,11 +2041,25 @@ export const AdminSubscriptionsView: React.FC = () => {
               <label className="text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]">
                 {isFr ? "Date d'expiration (AAAA-MM-JJ)" : "Expiry Date (YYYY-MM-DD)"}
               </label>
-              <input
-                type="date"
+              <button
+                type="button"
+                onClick={() => setExpiryPickerOpen(true)}
+                className="mt-1.5 flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:hover:bg-[#1E2433]"
+              >
+                <span className="font-mono tabular-nums">
+                  {overrideExpiresAt || (isFr ? "Choisir une date..." : "Select expiry date...")}
+                </span>
+                <Calendar className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+              </button>
+              <DatePickerSheet
+                open={expiryPickerOpen}
+                onClose={() => setExpiryPickerOpen(false)}
+                title={isFr ? "Date d'expiration" : "Expiry Date"}
                 value={overrideExpiresAt}
-                onChange={(e) => setOverrideExpiresAt(e.target.value)}
-                className="mt-1.5 min-h-[44px] w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
+                isFr={isFr}
+                allowYearJump
+                allowClear
+                onSelect={setOverrideExpiresAt}
               />
             </div>
 

@@ -41,6 +41,8 @@ import {
   computeAdminMetrics,
   computeAdminOverview,
   computeLeaderboard,
+  computeStreakDays,
+  computeStreakShieldStatus,
   computeUserProgress,
   consumeQuotaUsage,
   countUserFollowers,
@@ -57,6 +59,7 @@ import {
   hashOtp,
   hashPassword,
   hydrateDbFromPostgres,
+  isoAddDaysServer,
   isValidAnalyticsEventName,
   parseAnalyticsPeriod,
   pushAdminActivityEvent,
@@ -2753,6 +2756,66 @@ async function startServer() {
       days30: calc(allSessions.filter((s) => s.scheduledDate >= start30 && s.scheduledDate <= today)),
       all: calc(allSessions),
       streakDays,
+    });
+  });
+
+  app.post("/api/users/me/streak-shield", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const user = db.users[req.user!.id];
+    if (!user) {
+      res.status(404).json({ error: "User not found." });
+      return;
+    }
+    const status = computeStreakShieldStatus(user);
+    if (!status.available) {
+      res.status(409).json({
+        error:
+          user.language === AppLanguage.FR
+            ? `Bouclier déjà utilisé. Prochain bouclier disponible le ${status.nextAvailableAt}.`
+            : `Streak shield already used. Next shield unlocks on ${status.nextAvailableAt}.`,
+        streakShield: status,
+      });
+      return;
+    }
+
+    const today = todayIsoDate();
+    const yesterday = isoAddDaysServer(today, -1);
+    const dayBeforeYesterday = isoAddDaysServer(today, -2);
+    const activitySet = new Set(user.activityDates || []);
+    if (!Array.isArray(user.streakProtectedDates)) {
+      user.streakProtectedDates = [];
+    }
+
+    // If yesterday was missed while day-before-yesterday had activity (or existing protected), rescue yesterday; otherwise arm today.
+    const protectDate =
+      !activitySet.has(yesterday) &&
+      (activitySet.has(dayBeforeYesterday) || user.streakProtectedDates.includes(dayBeforeYesterday))
+        ? yesterday
+        : today;
+
+    if (!user.streakProtectedDates.includes(protectDate)) {
+      user.streakProtectedDates.push(protectDate);
+    }
+    user.streakShieldUsedAt = today;
+    user.streakDays = computeStreakDays(user.activityDates, user.streakProtectedDates);
+
+    appendSecurityAuditLog({
+      event: "STREAK_SHIELD_USED",
+      category: "session",
+      actorId: user.id,
+      actorEmail: user.email,
+      actorName: user.name,
+      actorRole: user.role,
+      ip: req.ip,
+      details: `Protected date ${protectDate} (streakDays=${user.streakDays})`,
+    });
+    saveDb();
+
+    const nextStatus = computeStreakShieldStatus(user);
+    res.json({
+      protectedDate: protectDate,
+      streakShield: nextStatus,
+      user: sanitizeUser(user),
     });
   });
 
@@ -6295,6 +6358,19 @@ async function startServer() {
       post.upvotes = post.upvotes.filter((uid) => uid !== user.id);
     } else {
       post.upvotes.push(user.id);
+      if (post.authorId && post.authorId !== user.id) {
+        createUserNotificationAndPush({
+          userId: post.authorId,
+          type: "SYSTEM",
+          category: "COMMUNITY",
+          title: `${user.name} upvoted your post`,
+          titleFr: `${user.name} a voté pour votre publication`,
+          body: post.title.slice(0, 90),
+          bodyFr: post.title.slice(0, 90),
+          targetRoute: "/community",
+          dedupeKey: `comm:vote:${post.id}:${user.id}`,
+        });
+      }
     }
     saveDb();
     res.json({ post: toCommunityPostDto(post, user.id) });
@@ -6325,6 +6401,18 @@ async function startServer() {
       content,
       createdAt: new Date().toISOString(),
     });
+    if (post.authorId && post.authorId !== user.id) {
+      createUserNotificationAndPush({
+        userId: post.authorId,
+        type: "SYSTEM",
+        category: "COMMUNITY",
+        title: `${user.name} commented on your post`,
+        titleFr: `${user.name} a commenté votre publication`,
+        body: content.slice(0, 100),
+        bodyFr: content.slice(0, 100),
+        targetRoute: "/community",
+      });
+    }
     saveDb();
     res.status(201).json({ post: toCommunityPostDto(post, user.id) });
   });
@@ -6500,6 +6588,83 @@ async function startServer() {
     });
     saveDb();
     res.status(201).json({ battle: toBattleDto(battle, user.id) });
+  });
+
+  app.post("/api/battles/:id/rematch", requireAuth, async (req: AuthedRequest, res: Response) => {
+    const user = req.user!;
+    const db = getDb();
+    const previous = db.battles.find(
+      (b) => b.id === req.params.id && (b.challengerId === user.id || b.opponentId === user.id)
+    );
+    if (!previous) {
+      res.status(404).json({ error: "Battle not found." });
+      return;
+    }
+    if (previous.status !== "finished" && previous.status !== "declined") {
+      res.status(400).json({ error: "Rematch is only available after a battle ends." });
+      return;
+    }
+    const opponentId =
+      previous.challengerId === user.id ? previous.opponentId : previous.challengerId;
+    const opponent = db.users[opponentId];
+    if (!opponent || !opponent.emailVerified) {
+      res.status(404).json({ error: "Opponent is no longer available." });
+      return;
+    }
+    if (
+      user.blockedUserIds?.includes(opponent.id) ||
+      opponent.blockedUserIds?.includes(user.id)
+    ) {
+      res.status(403).json({ error: "Cannot challenge a blocked user." });
+      return;
+    }
+    const rawCount = previous.questions?.length || 10;
+    const safeQuestionCount = rawCount === 5 || rawCount === 15 ? rawCount : 10;
+    const durationSeconds =
+      safeQuestionCount === 5 ? 180 : safeQuestionCount === 15 ? 450 : 300;
+    const questions = await generateBattleQuestions(
+      previous.subject,
+      user.level || previous.level || "Upper Sixth",
+      user.language,
+      safeQuestionCount
+    );
+    const rematch: StoredBattle = {
+      id: `btl-${crypto.randomUUID().slice(0, 8)}`,
+      challengerId: user.id,
+      challengerName: user.name,
+      challengerInitials: getInitials(user.name),
+      opponentId: opponent.id,
+      opponentName: opponent.name,
+      opponentInitials: getInitials(opponent.name),
+      subject: previous.subject,
+      level: user.level || previous.level || "General",
+      status: "pending",
+      durationSeconds,
+      createdAt: new Date().toISOString(),
+      questions,
+      challengerAnswers: {},
+      opponentAnswers: {},
+      challengerFinished: false,
+      opponentFinished: false,
+      challengerScore: 0,
+      opponentScore: 0,
+    };
+    db.battles.unshift(rematch);
+    const minsLabel =
+      durationSeconds === 180 ? "3 min" : durationSeconds === 450 ? "7m30" : "5 min";
+    createUserNotificationAndPush({
+      userId: opponent.id,
+      type: "BATTLE_CHALLENGE",
+      category: "BATTLE",
+      title: `Rematch Challenge from ${user.name}`,
+      titleFr: `Revanche proposée par ${user.name}`,
+      body: `${questions.length} questions in ${rematch.subject} (${minsLabel}). Accept for a rematch!`,
+      bodyFr: `${questions.length} questions en ${rematch.subject} (${minsLabel}). Acceptez la revanche !`,
+      targetRoute: `/battles/${rematch.id}`,
+      data: { battleId: rematch.id, status: "pending", rematchOf: previous.id },
+    });
+    saveDb();
+    res.status(201).json({ battle: toBattleDto(rematch, user.id) });
   });
 
   app.get("/api/battles/:id", requireAuth, (req: AuthedRequest, res: Response) => {
@@ -6814,6 +6979,16 @@ async function startServer() {
     const notif = db.notifications.find((n) => n.id === req.params.id && n.userId === req.user!.id);
     if (notif) {
       notif.read = true;
+      saveDb();
+    }
+    res.json({ ok: true });
+  });
+
+  app.post("/api/notifications/:id/unread", requireAuth, (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const notif = db.notifications.find((n) => n.id === req.params.id && n.userId === req.user!.id);
+    if (notif) {
+      notif.read = false;
       saveDb();
     }
     res.json({ ok: true });
@@ -8400,6 +8575,30 @@ async function startServer() {
     };
 
     db.reports.unshift(report);
+    createUserNotificationAndPush({
+      userId: user.id,
+      type: "SYSTEM",
+      category: "COMMUNITY",
+      title: "Report received",
+      titleFr: "Signalement enregistré",
+      body: `Our moderation team will review your ${body.targetType} report shortly.`,
+      bodyFr: `Notre équipe de modération examinera votre signalement (${body.targetType}) rapidement.`,
+      targetRoute: "/community",
+    });
+    for (const candidate of Object.values(db.users)) {
+      if (candidate.id !== user.id && hasAdminPermission(candidate.role, "reports.manage")) {
+        createUserNotificationAndPush({
+          userId: candidate.id,
+          type: "SYSTEM",
+          category: "COMMUNITY",
+          title: `New ${body.targetType} report`,
+          titleFr: `Nouveau signalement (${body.targetType})`,
+          body: `${user.name}: ${stripHtmlBrackets(cleanReason).slice(0, 80)}`,
+          bodyFr: `${user.name} : ${stripHtmlBrackets(cleanReason).slice(0, 80)}`,
+          targetRoute: "/admin/reports",
+        });
+      }
+    }
     pushAdminActivityEvent({
       type: "report_created",
       actorId: user.id,

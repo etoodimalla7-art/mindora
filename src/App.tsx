@@ -16,7 +16,7 @@ import {
   VerifyOtpScreen,
   WelcomeScreen,
 } from "./screens/AuthAndOnboarding";
-import { isCapacitorNative } from "./utils/apiBase";
+import { isCapacitorNative, isStudentWebAppEnabled } from "./utils/apiBase";
 import { safeHideSplashScreen } from "./utils/capacitorSafe";
 import { recordDiagnosticBreadcrumb } from "./utils/sentry";
 
@@ -37,6 +37,9 @@ const DownloadPage = lazy(() =>
 );
 const HowItWorksPage = lazy(() =>
   import("./site/PublicPages").then((m) => ({ default: m.HowItWorksPage }))
+);
+const ReviewsPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.ReviewsPage }))
 );
 const PublicAboutPage = lazy(() =>
   import("./site/PublicPages").then((m) => ({ default: m.PublicAboutPage }))
@@ -145,6 +148,14 @@ const PublicPageFallback: React.FC = () => (
   </div>
 );
 
+const RedirectToRoute: React.FC<{ to: string }> = ({ to }) => {
+  const { navigate } = useMindora();
+  React.useEffect(() => {
+    navigate(to);
+  }, [navigate, to]);
+  return null;
+};
+
 const RedirectToLogin: React.FC = () => {
   const { navigate } = useMindora();
   React.useEffect(() => {
@@ -152,6 +163,24 @@ const RedirectToLogin: React.FC = () => {
   }, [navigate]);
   return <LoginScreen />;
 };
+
+const PUBLIC_SHOWCASE_PATHS = [
+  "/",
+  "/welcome",
+  "/features",
+  "/how-it-works",
+  "/download",
+  "/faq",
+  "/reviews",
+  "/pricing",
+  "/contact",
+  "/help",
+  "/about",
+  "/privacy",
+  "/terms",
+  "/cookies",
+  "/404",
+];
 
 const PROTECTED_ROUTE_PREFIXES = [
   "/home",
@@ -205,6 +234,9 @@ const MindoraRouter: React.FC = () => {
   const searchParams = new URLSearchParams(queryString || "");
 
   const isNativeMobile = isCapacitorNative();
+  const webAppEnabled = isStudentWebAppEnabled();
+  const isAdminRoute = routePath === "/admin" || routePath.startsWith("/admin/");
+  const isPublicShowcaseRoute = !isNativeMobile && PUBLIC_SHOWCASE_PATHS.includes(routePath);
 
   useEffect(() => {
     if (!isNativeMobile) return;
@@ -226,7 +258,8 @@ const MindoraRouter: React.FC = () => {
     return <SharedChatView shareId={routePath.replace("/shared/", "")} />;
   }
 
-  if (isLoadingWorkspace) {
+  // Public showcase must NEVER be blocked by backend cold start or offline state
+  if (isLoadingWorkspace && !isPublicShowcaseRoute) {
     const isFr = state.language === AppLanguage.FR;
     return (
       <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0A0E1A]">
@@ -265,7 +298,7 @@ const MindoraRouter: React.FC = () => {
     );
   }
 
-  if (workspaceError && !state.isAuthenticated && !isNativeMobile) {
+  if (workspaceError && !state.isAuthenticated && !isNativeMobile && !isPublicShowcaseRoute) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] px-4 py-12 dark:bg-[#0A0E1A]">
         <div className="w-full max-w-xl">
@@ -279,7 +312,7 @@ const MindoraRouter: React.FC = () => {
     );
   }
 
-  if (state.maintenance.enabled) {
+  if (state.maintenance.enabled && !isPublicShowcaseRoute) {
     return <MaintenanceScreen />;
   }
 
@@ -293,6 +326,7 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/how-it-works") return <HowItWorksPage />;
     if (routePath === "/download") return <DownloadPage />;
     if (routePath === "/faq") return <PublicHelpPage />;
+    if (routePath === "/reviews") return <ReviewsPage />;
     if (routePath === "/pricing") return <PricingPage />;
     if (routePath === "/contact") return <ContactPage />;
     if (routePath === "/404") return <NotFoundPage />;
@@ -301,18 +335,23 @@ const MindoraRouter: React.FC = () => {
 
   if (!state.isAuthenticated) {
     let authScreen: React.ReactNode = null;
-    if (routePath === "/register") authScreen = <RegisterScreen />;
-    else if (routePath === "/verify-otp") authScreen = <VerifyOtpScreen />;
-    else if (isNativeMobile) {
-      if (!welcomeOnboardingDone && !["/login", "/register", "/verify-otp"].includes(routePath)) {
-        authScreen = <WelcomeScreen />;
-      } else {
+    if (isNativeMobile || webAppEnabled) {
+      if (routePath === "/register") authScreen = <RegisterScreen />;
+      else if (routePath === "/verify-otp") authScreen = <VerifyOtpScreen />;
+      else if (isNativeMobile) {
+        if (!welcomeOnboardingDone && !["/login", "/register", "/verify-otp"].includes(routePath)) {
+          authScreen = <WelcomeScreen />;
+        } else {
+          authScreen = <LoginScreen />;
+        }
+      } else if (routePath === "/login" || isAdminRoute) {
         authScreen = <LoginScreen />;
       }
-    } else if (routePath === "/welcome") {
-      authScreen = <WelcomeScreen />;
-    } else if (routePath === "/login" || routePath === "/admin" || routePath.startsWith("/admin/")) {
+    } else if (routePath === "/login" || isAdminRoute) {
+      // On public web, login is reserved for the Admin web console
       authScreen = <LoginScreen />;
+    } else if (routePath === "/register" || routePath === "/verify-otp") {
+      return <RedirectToRoute to="/download" />;
     }
 
     if (authScreen) {
@@ -338,6 +377,9 @@ const MindoraRouter: React.FC = () => {
       (prefix) => routePath === prefix || routePath.startsWith(`${prefix}/`) || (prefix.endsWith("/") && routePath.startsWith(prefix))
     );
     if (isProtected) {
+      if (!webAppEnabled && !isAdminRoute) {
+        return <RedirectToRoute to="/download" />;
+      }
       return <RedirectToLogin />;
     }
 
@@ -374,12 +416,18 @@ const MindoraRouter: React.FC = () => {
     (!isNativeMobile &&
       routePath !== "/" &&
       routePath !== "/welcome" &&
-      ["/features", "/how-it-works", "/download", "/faq", "/pricing", "/contact", "/404"].includes(routePath))
+      ["/features", "/how-it-works", "/download", "/faq", "/reviews", "/pricing", "/contact", "/404"].includes(routePath))
       ? renderPublicStandalone()
       : null;
 
   if (standaloneForAuthed) {
     return <Suspense fallback={<PublicPageFallback />}>{standaloneForAuthed}</Suspense>;
+  }
+
+  // On public web (without VITE_ENABLE_WEB_APP=true), non-admin routes redirect to /download
+  if (!webAppEnabled && !isAdminRoute && !isPublicShowcaseRoute) {
+    const isAdminUser = Boolean(state.user.role && state.user.role !== "student");
+    return <RedirectToRoute to={isAdminUser ? "/admin" : "/download"} />;
   }
 
   const renderMainScreen = () => {
@@ -506,7 +554,7 @@ const MindoraRouter: React.FC = () => {
     return <HomeView />;
   };
 
-  return <LayoutShell>{renderMainScreen()}</LayoutShell>;
+  return <LayoutShell fullBleed={routePath === "/ai"}>{renderMainScreen()}</LayoutShell>;
 };
 
 export function App() {

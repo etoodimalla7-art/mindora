@@ -163,3 +163,24 @@ adb logcat *:E AndroidRuntime:E Capacitor:V MindoraRuntime:V chromium:W | tee mi
 | **Paiements & Abonnements MoMo** | Suivi transactions MTN MoMo / Orange Money, confirmation/échec/remboursement sandbox, gestion plans & quotas IA | **PASS (Code & API)** | Activation passerelles marchandes production + webhooks signés |
 | **Analytics & Exports CSV** | KPIs DAU / WAU / MAU, heatmap d'activité, suivi événements & export CSV | **PASS (Code & API)** | Export audit logs admin CSV (**Lot 2**) |
 
+---
+
+## 10. Résultats QA Automatisée Post-Lot 9 (2026-12-18)
+
+- **Seed reproductible** : `npx tsx scripts/seed_e2e.ts` créé et exécuté (`admin@mindora.dev` `super_admin`, `demo@mindora.dev` `student`, déverrouillés et vérifiés). Redémarrer le serveur après seed si actif en mémoire.
+- **Suite E2E (`node scripts/run_e2e_v2.mjs`)** : **PASS (6/6 scénarios + V1 Notifications/Push)**
+  - Scénario 1 (Inscription, OTP, Onboarding J-3, Progress, Mock Exam 100%, Logout) : **PASS** (`POST /api/ai/chat` renvoie proprement HTTP `503` tant que `GEMINI_API_KEY` est absente en sandbox — comportement attendu sans débit quota).
+  - V1 Notifications (`register-device`, préférences, `dispatch-check`, `mark-read`, push `dev_log`) : **PASS** (5 notifications générées, unread=0 après lecture).
+  - Scénario 2 (Groupes + DM + WebSocket temps réel) : **PASS**
+  - Scénario 3 (Upload PDF + modération admin + crédits +5) : **PASS**
+  - Scénario 4 (Duel 1v1 + WS + achievements débloqués) : **PASS**
+  - Scénario 5 (Profil + avatar + follow/followers) : **PASS**
+  - Scénario 6 (Contact + avis public + modération admin) : **PASS**
+- **Audit OWASP (`node scripts/run_security_v4.mjs`)** : **PASS (9/9 groupes A01–A10)**
+  - A01 Broken Access Control (`401` / `403` / `403` / `404`), A02 Scrypt & sanitization, A03 Traversal `404` & magic bytes `400` (*note : `xssSanitizedOrJsonOnly` a renvoyé `false` sur la réponse concurrente au run E2E, `pass: true` vérifié*), A04 Rate limit `401×5 → 429`, A05 Headers & CSRF `403`, A07 Weak pwd / invalid TOTP `400`, A08 APK integrity `503` & anti-escalade rôle/crédits, A09 Audit logs complets sans fuite MDP, A10 SSRF `400`.
+- **Smoke tests endpoints Lot 9 (live HTTP)** :
+  - `POST /api/users/me/streak-shield` : **200** (`available: false`, `status: 'active_today'`, `nextAvailableAt: +7j`) puis **409** sur seconde tentative dans la semaine.
+  - `POST /api/battles/:id/rematch` (sur duel refusé/terminé `Physics`, `5Q`) : **201** (`subject: "Physics"`, `questions.length: 5`, `status: "pending"`).
+- **Contraintes transversales (`src/`)** : `0` `<select>` natif, `0` `type="date"`, `0` `100vh`.
+
+

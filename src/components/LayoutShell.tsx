@@ -30,9 +30,10 @@ import { MindoraLogo } from "./MindoraComponents";
 
 interface LayoutShellProps {
   children: React.ReactNode;
+  fullBleed?: boolean;
 }
 
-export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
+export const LayoutShell: React.FC<LayoutShellProps> = ({ children, fullBleed = false }) => {
   const {
     state,
     currentPath,
@@ -44,7 +45,6 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
     unreadDmCount,
     unreadGroupCount,
     navigate,
-    setLanguage,
   } = useMindora();
   const totalUnreadChatCount = unreadDmCount + unreadGroupCount;
   const s = tStrings(state.language);
@@ -123,9 +123,12 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] transition-colors duration-300 dark:bg-[#0A0E1A] dark:text-white md:flex">
-        {/* Desktop Sidebar */}
-        <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-200 md:bg-white md:dark:border-[#2D3748] md:dark:bg-[#131824]">
-          <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-[#2D3748]">
+        <a href="#main-content" className="skip-to-content">
+          {isFr ? "Aller au contenu principal" : "Skip to main content"}
+        </a>
+        {/* Desktop & Tablet Sidebar */}
+        <aside className="hidden md:flex md:w-56 lg:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-200 md:bg-white md:dark:border-[#2D3748] md:dark:bg-[#131824]">
+          <div className="flex h-16 items-center border-b border-slate-200 px-5 dark:border-[#2D3748]">
             <button
               type="button"
               onClick={() => handleNavClick("/home")}
@@ -133,17 +136,6 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
               className="text-left"
             >
               <MindoraLogo size="sm" />
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                triggerHaptic(8);
-                setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN);
-              }}
-              className="btn-interactive rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0] dark:hover:bg-[#2D3748]"
-              aria-label={isFr ? "Changer de langue" : "Switch language"}
-            >
-              {state.language}
             </button>
           </div>
 
@@ -318,7 +310,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                         key={adm.path}
                         type="button"
                         onClick={() => handleNavClick(adm.path)}
-                        className={`flex min-h-[34px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
+                        className={`flex min-h-[44px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${
                           (adm.path === "/admin" ? routePath === "/admin" : routePath.startsWith(adm.path))
                             ? "border-indigo-500 bg-indigo-600 text-white"
                             : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"
@@ -334,74 +326,12 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
           </div>
         </aside>
 
-        {/* Main Content Area */}
-        <div className="flex min-h-screen min-w-0 w-full flex-1 flex-col overflow-x-hidden">
-          {/* Mobile Top Bar */}
-          <header className="pt-safe sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden">
-            <button
-              type="button"
-              onClick={() => handleNavClick("/home")}
-              aria-label="MINDORA Home"
-              className="flex min-h-[44px] min-w-0 shrink items-center"
-            >
-              <MindoraLogo size="sm" />
-            </button>
-            <div className="flex shrink-0 items-center gap-1">
-              <span className="max-w-[68px] truncate font-mono text-xs font-semibold text-indigo-600 tabular-nums dark:text-[#818CF8]">
-                {state.user.credits} cr
-              </span>
-              <button
-                type="button"
-                onClick={() => handleNavClick("/search")}
-                aria-label={s.common.search}
-                className={`relative inline-flex h-11 w-11 items-center justify-center rounded-xl transition ${
-                  routePath === "/search"
-                    ? "bg-indigo-50 text-indigo-600 dark:bg-[#1E2433] dark:text-[#818CF8]"
-                    : "text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
-                }`}
-              >
-                <Search className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => handleNavClick("/messages")}
-                aria-label={s.nav.messages}
-                className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
-              >
-                <MessageCircle className="h-4 w-4" />
-                {totalUnreadChatCount > 0 && (
-                  <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
-                    {totalUnreadChatCount}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => handleNavClick("/notifications")}
-                aria-label={s.profile.notifications}
-                className="relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
-              >
-                <Bell className="h-4 w-4" />
-                {unreadNotificationCount > 0 && (
-                  <span className="absolute right-1 top-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
-                    {unreadNotificationCount}
-                  </span>
-                )}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic(8);
-                  setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN);
-                }}
-                aria-label={isFr ? "Changer de langue" : "Switch language"}
-                className="inline-flex h-10 min-w-10 items-center justify-center rounded-xl border border-slate-200 px-2 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
-              >
-                {state.language}
-              </button>
-            </div>
-          </header>
-
+        {/* Main Content Area — each screen owns its contextual header */}
+        <div
+          className={`flex min-w-0 w-full flex-1 flex-col overflow-x-hidden ${
+            fullBleed ? "h-[100dvh] overflow-hidden" : "min-h-screen"
+          }`}
+        >
           {(isOffline || backendOffline) && (
             <div
               role="status"
@@ -432,7 +362,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                     dismissStorageQuotaWarning();
                     navigate("/settings?section=storage");
                   }}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
+                  className="inline-flex min-h-[44px] items-center gap-1 rounded-lg bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-rose-700"
                 >
                   <HardDrive className="h-3.5 w-3.5" />
                   <span>{isFr ? "Vider le cache" : "Manage Storage"}</span>
@@ -441,7 +371,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
                   type="button"
                   onClick={dismissStorageQuotaWarning}
                   aria-label={isFr ? "Fermer" : "Dismiss"}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-700 hover:bg-rose-100 dark:text-rose-300"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-rose-700 hover:bg-rose-100 dark:text-rose-300"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -450,15 +380,23 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({ children }) => {
           )}
 
           {/* Native Horizontal Slide + Fade Screen Transitions */}
-          <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-5 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] sm:px-6 md:px-8 md:py-6 md:pb-8">
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className={
+              fullBleed
+                ? "flex min-h-0 w-full min-w-0 flex-1 flex-col overflow-hidden pb-[calc(3.6rem+env(safe-area-inset-bottom,0px))] outline-none md:pb-0"
+                : "pt-safe mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-4 pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] outline-none sm:px-6 md:px-8 md:py-6 md:pb-8"
+            }
+          >
             <AnimatePresence mode="wait">
               <motion.div
                 key={routePath}
-                initial={{ opacity: 0, x: 18 }}
+                initial={{ opacity: 0, x: fullBleed ? 0 : 18 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -14 }}
-                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                className="min-w-0"
+                exit={{ opacity: 0, x: fullBleed ? 0 : -14 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className={fullBleed ? "flex min-h-0 flex-1 flex-col min-w-0" : "min-w-0"}
               >
                 {children}
               </motion.div>

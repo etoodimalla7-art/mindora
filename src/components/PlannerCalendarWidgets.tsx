@@ -65,6 +65,8 @@ interface InlineMonthCalendarProps {
   onSelectDate: (iso: string) => void;
   isFr: boolean;
   minDate?: string;
+  maxDate?: string;
+  allowYearJump?: boolean;
 }
 
 const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
@@ -72,9 +74,11 @@ const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
   onSelectDate,
   isFr,
   minDate,
+  maxDate,
+  allowYearJump,
 }) => {
   const todayIso = useMemo(() => toLocalIsoDate(), []);
-  const [cursorIso, setCursorIso] = useState(selectedDate || todayIso);
+  const [cursorIso, setCursorIso] = useState(selectedDate || (maxDate && maxDate < todayIso ? maxDate : todayIso));
 
   useEffect(() => {
     if (selectedDate) {
@@ -82,24 +86,75 @@ const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
     }
   }, [selectedDate]);
 
+  const parsedCursor = useMemo(() => parseIsoDate(cursorIso), [cursorIso]);
   const cells = useMemo(() => getMonthGridDates(cursorIso), [cursorIso]);
   const monthLabel = useMemo(
     () =>
-      parseIsoDate(cursorIso).toLocaleDateString(isFr ? "fr-FR" : "en-US", {
+      parsedCursor.toLocaleDateString(isFr ? "fr-FR" : "en-US", {
         month: "long",
         year: "numeric",
       }),
-    [cursorIso, isFr]
+    [parsedCursor, isFr]
+  );
+
+  const yearOptions = useMemo(() => {
+    const currentYear = new Date().getFullYear();
+    const minY = minDate ? Number(minDate.slice(0, 4)) : currentYear - 100;
+    const maxY = maxDate ? Number(maxDate.slice(0, 4)) : currentYear + 10;
+    const list: Array<{ value: string; label: string }> = [];
+    for (let y = maxY; y >= minY; y -= 1) {
+      list.push({ value: String(y), label: String(y) });
+    }
+    return list;
+  }, [minDate, maxDate]);
+
+  const monthOptions = useMemo(
+    () =>
+      Array.from({ length: 12 }, (_, idx) => {
+        const d = new Date(2024, idx, 1);
+        return {
+          value: String(idx + 1).padStart(2, "0"),
+          label: d.toLocaleDateString(isFr ? "fr-FR" : "en-US", { month: "long" }),
+        };
+      }),
+    [isFr]
   );
 
   return (
-    <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]/70">
+    <div className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]/70">
+      {allowYearJump && (
+        <div className="grid grid-cols-2 gap-2">
+          <BottomSheetPicker
+            label={isFr ? "Mois" : "Month"}
+            sheetTitle={isFr ? "Choisir le mois" : "Select Month"}
+            value={String(parsedCursor.getMonth() + 1).padStart(2, "0")}
+            options={monthOptions}
+            onSelect={(mm) => {
+              const yyyy = String(parsedCursor.getFullYear());
+              setCursorIso(`${yyyy}-${mm}-01`);
+            }}
+          />
+          <BottomSheetPicker
+            label={isFr ? "Année" : "Year"}
+            sheetTitle={isFr ? "Choisir l'année" : "Select Year"}
+            value={String(parsedCursor.getFullYear())}
+            options={yearOptions}
+            searchable
+            searchPlaceholder={isFr ? "Ex : 2005..." : "e.g. 2005..."}
+            onSelect={(yyyy) => {
+              const mm = String(parsedCursor.getMonth() + 1).padStart(2, "0");
+              setCursorIso(`${yyyy}-${mm}-01`);
+            }}
+          />
+        </div>
+      )}
+
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
           aria-label={isFr ? "Mois précédent" : "Previous month"}
           onClick={() => setCursorIso((prev) => addMonthsIso(prev, -1))}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
@@ -110,13 +165,13 @@ const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
           type="button"
           aria-label={isFr ? "Mois suivant" : "Next month"}
           onClick={() => setCursorIso((prev) => addMonthsIso(prev, 1))}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
         >
           <ChevronRight className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400">
+      <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-600 dark:text-[#94A3B8]">
         {weekdayHeaders(isFr).map((h, i) => (
           <span key={`${h}-${i}`} className="py-1">
             {h}
@@ -128,24 +183,26 @@ const InlineMonthCalendar: React.FC<InlineMonthCalendarProps> = ({
         {cells.map((cell) => {
           const isSelected = cell.iso === selectedDate;
           const isToday = cell.iso === todayIso;
-          const disabled = Boolean(minDate && cell.iso < minDate);
+          const disabled = Boolean((minDate && cell.iso < minDate) || (maxDate && cell.iso > maxDate));
           return (
             <button
               key={cell.iso}
               type="button"
               disabled={disabled}
+              aria-label={cell.iso}
+              aria-pressed={isSelected}
               onClick={() => {
                 triggerHaptic(8);
                 onSelectDate(cell.iso);
               }}
-              className={`inline-flex h-10 w-full items-center justify-center rounded-xl text-xs font-semibold tabular-nums transition ${
+              className={`inline-flex h-11 w-full items-center justify-center rounded-xl text-xs font-semibold tabular-nums transition ${
                 isSelected
                   ? "bg-indigo-600 text-white shadow-xs dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                   : isToday
                     ? "border border-indigo-400 bg-indigo-50 text-indigo-700 dark:border-[#818CF8] dark:bg-indigo-950/60 dark:text-[#818CF8]"
                     : cell.inCurrentMonth
                       ? "text-slate-800 hover:bg-white dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
-                      : "text-slate-300 dark:text-slate-600"
+                      : "text-slate-400 dark:text-slate-500"
               } ${disabled ? "cursor-not-allowed opacity-35" : ""}`}
             >
               {cell.day}
@@ -166,6 +223,10 @@ interface DatePickerSheetProps {
   onSelect: (iso: string) => void;
   isFr: boolean;
   minDate?: string;
+  maxDate?: string;
+  allowYearJump?: boolean;
+  allowClear?: boolean;
+  hideQuickChoices?: boolean;
 }
 
 export const DatePickerSheet: React.FC<DatePickerSheetProps> = ({
@@ -177,14 +238,20 @@ export const DatePickerSheet: React.FC<DatePickerSheetProps> = ({
   onSelect,
   isFr,
   minDate,
+  maxDate,
+  allowYearJump,
+  allowClear,
+  hideQuickChoices,
 }) => {
   const todayIso = useMemo(() => toLocalIsoDate(), []);
-  const quickChoices = [
-    { label: isFr ? "Aujourd'hui" : "Today", iso: todayIso },
-    { label: isFr ? "Demain" : "Tomorrow", iso: addDaysIso(todayIso, 1) },
-    { label: isFr ? "+3 jours" : "+3 days", iso: addDaysIso(todayIso, 3) },
-    { label: isFr ? "+7 jours" : "+7 days", iso: addDaysIso(todayIso, 7) },
-  ].filter((q) => !minDate || q.iso >= minDate);
+  const quickChoices = hideQuickChoices
+    ? []
+    : [
+        { label: isFr ? "Aujourd'hui" : "Today", iso: todayIso },
+        { label: isFr ? "Demain" : "Tomorrow", iso: addDaysIso(todayIso, 1) },
+        { label: isFr ? "+3 jours" : "+3 days", iso: addDaysIso(todayIso, 3) },
+        { label: isFr ? "+7 jours" : "+7 days", iso: addDaysIso(todayIso, 7) },
+      ].filter((q) => (!minDate || q.iso >= minDate) && (!maxDate || q.iso <= maxDate));
 
   return (
     <ResponsiveModal
@@ -195,36 +262,55 @@ export const DatePickerSheet: React.FC<DatePickerSheetProps> = ({
       maxWidthClass="max-w-md"
     >
       <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {quickChoices.map((q) => (
-            <button
-              key={q.label}
-              type="button"
-              onClick={() => {
-                triggerHaptic(8);
-                onSelect(q.iso);
-                onClose();
-              }}
-              className={`min-h-[40px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                value === q.iso
-                  ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]"
-                  : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
-              }`}
-            >
-              {q.label}
-            </button>
-          ))}
-        </div>
+        {quickChoices.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {quickChoices.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                onClick={() => {
+                  triggerHaptic(8);
+                  onSelect(q.iso);
+                  onClose();
+                }}
+                className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                  value === q.iso
+                    ? "border-indigo-600 bg-indigo-600 text-white dark:border-[#818CF8] dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+                }`}
+              >
+                {q.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         <InlineMonthCalendar
-          selectedDate={value || todayIso}
+          selectedDate={value || (maxDate && maxDate < todayIso ? maxDate : todayIso)}
           minDate={minDate}
+          maxDate={maxDate}
+          allowYearJump={allowYearJump}
           isFr={isFr}
           onSelectDate={(iso) => {
             onSelect(iso);
             onClose();
           }}
         />
+
+        {allowClear && value && (
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => {
+                onSelect("");
+                onClose();
+              }}
+              className="min-h-[44px] rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            >
+              {isFr ? "Effacer la date" : "Clear date"}
+            </button>
+          </div>
+        )}
       </div>
     </ResponsiveModal>
   );

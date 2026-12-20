@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Calendar,
   CheckCircle2,
   Clock,
   FileSearch,
@@ -30,6 +31,7 @@ import {
   isAdminRole,
 } from "../types/mindora";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
+import { DatePickerSheet } from "../components/PlannerCalendarWidgets";
 import {
   ConfirmActionModal,
   EmptyState,
@@ -153,6 +155,7 @@ export const AdminAuditLogsView: React.FC = () => {
   const [targetFilter, setTargetFilter] = useState("");
   const [fromDate, setFromDate] = useState("");
   const [toDate, setToDate] = useState("");
+  const [openDateField, setOpenDateField] = useState<"from" | "to" | null>(null);
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
@@ -303,7 +306,7 @@ export const AdminAuditLogsView: React.FC = () => {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold text-slate-600 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <FilterX className="h-3.5 w-3.5" />
                 <span>{isFr ? "Réinitialiser" : "Reset"}</span>
@@ -387,31 +390,62 @@ export const AdminAuditLogsView: React.FC = () => {
               }
               className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs outline-none focus:border-indigo-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
             />
-            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8]">
-              <span className="shrink-0 font-semibold">{isFr ? "Du" : "From"}</span>
-              <input
-                type="date"
-                value={fromDate}
-                onChange={(e) => {
-                  setFromDate(e.target.value);
-                  setPage(1);
-                }}
-                className="min-h-[42px] w-full bg-transparent text-xs text-slate-900 outline-none dark:text-white"
-              />
-            </label>
-            <label className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-500 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#94A3B8]">
-              <span className="shrink-0 font-semibold">{isFr ? "Au" : "To"}</span>
-              <input
-                type="date"
-                value={toDate}
-                onChange={(e) => {
-                  setToDate(e.target.value);
-                  setPage(1);
-                }}
-                className="min-h-[42px] w-full bg-transparent text-xs text-slate-900 outline-none dark:text-white"
-              />
-            </label>
+            <button
+              type="button"
+              onClick={() => setOpenDateField("from")}
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            >
+              <span className="inline-flex items-center gap-2 truncate">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+                <span className="font-semibold text-slate-500 dark:text-[#94A3B8]">
+                  {isFr ? "Du" : "From"}
+                </span>
+                <span className="font-mono tabular-nums text-slate-900 dark:text-white">
+                  {fromDate || (isFr ? "Toutes" : "Any")}
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setOpenDateField("to")}
+              className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            >
+              <span className="inline-flex items-center gap-2 truncate">
+                <Calendar className="h-3.5 w-3.5 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+                <span className="font-semibold text-slate-500 dark:text-[#94A3B8]">
+                  {isFr ? "Au" : "To"}
+                </span>
+                <span className="font-mono tabular-nums text-slate-900 dark:text-white">
+                  {toDate || (isFr ? "Toutes" : "Any")}
+                </span>
+              </span>
+            </button>
           </div>
+          <DatePickerSheet
+            open={openDateField !== null}
+            onClose={() => setOpenDateField(null)}
+            title={
+              openDateField === "from"
+                ? isFr
+                  ? "Date de début"
+                  : "Start Date"
+                : isFr
+                  ? "Date de fin"
+                  : "End Date"
+            }
+            value={openDateField === "from" ? fromDate : toDate}
+            isFr={isFr}
+            allowYearJump
+            allowClear
+            hideQuickChoices
+            maxDate={openDateField === "from" && toDate ? toDate : undefined}
+            minDate={openDateField === "to" && fromDate ? fromDate : undefined}
+            onSelect={(iso) => {
+              if (openDateField === "from") setFromDate(iso);
+              else setToDate(iso);
+              setPage(1);
+            }}
+          />
         </MindoraCard>
 
         {/* Log entries */}

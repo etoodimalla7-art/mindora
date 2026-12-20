@@ -203,10 +203,10 @@ export const PublicHomeView: React.FC = () => {
               <div className="pt-1">
                 <button
                   type="button"
-                  onClick={() => navigate("/register")}
+                  onClick={() => navigate("/reviews")}
                   className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-100 underline underline-offset-4 hover:text-white"
                 >
-                  <span>{copy.hero.ctaWebApp}</span>
+                  <span>{isFr ? "Voir les avis d'étudiants" : "Read student reviews"}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
                 </button>
               </div>
@@ -652,14 +652,14 @@ export const PublicHomeView: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => navigate("/register")}
+                      onClick={() => navigate("/download")}
                       className={`mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${
                         isPopular
                           ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
                           : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
                       }`}
                     >
-                      {copy.pricing.choosePlan}
+                      {copy.nav.download}
                     </button>
                   </div>
                 );

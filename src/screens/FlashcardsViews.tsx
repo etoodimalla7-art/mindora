@@ -433,10 +433,11 @@ export const FlashcardsListView: React.FC = () => {
               </button>
               <button
                 type="button"
+                aria-label={isFr ? "Fermer" : "Dismiss"}
                 onClick={dismissQuotaAlert}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-100"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-rose-600 hover:bg-rose-100 dark:text-rose-300"
               >
-                <X className="h-3.5 w-3.5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -487,7 +488,7 @@ export const FlashcardsListView: React.FC = () => {
                     await cloneOfficialDeck(odeck.id);
                     setCloningOfficialId(null);
                   }}
-                  className="btn-interactive inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                  className="btn-interactive inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   <span>
@@ -555,29 +556,29 @@ export const FlashcardsListView: React.FC = () => {
                         aria-label={isFr ? "Ajouter aux favoris" : "Toggle favorite"}
                         aria-pressed={isFav}
                         onClick={() => toggleFavorite(deck.id)}
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-lg transition ${
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-lg transition ${
                           isFav
-                            ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
-                            : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
+                            ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
+                            : "text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
                         }`}
                       >
-                        <Heart className={`h-3.5 w-3.5 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
+                        <Heart className={`h-4 w-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />
                       </button>
                       <button
                         type="button"
                         aria-label={isFr ? "Modifier le paquet" : "Edit deck"}
                         onClick={() => openEditDeck(deck.id)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-[#1E2433]"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
                       >
-                        <Edit3 className="h-3.5 w-3.5" />
+                        <Edit3 className="h-4 w-4" />
                       </button>
                       <button
                         type="button"
                         aria-label={isFr ? "Supprimer le paquet" : "Delete deck"}
                         onClick={() => setConfirmDeleteDeckId(deck.id)}
-                        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-rose-950/40"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
+                        <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
                   </div>
@@ -1173,7 +1174,7 @@ export const FlashcardsListView: React.FC = () => {
                       type="button"
                       aria-label={isFr ? "Modifier la fiche" : "Edit card"}
                       onClick={() => openEditCard(inspectedDeck.id, card)}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-[#1E2433]"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-indigo-600 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
                     >
                       <Edit3 className="h-4 w-4" />
                     </button>
@@ -1181,7 +1182,7 @@ export const FlashcardsListView: React.FC = () => {
                       type="button"
                       aria-label={isFr ? "Supprimer la fiche" : "Delete card"}
                       onClick={() => deleteCard(inspectedDeck.id, card.id)}
-                      className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:text-rose-500"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-rose-950/40"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

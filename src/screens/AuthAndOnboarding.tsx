@@ -23,6 +23,7 @@ import { useMindora } from "../store/MindoraContext";
 import { AppLanguage, OnboardingStep } from "../types/mindora";
 import { tStrings } from "../i18n/translations";
 import { MindoraLogo } from "../components/MindoraComponents";
+import { DatePickerSheet } from "../components/PlannerCalendarWidgets";
 import { PasswordStrengthMeter } from "../components/PasswordStrengthMeter";
 import { getPasswordPolicyError } from "../utils/passwordPolicy";
 import { triggerHaptic } from "../utils/feedback";
@@ -1054,6 +1055,7 @@ export const OnboardingWizardScreen: React.FC = () => {
   const [direction, setDirection] = useState<1 | -1>(1);
   const [subjectSearch, setSubjectSearch] = useState("");
   const [saving, setSaving] = useState(false);
+  const [examDatePickerOpen, setExamDatePickerOpen] = useState(false);
 
   const isFr = state.language === AppLanguage.FR;
   const user = state.user;
@@ -1585,11 +1587,25 @@ export const OnboardingWizardScreen: React.FC = () => {
                   ? "MINDORA ajuste votre rythme de révision jusqu'au jour J."
                   : "MINDORA paces your daily planner and readiness milestones to this date."}
               </p>
-              <input
-                type="date"
+              <button
+                type="button"
+                onClick={() => setExamDatePickerOpen(true)}
+                className="flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:hover:bg-[#1E2433]"
+              >
+                <span className="font-mono tabular-nums">
+                  {user.targetExamDate || (isFr ? "Choisir une date..." : "Select target date...")}
+                </span>
+                <Calendar className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+              </button>
+              <DatePickerSheet
+                open={examDatePickerOpen}
+                onClose={() => setExamDatePickerOpen(false)}
+                title={isFr ? "Date cible d'examen" : "Target exam date"}
                 value={user.targetExamDate}
-                onChange={(e) => updateOnboarding({ targetExamDate: e.target.value })}
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                isFr={isFr}
+                allowYearJump
+                minDate={new Date().toISOString().slice(0, 10)}
+                onSelect={(iso) => updateOnboarding({ targetExamDate: iso })}
               />
             </div>
           )}

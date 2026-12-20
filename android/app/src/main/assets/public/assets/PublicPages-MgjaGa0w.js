@@ -1,5 +1,5 @@
-import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, k as MessageCircle, l as Mail, n as resolveApiUrl, E as ExternalLink, Q as QRCodeSVG, D as Download, G as Globe, o as Copy, S as Smartphone, C as Check, p as ChevronDown, m as motion, a as ArrowRight, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, w as ArrowLeft, x as ShieldCheck, y as MapPin, z as Search, P as Phone, M as MotionConfig, B as CircleCheck, H as Send, I as resetCookieConsent, J as setCookieConsent } from "./index-DZzJ_sKD.js";
-import { u as usePageSeo, A as AppScreenshot, I as IosNotifyModal, b as ApkUnavailableModal, F as FEATURE_SCREENSHOT_MAP, P as PublicNavbar, a as PublicFooter } from "./PublicLayout-CFi2zpa5.js";
+import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, k as MessageCircle, l as Mail, n as resolveApiUrl, E as ExternalLink, Q as QRCodeSVG, D as Download, G as Globe, o as Copy, S as Smartphone, C as Check, p as ChevronDown, m as motion, a as ArrowRight, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, w as ArrowLeft, x as ShieldCheck, y as MapPin, z as Search, P as Phone, M as MotionConfig, B as CircleCheck, H as Send, I as resetCookieConsent, J as setCookieConsent } from "./index-BHeU7PLj.js";
+import { u as usePageSeo, A as AppScreenshot, I as IosNotifyModal, b as ApkUnavailableModal, F as FEATURE_SCREENSHOT_MAP, P as PublicNavbar, a as PublicFooter } from "./PublicLayout-Mx8Nrrnn.js";
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -214,10 +214,10 @@ const FeaturesPage = () => {
           "button",
           {
             type: "button",
-            onClick: () => navigate("/register"),
+            onClick: () => navigate("/reviews"),
             className: "inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-7 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40",
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaWebApp }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.reviews.title }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
             ]
           }
@@ -395,11 +395,11 @@ const DownloadPage = () => {
                 "button",
                 {
                   type: "button",
-                  onClick: () => navigate("/register"),
+                  onClick: () => navigate("/features"),
                   className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/35 bg-indigo-950/30 px-4 text-xs font-semibold text-white transition hover:bg-indigo-950/50",
                   children: [
                     /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-4 w-4" }),
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Utiliser la Web App" : "Open Web App" })
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.nav.features })
                   ]
                 }
               )
@@ -611,10 +611,10 @@ const HowItWorksPage = () => {
           "button",
           {
             type: "button",
-            onClick: () => navigate("/register"),
+            onClick: () => navigate("/faq"),
             className: "inline-flex h-12 items-center gap-2 rounded-xl border border-[#4F46E5] px-7 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40",
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaWebApp }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.nav.help }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
             ]
           }
@@ -679,9 +679,9 @@ const PricingPage = () => {
                 "button",
                 {
                   type: "button",
-                  onClick: () => navigate("/register"),
+                  onClick: () => navigate("/download"),
                   className: `mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${isPopular ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]" : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"}`,
-                  children: copy.pricing.choosePlan
+                  children: copy.nav.download
                 }
               )
             ]
@@ -1249,6 +1249,96 @@ const LegalPage = ({ variant }) => {
     ] }, sec.heading)) })
   ] }) });
 };
+const ReviewsPage = () => {
+  const { state, navigate, refreshPublicSiteData } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const copy = siteStrings(state.language);
+  const reviews = state.publicReviews || [];
+  usePageSeo({
+    title: `${copy.reviews.title} — MINDORA`,
+    description: copy.reviews.subtitle,
+    path: "/reviews",
+    language: state.language
+  });
+  reactExports.useEffect(() => {
+    trackEvent("pageview", { page: "reviews", lang: state.language });
+    refreshPublicSiteData();
+  }, [refreshPublicSiteData, state.language]);
+  const avg = reviews.length > 0 ? (reviews.reduce((s, r) => s + (Number(r.rating) || 0), 0) / reviews.length).toFixed(1) : null;
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(PublicShell, { children: /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "py-16 lg:py-24", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-6xl px-4 sm:px-6 lg:px-8", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col justify-between gap-4 sm:flex-row sm:items-end", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-2xl", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl", children: copy.reviews.title }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-base text-slate-600 dark:text-slate-400", children: copy.reviews.subtitle })
+      ] }),
+      avg && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-slate-200 bg-slate-50 px-5 py-3 dark:border-slate-800 dark:bg-slate-900", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "font-display text-2xl font-extrabold text-slate-900 tabular-nums dark:text-white", children: [
+          avg,
+          " / 5"
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-slate-500 tabular-nums", children: [
+          reviews.length,
+          " ",
+          copy.reviews.countLabel
+        ] })
+      ] })
+    ] }),
+    reviews.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center dark:border-slate-700 dark:bg-slate-900", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-lg font-bold text-slate-900 dark:text-white", children: copy.reviews.emptyTitle }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mx-auto mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-400", children: copy.reviews.emptyDescription }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate("/download"),
+          className: "mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-xs font-semibold text-white hover:bg-[#4338CA]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.nav.download })
+          ]
+        }
+      )
+    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-10 grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: reviews.map((rev) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "article",
+      {
+        className: "flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-xs font-bold text-amber-500 tabular-nums", children: "★".repeat(Math.max(1, Math.min(5, Math.round(rev.rating)))) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-3 text-sm leading-relaxed text-slate-700 dark:text-slate-300", children: [
+              "“",
+              rev.comment,
+              "”"
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs dark:border-slate-800", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-bold text-slate-900 dark:text-white", children: rev.userName }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: [rev.school, rev.city].filter(Boolean).join(" · ") || rev.level })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[11px] text-slate-400 tabular-nums", children: rev.createdAt })
+          ] })
+        ]
+      },
+      rev.id
+    )) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-12 rounded-2xl border border-indigo-200 bg-indigo-50/70 p-6 text-center dark:border-indigo-900 dark:bg-indigo-950/30", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-semibold text-slate-900 dark:text-white", children: isFr ? "Envie de tester MINDORA sur votre téléphone ?" : "Ready to try MINDORA on your phone?" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate("/download"),
+          className: "mt-3 inline-flex h-11 items-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-xs font-semibold text-white hover:bg-[#4338CA]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.nav.download })
+          ]
+        }
+      )
+    ] })
+  ] }) }) });
+};
 const NotFoundPage = () => {
   const { state, navigate } = useMindora();
   const copy = siteStrings(state.language);
@@ -1298,5 +1388,6 @@ export {
   NotFoundPage,
   PricingPage,
   PublicAboutPage,
-  PublicHelpPage
+  PublicHelpPage,
+  ReviewsPage
 };

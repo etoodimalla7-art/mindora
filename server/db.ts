@@ -129,6 +129,8 @@ export interface ServerUser extends UserProfile {
   failedLoginAttempts?: number;
   lockedUntil?: number;
   activityDates: string[];
+  streakProtectedDates?: string[];
+  streakShieldUsedAt?: string;
   lastActivityAt?: string;
   lastSeenAt?: string;
   createdAt: string;
@@ -713,9 +715,18 @@ export function getInitials(name: string): string {
   );
 }
 
-export function computeStreakDays(activityDates: string[]): number {
-  if (!activityDates || activityDates.length === 0) return 0;
-  const uniqueSet = new Set(activityDates);
+export function isoAddDaysServer(dateIso: string, deltaDays: number): string {
+  const d = new Date(`${dateIso.slice(0, 10)}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + deltaDays);
+  return d.toISOString().slice(0, 10);
+}
+
+export function computeStreakDays(
+  activityDates: string[],
+  protectedDates: string[] = []
+): number {
+  const uniqueSet = new Set([...(activityDates || []), ...(protectedDates || [])]);
+  if (uniqueSet.size === 0) return 0;
   const today = new Date();
   const todayStr = today.toISOString().slice(0, 10);
   const yesterday = new Date(today);
@@ -736,13 +747,46 @@ export function computeStreakDays(activityDates: string[]): number {
   return streak;
 }
 
+export function computeStreakShieldStatus(user: ServerUser): {
+  available: boolean;
+  status: "ready" | "active_today" | "used";
+  usedAt?: string;
+  nextAvailableAt?: string;
+  protectedDatesCount: number;
+} {
+  const today = todayIsoDate();
+  const protectedDates = Array.isArray(user.streakProtectedDates)
+    ? user.streakProtectedDates
+    : [];
+  const usedAt = user.streakShieldUsedAt ? user.streakShieldUsedAt.slice(0, 10) : undefined;
+  const activeToday = protectedDates.includes(today);
+
+  if (!usedAt) {
+    return {
+      available: true,
+      status: activeToday ? "active_today" : "ready",
+      protectedDatesCount: protectedDates.length,
+    };
+  }
+
+  const nextAvailableAt = isoAddDaysServer(usedAt, 7);
+  const available = today >= nextAvailableAt;
+  return {
+    available,
+    status: activeToday ? "active_today" : available ? "ready" : "used",
+    usedAt,
+    nextAvailableAt: available ? undefined : nextAvailableAt,
+    protectedDatesCount: protectedDates.length,
+  };
+}
+
 export function recordUserActivity(user: ServerUser, dateIso: string = todayIsoDate()): void {
   if (!Array.isArray(user.activityDates)) user.activityDates = [];
   if (!user.activityDates.includes(dateIso)) {
     user.activityDates.push(dateIso);
   }
   user.lastActivityAt = new Date().toISOString();
-  user.streakDays = computeStreakDays(user.activityDates);
+  user.streakDays = computeStreakDays(user.activityDates, user.streakProtectedDates);
 }
 
 export function getUserNotificationPrefs(userId: string): NotificationPrefs {
@@ -977,6 +1021,24 @@ export function evaluateScheduledNotificationsForUser(
       bodyFr: `${progress.completedSessions} séances terminées · ${progress.totalMinutesStudied} min étudiées · ${user.xp || 0} XP.`,
       targetRoute: "/progress",
       dedupeKey: options?.forceWeeklyReport ? `weekly:${today}` : `weekly:${weekNumber}`,
+    });
+    if (n) created.push(n);
+  }
+
+  // 5. LEVEL_UP milestone — every 250 XP
+  const xpTotal = Number(user.xp || 0);
+  const currentLevel = Math.max(1, Math.floor(xpTotal / 250) + 1);
+  if (currentLevel >= 2) {
+    const n = createUserNotificationAndPush({
+      userId,
+      type: "ACHIEVEMENT_UNLOCKED",
+      category: "ACHIEVEMENT",
+      title: `Level ${currentLevel} reached!`,
+      titleFr: `Niveau ${currentLevel} atteint !`,
+      body: `Awesome progress — you now have ${xpTotal} XP. Keep your momentum going!`,
+      bodyFr: `Bravo — vous cumulez maintenant ${xpTotal} XP. Continuez sur cette lancée !`,
+      targetRoute: "/achievements",
+      dedupeKey: `level:${currentLevel}`,
     });
     if (n) created.push(n);
   }
@@ -1298,7 +1360,8 @@ export function sanitizeUser(user: ServerUser): UserProfile {
     aiConsentProvider: user.aiConsentProvider || undefined,
     xp: user.xp || 0,
     battlesWon: user.battlesWon || 0,
-    streakDays: computeStreakDays(user.activityDates),
+    streakDays: computeStreakDays(user.activityDates, user.streakProtectedDates),
+    streakShield: computeStreakShieldStatus(user),
     quotaSummary,
   };
 }

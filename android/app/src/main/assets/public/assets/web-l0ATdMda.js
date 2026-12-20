@@ -1,4 +1,4 @@
-import { W as WebPlugin } from "./index-DZzJ_sKD.js";
+import { W as WebPlugin } from "./index-BHeU7PLj.js";
 class TextToSpeechWeb extends WebPlugin {
   constructor() {
     super();

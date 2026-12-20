@@ -125,3 +125,18 @@
 - **Customizable 1v1 Friend Battles (`GamificationViews.tsx`, `HomeView.tsx`, `ProfileAndSettingsViews.tsx`, `server.ts`)**: Challenge modal (`ResponsiveModal`) uses friend-prioritized and subject `BottomSheetPicker` sheets plus a 3-choice tactile question count selector (`5 · 10 · 15` questions). Real-time/in-app `BATTLE_CHALLENGE` notifications cover *received*, *accepted*, and *finished* outcomes. Explicit offline banners (`"Défis en temps réel indisponibles hors-ligne"`) include a one-tap *Réessayer* CTA.
 - **Win/Loss Head-to-Head History**: Battle stats (*Wins / Losses / Draws / Active*), status tabs (*All / Active / Completed*), per-friend `V-D` records on Home `"Mes amis"`, and `"Mes duels & scores"` profile links replace legacy `rounded-full` pills with clean textual indicators (`Zero-Pill Discipline`).
 - **Scheduled Local Study Reminders (`src/utils/localReminders.ts`, `@capacitor/local-notifications`)**: Schedules daily reminders on Android (`mindora_study_reminders` channel, contextual message with due flashcards + mistakes count) with a client Web Notification / in-app fallback. Settings & Notifications screens expose an enable toggle, live copy preview, zero-`<select>` `BottomSheetPicker` time selector, and a 2-second `"Tester le rappel"` trigger.
+
+---
+
+## 10. Lot 8 — Notification Center, OS Permission Guidance, Zero Raw Dates & WCAG AA Pass
+
+- **Categorized Notification Center (`/notifications`)**: `role="tablist"` filters (*Tout*, *Défis*, *Amis*, *Révisions*, *Communauté*, *Système*) with live unread counts per tab, day-grouped `<section>` headers (*Aujourd'hui*, *Hier*, formatted date), unitary *Marquer lu / non-lu* toggle (`POST /api/notifications/:id/unread`), *Tout marquer comme lu*, and pagination. Empty states include a one-tap filter reset CTA.
+- **Denied Notification Permission Guidance (`localReminders.ts`, `NotificationsView`, `SettingsView`)**: Tracks permission prompts (`mindora_notif_permission_asked_v1`), prevents re-prompt loops when `denied`, and shows a clear warning banner opening a `ResponsiveModal` step-by-step OS guide (*Android 13+*, *iOS*, *Browser*).
+- **Zero Native `<input type="date">`**: All 6 raw date inputs across `ProfileAndSettingsViews.tsx`, `AuthAndOnboarding.tsx`, `AdminContentAndBillingViews.tsx`, and `AdminAuditViews.tsx` now use `DatePickerSheet` / `InlineMonthCalendar` with `h-11` (`44px`) day cells, optional year-jump via `BottomSheetPicker` (zero `<select>`), `maxDate`, `allowClear`, and ARIA states.
+- **WCAG AA & Keyboard Navigation Sweep**:
+  - `.skip-to-content` keyboard link in `LayoutShell.tsx` targeting `#main-content`.
+  - Global `overflow-wrap: break-word` safety for 200% browser/OS font scaling.
+  - Upgraded `<44px` icon/action buttons and close buttons to `h-11 w-11` / `min-h-[44px]` across `LayoutShell`, `ChatWidgets`, `PdfCanvasViewer`, `PlannerCalendarWidgets`, `AiTutorView`, `FlashcardsViews`, `LearnAndPapersViews`, `AdminCommunityView`, `AdminAuditViews`, and `AdminPhaseRViews`, adding missing `aria-label` attributes.
+  - Pluralized typing indicator in `ChatWidgets.tsx` with `role="status"` and `aria-live="polite"`.
+- **Tablet Responsiveness (`768px+`)**: Sidebar width adapts cleanly via `md:w-56 lg:w-64` so portrait tablets retain comfortable reading width across primary and admin hubs while preserving `dvh` and safe-area insets.
+

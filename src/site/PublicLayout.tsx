@@ -53,8 +53,8 @@ export const ApkUnavailableModal: React.FC<{
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>
             {isFr
-              ? "Toutes les fonctionnalités (Tuteur IA, Examens blancs, Flashcards SM-2, Groupes, Profil & Battles) sont immédiatement disponibles sur la Web App MINDORA."
-              : "All features (AI Tutor, Mock Exams, SM-2 Flashcards, Groups, Profile & Battles) are immediately available on the MINDORA Web App."}
+              ? "MINDORA est une application mobile native (Android & iOS). Laissez votre email ou contactez le support pour recevoir le lien de téléchargement dès la publication du binaire signé."
+              : "MINDORA is a native mobile app (Android & iOS). Join the release alert list or contact support to receive the signed binary link as soon as it is published."}
           </span>
         </div>
 
@@ -70,11 +70,11 @@ export const ApkUnavailableModal: React.FC<{
             type="button"
             onClick={() => {
               onClose();
-              navigate("/register");
+              navigate("/contact");
             }}
             className="min-h-[44px] rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA]"
           >
-            {isFr ? "Ouvrir l'app web" : "Open Web App"}
+            {isFr ? "Nous contacter" : "Contact Us"}
           </button>
         </div>
       </div>
@@ -100,7 +100,7 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
   const navLinks = [
     { path: "/features", label: copy.nav.features },
     { path: "/how-it-works", label: copy.nav.howItWorks },
-    { path: "/pricing", label: copy.nav.pricing },
+    { path: "/reviews", label: copy.reviews.title },
     { path: "/faq", label: copy.nav.help },
     { path: "/contact", label: copy.nav.contact },
   ];
@@ -177,14 +177,14 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
 
           <button
             type="button"
-            onClick={() => handleNav("/login")}
+            onClick={() => handleNav("/admin")}
             className={`hidden h-10 items-center px-3 text-xs font-semibold whitespace-nowrap shrink-0 sm:inline-flex ${
               isTransparent
                 ? "text-indigo-100 hover:text-white"
                 : "text-slate-700 hover:text-indigo-600 dark:text-slate-200"
             }`}
           >
-            {copy.nav.signIn}
+            Admin
           </button>
 
           <button
@@ -236,10 +236,10 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
                 <button
                   type="button"
-                  onClick={() => handleNav("/login")}
+                  onClick={() => handleNav("/admin")}
                   className="h-11 rounded-xl border border-slate-300 text-xs font-semibold dark:border-slate-700"
                 >
-                  {copy.nav.signIn}
+                  Admin
                 </button>
                 <button
                   type="button"

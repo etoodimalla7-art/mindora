@@ -7,6 +7,7 @@ import {
   BarChart3,
   Bell,
   Bug,
+  Calendar,
   Camera,
   Check,
   CheckCircle2,
@@ -22,6 +23,7 @@ import {
   Globe,
   GraduationCap,
   HardDrive,
+  Heart,
   HelpCircle,
   Info,
   KeyRound,
@@ -86,6 +88,7 @@ import {
 } from "../components/MindoraComponents";
 import { ResponsiveModal } from "../components/ResponsiveModal";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
+import { DatePickerSheet } from "../components/PlannerCalendarWidgets";
 import { BlockUserConfirmSheet, ReportContentSheet } from "../components/ReportAndBlockModals";
 import { CardListSkeleton, ProfileSkeleton } from "../components/Skeletons";
 import { AchievementBadgeSvg } from "../components/AchievementBadges";
@@ -107,6 +110,8 @@ import {
 } from "../utils/storageManager";
 import {
   buildStudyReminderCopy,
+  getNotificationPermissionState,
+  getOsNotificationSettingsGuide,
   normalizeReminderTime,
   REMINDER_TIME_OPTIONS,
 } from "../utils/localReminders";
@@ -826,7 +831,18 @@ export const ProfileView: React.FC = () => {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      <PageHeader title={s.profile.title} />
+      <PageHeader
+        title={s.profile.title}
+        actions={
+          <button
+            type="button"
+            onClick={() => navigate("/profile/edit")}
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+          >
+            <span>{isFr ? "Éditer" : "Edit"}</span>
+          </button>
+        }
+      />
 
       {/* Cover 160px & 80px Avatar Header Card */}
       <MindoraCard className="overflow-hidden p-0 sm:p-0">
@@ -1595,6 +1611,7 @@ export const EditProfileView: React.FC = () => {
   const [specialty, setSpecialty] = useState(user.specialty || "");
   const [subjects, setSubjects] = useState<string[]>(user.subjects);
   const [targetExamDate, setTargetExamDate] = useState(user.targetExamDate || "");
+  const [datePickerTarget, setDatePickerTarget] = useState<"dob" | "exam" | null>(null);
   const [language, setLanguage] = useState<AppLanguage>(user.language);
   const [aiStyle, setAiStyle] = useState(user.aiStyle);
 
@@ -1869,12 +1886,16 @@ export const EditProfileView: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {isFr ? "Date de naissance" : "Date of Birth"}
               </label>
-              <input
-                type="date"
-                value={dateOfBirth}
-                onChange={(e) => setDateOfBirth(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-white"
-              />
+              <button
+                type="button"
+                onClick={() => setDatePickerTarget("dob")}
+                className="mt-1.5 flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:hover:bg-[#1E2433]"
+              >
+                <span className="font-mono tabular-nums">
+                  {dateOfBirth || (isFr ? "Choisir une date..." : "Select date...")}
+                </span>
+                <Calendar className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+              </button>
             </div>
           </div>
 
@@ -2051,14 +2072,39 @@ export const EditProfileView: React.FC = () => {
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                 {s.planner.examDate}
               </label>
-              <input
-                type="date"
-                value={targetExamDate}
-                onChange={(e) => setTargetExamDate(e.target.value)}
-                className="mt-1.5 min-h-[48px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white"
-              />
+              <button
+                type="button"
+                onClick={() => setDatePickerTarget("exam")}
+                className="mt-1.5 flex min-h-[48px] w-full items-center justify-between gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:hover:bg-[#1E2433]"
+              >
+                <span className="font-mono tabular-nums">
+                  {targetExamDate || (isFr ? "Choisir une date..." : "Select exam date...")}
+                </span>
+                <Calendar className="h-4 w-4 shrink-0 text-indigo-600 dark:text-[#818CF8]" />
+              </button>
             </div>
           </div>
+          <DatePickerSheet
+            open={datePickerTarget !== null}
+            onClose={() => setDatePickerTarget(null)}
+            title={
+              datePickerTarget === "dob"
+                ? isFr
+                  ? "Date de naissance"
+                  : "Date of Birth"
+                : s.planner.examDate
+            }
+            value={datePickerTarget === "dob" ? dateOfBirth : targetExamDate}
+            isFr={isFr}
+            allowYearJump
+            allowClear={datePickerTarget === "dob"}
+            hideQuickChoices={datePickerTarget === "dob"}
+            maxDate={datePickerTarget === "dob" ? new Date().toISOString().slice(0, 10) : undefined}
+            onSelect={(iso) => {
+              if (datePickerTarget === "dob") setDateOfBirth(iso);
+              else setTargetExamDate(iso);
+            }}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <BottomSheetPicker
@@ -2298,6 +2344,9 @@ export const SettingsView: React.FC = () => {
   const [loadingStorage, setLoadingStorage] = useState<boolean>(true);
   const [confirmPurgeOpen, setConfirmPurgeOpen] = useState<boolean>(false);
   const [purgingCache, setPurgingCache] = useState<boolean>(false);
+  const [notifPermState, setNotifPermState] = useState<string>("prompt");
+  const [notifGuideOpen, setNotifGuideOpen] = useState(false);
+  const osNotifGuide = getOsNotificationSettingsGuide(isFr);
   const storageSectionRef = useRef<HTMLDivElement | null>(null);
 
   const reloadStorageStats = useCallback(async () => {
@@ -2314,6 +2363,7 @@ export const SettingsView: React.FC = () => {
 
   useEffect(() => {
     getLocalCrashLogs().then(setCrashLogs).catch(() => {});
+    getNotificationPermissionState().then(setNotifPermState).catch(() => {});
     reloadStorageStats();
   }, [reloadStorageStats]);
 
@@ -2605,6 +2655,60 @@ export const SettingsView: React.FC = () => {
                 </div>
               </div>
             )}
+            {notifPermState === "denied" && (
+              <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-amber-300 bg-amber-50/80 p-3 sm:flex-row sm:items-center dark:border-amber-800 dark:bg-amber-950/35">
+                <div className="flex items-start gap-2.5 text-xs text-amber-950 dark:text-amber-100">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700 dark:text-amber-300" />
+                  <div>
+                    <p className="font-bold">
+                      {isFr ? "Notifications bloquées" : "Notifications blocked"}
+                    </p>
+                    <p className="mt-0.5 text-amber-900 dark:text-amber-200">
+                      {osNotifGuide.summary}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotifGuideOpen(true)}
+                  className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-amber-700 px-3.5 py-2 text-xs font-semibold text-white hover:bg-amber-800 dark:bg-amber-500 dark:text-[#0A0E1A]"
+                >
+                  {osNotifGuide.buttonLabel}
+                </button>
+              </div>
+            )}
+
+            <ResponsiveModal
+              open={notifGuideOpen}
+              onClose={() => setNotifGuideOpen(false)}
+              title={osNotifGuide.title}
+              subtitle={osNotifGuide.summary}
+            >
+              <div className="space-y-4">
+                <ol className="space-y-2.5 text-sm text-slate-700 dark:text-[#E2E8F0]">
+                  {osNotifGuide.steps.map((step, idx) => (
+                    <li
+                      key={step}
+                      className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-[#2D3748] dark:bg-[#0A0E1A]"
+                    >
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 font-mono text-xs font-bold text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]">
+                        {idx + 1}
+                      </span>
+                      <span className="pt-0.5 leading-relaxed">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setNotifGuideOpen(false)}
+                    className="btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+                  >
+                    {isFr ? "J'ai compris" : "Got it"}
+                  </button>
+                </div>
+              </div>
+            </ResponsiveModal>
           </div>
 
           <div className="px-4 py-3.5 sm:px-5">
@@ -2909,6 +3013,18 @@ export const SettingsView: React.FC = () => {
           <span className="flex items-center gap-2">
             <Info className="h-4 w-4 text-indigo-600 dark:text-[#818CF8]" />
             <span>{s.profile.about}</span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-slate-400" />
+        </button>
+
+        <button
+          type="button"
+          onClick={() => navigate("/support")}
+          className="flex min-h-[48px] w-full items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-left text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+        >
+          <span className="flex items-center gap-2">
+            <Heart className="h-4 w-4 text-rose-500" />
+            <span>{isFr ? "Soutenir MINDORA (optionnel)" : "Support MINDORA (optional)"}</span>
           </span>
           <ChevronRight className="h-4 w-4 text-slate-400" />
         </button>

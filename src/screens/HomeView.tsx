@@ -14,6 +14,9 @@ import {
   MessageSquare,
   Play,
   RefreshCw,
+  Search,
+  Shield,
+  ShieldCheck,
   Sparkles,
   Swords,
   Trophy,
@@ -35,6 +38,7 @@ import {
 import { ResponsiveModal } from "../components/ResponsiveModal";
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { trackEvent } from "../utils/analytics";
+import { computeNextBestAction } from "../utils/nextBestAction";
 
 export const HomeView: React.FC = () => {
   const {
@@ -48,6 +52,8 @@ export const HomeView: React.FC = () => {
     completeStudySession,
     favorites,
     createBattle,
+    activateStreakShield,
+    unreadNotificationCount,
     isOffline,
     backendOffline,
     workspaceError,
@@ -62,6 +68,7 @@ export const HomeView: React.FC = () => {
   );
   const [challengeCount, setChallengeCount] = useState<5 | 10 | 15>(10);
   const [sendingChallenge, setSendingChallenge] = useState(false);
+  const [activatingShield, setActivatingShield] = useState(false);
   const viewedRef = useRef(false);
 
   useEffect(() => {
@@ -155,7 +162,45 @@ export const HomeView: React.FC = () => {
     .slice(0, 5);
 
   return (
-    <PullToRefresh onRefresh={refreshWorkspace} className="space-y-8">
+    <PullToRefresh onRefresh={refreshWorkspace} className="space-y-6">
+      {/* Contextual Header: Greeting + Streak + Search + Notifications */}
+      <header className="flex items-center justify-between gap-2 md:hidden">
+        <div className="min-w-0">
+          <p className="truncate font-display text-lg font-bold text-slate-900 dark:text-white">
+            {greeting}, {firstName}
+          </p>
+          <p className="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-[#FBBF24]">
+            <Flame className="h-3.5 w-3.5" />
+            <span className="tabular-nums">
+              {state.user.streakDays} {isFr ? "j de série" : "d streak"}
+            </span>
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => navigate("/search")}
+            aria-label={s.common.search}
+            className="btn-interactive inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+          <button
+            type="button"
+            onClick={() => navigate("/notifications")}
+            aria-label={s.profile.notifications}
+            className="btn-interactive relative inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+          >
+            <Bell className="h-5 w-5" />
+            {unreadNotificationCount > 0 && (
+              <span className="absolute right-1.5 top-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[9px] font-bold text-white tabular-nums">
+                {unreadNotificationCount}
+              </span>
+            )}
+          </button>
+        </div>
+      </header>
+
       {workspaceError && (
         <ErrorRetryCard message={workspaceError} onRetry={refreshWorkspace} />
       )}
@@ -198,6 +243,67 @@ export const HomeView: React.FC = () => {
           </div>
         </div>
       </section>
+
+      {/* 1b. Bloc adaptatif « Prochaine meilleure action » (Lot 9) */}
+      {(() => {
+        const incomingBattles = state.battles.filter(
+          (b) => b.status === "pending" && b.opponentId === state.user.id
+        );
+        const pendingMistakesCount = state.mistakes.filter(
+          (m) => m.status !== "mastered"
+        ).length;
+        const shield = state.user.streakShield;
+        const nba = computeNextBestAction({
+          isFr,
+          userId: state.user.id,
+          daysUntilExam,
+          totalDueFlashcards,
+          pendingMistakesCount,
+          streakDays: state.user.streakDays,
+          streakShieldAvailable: shield ? shield.available : true,
+          streakShieldActiveToday: shield?.status === "active_today",
+          todaySessions,
+          incomingBattles,
+          friendsCount: state.friends.length,
+          totalPlansCount: state.studyPlans.length,
+        });
+        const urgencyBorder =
+          nba.urgency === "high"
+            ? "border-amber-300 bg-amber-50/75 dark:border-amber-700/70 dark:bg-amber-950/25"
+            : "border-indigo-200 bg-indigo-50/60 dark:border-indigo-800/70 dark:bg-indigo-950/25";
+        const ctaTone =
+          nba.urgency === "high"
+            ? "bg-amber-400 text-slate-950 hover:bg-amber-300"
+            : "bg-indigo-600 text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]";
+        return (
+          <section aria-label={isFr ? "Prochaine meilleure action" : "Next Best Action"}>
+            <MindoraCard className={`flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between ${urgencyBorder}`}>
+              <div className="min-w-0 flex-1 space-y-1">
+                <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]">
+                  <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                  <span>{isFr ? "Prochaine meilleure action" : "Next Best Action"}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>{nba.reasonLabel}</span>
+                </p>
+                <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  {nba.title}
+                </h2>
+                <p className="text-xs leading-relaxed text-slate-700 dark:text-[#E2E8F0]">
+                  {nba.description}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate(nba.route)}
+                className={`btn-interactive inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs font-bold ${ctaTone}`}
+              >
+                <span>{nba.ctaLabel}</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </MindoraCard>
+          </section>
+        );
+      })()}
 
       {/* 2. Horizontal "Ta progression" Card */}
       <section className="space-y-3 border-t border-slate-200/70 pt-6 dark:border-[#2D3748]/80">
@@ -253,6 +359,81 @@ export const HomeView: React.FC = () => {
               </button>
             )}
           </div>
+
+          {/* Bouclier de série hebdomadaire (Lot 9) */}
+          {(() => {
+            const shield = state.user.streakShield || {
+              available: true,
+              status: "ready" as const,
+              protectedDatesCount: 0,
+            };
+            return (
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5 dark:border-[#2D3748]">
+                <div className="flex min-w-0 items-center gap-2.5 text-xs">
+                  {shield.status === "active_today" ? (
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  ) : (
+                    <Shield
+                      className={`h-4 w-4 shrink-0 ${
+                        shield.available
+                          ? "text-indigo-600 dark:text-[#818CF8]"
+                          : "text-slate-400 dark:text-slate-500"
+                      }`}
+                    />
+                  )}
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 dark:text-white">
+                      {shield.status === "active_today"
+                        ? isFr
+                          ? "Bouclier actif aujourd'hui"
+                          : "Streak Shield active today"
+                        : shield.available
+                          ? isFr
+                            ? "Bouclier de série disponible (1/semaine)"
+                            : "Weekly Streak Shield available (1/week)"
+                          : isFr
+                            ? "Bouclier utilisé cette semaine"
+                            : "Streak Shield used this week"}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-[#94A3B8]">
+                      {shield.status === "active_today"
+                        ? isFr
+                          ? `Votre série est protégée · Prochain bouclier : ${shield.nextAvailableAt || "bientôt"}`
+                          : `Your streak is protected · Next shield: ${shield.nextAvailableAt || "soon"}`
+                        : shield.available
+                          ? isFr
+                            ? "Protège votre série en cas de jour manqué."
+                            : "Protects your streak if you miss a day."
+                          : isFr
+                            ? `Prochain bouclier disponible le ${shield.nextAvailableAt || "—"}`
+                            : `Next shield unlocks on ${shield.nextAvailableAt || "—"}`}
+                    </p>
+                  </div>
+                </div>
+                {shield.available && (
+                  <button
+                    type="button"
+                    disabled={activatingShield || networkUnavailable}
+                    onClick={async () => {
+                      setActivatingShield(true);
+                      await activateStreakShield();
+                      setActivatingShield(false);
+                    }}
+                    className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3.5 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-[#818CF8]"
+                  >
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>
+                      {activatingShield
+                        ? s.common.loading
+                        : isFr
+                          ? "Activer le bouclier"
+                          : "Activate Shield"}
+                    </span>
+                  </button>
+                )}
+              </div>
+            );
+          })()}
         </MindoraCard>
 
         {(() => {

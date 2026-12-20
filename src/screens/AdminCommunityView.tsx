@@ -266,7 +266,7 @@ export const AdminCommunityView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setDeleteTarget(post)}
-                className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 whitespace-nowrap shrink-0 dark:border-rose-900/60 dark:bg-[#0A0E1A] dark:text-rose-400"
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50 whitespace-nowrap shrink-0 dark:border-rose-900/60 dark:bg-[#0A0E1A] dark:text-rose-400"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 <span>{isFr ? "Supprimer" : "Remove"}</span>

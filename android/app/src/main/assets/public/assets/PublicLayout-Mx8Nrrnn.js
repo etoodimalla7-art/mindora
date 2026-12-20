@@ -1,4 +1,4 @@
-import { c as createLucideIcon, r as reactExports, A as AppLanguage, j as jsxRuntimeExports, u as useMindora, s as siteStrings, K as MindoraLogo, G as Globe, D as Download, X, N as AnimatePresence, m as motion, k as MessageCircle, B as CircleCheck, R as ResponsiveModal, i as Star, S as Smartphone, O as CircleAlert, t as trackEvent, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, J as setCookieConsent } from "./index-DZzJ_sKD.js";
+import { c as createLucideIcon, r as reactExports, A as AppLanguage, j as jsxRuntimeExports, u as useMindora, s as siteStrings, K as MindoraLogo, G as Globe, D as Download, X, N as AnimatePresence, m as motion, k as MessageCircle, B as CircleCheck, R as ResponsiveModal, i as Star, S as Smartphone, O as CircleAlert, t as trackEvent, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, J as setCookieConsent } from "./index-BHeU7PLj.js";
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -222,7 +222,7 @@ const ApkUnavailableModal = ({ open, onClose }) => {
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3 text-xs text-indigo-800 dark:border-indigo-900 dark:bg-indigo-950/40 dark:text-indigo-200", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(CircleAlert, { className: "mt-0.5 h-4 w-4 shrink-0" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Toutes les fonctionnalités (Tuteur IA, Examens blancs, Flashcards SM-2, Groupes, Profil & Battles) sont immédiatement disponibles sur la Web App MINDORA." : "All features (AI Tutor, Mock Exams, SM-2 Flashcards, Groups, Profile & Battles) are immediately available on the MINDORA Web App." })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "MINDORA est une application mobile native (Android & iOS). Laissez votre email ou contactez le support pour recevoir le lien de téléchargement dès la publication du binaire signé." : "MINDORA is a native mobile app (Android & iOS). Join the release alert list or contact support to receive the signed binary link as soon as it is published." })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap justify-end gap-2 pt-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -240,10 +240,10 @@ const ApkUnavailableModal = ({ open, onClose }) => {
               type: "button",
               onClick: () => {
                 onClose();
-                navigate("/register");
+                navigate("/contact");
               },
               className: "min-h-[44px] rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white hover:bg-[#4338CA]",
-              children: isFr ? "Ouvrir l'app web" : "Open Web App"
+              children: isFr ? "Nous contacter" : "Contact Us"
             }
           )
         ] })
@@ -266,7 +266,7 @@ const PublicNavbar = ({ heroOverlay = false }) => {
   const navLinks = [
     { path: "/features", label: copy.nav.features },
     { path: "/how-it-works", label: copy.nav.howItWorks },
-    { path: "/pricing", label: copy.nav.pricing },
+    { path: "/reviews", label: copy.reviews.title },
     { path: "/faq", label: copy.nav.help },
     { path: "/contact", label: copy.nav.contact }
   ];
@@ -328,9 +328,9 @@ const PublicNavbar = ({ heroOverlay = false }) => {
               "button",
               {
                 type: "button",
-                onClick: () => handleNav("/login"),
+                onClick: () => handleNav("/admin"),
                 className: `hidden h-10 items-center px-3 text-xs font-semibold whitespace-nowrap shrink-0 sm:inline-flex ${isTransparent ? "text-indigo-100 hover:text-white" : "text-slate-700 hover:text-indigo-600 dark:text-slate-200"}`,
-                children: copy.nav.signIn
+                children: "Admin"
               }
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -382,9 +382,9 @@ const PublicNavbar = ({ heroOverlay = false }) => {
                   "button",
                   {
                     type: "button",
-                    onClick: () => handleNav("/login"),
+                    onClick: () => handleNav("/admin"),
                     className: "h-11 rounded-xl border border-slate-300 text-xs font-semibold dark:border-slate-700",
-                    children: copy.nav.signIn
+                    children: "Admin"
                   }
                 ),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(

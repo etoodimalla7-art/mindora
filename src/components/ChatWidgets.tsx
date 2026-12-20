@@ -144,7 +144,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
             type="button"
             disabled={loadingMore}
             onClick={onLoadMore}
-            className="btn-interactive inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#E2E8F0]"
           >
             {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>
@@ -352,7 +352,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         }
                         title={isFr ? "Réagir" : "React"}
                         aria-label={isFr ? "Réagir" : "React"}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-500 dark:hover:bg-slate-800"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-slate-800"
                       >
                         <SmilePlus className="h-3.5 w-3.5" />
                       </button>
@@ -362,7 +362,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                       onClick={() => onReply(m)}
                       title={isFr ? "Répondre" : "Reply"}
                       aria-label={isFr ? "Répondre" : "Reply"}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:text-[#94A3B8] dark:hover:bg-slate-800"
                     >
                       <Reply className="h-3.5 w-3.5" />
                     </button>
@@ -372,7 +372,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         onClick={() => startEdit(m)}
                         title={isFr ? "Modifier" : "Edit"}
                         aria-label={isFr ? "Modifier" : "Edit"}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:hover:bg-slate-800"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-indigo-600 dark:text-[#94A3B8] dark:hover:bg-slate-800"
                       >
                         <Edit3 className="h-3.5 w-3.5" />
                       </button>
@@ -383,7 +383,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         onClick={() => onDelete(m.id)}
                         title={isFr ? "Supprimer" : "Delete"}
                         aria-label={isFr ? "Supprimer" : "Delete"}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-slate-800"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -394,7 +394,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         onClick={() => onReport(m)}
                         title={isFr ? "Signaler ce message" : "Report message"}
                         aria-label={isFr ? "Signaler ce message" : "Report message"}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-amber-600 dark:hover:bg-slate-800"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-amber-600 dark:text-[#94A3B8] dark:hover:bg-slate-800"
                       >
                         <Flag className="h-3.5 w-3.5" />
                       </button>
@@ -405,7 +405,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                         onClick={() => onBlockUser(m)}
                         title={isFr ? "Bloquer cet utilisateur" : "Block user"}
                         aria-label={isFr ? "Bloquer cet utilisateur" : "Block user"}
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:hover:bg-slate-800"
+                        className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 active:scale-95 hover:bg-slate-100 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-slate-800"
                       >
                         <Ban className="h-3.5 w-3.5" />
                       </button>
@@ -421,11 +421,12 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                     <button
                       key={emoji}
                       type="button"
+                      aria-label={isFr ? `Réagir avec ${emoji}` : `React with ${emoji}`}
                       onClick={async () => {
                         setReactionPickerFor(null);
                         await onReact(m.id, emoji);
                       }}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-base hover:bg-slate-100 dark:hover:bg-slate-700"
+                      className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-base hover:bg-slate-100 dark:hover:bg-slate-700"
                     >
                       {emoji}
                     </button>
@@ -434,9 +435,9 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                     type="button"
                     aria-label={isFr ? "Fermer" : "Close"}
                     onClick={() => setReactionPickerFor(null)}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-slate-700"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <X className="h-4 w-4" />
                   </button>
                 </div>
               )}
@@ -477,8 +478,19 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
       )}
 
       {typingUsers.length > 0 && (
-        <p className="text-xs font-medium italic text-indigo-600 dark:text-indigo-400">
-          {typingUsers.join(", ")} {isFr ? "est en train d'écrire..." : "is typing..."}
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-xs font-medium italic text-indigo-600 dark:text-indigo-400"
+        >
+          {typingUsers.join(", ")}{" "}
+          {typingUsers.length > 1
+            ? isFr
+              ? "sont en train d'écrire..."
+              : "are typing..."
+            : isFr
+              ? "est en train d'écrire..."
+              : "is typing..."}
         </p>
       )}
       <div ref={endRef} />
@@ -504,7 +516,7 @@ export const ChatMessageList: React.FC<ChatMessageListProps> = ({
                 type="button"
                 aria-label={isFr ? "Fermer" : "Close"}
                 onClick={() => setReactionDetail(null)}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -876,7 +888,7 @@ export const ChatComposer: React.FC<ChatComposerProps> = ({
             type="button"
             onClick={clearPendingAttachment}
             aria-label={isFr ? "Retirer la pièce jointe" : "Remove attachment"}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-700"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200 hover:text-slate-700 dark:text-[#94A3B8] dark:hover:bg-slate-700"
           >
             <X className="h-4 w-4" />
           </button>

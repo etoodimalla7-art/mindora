@@ -1075,6 +1075,8 @@ interface MindoraContextValue {
     subject: string,
     questionCount?: number
   ) => Promise<BattleRecord | null>;
+  rematchBattle: (battleId: string) => Promise<BattleRecord | null>;
+  activateStreakShield: () => Promise<boolean>;
   fetchBattle: (battleId: string) => Promise<BattleRecord | null>;
   acceptBattle: (battleId: string) => Promise<BattleRecord | null>;
   declineBattle: (battleId: string) => Promise<boolean>;
@@ -1106,6 +1108,7 @@ interface MindoraContextValue {
     action?: "confirm" | "cancel"
   ) => Promise<{ ok: boolean; transaction?: PaymentTransaction; error?: string }>;
   markNotificationRead: (id: string) => Promise<void>;
+  markNotificationUnread: (id: string) => Promise<void>;
   markNotificationsReadBulk: (ids: string[], all?: boolean) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
   clearAllNotifications: () => Promise<void>;
@@ -6439,6 +6442,85 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [backendOffline, isOffline, showToast, state.language]
   );
 
+  const rematchBattle = useCallback(
+    async (battleId: string) => {
+      if (isOffline || backendOffline) {
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Connexion requise pour lancer une revanche."
+            : "Internet connection required to launch a rematch.",
+          "info"
+        );
+        return null;
+      }
+      try {
+        const res = await apiFetch<{ battle: BattleRecord }>(`/api/battles/${battleId}/rematch`, {
+          method: "POST",
+        });
+        setState((prev) => ({ ...prev, battles: [res.battle, ...prev.battles] }));
+        trackEvent("battle_started", {
+          battleId: res.battle.id,
+          subject: res.battle.subject,
+          questionCount: res.battle.questionCount || res.battle.questions.length,
+        });
+        showToast(
+          state.language === AppLanguage.FR
+            ? "Revanche envoyée ! En attente de votre adversaire."
+            : "Rematch challenge sent!",
+          "success"
+        );
+        return res.battle;
+      } catch (err) {
+        showToast(
+          err instanceof Error ? err.message : "Failed to send rematch.",
+          "error"
+        );
+        return null;
+      }
+    },
+    [backendOffline, isOffline, showToast, state.language]
+  );
+
+  const activateStreakShield = useCallback(async () => {
+    if (isOffline || backendOffline) {
+      showToast(
+        state.language === AppLanguage.FR
+          ? "Connexion requise pour activer le bouclier de série."
+          : "Internet connection required to activate the streak shield.",
+        "info"
+      );
+      return false;
+    }
+    try {
+      const res = await apiFetch<{
+        protectedDate: string;
+        user: UserProfile;
+      }>("/api/users/me/streak-shield", { method: "POST" });
+      setState((prev) => ({
+        ...prev,
+        user: res.user,
+      }));
+      triggerHaptic([15, 30, 15]);
+      showToast(
+        state.language === AppLanguage.FR
+          ? `Bouclier activé ! Votre série est protégée pour le ${res.protectedDate}.`
+          : `Shield activated! Your streak is protected for ${res.protectedDate}.`,
+        "success"
+      );
+      return true;
+    } catch (err) {
+      showToast(
+        err instanceof Error
+          ? err.message
+          : state.language === AppLanguage.FR
+            ? "Impossible d'activer le bouclier."
+            : "Could not activate streak shield.",
+        "error"
+      );
+      return false;
+    }
+  }, [backendOffline, isOffline, showToast, state.language]);
+
   const fetchBattle = useCallback(async (battleId: string) => {
     try {
       const res = await apiFetch<{ battle: BattleRecord }>(`/api/battles/${battleId}`);
@@ -6727,6 +6809,14 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     await apiFetch(`/api/notifications/${id}/read`, { method: "POST" }).catch(() => {});
   }, []);
 
+  const markNotificationUnread = useCallback(async (id: string) => {
+    setState((prev) => ({
+      ...prev,
+      notifications: prev.notifications.map((n) => (n.id === id ? { ...n, read: false } : n)),
+    }));
+    await apiFetch(`/api/notifications/${id}/unread`, { method: "POST" }).catch(() => {});
+  }, []);
+
   const markNotificationsReadBulk = useCallback(async (ids: string[], all: boolean = false) => {
     const idSet = new Set(ids);
     setState((prev) => ({
@@ -6837,6 +6927,9 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
         try {
           let perm = await PushNotifications.checkPermissions();
+          if (perm.receive === "denied") {
+            return false;
+          }
           if (perm.receive !== "granted") {
             perm = await PushNotifications.requestPermissions();
           }
@@ -8997,6 +9090,8 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     commentCommunityPost,
     deleteCommunityPost,
     createBattle,
+    rematchBattle,
+    activateStreakShield,
     fetchBattle,
     acceptBattle,
     declineBattle,
@@ -9007,6 +9102,7 @@ export const MindoraProvider: React.FC<{ children: React.ReactNode }> = ({ child
     startSubscriptionCheckout,
     confirmSubscriptionTransaction,
     markNotificationRead,
+    markNotificationUnread,
     markNotificationsReadBulk,
     markAllNotificationsRead,
     clearAllNotifications,

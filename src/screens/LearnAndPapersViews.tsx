@@ -545,7 +545,7 @@ export const PastPapersView: React.FC = () => {
               type="button"
               onClick={() => setQuery("")}
               aria-label={isFr ? "Effacer la recherche" : "Clear search"}
-              className="absolute right-2 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#1E2433]"
+              className="absolute right-1 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-700 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -649,7 +649,7 @@ export const PastPapersView: React.FC = () => {
             <button
               type="button"
               onClick={resetFilters}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-[#818CF8] dark:hover:bg-[#1E2433]"
+              className="inline-flex min-h-[44px] items-center gap-1 rounded-lg px-2.5 py-1 font-semibold text-indigo-600 hover:bg-indigo-50 dark:text-[#818CF8] dark:hover:bg-[#1E2433]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>{isFr ? "Réinitialiser les filtres" : "Reset filters"}</span>
@@ -1194,10 +1194,10 @@ export const DocumentsView: React.FC = () => {
                           e.stopPropagation();
                           toggleFavorite(doc.id);
                         }}
-                        className={`inline-flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                        className={`inline-flex h-11 w-11 items-center justify-center rounded-xl transition ${
                           isFav
-                            ? "bg-rose-50 text-rose-500 dark:bg-rose-950/40"
-                            : "text-slate-400 hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-[#1E2433]"
+                            ? "bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400"
+                            : "text-slate-500 hover:bg-slate-100 hover:text-rose-600 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
                         }`}
                       >
                         <Heart className={`h-4 w-4 ${isFav ? "fill-rose-500 text-rose-500" : ""}`} />

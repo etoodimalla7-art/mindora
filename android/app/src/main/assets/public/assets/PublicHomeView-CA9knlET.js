@@ -1,5 +1,5 @@
-import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, M as MotionConfig, m as motion, S as Smartphone, a as ArrowRight, U as UserPlus, b as Sparkles, T as Trophy, C as Check, d as MessageSquarePlus, e as Swords, f as ChartColumn, g as Users, h as Calendar, L as Layers, F as FileText, i as Star, D as Download, Q as QRCodeSVG } from "./index-DZzJ_sKD.js";
-import { u as usePageSeo, P as PublicNavbar, A as AppScreenshot, F as FEATURE_SCREENSHOT_MAP, a as PublicFooter, I as IosNotifyModal, R as ReviewModal, b as ApkUnavailableModal } from "./PublicLayout-CFi2zpa5.js";
+import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, M as MotionConfig, m as motion, S as Smartphone, a as ArrowRight, U as UserPlus, b as Sparkles, T as Trophy, C as Check, d as MessageSquarePlus, e as Swords, f as ChartColumn, g as Users, h as Calendar, L as Layers, F as FileText, i as Star, D as Download, Q as QRCodeSVG } from "./index-BHeU7PLj.js";
+import { u as usePageSeo, P as PublicNavbar, A as AppScreenshot, F as FEATURE_SCREENSHOT_MAP, a as PublicFooter, I as IosNotifyModal, R as ReviewModal, b as ApkUnavailableModal } from "./PublicLayout-Mx8Nrrnn.js";
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -170,10 +170,10 @@ const PublicHomeView = () => {
                 "button",
                 {
                   type: "button",
-                  onClick: () => navigate("/register"),
+                  onClick: () => navigate("/reviews"),
                   className: "inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-100 underline underline-offset-4 hover:text-white",
                   children: [
-                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.hero.ctaWebApp }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Voir les avis d'étudiants" : "Read student reviews" }),
                     /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-3.5 w-3.5" })
                   ]
                 }
@@ -519,9 +519,9 @@ const PublicHomeView = () => {
                 "button",
                 {
                   type: "button",
-                  onClick: () => navigate("/register"),
+                  onClick: () => navigate("/download"),
                   className: `mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${isPopular ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]" : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"}`,
-                  children: copy.pricing.choosePlan
+                  children: copy.nav.download
                 }
               )
             ]

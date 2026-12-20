@@ -147,7 +147,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                 aria-label={isFr ? "Page précédente" : "Previous page"}
                 disabled={pageNumber <= 1}
                 onClick={() => setPageNumber((p) => Math.max(1, p - 1))}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <ChevronLeft className="h-4 w-4" />
               </button>
@@ -159,7 +159,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
                 aria-label={isFr ? "Page suivante" : "Next page"}
                 disabled={pageNumber >= numPages}
                 onClick={() => setPageNumber((p) => Math.min(numPages, p + 1))}
-                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
               >
                 <ChevronRight className="h-4 w-4" />
               </button>
@@ -170,7 +170,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
             aria-label={isFr ? "Dézoomer" : "Zoom out"}
             disabled={zoom <= 0.6}
             onClick={() => setZoom((z) => Math.max(0.6, Number((z - 0.2).toFixed(2))))}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
           >
             <ZoomOut className="h-3.5 w-3.5" />
           </button>
@@ -182,7 +182,7 @@ export const PdfCanvasViewer: React.FC<PdfCanvasViewerProps> = ({
             aria-label={isFr ? "Zoomer" : "Zoom in"}
             disabled={zoom >= 2}
             onClick={() => setZoom((z) => Math.min(2, Number((z + 0.2).toFixed(2))))}
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 disabled:opacity-40 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"
           >
             <ZoomIn className="h-3.5 w-3.5" />
           </button>

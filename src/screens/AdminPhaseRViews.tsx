@@ -576,7 +576,7 @@ export const AdminDashboardView: React.FC = () => {
             type="button"
             disabled={loading2fa}
             onClick={() => handleLoadOrRotateQr(false)}
-            className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             <KeyRound className="h-3.5 w-3.5" />
             <span>
@@ -593,7 +593,7 @@ export const AdminDashboardView: React.FC = () => {
             type="button"
             disabled={loading2fa}
             onClick={() => handleLoadOrRotateQr(true)}
-            className="btn-interactive inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-[#E2E8F0]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
             <span>{isFr ? "Régénérer le secret" : "Rotate Secret"}</span>
@@ -2650,7 +2650,7 @@ export const AdminFeedbackView: React.FC = () => {
                       type="button"
                       disabled={savingId === item.id}
                       onClick={() => handleStatusChange(item.id, "resolved")}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>{isFr ? "Marquer comme traité" : "Mark Resolved"}</span>
@@ -2660,7 +2660,7 @@ export const AdminFeedbackView: React.FC = () => {
                       type="button"
                       disabled={savingId === item.id}
                       onClick={() => handleStatusChange(item.id, "open")}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200"
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
                       <span>{isFr ? "Rouvrir" : "Reopen"}</span>
@@ -2672,7 +2672,7 @@ export const AdminFeedbackView: React.FC = () => {
                       type="button"
                       disabled={savingId === item.id}
                       onClick={() => handleStatusChange(item.id, "reviewed")}
-                      className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-900 dark:text-indigo-300"
+                      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 dark:border-indigo-900 dark:text-indigo-300"
                     >
                       <Check className="h-3.5 w-3.5" />
                       <span>{isFr ? "Marquer vu" : "Mark Reviewed"}</span>
@@ -2690,7 +2690,7 @@ export const AdminFeedbackView: React.FC = () => {
                         setReplyMarkResolved(true);
                       }
                     }}
-                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:text-slate-200"
                   >
                     <MessageSquare className="h-3.5 w-3.5" />
                     <span>{isFr ? "Répondre (notif)" : "Reply & Notify"}</span>
@@ -2764,8 +2764,9 @@ export const AdminFeedbackView: React.FC = () => {
               </p>
               <button
                 type="button"
+                aria-label={isFr ? "Fermer" : "Close"}
                 onClick={() => setPreviewUrl(null)}
-                className="flex h-9 w-9 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:hover:bg-[#1E2433]"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-[#1E2433]"
               >
                 <X className="h-4 w-4" />
               </button>

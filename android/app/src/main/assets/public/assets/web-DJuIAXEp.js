@@ -1,4 +1,4 @@
-import { W as WebPlugin } from "./index-DZzJ_sKD.js";
+import { W as WebPlugin } from "./index-BHeU7PLj.js";
 function translatedConnection() {
   const connection = window.navigator.connection || window.navigator.mozConnection || window.navigator.webkitConnection;
   let result = "unknown";

@@ -9,6 +9,9 @@ import {
   Lock,
   Plus,
   RefreshCw,
+  RotateCcw,
+  Shield,
+  ShieldCheck,
   Swords,
   Trophy,
   WifiOff,
@@ -37,10 +40,12 @@ import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
 import { AchievementBadgeSvg } from "../components/AchievementBadges";
 
 export const AchievementsView: React.FC = () => {
-  const { state, goBack } = useMindora();
+  const { state, goBack, activateStreakShield, isOffline, backendOffline } = useMindora();
   const s = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
+  const networkUnavailable = isOffline || backendOffline;
   const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
+  const [activatingShield, setActivatingShield] = useState(false);
 
   const unlockedMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -107,6 +112,81 @@ export const AchievementsView: React.FC = () => {
           </div>
         </div>
       </MindoraCard>
+
+      {/* Bouclier de série (Streak Shield) */}
+      {(() => {
+        const shield = state.user.streakShield || {
+          available: true,
+          status: "ready" as const,
+          protectedDatesCount: 0,
+        };
+        return (
+          <MindoraCard className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <div className="flex min-w-0 items-center gap-3">
+              <div
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
+                  shield.status === "active_today"
+                    ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400"
+                    : shield.available
+                      ? "bg-indigo-50 text-indigo-600 dark:bg-indigo-950/70 dark:text-[#818CF8]"
+                      : "bg-slate-100 text-slate-500 dark:bg-[#1E2433] dark:text-[#94A3B8]"
+                }`}
+              >
+                {shield.status === "active_today" ? (
+                  <ShieldCheck className="h-5 w-5" />
+                ) : (
+                  <Shield className="h-5 w-5" />
+                )}
+              </div>
+              <div className="min-w-0">
+                <p className="font-display text-sm font-bold text-slate-900 dark:text-white">
+                  {shield.status === "active_today"
+                    ? isFr
+                      ? "Série protégée aujourd'hui"
+                      : "Streak protected today"
+                    : shield.available
+                      ? isFr
+                        ? "Bouclier de série disponible"
+                        : "Streak Shield available"
+                      : isFr
+                        ? "Bouclier déjà utilisé cette semaine"
+                        : "Streak Shield used this week"}
+                </p>
+                <p className="text-xs text-slate-500 dark:text-[#94A3B8]">
+                  {shield.available
+                    ? isFr
+                      ? "1 bouclier par semaine pour sauver votre série en cas de jour manqué."
+                      : "1 shield per week to save your streak if you miss a day."
+                    : isFr
+                      ? `Prochain bouclier disponible le ${shield.nextAvailableAt || "—"}`
+                      : `Next shield unlocks on ${shield.nextAvailableAt || "—"}`}
+                </p>
+              </div>
+            </div>
+            {shield.available && (
+              <button
+                type="button"
+                disabled={activatingShield || networkUnavailable}
+                onClick={async () => {
+                  setActivatingShield(true);
+                  await activateStreakShield();
+                  setActivatingShield(false);
+                }}
+                className="btn-interactive inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]"
+              >
+                <ShieldCheck className="h-4 w-4" />
+                <span>
+                  {activatingShield
+                    ? s.common.loading
+                    : isFr
+                      ? "Protéger ma série"
+                      : "Protect Streak"}
+                </span>
+              </button>
+            )}
+          </MindoraCard>
+        );
+      })()}
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2">
@@ -213,6 +293,7 @@ export const BattlesListView: React.FC = () => {
     navigate,
     searchPeers,
     createBattle,
+    rematchBattle,
     acceptBattle,
     declineBattle,
     isOffline,
@@ -235,6 +316,7 @@ export const BattlesListView: React.FC = () => {
   const [questionCount, setQuestionCount] = useState<5 | 10 | 15>(10);
   const [statusFilter, setStatusFilter] = useState<"all" | "active" | "finished">("all");
   const [creating, setCreating] = useState(false);
+  const [rematchingId, setRematchingId] = useState<string | null>(null);
 
   const battleSummary = useMemo(() => {
     let won = 0;
@@ -590,13 +672,37 @@ export const BattlesListView: React.FC = () => {
                     vs {peerName}
                   </p>
                 </div>
-                <div className="shrink-0 text-right">
+                <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
                   <p className="font-display text-lg font-bold tabular-nums text-slate-900 dark:text-white">
                     {myScore} - {peerScore}
                   </p>
-                  <p className="text-[11px] text-slate-400">
-                    {isFr ? "Ouvrir l'arène" : "Enter Arena"}
-                  </p>
+                  {b.status === "finished" || b.status === "declined" ? (
+                    <button
+                      type="button"
+                      disabled={networkUnavailable || rematchingId === b.id}
+                      onClick={async (e) => {
+                        e.stopPropagation();
+                        setRematchingId(b.id);
+                        const next = await rematchBattle(b.id);
+                        setRematchingId(null);
+                        if (next) navigate(`/battles/${next.id}`);
+                      }}
+                      className="btn-interactive inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-800 dark:bg-indigo-950/60 dark:text-[#818CF8]"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>
+                        {rematchingId === b.id
+                          ? "..."
+                          : isFr
+                            ? "Revanche"
+                            : "Rematch"}
+                      </span>
+                    </button>
+                  ) : (
+                    <p className="text-[11px] text-slate-400">
+                      {isFr ? "Ouvrir l'arène" : "Enter Arena"}
+                    </p>
+                  )}
                 </div>
               </MindoraCard>
             );
@@ -714,6 +820,7 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
     goBack,
     navigate,
     fetchBattle,
+    rematchBattle,
     acceptBattle,
     declineBattle,
     submitBattleAnswer,
@@ -732,6 +839,7 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
   const [currentIdx, setCurrentIdx] = useState(0);
   const [remainingSec, setRemainingSec] = useState(300);
   const [submitting, setSubmitting] = useState(false);
+  const [rematching, setRematching] = useState(false);
 
   const loadBattle = useCallback(async () => {
     const b = await fetchBattle(battleId);
@@ -980,11 +1088,31 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
       )}
 
       {battle.status === "declined" && (
-        <MindoraCard className="py-8 text-center">
+        <MindoraCard className="space-y-3 py-8 text-center">
           <XCircle className="mx-auto h-8 w-8 text-rose-500" />
-          <p className="mt-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
             {isFr ? "Ce défi a été refusé." : "This battle invitation was declined."}
           </p>
+          <button
+            type="button"
+            disabled={rematching || networkUnavailable}
+            onClick={async () => {
+              setRematching(true);
+              const next = await rematchBattle(battle.id);
+              setRematching(false);
+              if (next) navigate(`/battles/${next.id}`);
+            }}
+            className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+          >
+            <RotateCcw className="h-4 w-4" />
+            <span>
+              {rematching
+                ? "..."
+                : isFr
+                  ? "Proposer une revanche"
+                  : "Send Rematch"}
+            </span>
+          </button>
         </MindoraCard>
       )}
 
@@ -1080,11 +1208,31 @@ export const BattleArenaView: React.FC<{ battleId: string }> = ({ battleId }) =>
                     ? "Défaite — continuez à vous entraîner ! +20 XP"
                     : "Good effort! +20 XP"}
             </h2>
-            <div className="mt-4 flex justify-center gap-3">
+            <div className="mt-4 flex flex-wrap justify-center gap-3">
+              <button
+                type="button"
+                disabled={rematching || networkUnavailable}
+                onClick={async () => {
+                  setRematching(true);
+                  const next = await rematchBattle(battle.id);
+                  setRematching(false);
+                  if (next) navigate(`/battles/${next.id}`);
+                }}
+                className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>
+                  {rematching
+                    ? "..."
+                    : isFr
+                      ? `Revanche (${battle.questions.length}Q · ${battle.subject})`
+                      : `Rematch (${battle.questions.length}Q · ${battle.subject})`}
+                </span>
+              </button>
               <button
                 type="button"
                 onClick={() => navigate("/leaderboard")}
-                className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+                className="btn-interactive inline-flex min-h-[44px] items-center rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
               >
                 {isFr ? "Voir le classement" : "View Leaderboard"}
               </button>
