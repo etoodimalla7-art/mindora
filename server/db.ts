@@ -62,6 +62,9 @@ import {
   type ProgressSummary,
   type PublicProfilePayload,
   type PublicReviewRecord,
+  type NewsArticle,
+  type ShowcaseSettings,
+  type TestimonialEntry,
   type PublicUserProfile,
   type CommunityComment,
   type CommunityPost,
@@ -408,6 +411,9 @@ export interface MindoraDatabase {
   faqEntries: FaqEntry[];
   aboutMetadata: AboutMetadata;
   reviews: PublicReviewRecord[];
+  testimonials: TestimonialEntry[];
+  newsArticles: NewsArticle[];
+  showcaseSettings: ShowcaseSettings;
   contactMessages: ContactSubmission[];
   newsletterSubscribers: NewsletterSubscriber[];
   downloadedPaperIds: Record<string, string[]>;
@@ -451,6 +457,28 @@ const DEFAULT_DB: MindoraDatabase = {
   faqEntries: structuredClone(DEFAULT_FAQ_ENTRIES),
   aboutMetadata: structuredClone(DEFAULT_ABOUT_METADATA),
   reviews: [],
+  testimonials: [],
+  newsArticles: [],
+  showcaseSettings: {
+    siteTitleFr: "MINDORA — Tuteur IA & Révisions GCE / Bac",
+    siteTitleEn: "MINDORA — AI Tutor & GCE / Bac Prep",
+    siteDescriptionFr: "L'application mobile de révision bilingue avec Tuteur IA, flashcards SM-2, examens blancs et annales.",
+    siteDescriptionEn: "The bilingual mobile study companion with AI Tutor, SM-2 flashcards, mock exams, and past papers.",
+    defaultTheme: "system",
+    playStoreUrl: "",
+    appStoreUrl: "",
+    apkDownloadUrl: "",
+    supportEmail: "support@mindora.cm",
+    socialLinks: {
+      whatsapp: DEFAULT_ABOUT_METADATA.socialLinks.whatsapp || "",
+      instagram: DEFAULT_ABOUT_METADATA.socialLinks.instagram || "",
+      youtube: DEFAULT_ABOUT_METADATA.socialLinks.youtube || "",
+      facebook: DEFAULT_ABOUT_METADATA.socialLinks.facebook || "",
+      tiktok: DEFAULT_ABOUT_METADATA.socialLinks.tiktok || "",
+      x: "https://x.com/mindora_cm",
+    },
+    updatedAt: new Date().toISOString().slice(0, 10),
+  },
   contactMessages: [],
   newsletterSubscribers: [],
   downloadedPaperIds: {},
@@ -502,6 +530,11 @@ function readDb(): MindoraDatabase {
       merged.aboutMetadata = structuredClone(DEFAULT_ABOUT_METADATA);
     }
     if (!Array.isArray(merged.reviews)) merged.reviews = [];
+    if (!Array.isArray(merged.testimonials)) merged.testimonials = [];
+    if (!Array.isArray(merged.newsArticles)) merged.newsArticles = [];
+    if (!merged.showcaseSettings || typeof merged.showcaseSettings !== "object") {
+      merged.showcaseSettings = structuredClone(DEFAULT_DB.showcaseSettings);
+    }
     if (!Array.isArray(merged.contactMessages)) merged.contactMessages = [];
     if (!Array.isArray(merged.newsletterSubscribers)) merged.newsletterSubscribers = [];
     if (!Array.isArray(merged.deviceTokens)) merged.deviceTokens = [];

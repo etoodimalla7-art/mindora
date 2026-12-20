@@ -45,6 +45,7 @@ import {
 } from "../components/MindoraComponents";
 import { ResponsiveModal } from "../components/ResponsiveModal";
 import { CardListSkeleton } from "../components/Skeletons";
+import { AdminGuidingBanner } from "../components/AdminGuidingBanner";
 import { getAccessToken } from "../utils/authStorage";
 import { resolveWsUrl } from "../utils/apiBase";
 import { createReconnectingSocket } from "../utils/useReconnectingWebSocket";
@@ -883,6 +884,25 @@ export const AdminReportsView: React.FC = () => {
         onBack={goBack}
       />
 
+      <AdminGuidingBanner
+        isFr={isFr}
+        where={
+          isFr
+            ? "Modération · File des signalements utilisateurs."
+            : "Moderation · User reports queue."
+        }
+        what={
+          isFr
+            ? "Traiter chaque signalement : rejeter, supprimer le contenu ou suspendre l'auteur/groupe."
+            : "Resolve each report: dismiss, delete offending content, or suspend the user/group."
+        }
+        how={
+          isFr
+            ? "Filtrez par statut puis sélectionnez l'action adaptée avec confirmation."
+            : "Filter by status and apply the appropriate confirmed moderation action."
+        }
+      />
+
       <div className="flex flex-wrap gap-2">
         {(
           [
@@ -1055,6 +1075,25 @@ export const AdminUsersListView: React.FC = () => {
             : "Inspect all student and admin accounts, activity metrics, and suspension state."
         }
         onBack={goBack}
+      />
+
+      <AdminGuidingBanner
+        isFr={isFr}
+        where={
+          isFr
+            ? "Utilisateurs · Annuaire complet des comptes étudiants et équipe."
+            : "Users · Full directory of student and staff accounts."
+        }
+        what={
+          isFr
+            ? "Consulter l'activité, suspendre/réactiver, changer le rôle, gérer l'abonnement ou révoquer les sessions."
+            : "Inspect activity, suspend/restore, update roles, adjust plans, or revoke sessions."
+        }
+        how={
+          isFr
+            ? "Recherchez un compte puis cliquez dessus pour ouvrir sa fiche détaillée."
+            : "Search for an account and tap it to open the detailed user inspector."
+        }
       />
 
       <MindoraCard className="p-4">

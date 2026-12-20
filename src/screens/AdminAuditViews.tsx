@@ -41,6 +41,7 @@ import {
   PullToRefresh,
 } from "../components/MindoraComponents";
 import { CardListSkeleton } from "../components/Skeletons";
+import { AdminGuidingBanner } from "../components/AdminGuidingBanner";
 
 const PERMISSION_LABELS: Record<AdminPermission, { fr: string; en: string }> = {
   "audit.read": { fr: "Lire le journal d'audit", en: "Read Audit Logs" },
@@ -257,6 +258,25 @@ export const AdminAuditLogsView: React.FC = () => {
                 <span>{isFr ? "Actualiser" : "Refresh"}</span>
               </button>
             </div>
+          }
+        />
+
+        <AdminGuidingBanner
+          isFr={isFr}
+          where={
+            isFr
+              ? "Statistiques & Sécurité · Journal d'audit immuable."
+              : "Analytics & Security · Immutable audit trail."
+          }
+          what={
+            isFr
+              ? "Tracer chaque action admin, modération, connexion, IP et export de données."
+              : "Audit every admin, moderation, login, IP, and data-export event."
+          }
+          how={
+            isFr
+              ? "Filtrez par catégorie, acteur ou événement puis inspectez le détail d'une ligne."
+              : "Filter by category, actor, or event type, then inspect any entry."
           }
         />
 
@@ -672,6 +692,25 @@ export const AdminRolesView: React.FC = () => {
                 <span>{isFr ? "Liste utilisateurs" : "User List"}</span>
               </button>
             </div>
+          }
+        />
+
+        <AdminGuidingBanner
+          isFr={isFr}
+          where={
+            isFr
+              ? "Utilisateurs · Matrice des rôles et permissions (RBAC)."
+              : "Users · Role & permission matrix (RBAC)."
+          }
+          what={
+            isFr
+              ? "Vérifier les droits par rôle et attribuer les accès équipe de façon contrôlée."
+              : "Review permissions per role and assign staff access safely."
+          }
+          how={
+            isFr
+              ? "Sélectionnez un utilisateur et un rôle ci-dessous puis confirmez la modification."
+              : "Pick an account and target role below, then confirm the change."
           }
         />
 

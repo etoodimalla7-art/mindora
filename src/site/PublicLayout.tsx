@@ -22,6 +22,7 @@ import {
   setCookieConsent,
   trackEvent,
 } from "../utils/analytics";
+import { usePublicShowcase } from "./usePublicShowcase";
 
 export const ApkUnavailableModal: React.FC<{
   open: boolean;
@@ -97,10 +98,14 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
 
   const isTransparent = heroOverlay && !scrolled && !mobileOpen;
 
+  usePublicShowcase(state.language, true);
+  const isFr = state.language === AppLanguage.FR;
+
   const navLinks = [
     { path: "/features", label: copy.nav.features },
     { path: "/how-it-works", label: copy.nav.howItWorks },
     { path: "/reviews", label: copy.reviews.title },
+    { path: "/news", label: isFr ? "Actualités" : "News" },
     { path: "/faq", label: copy.nav.help },
     { path: "/contact", label: copy.nav.contact },
   ];
@@ -261,10 +266,14 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
 
 export const PublicFooter: React.FC = () => {
   const { state, navigate, setLanguage, subscribeNewsletter } = useMindora();
+  const showcase = usePublicShowcase(state.language, false);
   const copy = siteStrings(state.language);
-  const about = state.aboutMetadata;
+  const isFr = state.language === AppLanguage.FR;
+  const about = showcase.about || state.aboutMetadata;
+  const socialCfg = showcase.settings?.socialLinks;
   const primaryContact = state.supportContacts[0];
   const whatsappUrl =
+    socialCfg?.whatsapp ||
     about?.socialLinks.whatsapp ||
     (primaryContact?.whatsapp ? `https://wa.me/${primaryContact.whatsapp.replace(/\D/g, "")}` : "https://wa.me/237655001122");
 
@@ -303,7 +312,7 @@ export const PublicFooter: React.FC = () => {
     },
     {
       name: "Instagram",
-      href: about?.socialLinks.instagram || "https://instagram.com/mindora.cm",
+      href: socialCfg?.instagram || about?.socialLinks.instagram || "https://instagram.com/mindora.cm",
       hoverClass: "hover:text-pink-400 hover:border-pink-400/40",
       svg: (
         <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
@@ -313,7 +322,7 @@ export const PublicFooter: React.FC = () => {
     },
     {
       name: "YouTube",
-      href: about?.socialLinks.youtube || "https://youtube.com/@mindora_cm",
+      href: socialCfg?.youtube || about?.socialLinks.youtube || "https://youtube.com/@mindora_cm",
       hoverClass: "hover:text-red-400 hover:border-red-400/40",
       svg: (
         <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
@@ -323,7 +332,7 @@ export const PublicFooter: React.FC = () => {
     },
     {
       name: "Facebook",
-      href: about?.socialLinks.facebook || "https://facebook.com/mindora.cm",
+      href: socialCfg?.facebook || about?.socialLinks.facebook || "https://facebook.com/mindora.cm",
       hoverClass: "hover:text-blue-400 hover:border-blue-400/40",
       svg: (
         <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
@@ -333,7 +342,7 @@ export const PublicFooter: React.FC = () => {
     },
     {
       name: "TikTok",
-      href: about?.socialLinks.tiktok || "https://tiktok.com/@mindora.cm",
+      href: socialCfg?.tiktok || about?.socialLinks.tiktok || "https://tiktok.com/@mindora.cm",
       hoverClass: "hover:text-cyan-400 hover:border-cyan-400/40",
       svg: (
         <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
@@ -343,7 +352,7 @@ export const PublicFooter: React.FC = () => {
     },
     {
       name: "X",
-      href: "https://x.com/mindora_cm",
+      href: socialCfg?.x || "https://x.com/mindora_cm",
       hoverClass: "hover:text-white hover:border-white/40",
       svg: (
         <svg viewBox="0 0 24 24" className="h-4 w-4 fill-current" aria-hidden="true">
@@ -410,6 +419,11 @@ export const PublicFooter: React.FC = () => {
               <li>
                 <button type="button" onClick={() => navigate("/about")} className="hover:text-white">
                   {copy.footer.links.roadmap}
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => navigate("/news")} className="hover:text-white">
+                  {isFr ? "Actualités" : "News"}
                 </button>
               </li>
               <li>

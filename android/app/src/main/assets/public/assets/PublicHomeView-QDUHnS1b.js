@@ -1,5 +1,5 @@
-import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, M as MotionConfig, m as motion, S as Smartphone, a as ArrowRight, U as UserPlus, b as Sparkles, T as Trophy, C as Check, d as MessageSquarePlus, e as Swords, f as ChartColumn, g as Users, h as Calendar, L as Layers, F as FileText, i as Star, D as Download, Q as QRCodeSVG } from "./index-BHeU7PLj.js";
-import { u as usePageSeo, P as PublicNavbar, A as AppScreenshot, F as FEATURE_SCREENSHOT_MAP, a as PublicFooter, I as IosNotifyModal, R as ReviewModal, b as ApkUnavailableModal } from "./PublicLayout-Mx8Nrrnn.js";
+import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, M as MotionConfig, m as motion, S as Smartphone, a as ArrowRight, U as UserPlus, b as Sparkles, T as Trophy, C as Check, d as MessageSquarePlus, e as Swords, f as ChartColumn, g as Users, h as Calendar, L as Layers, F as FileText, i as Star, D as Download, Q as QRCodeSVG } from "./index-RU-5t2Nq.js";
+import { u as usePublicShowcase, a as usePageSeo, P as PublicNavbar, A as AppScreenshot, F as FEATURE_SCREENSHOT_MAP, b as PublicFooter, I as IosNotifyModal, R as ReviewModal, c as ApkUnavailableModal } from "./PublicLayout-DdGd7Lq3.js";
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -27,6 +27,7 @@ const FEATURE_ICONS = {
 const STEP_ICONS = [UserPlus, Sparkles, Trophy];
 const PublicHomeView = () => {
   const { state, navigate, refreshPublicSiteData, hasNativeApk } = useMindora();
+  const showcase = usePublicShowcase(state.language, true);
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
   const [iosModalOpen, setIosModalOpen] = reactExports.useState(false);
@@ -422,7 +423,37 @@ const PublicHomeView = () => {
           opt.id
         )) })
       ] }),
-      sortedReviews.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900", children: [
+      showcase.testimonials.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: showcase.testimonials.slice(0, 6).map((t) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "article",
+        {
+          className: "flex flex-col justify-between rounded-2xl border border-indigo-200/80 bg-white p-6 shadow-xs dark:border-indigo-900/50 dark:bg-slate-900",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex items-center gap-1", "aria-label": `${t.rating} / 5`, children: [1, 2, 3, 4, 5].map((star) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                Star,
+                {
+                  className: `h-4 w-4 ${star <= t.rating ? "fill-amber-400 text-amber-400" : "text-slate-200 dark:text-slate-700"}`
+                },
+                star
+              )) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "mt-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300", children: [
+                "“",
+                isFr ? t.quoteFr : t.quoteEn,
+                "”"
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs font-bold text-slate-900 dark:text-white", children: t.authorName }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] text-slate-500", children: [t.roleOrExam, t.school, t.city].filter(Boolean).join(" · ") })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300", children: isFr ? "Sélection" : "Featured" })
+            ] })
+          ]
+        },
+        t.id
+      )) }),
+      sortedReviews.length === 0 && showcase.testimonials.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: "mx-auto h-8 w-8 text-amber-400" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "mt-4 font-display text-lg font-bold text-slate-900 dark:text-white", children: copy.reviews.emptyTitle }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mx-auto mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-400", children: copy.reviews.emptyDescription }),
@@ -435,7 +466,7 @@ const PublicHomeView = () => {
             children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.reviews.leaveReviewCta })
           }
         )
-      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: sortedReviews.slice(0, 6).map((rev) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      ] }) : sortedReviews.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: sortedReviews.slice(0, 6).map((rev) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "article",
         {
           className: "flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900",
@@ -479,6 +510,49 @@ const PublicHomeView = () => {
           ]
         },
         rev.id
+      )) }) : null
+    ] }) }),
+    showcase.news.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "py-16 lg:py-24", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white", children: isFr ? "Actualités & Conseils" : "News & Exam Tips" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-base text-slate-600 dark:text-slate-400", children: isFr ? "Dernières mises à jour MINDORA et conseils pour réussir vos examens." : "Latest MINDORA updates and practical tips to ace your exams." })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => navigate("/news"),
+            className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Voir tous les articles" : "View all articles" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-4 w-4" })
+            ]
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: showcase.news.slice(0, 3).map((article) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate(`/news/${article.slug}`),
+          className: "flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2 text-xs", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-indigo-50 px-2 py-0.5 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300", children: article.category }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-slate-400", children: article.publishedAt })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-lg font-bold text-slate-900 dark:text-white", children: isFr ? article.titleFr : article.titleEn }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "line-clamp-3 text-sm text-slate-600 dark:text-slate-400", children: isFr ? article.excerptFr : article.excerptEn })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#4F46E5] dark:text-indigo-400", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Lire l'article" : "Read article" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-3.5 w-3.5" })
+            ] })
+          ]
+        },
+        article.id
       )) })
     ] }) }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "py-20 lg:py-28", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 sm:px-6 lg:px-8", children: [

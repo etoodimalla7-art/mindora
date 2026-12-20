@@ -1,5 +1,5 @@
-import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, k as MessageCircle, l as Mail, n as resolveApiUrl, E as ExternalLink, Q as QRCodeSVG, D as Download, G as Globe, o as Copy, S as Smartphone, C as Check, p as ChevronDown, m as motion, a as ArrowRight, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, w as ArrowLeft, x as ShieldCheck, y as MapPin, z as Search, P as Phone, M as MotionConfig, B as CircleCheck, H as Send, I as resetCookieConsent, J as setCookieConsent } from "./index-BHeU7PLj.js";
-import { u as usePageSeo, A as AppScreenshot, I as IosNotifyModal, b as ApkUnavailableModal, F as FEATURE_SCREENSHOT_MAP, P as PublicNavbar, a as PublicFooter } from "./PublicLayout-Mx8Nrrnn.js";
+import { c as createLucideIcon, u as useMindora, A as AppLanguage, s as siteStrings, r as reactExports, t as trackEvent, j as jsxRuntimeExports, k as MessageCircle, l as Mail, n as resolveApiUrl, E as ExternalLink, Q as QRCodeSVG, D as Download, G as Globe, o as Copy, S as Smartphone, C as Check, p as ChevronDown, m as motion, a as ArrowRight, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, w as ArrowLeft, x as Search, y as ShieldCheck, z as MapPin, P as Phone, M as MotionConfig, B as CircleCheck, H as Send, I as resetCookieConsent, J as setCookieConsent } from "./index-RU-5t2Nq.js";
+import { a as usePageSeo, u as usePublicShowcase, A as AppScreenshot, I as IosNotifyModal, c as ApkUnavailableModal, F as FEATURE_SCREENSHOT_MAP, P as PublicNavbar, b as PublicFooter } from "./PublicLayout-DdGd7Lq3.js";
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -231,6 +231,7 @@ const formatBytesMb = (bytes) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 const DownloadPage = () => {
+  var _a, _b, _c, _d, _e, _f;
   const { state, navigate, hasNativeApk, showToast } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
@@ -255,11 +256,14 @@ const DownloadPage = () => {
     faqSchema,
     appSchema: {}
   });
-  const binaryReady = Boolean((versionInfo == null ? void 0 : versionInfo.hasNativeBinary) ?? hasNativeApk);
-  const playStoreUrl = (versionInfo == null ? void 0 : versionInfo.playStoreUrl) || null;
-  const appStoreUrl = (versionInfo == null ? void 0 : versionInfo.appStoreUrl) || null;
+  const showcase = usePublicShowcase(state.language, false);
+  const customApkUrl = ((_b = (_a = showcase.settings) == null ? void 0 : _a.apkDownloadUrl) == null ? void 0 : _b.trim()) || "";
+  const binaryReady = Boolean(customApkUrl || (versionInfo == null ? void 0 : versionInfo.hasNativeBinary) || hasNativeApk);
+  const playStoreUrl = ((_d = (_c = showcase.settings) == null ? void 0 : _c.playStoreUrl) == null ? void 0 : _d.trim()) || (versionInfo == null ? void 0 : versionInfo.playStoreUrl) || null;
+  const appStoreUrl = ((_f = (_e = showcase.settings) == null ? void 0 : _e.appStoreUrl) == null ? void 0 : _f.trim()) || (versionInfo == null ? void 0 : versionInfo.appStoreUrl) || null;
+  const apkHref = customApkUrl || "/app-release.apk";
   const sizeLabel = formatBytesMb((versionInfo == null ? void 0 : versionInfo.apkSizeBytes) ?? null);
-  const qrUrl = typeof window !== "undefined" ? `${window.location.origin}${binaryReady ? "/app-release.apk" : "/download"}` : `https://mindora.dev${binaryReady ? "/app-release.apk" : "/download"}`;
+  const qrUrl = customApkUrl ? customApkUrl : typeof window !== "undefined" ? `${window.location.origin}${binaryReady ? "/app-release.apk" : "/download"}` : `https://mindora.dev${binaryReady ? "/app-release.apk" : "/download"}`;
   const screenshots = reactExports.useMemo(
     () => [
       {
@@ -372,8 +376,10 @@ const DownloadPage = () => {
               /* @__PURE__ */ jsxRuntimeExports.jsxs(
                 "a",
                 {
-                  href: "/app-release.apk",
-                  download: "mindora-app-release.apk",
+                  href: apkHref,
+                  download: customApkUrl ? void 0 : "mindora-app-release.apk",
+                  target: customApkUrl ? "_blank" : void 0,
+                  rel: customApkUrl ? "noopener noreferrer" : void 0,
                   onClick: (e) => {
                     trackEvent("apk_download_click", {
                       source: "download_page",
@@ -760,8 +766,10 @@ const PublicHelpPage = () => {
     trackEvent("pageview", { page: isFaqRoute ? "faq" : "help", lang: state.language });
     refreshPublicSiteData();
   }, [isFaqRoute, refreshPublicSiteData, state.language]);
+  const showcase = usePublicShowcase(state.language, false);
+  const effectiveFaqs = showcase.faqs.length > 0 ? showcase.faqs : state.faqEntries || [];
   const faqs = reactExports.useMemo(() => {
-    return (state.faqEntries || []).filter((f) => {
+    return effectiveFaqs.filter((f) => {
       if (!f.isPublished) return false;
       if (category !== "All" && f.category !== category) return false;
       if (query.trim()) {
@@ -770,13 +778,13 @@ const PublicHelpPage = () => {
       }
       return true;
     });
-  }, [category, query, state.faqEntries]);
+  }, [category, effectiveFaqs, query]);
   const faqSchema = reactExports.useMemo(
-    () => (state.faqEntries || []).filter((f) => f.isPublished).map((f) => ({
+    () => effectiveFaqs.filter((f) => f.isPublished).map((f) => ({
       question: isFr ? f.questionFr : f.questionEn,
       answer: isFr ? f.answerFr : f.answerEn
     })),
-    [isFr, state.faqEntries]
+    [effectiveFaqs, isFr]
   );
   usePageSeo({
     title: isFaqRoute ? copy.seo.faq.title : copy.seo.help.title,
@@ -943,7 +951,8 @@ const PublicAboutPage = () => {
   const { state, refreshPublicSiteData } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
-  const about = state.aboutMetadata;
+  const showcase = usePublicShowcase(state.language, false);
+  const about = showcase.about || state.aboutMetadata;
   usePageSeo({
     title: copy.seo.about.title,
     description: copy.seo.about.description,
@@ -1119,11 +1128,12 @@ const ContactPage = () => {
   ] });
 };
 const LegalPage = ({ variant }) => {
-  var _a;
+  var _a, _b;
   const { state, goBack, navigate, showToast } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
-  const aboutLegal = (_a = state.aboutMetadata) == null ? void 0 : _a.legal;
+  const showcase = usePublicShowcase(state.language, false);
+  const aboutLegal = ((_a = showcase.about) == null ? void 0 : _a.legal) || ((_b = state.aboutMetadata) == null ? void 0 : _b.legal);
   const [consent, setConsent] = reactExports.useState(() => getCookieConsent());
   reactExports.useEffect(() => {
     const onChange = () => setConsent(getCookieConsent());
@@ -1379,12 +1389,174 @@ const NotFoundPage = () => {
     ] })
   ] }) });
 };
+const NewsListPage = () => {
+  const { state, navigate } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const showcase = usePublicShowcase(state.language, true);
+  const [category, setCategory] = reactExports.useState("All");
+  const [query, setQuery] = reactExports.useState("");
+  usePageSeo({
+    title: isFr ? "Actualités & Conseils | MINDORA" : "News & Exam Tips | MINDORA",
+    description: isFr ? "Mises à jour produit, conseils de révision et actualités examens MINDORA." : "Product updates, study tips, and exam news from MINDORA.",
+    path: "/news",
+    language: state.language
+  });
+  reactExports.useEffect(() => {
+    trackEvent("pageview", { page: "news", lang: state.language });
+  }, [state.language]);
+  const filtered = reactExports.useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return showcase.news.filter((a) => {
+      if (category !== "All" && a.category !== category) return false;
+      if (!q) return true;
+      return `${a.titleFr} ${a.titleEn} ${a.excerptFr} ${a.excerptEn} ${a.category}`.toLowerCase().includes(q);
+    });
+  }, [category, query, showcase.news]);
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(PublicShell, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "border-b border-slate-200 bg-slate-50 py-14 dark:border-slate-800 dark:bg-slate-900/40 lg:py-20", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-4xl px-4 text-center sm:px-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl", children: isFr ? "Actualités & Conseils" : "News & Exam Tips" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-3 text-base text-slate-600 dark:text-slate-400", children: isFr ? "Annonces officielles, guides de méthode et nouveautés de l'app mobile." : "Official announcements, study guides, and mobile app releases." })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("section", { className: "py-12 lg:py-16", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-6xl space-y-8 px-4 sm:px-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: ["All", "Release", "Exam", "Community", "Tip"].map((cat) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setCategory(cat),
+            className: `min-h-[44px] rounded-xl px-4 text-xs font-semibold transition ${category === cat ? "bg-[#4F46E5] text-white" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"}`,
+            children: cat === "All" ? isFr ? "Tout" : "All" : cat
+          },
+          cat
+        )) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative w-full sm:w-72", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: query,
+              onChange: (e) => setQuery(e.target.value),
+              placeholder: isFr ? "Rechercher un article..." : "Search articles...",
+              className: "min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#4F46E5] dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+            }
+          )
+        ] })
+      ] }),
+      filtered.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-display text-lg font-bold text-slate-900 dark:text-white", children: isFr ? "Aucun article publié pour le moment" : "No published articles yet" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-2 text-sm text-slate-600 dark:text-slate-400", children: isFr ? "Les annonces et conseils publiés depuis la console Admin apparaîtront ici automatiquement." : "Updates published from the Admin Showcase console will appear here automatically." })
+      ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-6 md:grid-cols-2 lg:grid-cols-3", children: filtered.map((article) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate(`/news/${article.slug}`),
+          className: "flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2 text-xs", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-indigo-50 px-2 py-0.5 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300", children: article.category }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-slate-400", children: article.publishedAt })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold text-slate-900 dark:text-white", children: isFr ? article.titleFr : article.titleEn }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "line-clamp-3 text-sm text-slate-600 dark:text-slate-400", children: isFr ? article.excerptFr : article.excerptEn })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#4F46E5] dark:text-indigo-400", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Lire l'article" : "Read article" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowRight, { className: "h-3.5 w-3.5" })
+            ] })
+          ]
+        },
+        article.id
+      )) })
+    ] }) })
+  ] });
+};
+const NewsDetailPage = ({ slug }) => {
+  const { state, navigate } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const showcase = usePublicShowcase(state.language, false);
+  const article = reactExports.useMemo(
+    () => showcase.news.find((a) => a.slug === slug || a.id === slug) || null,
+    [showcase.news, slug]
+  );
+  const related = reactExports.useMemo(
+    () => showcase.news.filter((a) => a.slug !== slug && a.id !== slug).slice(0, 3),
+    [showcase.news, slug]
+  );
+  usePageSeo({
+    title: article ? `${isFr ? article.titleFr : article.titleEn} | MINDORA` : isFr ? "Article | MINDORA" : "Article | MINDORA",
+    description: article ? isFr ? article.excerptFr : article.excerptEn : "",
+    path: `/news/${slug}`,
+    language: state.language
+  });
+  if (!article) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(PublicShell, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-2xl px-4 py-24 text-center", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-display text-2xl font-extrabold text-slate-900 dark:text-white", children: showcase.loaded ? isFr ? "Article introuvable" : "Article not found" : isFr ? "Chargement..." : "Loading..." }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate("/news"),
+          className: "mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-sm font-semibold text-white hover:bg-[#4338CA]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeft, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Retour aux actualités" : "Back to News" })
+          ]
+        }
+      )
+    ] }) });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(PublicShell, { children: /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: "mx-auto max-w-3xl space-y-6 px-4 py-14 sm:px-6 lg:py-20", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "button",
+      {
+        type: "button",
+        onClick: () => navigate("/news"),
+        className: "inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[#4F46E5] hover:underline dark:text-indigo-400",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowLeft, { className: "h-4 w-4" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Toutes les actualités" : "All news" })
+        ]
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3 text-xs", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-indigo-50 px-2.5 py-1 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300", children: article.category }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-slate-500", children: article.publishedAt }),
+      article.authorName && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-slate-500", children: [
+        "· ",
+        article.authorName
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl", children: isFr ? article.titleFr : article.titleEn }),
+    (isFr ? article.excerptFr : article.excerptEn) && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-lg leading-relaxed text-slate-600 dark:text-slate-300", children: isFr ? article.excerptFr : article.excerptEn }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "border-t border-slate-200 pt-6 dark:border-slate-800", children: /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap text-base leading-8 text-slate-800 dark:text-slate-200", children: isFr ? article.contentFr : article.contentEn }) }),
+    related.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-slate-200 pt-8 dark:border-slate-800", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { className: "font-display text-lg font-bold text-slate-900 dark:text-white", children: isFr ? "À lire aussi" : "Related articles" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-4 grid gap-4 sm:grid-cols-2", children: related.map((r) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          onClick: () => navigate(`/news/${r.slug}`),
+          className: "rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-mono text-[11px] text-slate-400", children: r.publishedAt }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 text-sm font-bold text-slate-900 dark:text-white", children: isFr ? r.titleFr : r.titleEn })
+          ]
+        },
+        r.id
+      )) })
+    ] })
+  ] }) });
+};
 export {
   ContactPage,
   DownloadPage,
   FeaturesPage,
   HowItWorksPage,
   LegalPage,
+  NewsDetailPage,
+  NewsListPage,
   NotFoundPage,
   PricingPage,
   PublicAboutPage,

@@ -1042,7 +1042,60 @@ export interface ContactSubmission {
   email: string;
   subject: string;
   message: string;
+  status?: "new" | "read" | "resolved";
+  handledAt?: string;
   createdAt: string;
+}
+
+export interface TestimonialEntry {
+  id: string;
+  authorName: string;
+  roleOrExam: string;
+  school: string;
+  city: string;
+  rating: number;
+  quoteFr: string;
+  quoteEn: string;
+  isPublished: boolean;
+  displayOrder: number;
+  createdAt: string;
+}
+
+export interface NewsArticle {
+  id: string;
+  slug: string;
+  titleFr: string;
+  titleEn: string;
+  excerptFr: string;
+  excerptEn: string;
+  contentFr: string;
+  contentEn: string;
+  category: "Release" | "Exam" | "Community" | "Tip";
+  authorName: string;
+  isPublished: boolean;
+  publishedAt: string;
+  updatedAt: string;
+}
+
+export interface ShowcaseSettings {
+  siteTitleFr: string;
+  siteTitleEn: string;
+  siteDescriptionFr: string;
+  siteDescriptionEn: string;
+  defaultTheme: "system" | "light" | "dark";
+  playStoreUrl: string;
+  appStoreUrl: string;
+  apkDownloadUrl: string;
+  supportEmail: string;
+  socialLinks: {
+    whatsapp: string;
+    instagram: string;
+    youtube: string;
+    facebook: string;
+    tiktok: string;
+    x: string;
+  };
+  updatedAt: string;
 }
 
 export interface NewsletterSubscriber {

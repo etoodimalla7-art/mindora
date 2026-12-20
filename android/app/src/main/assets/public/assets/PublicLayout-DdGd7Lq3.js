@@ -1,16 +1,4 @@
-import { c as createLucideIcon, r as reactExports, A as AppLanguage, j as jsxRuntimeExports, u as useMindora, s as siteStrings, K as MindoraLogo, G as Globe, D as Download, X, N as AnimatePresence, m as motion, k as MessageCircle, B as CircleCheck, R as ResponsiveModal, i as Star, S as Smartphone, O as CircleAlert, t as trackEvent, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, J as setCookieConsent } from "./index-BHeU7PLj.js";
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode = [
-  ["path", { d: "M4 12h16", key: "1lakjw" }],
-  ["path", { d: "M4 18h16", key: "19g7jn" }],
-  ["path", { d: "M4 6h16", key: "1o0s65" }]
-];
-const Menu = createLucideIcon("menu", __iconNode);
+import { r as reactExports, A as AppLanguage, j as jsxRuntimeExports, n as resolveApiUrl, u as useMindora, s as siteStrings, K as MindoraLogo, G as Globe, D as Download, X, N as Menu, O as AnimatePresence, m as motion, k as MessageCircle, B as CircleCheck, R as ResponsiveModal, i as Star, S as Smartphone, V as CircleAlert, t as trackEvent, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, J as setCookieConsent } from "./index-RU-5t2Nq.js";
 function upsertMeta(attr, key, content) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
   if (!el) {
@@ -204,6 +192,86 @@ const AppScreenshot = ({ src, alt, priority = false, className = "", caption }) 
   ) }),
   caption && /* @__PURE__ */ jsxRuntimeExports.jsx("figcaption", { className: "mt-3 text-center text-xs font-medium text-slate-600 dark:text-slate-400", children: caption })
 ] });
+const EMPTY_PAYLOAD = {
+  settings: null,
+  about: null,
+  faqs: [],
+  testimonials: [],
+  news: [],
+  reviewsSummary: { totalCount: 0, averageRating: 0 }
+};
+let cachedShowcase = null;
+let cachedAt = 0;
+let inflight = null;
+const CACHE_TTL_MS = 6e4;
+async function fetchPublicShowcase() {
+  if (cachedShowcase && Date.now() - cachedAt < CACHE_TTL_MS) {
+    return cachedShowcase;
+  }
+  if (inflight) return inflight;
+  inflight = fetch(resolveApiUrl("/api/showcase/public")).then(async (res) => {
+    if (!res.ok) return cachedShowcase || EMPTY_PAYLOAD;
+    const data = await res.json();
+    const next = {
+      settings: data.settings || null,
+      about: data.about || null,
+      faqs: Array.isArray(data.faqs) ? data.faqs : [],
+      testimonials: Array.isArray(data.testimonials) ? data.testimonials : [],
+      news: Array.isArray(data.news) ? data.news : [],
+      reviewsSummary: data.reviewsSummary || { totalCount: 0, averageRating: 0 }
+    };
+    cachedShowcase = next;
+    cachedAt = Date.now();
+    return next;
+  }).catch(() => cachedShowcase || EMPTY_PAYLOAD).finally(() => {
+    inflight = null;
+  });
+  return inflight;
+}
+function usePublicShowcase(language, applySiteMeta = false) {
+  const [data, setData] = reactExports.useState(cachedShowcase || EMPTY_PAYLOAD);
+  const [loaded, setLoaded] = reactExports.useState(Boolean(cachedShowcase));
+  reactExports.useEffect(() => {
+    let active = true;
+    fetchPublicShowcase().then((payload) => {
+      if (!active) return;
+      setData(payload);
+      setLoaded(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+  reactExports.useEffect(() => {
+    if (!applySiteMeta || !data.settings) return;
+    const isFr = language === AppLanguage.FR;
+    const title = isFr ? data.settings.siteTitleFr : data.settings.siteTitleEn;
+    const desc = isFr ? data.settings.siteDescriptionFr : data.settings.siteDescriptionEn;
+    if (title) {
+      document.title = title;
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute("content", title);
+    }
+    if (desc) {
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc) metaDesc.setAttribute("content", desc);
+      const ogDesc = document.querySelector('meta[property="og:description"]');
+      if (ogDesc) ogDesc.setAttribute("content", desc);
+    }
+    try {
+      const savedTheme = localStorage.getItem("mindora_theme");
+      if (!savedTheme && data.settings.defaultTheme) {
+        if (data.settings.defaultTheme === "dark") {
+          document.documentElement.classList.add("dark");
+        } else if (data.settings.defaultTheme === "light") {
+          document.documentElement.classList.remove("dark");
+        }
+      }
+    } catch {
+    }
+  }, [applySiteMeta, data.settings, language]);
+  return { ...data, loaded };
+}
 const ApkUnavailableModal = ({ open, onClose }) => {
   const { state, navigate } = useMindora();
   const isFr = state.language === AppLanguage.FR;
@@ -263,10 +331,13 @@ const PublicNavbar = ({ heroOverlay = false }) => {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   const isTransparent = heroOverlay && !scrolled && !mobileOpen;
+  usePublicShowcase(state.language, true);
+  const isFr = state.language === AppLanguage.FR;
   const navLinks = [
     { path: "/features", label: copy.nav.features },
     { path: "/how-it-works", label: copy.nav.howItWorks },
     { path: "/reviews", label: copy.reviews.title },
+    { path: "/news", label: isFr ? "Actualités" : "News" },
     { path: "/faq", label: copy.nav.help },
     { path: "/contact", label: copy.nav.contact }
   ];
@@ -408,11 +479,15 @@ const PublicNavbar = ({ heroOverlay = false }) => {
   );
 };
 const PublicFooter = () => {
+  var _a;
   const { state, navigate, setLanguage, subscribeNewsletter } = useMindora();
+  const showcase = usePublicShowcase(state.language, false);
   const copy = siteStrings(state.language);
-  const about = state.aboutMetadata;
+  const isFr = state.language === AppLanguage.FR;
+  const about = showcase.about || state.aboutMetadata;
+  const socialCfg = (_a = showcase.settings) == null ? void 0 : _a.socialLinks;
   const primaryContact = state.supportContacts[0];
-  const whatsappUrl = (about == null ? void 0 : about.socialLinks.whatsapp) || ((primaryContact == null ? void 0 : primaryContact.whatsapp) ? `https://wa.me/${primaryContact.whatsapp.replace(/\D/g, "")}` : "https://wa.me/237655001122");
+  const whatsappUrl = (socialCfg == null ? void 0 : socialCfg.whatsapp) || (about == null ? void 0 : about.socialLinks.whatsapp) || ((primaryContact == null ? void 0 : primaryContact.whatsapp) ? `https://wa.me/${primaryContact.whatsapp.replace(/\D/g, "")}` : "https://wa.me/237655001122");
   const [email, setEmail] = reactExports.useState("");
   const [submitting, setSubmitting] = reactExports.useState(false);
   const [statusMsg, setStatusMsg] = reactExports.useState(null);
@@ -442,31 +517,31 @@ const PublicFooter = () => {
     },
     {
       name: "Instagram",
-      href: (about == null ? void 0 : about.socialLinks.instagram) || "https://instagram.com/mindora.cm",
+      href: (socialCfg == null ? void 0 : socialCfg.instagram) || (about == null ? void 0 : about.socialLinks.instagram) || "https://instagram.com/mindora.cm",
       hoverClass: "hover:text-pink-400 hover:border-pink-400/40",
       svg: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { viewBox: "0 0 24 24", className: "h-4 w-4 fill-current", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M7.8 2h8.4C19.4 2 22 4.6 22 7.8v8.4a5.8 5.8 0 0 1-5.8 5.8H7.8C4.6 22 2 19.4 2 16.2V7.8A5.8 5.8 0 0 1 7.8 2zm-.2 2A3.6 3.6 0 0 0 4 7.6v8.8C4 18.39 5.61 20 7.6 20h8.8a3.6 3.6 0 0 0 3.6-3.6V7.6C20 5.61 18.39 4 16.4 4H7.6zm9.65 1.5a1.25 1.25 0 1 1 0 2.5 1.25 1.25 0 0 1 0-2.5zM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" }) })
     },
     {
       name: "YouTube",
-      href: (about == null ? void 0 : about.socialLinks.youtube) || "https://youtube.com/@mindora_cm",
+      href: (socialCfg == null ? void 0 : socialCfg.youtube) || (about == null ? void 0 : about.socialLinks.youtube) || "https://youtube.com/@mindora_cm",
       hoverClass: "hover:text-red-400 hover:border-red-400/40",
       svg: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { viewBox: "0 0 24 24", className: "h-4 w-4 fill-current", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8zM9.6 15.6V8.4L15.8 12l-6.2 3.6z" }) })
     },
     {
       name: "Facebook",
-      href: (about == null ? void 0 : about.socialLinks.facebook) || "https://facebook.com/mindora.cm",
+      href: (socialCfg == null ? void 0 : socialCfg.facebook) || (about == null ? void 0 : about.socialLinks.facebook) || "https://facebook.com/mindora.cm",
       hoverClass: "hover:text-blue-400 hover:border-blue-400/40",
       svg: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { viewBox: "0 0 24 24", className: "h-4 w-4 fill-current", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M13.5 22v-8.8h2.9l.4-3.4h-3.3V7.6c0-1 .3-1.7 1.7-1.7h1.8V2.8c-.3 0-1.4-.1-2.7-.1-2.7 0-4.5 1.6-4.5 4.7v2.4H7v3.4h2.8V22h3.7z" }) })
     },
     {
       name: "TikTok",
-      href: (about == null ? void 0 : about.socialLinks.tiktok) || "https://tiktok.com/@mindora.cm",
+      href: (socialCfg == null ? void 0 : socialCfg.tiktok) || (about == null ? void 0 : about.socialLinks.tiktok) || "https://tiktok.com/@mindora.cm",
       hoverClass: "hover:text-cyan-400 hover:border-cyan-400/40",
       svg: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { viewBox: "0 0 24 24", className: "h-4 w-4 fill-current", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.34 0 .66.06.96.16V8.96a6.33 6.33 0 0 0-.96-.08 6.34 6.34 0 0 0-6.34 6.34 6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.33-6.34V8.81a8.26 8.26 0 0 0 4.81 1.54V6.9c-.35 0-.69-.07-1.04-.21z" }) })
     },
     {
       name: "X",
-      href: "https://x.com/mindora_cm",
+      href: (socialCfg == null ? void 0 : socialCfg.x) || "https://x.com/mindora_cm",
       hoverClass: "hover:text-white hover:border-white/40",
       svg: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { viewBox: "0 0 24 24", className: "h-4 w-4 fill-current", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" }) })
     }
@@ -500,6 +575,7 @@ const PublicFooter = () => {
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/download"), className: "hover:text-white", children: copy.footer.links.download }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/how-it-works"), className: "hover:text-white", children: copy.nav.howItWorks }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about"), className: "hover:text-white", children: copy.footer.links.roadmap }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/news"), className: "hover:text-white", children: isFr ? "Actualités" : "News" }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about"), className: "hover:text-white", children: copy.footer.links.changelog }) })
           ] })
         ] }),
@@ -885,7 +961,8 @@ export {
   IosNotifyModal as I,
   PublicNavbar as P,
   ReviewModal as R,
-  PublicFooter as a,
-  ApkUnavailableModal as b,
-  usePageSeo as u
+  usePageSeo as a,
+  PublicFooter as b,
+  ApkUnavailableModal as c,
+  usePublicShowcase as u
 };

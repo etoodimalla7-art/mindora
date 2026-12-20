@@ -544,7 +544,7 @@ async function authFetchRaw(url: string, options: ApiFetchOptions = {}): Promise
   return resp;
 }
 
-async function apiFetch<T = unknown>(
+export async function apiFetch<T = unknown>(
   url: string,
   options: ApiFetchOptions = {}
 ): Promise<T> {

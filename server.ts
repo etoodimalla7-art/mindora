@@ -126,6 +126,9 @@ import {
   CHAT_REACTION_EMOJIS,
   isAdminRole,
   type AboutMetadata,
+  type NewsArticle,
+  type ShowcaseSettings,
+  type TestimonialEntry,
   type AdminPermission,
   type AiCitationDoc,
   type AiConversation,
@@ -8384,6 +8387,387 @@ async function startServer() {
   app.get("/api/admin/contact-messages", requireAuth, requireAdminPermission("support.manage"), (_req: AuthedRequest, res: Response) => {
     const db = getDb();
     res.json({ messages: db.contactMessages });
+  });
+
+  app.delete("/api/admin/reviews/:id", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.reviews.findIndex((r) => r.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Review not found." });
+      return;
+    }
+    const [removed] = db.reviews.splice(idx, 1);
+    logAuditEvent(req, {
+      event: "ADMIN_REVIEW_DELETE",
+      category: "moderation",
+      targetType: "review",
+      targetId: removed.id,
+      targetLabel: removed.userName,
+    });
+    saveDb();
+    res.json({ ok: true, id: removed.id });
+  });
+
+  app.patch("/api/admin/contact-messages/:id", requireAuth, requireAdminPermission("support.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const msg = db.contactMessages.find((m) => m.id === req.params.id);
+    if (!msg) {
+      res.status(404).json({ error: "Contact message not found." });
+      return;
+    }
+    const status = String((req.body as { status?: string })?.status || "");
+    if (status !== "new" && status !== "read" && status !== "resolved") {
+      res.status(400).json({ error: "Invalid contact message status." });
+      return;
+    }
+    msg.status = status;
+    msg.handledAt = status === "new" ? undefined : new Date().toISOString();
+    logAuditEvent(req, {
+      event: "ADMIN_CONTACT_STATUS",
+      category: "admin",
+      targetType: "contact_message",
+      targetId: msg.id,
+      targetLabel: msg.email,
+      details: `status=${status}`,
+    });
+    saveDb();
+    res.json({ message: msg });
+  });
+
+  app.delete("/api/admin/contact-messages/:id", requireAuth, requireAdminPermission("support.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.contactMessages.findIndex((m) => m.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Contact message not found." });
+      return;
+    }
+    const [removed] = db.contactMessages.splice(idx, 1);
+    logAuditEvent(req, {
+      event: "ADMIN_CONTACT_DELETE",
+      category: "admin",
+      targetType: "contact_message",
+      targetId: removed.id,
+      targetLabel: removed.email,
+    });
+    saveDb();
+    res.json({ ok: true, id: removed.id });
+  });
+
+  // Public Showcase live CMS feed
+  app.get("/api/showcase/public", (_req: Request, res: Response) => {
+    const db = getDb();
+    const approvedReviews = db.reviews.filter((r) => r.status === "approved");
+    const reviewCount = approvedReviews.length;
+    const averageRating =
+      reviewCount > 0
+        ? Math.round((approvedReviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / reviewCount) * 10) / 10
+        : 0;
+    res.json({
+      settings: db.showcaseSettings,
+      about: db.aboutMetadata,
+      faqs: db.faqEntries.filter((f) => f.isPublished).sort((a, b) => a.displayOrder - b.displayOrder),
+      testimonials: db.testimonials
+        .filter((t) => t.isPublished)
+        .sort((a, b) => a.displayOrder - b.displayOrder || b.createdAt.localeCompare(a.createdAt)),
+      news: db.newsArticles
+        .filter((n) => n.isPublished)
+        .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
+      reviewsSummary: {
+        totalCount: reviewCount,
+        averageRating,
+      },
+    });
+  });
+
+  // Admin Testimonials CRUD
+  app.get("/api/admin/testimonials", requireAuth, requireAdminPermission("content.manage"), (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const list = [...db.testimonials].sort((a, b) => a.displayOrder - b.displayOrder || b.createdAt.localeCompare(a.createdAt));
+    res.json({ testimonials: list });
+  });
+
+  app.post("/api/admin/testimonials", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<TestimonialEntry>;
+    const authorName = stripHtmlBrackets(String(body.authorName || "")).trim().slice(0, 120);
+    const quoteFr = stripHtmlBrackets(String(body.quoteFr || "")).trim().slice(0, 600);
+    const quoteEn = stripHtmlBrackets(String(body.quoteEn || "")).trim().slice(0, 600);
+    if (!authorName || (!quoteFr && !quoteEn)) {
+      res.status(400).json({ error: "Author name and at least one quote (FR or EN) are required." });
+      return;
+    }
+    const ratingNum = Math.round(Number(body.rating ?? 5));
+    const rating = Number.isFinite(ratingNum) ? Math.min(5, Math.max(1, ratingNum)) : 5;
+    const entry: TestimonialEntry = {
+      id: `tst-${crypto.randomUUID().slice(0, 8)}`,
+      authorName,
+      roleOrExam: stripHtmlBrackets(String(body.roleOrExam || "")).trim().slice(0, 120),
+      school: stripHtmlBrackets(String(body.school || "")).trim().slice(0, 140),
+      city: stripHtmlBrackets(String(body.city || "")).trim().slice(0, 80),
+      rating,
+      quoteFr: quoteFr || quoteEn,
+      quoteEn: quoteEn || quoteFr,
+      isPublished: body.isPublished !== false,
+      displayOrder: Number.isFinite(Number(body.displayOrder)) ? Math.max(0, Math.round(Number(body.displayOrder))) : db.testimonials.length + 1,
+      createdAt: todayIsoDate(),
+    };
+    db.testimonials.push(entry);
+    logAuditEvent(req, {
+      event: "ADMIN_TESTIMONIAL_CREATE",
+      category: "admin",
+      targetType: "testimonial",
+      targetId: entry.id,
+      targetLabel: entry.authorName,
+    });
+    saveDb();
+    res.status(201).json({ testimonial: entry });
+  });
+
+  app.patch("/api/admin/testimonials/:id", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const entry = db.testimonials.find((t) => t.id === req.params.id);
+    if (!entry) {
+      res.status(404).json({ error: "Testimonial not found." });
+      return;
+    }
+    const body = (req.body || {}) as Partial<TestimonialEntry>;
+    if (typeof body.authorName === "string") {
+      const clean = stripHtmlBrackets(body.authorName).trim().slice(0, 120);
+      if (!clean) {
+        res.status(400).json({ error: "Author name cannot be empty." });
+        return;
+      }
+      entry.authorName = clean;
+    }
+    if (typeof body.roleOrExam === "string") entry.roleOrExam = stripHtmlBrackets(body.roleOrExam).trim().slice(0, 120);
+    if (typeof body.school === "string") entry.school = stripHtmlBrackets(body.school).trim().slice(0, 140);
+    if (typeof body.city === "string") entry.city = stripHtmlBrackets(body.city).trim().slice(0, 80);
+    if (body.rating !== undefined) {
+      const r = Math.round(Number(body.rating));
+      if (!Number.isFinite(r) || r < 1 || r > 5) {
+        res.status(400).json({ error: "Rating must be between 1 and 5." });
+        return;
+      }
+      entry.rating = r;
+    }
+    if (typeof body.quoteFr === "string") entry.quoteFr = stripHtmlBrackets(body.quoteFr).trim().slice(0, 600);
+    if (typeof body.quoteEn === "string") entry.quoteEn = stripHtmlBrackets(body.quoteEn).trim().slice(0, 600);
+    if (typeof body.isPublished === "boolean") entry.isPublished = body.isPublished;
+    if (body.displayOrder !== undefined && Number.isFinite(Number(body.displayOrder))) {
+      entry.displayOrder = Math.max(0, Math.round(Number(body.displayOrder)));
+    }
+    logAuditEvent(req, {
+      event: "ADMIN_TESTIMONIAL_UPDATE",
+      category: "admin",
+      targetType: "testimonial",
+      targetId: entry.id,
+      targetLabel: entry.authorName,
+    });
+    saveDb();
+    res.json({ testimonial: entry });
+  });
+
+  app.delete("/api/admin/testimonials/:id", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.testimonials.findIndex((t) => t.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Testimonial not found." });
+      return;
+    }
+    const [removed] = db.testimonials.splice(idx, 1);
+    logAuditEvent(req, {
+      event: "ADMIN_TESTIMONIAL_DELETE",
+      category: "admin",
+      targetType: "testimonial",
+      targetId: removed.id,
+      targetLabel: removed.authorName,
+    });
+    saveDb();
+    res.json({ ok: true, id: removed.id });
+  });
+
+  // Admin News / Blog CRUD
+  const ALLOWED_NEWS_CATEGORIES = new Set<NewsArticle["category"]>(["Release", "Exam", "Community", "Tip"]);
+  const toSafeSlug = (raw: string): string =>
+    raw
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9-]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80);
+
+  app.get("/api/admin/news", requireAuth, requireAdminPermission("content.manage"), (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const list = [...db.newsArticles].sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+    res.json({ articles: list });
+  });
+
+  app.post("/api/admin/news", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<NewsArticle>;
+    const titleFr = stripHtmlBrackets(String(body.titleFr || "")).trim().slice(0, 180);
+    const titleEn = stripHtmlBrackets(String(body.titleEn || "")).trim().slice(0, 180);
+    if (!titleFr && !titleEn) {
+      res.status(400).json({ error: "Article title (FR or EN) is required." });
+      return;
+    }
+    const cat = ALLOWED_NEWS_CATEGORIES.has(body.category as NewsArticle["category"])
+      ? (body.category as NewsArticle["category"])
+      : "Release";
+    const baseSlug = toSafeSlug(String(body.slug || titleFr || titleEn)) || `article-${crypto.randomUUID().slice(0, 6)}`;
+    const uniqueSlug = db.newsArticles.some((a) => a.slug === baseSlug)
+      ? `${baseSlug}-${crypto.randomUUID().slice(0, 4)}`
+      : baseSlug;
+    const today = todayIsoDate();
+    const article: NewsArticle = {
+      id: `news-${crypto.randomUUID().slice(0, 8)}`,
+      slug: uniqueSlug,
+      titleFr: titleFr || titleEn,
+      titleEn: titleEn || titleFr,
+      excerptFr: stripHtmlBrackets(String(body.excerptFr || "")).trim().slice(0, 400),
+      excerptEn: stripHtmlBrackets(String(body.excerptEn || "")).trim().slice(0, 400),
+      contentFr: stripHtmlBrackets(String(body.contentFr || "")).trim().slice(0, 8000),
+      contentEn: stripHtmlBrackets(String(body.contentEn || "")).trim().slice(0, 8000),
+      category: cat,
+      authorName: stripHtmlBrackets(String(body.authorName || req.user?.name || "MINDORA")).trim().slice(0, 100),
+      isPublished: Boolean(body.isPublished),
+      publishedAt: /^\d{4}-\d{2}-\d{2}$/.test(String(body.publishedAt || "")) ? String(body.publishedAt) : today,
+      updatedAt: today,
+    };
+    db.newsArticles.unshift(article);
+    logAuditEvent(req, {
+      event: "ADMIN_NEWS_CREATE",
+      category: "admin",
+      targetType: "news",
+      targetId: article.id,
+      targetLabel: article.titleFr,
+    });
+    saveDb();
+    res.status(201).json({ article });
+  });
+
+  app.patch("/api/admin/news/:id", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const article = db.newsArticles.find((a) => a.id === req.params.id);
+    if (!article) {
+      res.status(404).json({ error: "Article not found." });
+      return;
+    }
+    const body = (req.body || {}) as Partial<NewsArticle>;
+    if (typeof body.titleFr === "string") article.titleFr = stripHtmlBrackets(body.titleFr).trim().slice(0, 180) || article.titleFr;
+    if (typeof body.titleEn === "string") article.titleEn = stripHtmlBrackets(body.titleEn).trim().slice(0, 180) || article.titleEn;
+    if (typeof body.slug === "string") {
+      const cleaned = toSafeSlug(body.slug);
+      if (cleaned) article.slug = cleaned;
+    }
+    if (typeof body.excerptFr === "string") article.excerptFr = stripHtmlBrackets(body.excerptFr).trim().slice(0, 400);
+    if (typeof body.excerptEn === "string") article.excerptEn = stripHtmlBrackets(body.excerptEn).trim().slice(0, 400);
+    if (typeof body.contentFr === "string") article.contentFr = stripHtmlBrackets(body.contentFr).trim().slice(0, 8000);
+    if (typeof body.contentEn === "string") article.contentEn = stripHtmlBrackets(body.contentEn).trim().slice(0, 8000);
+    if (body.category && ALLOWED_NEWS_CATEGORIES.has(body.category)) article.category = body.category;
+    if (typeof body.authorName === "string") article.authorName = stripHtmlBrackets(body.authorName).trim().slice(0, 100);
+    if (typeof body.isPublished === "boolean") article.isPublished = body.isPublished;
+    if (typeof body.publishedAt === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.publishedAt)) {
+      article.publishedAt = body.publishedAt;
+    }
+    article.updatedAt = todayIsoDate();
+    logAuditEvent(req, {
+      event: "ADMIN_NEWS_UPDATE",
+      category: "admin",
+      targetType: "news",
+      targetId: article.id,
+      targetLabel: article.titleFr,
+    });
+    saveDb();
+    res.json({ article });
+  });
+
+  app.delete("/api/admin/news/:id", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.newsArticles.findIndex((a) => a.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Article not found." });
+      return;
+    }
+    const [removed] = db.newsArticles.splice(idx, 1);
+    logAuditEvent(req, {
+      event: "ADMIN_NEWS_DELETE",
+      category: "admin",
+      targetType: "news",
+      targetId: removed.id,
+      targetLabel: removed.titleFr,
+    });
+    saveDb();
+    res.json({ ok: true, id: removed.id });
+  });
+
+  // Admin Showcase Settings
+  app.get("/api/admin/showcase/settings", requireAuth, requireAdminPermission("content.manage"), (_req: AuthedRequest, res: Response) => {
+    res.json({ settings: getDb().showcaseSettings });
+  });
+
+  app.patch("/api/admin/showcase/settings", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const current = db.showcaseSettings;
+    const patch = (req.body || {}) as Partial<ShowcaseSettings>;
+    const urlFields: Array<keyof Pick<ShowcaseSettings, "playStoreUrl" | "appStoreUrl" | "apkDownloadUrl">> = [
+      "playStoreUrl",
+      "appStoreUrl",
+      "apkDownloadUrl",
+    ];
+    for (const key of urlFields) {
+      const val = patch[key];
+      if (typeof val === "string" && val.trim() && !isSafeExternalUrl(val)) {
+        res.status(400).json({ error: `Invalid or unsafe URL in ${key}.` });
+        return;
+      }
+    }
+    if (patch.socialLinks && typeof patch.socialLinks === "object") {
+      for (const [k, rawVal] of Object.entries(patch.socialLinks)) {
+        if (typeof rawVal === "string" && rawVal.trim() && !isSafeExternalUrl(rawVal)) {
+          res.status(400).json({ error: `Invalid or unsafe URL in socialLinks.${k}.` });
+          return;
+        }
+      }
+    }
+    if (patch.defaultTheme !== undefined && patch.defaultTheme !== "system" && patch.defaultTheme !== "light" && patch.defaultTheme !== "dark") {
+      res.status(400).json({ error: "Invalid defaultTheme." });
+      return;
+    }
+    db.showcaseSettings = {
+      ...current,
+      ...(typeof patch.siteTitleFr === "string" ? { siteTitleFr: stripHtmlBrackets(patch.siteTitleFr).trim().slice(0, 120) } : {}),
+      ...(typeof patch.siteTitleEn === "string" ? { siteTitleEn: stripHtmlBrackets(patch.siteTitleEn).trim().slice(0, 120) } : {}),
+      ...(typeof patch.siteDescriptionFr === "string" ? { siteDescriptionFr: stripHtmlBrackets(patch.siteDescriptionFr).trim().slice(0, 320) } : {}),
+      ...(typeof patch.siteDescriptionEn === "string" ? { siteDescriptionEn: stripHtmlBrackets(patch.siteDescriptionEn).trim().slice(0, 320) } : {}),
+      ...(patch.defaultTheme ? { defaultTheme: patch.defaultTheme } : {}),
+      ...(typeof patch.playStoreUrl === "string" ? { playStoreUrl: patch.playStoreUrl.trim() } : {}),
+      ...(typeof patch.appStoreUrl === "string" ? { appStoreUrl: patch.appStoreUrl.trim() } : {}),
+      ...(typeof patch.apkDownloadUrl === "string" ? { apkDownloadUrl: patch.apkDownloadUrl.trim() } : {}),
+      ...(typeof patch.supportEmail === "string" ? { supportEmail: stripHtmlBrackets(patch.supportEmail).trim().slice(0, 160) } : {}),
+      ...(patch.socialLinks && typeof patch.socialLinks === "object"
+        ? {
+            socialLinks: {
+              whatsapp: typeof patch.socialLinks.whatsapp === "string" ? patch.socialLinks.whatsapp.trim() : current.socialLinks.whatsapp,
+              instagram: typeof patch.socialLinks.instagram === "string" ? patch.socialLinks.instagram.trim() : current.socialLinks.instagram,
+              youtube: typeof patch.socialLinks.youtube === "string" ? patch.socialLinks.youtube.trim() : current.socialLinks.youtube,
+              facebook: typeof patch.socialLinks.facebook === "string" ? patch.socialLinks.facebook.trim() : current.socialLinks.facebook,
+              tiktok: typeof patch.socialLinks.tiktok === "string" ? patch.socialLinks.tiktok.trim() : current.socialLinks.tiktok,
+              x: typeof patch.socialLinks.x === "string" ? patch.socialLinks.x.trim() : current.socialLinks.x,
+            },
+          }
+        : {}),
+      updatedAt: todayIsoDate(),
+    };
+    logAuditEvent(req, {
+      event: "ADMIN_SHOWCASE_SETTINGS_UPDATE",
+      category: "admin",
+      targetType: "showcase_settings",
+      targetLabel: db.showcaseSettings.siteTitleFr || "showcase",
+    });
+    saveDb();
+    res.json({ settings: db.showcaseSettings });
   });
 
   app.get("/api/admin/audit-logs", requireAuth, requireAdminPermission("audit.read"), (req: AuthedRequest, res: Response) => {

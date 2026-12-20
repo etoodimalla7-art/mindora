@@ -15,6 +15,7 @@ import {
   FileSearch,
   FileText,
   Flag,
+  Globe,
   GripVertical,
   HelpCircle,
   Info,
@@ -65,6 +66,7 @@ import {
   PageHeader,
 } from "../components/MindoraComponents";
 import { CardListSkeleton } from "../components/Skeletons";
+import { AdminGuidingBanner } from "../components/AdminGuidingBanner";
 
 const AdminAccessDenied: React.FC<{ onBack: () => void; onHome: () => void; isFr: boolean }> = ({
   onBack,
@@ -174,6 +176,16 @@ export const AdminDashboardView: React.FC = () => {
     badge?: string;
     perm: AdminPermission;
   }> = [
+    {
+      path: "/admin/showcase",
+      icon: Globe,
+      perm: "content.manage",
+      title: isFr ? "Console Vitrine" : "Showcase Console",
+      desc: isFr
+        ? "Pilotez avis, témoignages, actualités, FAQ, pages légales, histoire, contact et paramètres du site public."
+        : "Manage reviews, testimonials, news, FAQ, legal pages, story, contact inbox, and public site settings.",
+      badge: isFr ? "Nouveau" : "New",
+    },
     {
       path: "/admin/audit-logs",
       icon: FileSearch,
@@ -367,13 +379,32 @@ export const AdminDashboardView: React.FC = () => {
   );
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-7xl space-y-6">
       <PageHeader
         title={isFr ? "Console Administration MINDORA" : "MINDORA Admin Console"}
         subtitle={`${state.user.name} (${state.user.email}) · ${
           isFr ? roleMeta.labelFr : roleMeta.labelEn
         }`}
         onBack={goBack}
+      />
+
+      <AdminGuidingBanner
+        isFr={isFr}
+        where={
+          isFr
+            ? "Tableau de bord principal — centre de pilotage Vitrine, App mobile et Backend."
+            : "Main admin hub — central control for Showcase, Mobile App, and Backend."
+        }
+        what={
+          isFr
+            ? "Surveiller l'activité en temps réel, sécuriser le compte (2FA) et ouvrir n'importe quel module."
+            : "Monitor live KPIs, protect admin access (2FA), and jump to any management console."
+        }
+        how={
+          isFr
+            ? "Utilisez la barre latérale classée en 8 sections ou cliquez sur une carte ci-dessous."
+            : "Use the 8-section sidebar or open any module card below."
+        }
       />
 
       {/* 6 KPI Cards */}

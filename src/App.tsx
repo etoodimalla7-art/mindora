@@ -41,6 +41,12 @@ const HowItWorksPage = lazy(() =>
 const ReviewsPage = lazy(() =>
   import("./site/PublicPages").then((m) => ({ default: m.ReviewsPage }))
 );
+const NewsListPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.NewsListPage }))
+);
+const NewsDetailPage = lazy(() =>
+  import("./site/PublicPages").then((m) => ({ default: m.NewsDetailPage }))
+);
 const PublicAboutPage = lazy(() =>
   import("./site/PublicPages").then((m) => ({ default: m.PublicAboutPage }))
 );
@@ -138,6 +144,7 @@ import {
 } from "./screens/AdminContentAndBillingViews";
 import { AdminAuditLogsView, AdminRolesView } from "./screens/AdminAuditViews";
 import { AdminReviewsView } from "./screens/AdminReviewsView";
+import { AdminShowcaseView, type ShowcaseTab } from "./screens/AdminShowcaseViews";
 import { AppLanguage } from "./types/mindora";
 
 const PublicPageFallback: React.FC = () => (
@@ -172,6 +179,7 @@ const PUBLIC_SHOWCASE_PATHS = [
   "/download",
   "/faq",
   "/reviews",
+  "/news",
   "/pricing",
   "/contact",
   "/help",
@@ -236,7 +244,8 @@ const MindoraRouter: React.FC = () => {
   const isNativeMobile = isCapacitorNative();
   const webAppEnabled = isStudentWebAppEnabled();
   const isAdminRoute = routePath === "/admin" || routePath.startsWith("/admin/");
-  const isPublicShowcaseRoute = !isNativeMobile && PUBLIC_SHOWCASE_PATHS.includes(routePath);
+  const isPublicShowcaseRoute =
+    !isNativeMobile && (PUBLIC_SHOWCASE_PATHS.includes(routePath) || routePath.startsWith("/news/"));
 
   useEffect(() => {
     if (!isNativeMobile) return;
@@ -327,6 +336,10 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/download") return <DownloadPage />;
     if (routePath === "/faq") return <PublicHelpPage />;
     if (routePath === "/reviews") return <ReviewsPage />;
+    if (routePath === "/news") return <NewsListPage />;
+    if (routePath.startsWith("/news/")) {
+      return <NewsDetailPage slug={routePath.replace("/news/", "")} />;
+    }
     if (routePath === "/pricing") return <PricingPage />;
     if (routePath === "/contact") return <ContactPage />;
     if (routePath === "/404") return <NotFoundPage />;
@@ -516,6 +529,25 @@ const MindoraRouter: React.FC = () => {
     if (routePath === "/admin/about") return <AdminAboutView />;
     if (routePath === "/admin/feedback") return <AdminFeedbackView />;
     if (routePath === "/admin/reviews") return <AdminReviewsView />;
+    if (routePath === "/admin/showcase") return <AdminShowcaseView initialTab="reviews" />;
+    if (routePath.startsWith("/admin/showcase/")) {
+      const requestedTab = routePath.replace("/admin/showcase/", "") as ShowcaseTab;
+      const validTabs: ShowcaseTab[] = [
+        "reviews",
+        "testimonials",
+        "news",
+        "faq",
+        "legal",
+        "about",
+        "contact",
+        "settings",
+      ];
+      return (
+        <AdminShowcaseView
+          initialTab={validTabs.includes(requestedTab) ? requestedTab : "reviews"}
+        />
+      );
+    }
     if (routePath === "/admin/content") return <AdminOfficialContentView />;
     if (routePath === "/admin/subscriptions") return <AdminSubscriptionsView />;
     if (routePath === "/admin/operations") return <AdminOperationsView />;

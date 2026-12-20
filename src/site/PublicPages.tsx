@@ -41,6 +41,7 @@ import {
   PublicFooter,
   PublicNavbar,
 } from "./PublicLayout";
+import { usePublicShowcase } from "./usePublicShowcase";
 
 const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <MotionConfig reducedMotion="user">
@@ -329,12 +330,16 @@ export const DownloadPage: React.FC = () => {
     appSchema: {},
   });
 
-  const binaryReady = Boolean(versionInfo?.hasNativeBinary ?? hasNativeApk);
-  const playStoreUrl = versionInfo?.playStoreUrl || null;
-  const appStoreUrl = versionInfo?.appStoreUrl || null;
+  const showcase = usePublicShowcase(state.language, false);
+  const customApkUrl = showcase.settings?.apkDownloadUrl?.trim() || "";
+  const binaryReady = Boolean(customApkUrl || versionInfo?.hasNativeBinary || hasNativeApk);
+  const playStoreUrl = showcase.settings?.playStoreUrl?.trim() || versionInfo?.playStoreUrl || null;
+  const appStoreUrl = showcase.settings?.appStoreUrl?.trim() || versionInfo?.appStoreUrl || null;
+  const apkHref = customApkUrl || "/app-release.apk";
   const sizeLabel = formatBytesMb(versionInfo?.apkSizeBytes ?? null);
-  const qrUrl =
-    typeof window !== "undefined"
+  const qrUrl = customApkUrl
+    ? customApkUrl
+    : typeof window !== "undefined"
       ? `${window.location.origin}${binaryReady ? "/app-release.apk" : "/download"}`
       : `https://mindora.dev${binaryReady ? "/app-release.apk" : "/download"}`;
 
@@ -480,8 +485,10 @@ export const DownloadPage: React.FC = () => {
                 </p>
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   <a
-                    href="/app-release.apk"
-                    download="mindora-app-release.apk"
+                    href={apkHref}
+                    download={customApkUrl ? undefined : "mindora-app-release.apk"}
+                    target={customApkUrl ? "_blank" : undefined}
+                    rel={customApkUrl ? "noopener noreferrer" : undefined}
                     onClick={(e) => {
                       trackEvent("apk_download_click", {
                         source: "download_page",
@@ -978,8 +985,11 @@ export const PublicHelpPage: React.FC = () => {
     refreshPublicSiteData();
   }, [isFaqRoute, refreshPublicSiteData, state.language]);
 
+  const showcase = usePublicShowcase(state.language, false);
+  const effectiveFaqs = showcase.faqs.length > 0 ? showcase.faqs : state.faqEntries || [];
+
   const faqs = useMemo(() => {
-    return (state.faqEntries || []).filter((f) => {
+    return effectiveFaqs.filter((f) => {
       if (!f.isPublished) return false;
       if (category !== "All" && f.category !== category) return false;
       if (query.trim()) {
@@ -988,17 +998,17 @@ export const PublicHelpPage: React.FC = () => {
       }
       return true;
     });
-  }, [category, query, state.faqEntries]);
+  }, [category, effectiveFaqs, query]);
 
   const faqSchema = useMemo(
     () =>
-      (state.faqEntries || [])
+      effectiveFaqs
         .filter((f) => f.isPublished)
         .map((f) => ({
           question: isFr ? f.questionFr : f.questionEn,
           answer: isFr ? f.answerFr : f.answerEn,
         })),
-    [isFr, state.faqEntries]
+    [effectiveFaqs, isFr]
   );
 
   usePageSeo({
@@ -1192,7 +1202,8 @@ export const PublicAboutPage: React.FC = () => {
   const { state, refreshPublicSiteData } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
-  const about = state.aboutMetadata;
+  const showcase = usePublicShowcase(state.language, false);
+  const about = showcase.about || state.aboutMetadata;
 
   usePageSeo({
     title: copy.seo.about.title,
@@ -1446,7 +1457,8 @@ export const LegalPage: React.FC<{ variant: "privacy" | "terms" | "cookies" }> =
   const { state, goBack, navigate, showToast } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
-  const aboutLegal = state.aboutMetadata?.legal;
+  const showcase = usePublicShowcase(state.language, false);
+  const aboutLegal = showcase.about?.legal || state.aboutMetadata?.legal;
   const [consent, setConsent] = useState<CookieConsentValue | null>(() => getCookieConsent());
 
   useEffect(() => {
@@ -1810,6 +1822,248 @@ export const NotFoundPage: React.FC = () => {
           </button>
         </div>
       </div>
+    </PublicShell>
+  );
+};
+
+export const NewsListPage: React.FC = () => {
+  const { state, navigate } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const showcase = usePublicShowcase(state.language, true);
+  const [category, setCategory] = useState<string>("All");
+  const [query, setQuery] = useState("");
+
+  usePageSeo({
+    title: isFr ? "Actualités & Conseils | MINDORA" : "News & Exam Tips | MINDORA",
+    description: isFr
+      ? "Mises à jour produit, conseils de révision et actualités examens MINDORA."
+      : "Product updates, study tips, and exam news from MINDORA.",
+    path: "/news",
+    language: state.language,
+  });
+
+  useEffect(() => {
+    trackEvent("pageview", { page: "news", lang: state.language });
+  }, [state.language]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return showcase.news.filter((a) => {
+      if (category !== "All" && a.category !== category) return false;
+      if (!q) return true;
+      return `${a.titleFr} ${a.titleEn} ${a.excerptFr} ${a.excerptEn} ${a.category}`
+        .toLowerCase()
+        .includes(q);
+    });
+  }, [category, query, showcase.news]);
+
+  return (
+    <PublicShell>
+      <section className="border-b border-slate-200 bg-slate-50 py-14 dark:border-slate-800 dark:bg-slate-900/40 lg:py-20">
+        <div className="mx-auto max-w-4xl px-4 text-center sm:px-6">
+          <h1 className="font-display text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+            {isFr ? "Actualités & Conseils" : "News & Exam Tips"}
+          </h1>
+          <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+            {isFr
+              ? "Annonces officielles, guides de méthode et nouveautés de l'app mobile."
+              : "Official announcements, study guides, and mobile app releases."}
+          </p>
+        </div>
+      </section>
+
+      <section className="py-12 lg:py-16">
+        <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-2">
+              {["All", "Release", "Exam", "Community", "Tip"].map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`min-h-[44px] rounded-xl px-4 text-xs font-semibold transition ${
+                    category === cat
+                      ? "bg-[#4F46E5] text-white"
+                      : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200"
+                  }`}
+                >
+                  {cat === "All" ? (isFr ? "Tout" : "All") : cat}
+                </button>
+              ))}
+            </div>
+            <div className="relative w-full sm:w-72">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={isFr ? "Rechercher un article..." : "Search articles..."}
+                className="min-h-[44px] w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#4F46E5] dark:border-slate-800 dark:bg-slate-900 dark:text-white"
+              />
+            </div>
+          </div>
+
+          {filtered.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
+              <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                {isFr ? "Aucun article publié pour le moment" : "No published articles yet"}
+              </p>
+              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+                {isFr
+                  ? "Les annonces et conseils publiés depuis la console Admin apparaîtront ici automatiquement."
+                  : "Updates published from the Admin Showcase console will appear here automatically."}
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((article) => (
+                <button
+                  key={article.id}
+                  type="button"
+                  onClick={() => navigate(`/news/${article.slug}`)}
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+                        {article.category}
+                      </span>
+                      <span className="font-mono text-slate-400">{article.publishedAt}</span>
+                    </div>
+                    <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                      {isFr ? article.titleFr : article.titleEn}
+                    </h2>
+                    <p className="line-clamp-3 text-sm text-slate-600 dark:text-slate-400">
+                      {isFr ? article.excerptFr : article.excerptEn}
+                    </p>
+                  </div>
+                  <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#4F46E5] dark:text-indigo-400">
+                    <span>{isFr ? "Lire l'article" : "Read article"}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+    </PublicShell>
+  );
+};
+
+export const NewsDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
+  const { state, navigate } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const showcase = usePublicShowcase(state.language, false);
+
+  const article = useMemo(
+    () => showcase.news.find((a) => a.slug === slug || a.id === slug) || null,
+    [showcase.news, slug]
+  );
+
+  const related = useMemo(
+    () => showcase.news.filter((a) => a.slug !== slug && a.id !== slug).slice(0, 3),
+    [showcase.news, slug]
+  );
+
+  usePageSeo({
+    title: article
+      ? `${isFr ? article.titleFr : article.titleEn} | MINDORA`
+      : isFr
+        ? "Article | MINDORA"
+        : "Article | MINDORA",
+    description: article ? (isFr ? article.excerptFr : article.excerptEn) : "",
+    path: `/news/${slug}`,
+    language: state.language,
+  });
+
+  if (!article) {
+    return (
+      <PublicShell>
+        <div className="mx-auto max-w-2xl px-4 py-24 text-center">
+          <h1 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">
+            {showcase.loaded
+              ? isFr
+                ? "Article introuvable"
+                : "Article not found"
+              : isFr
+                ? "Chargement..."
+                : "Loading..."}
+          </h1>
+          <button
+            type="button"
+            onClick={() => navigate("/news")}
+            className="mt-6 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-[#4F46E5] px-5 text-sm font-semibold text-white hover:bg-[#4338CA]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>{isFr ? "Retour aux actualités" : "Back to News"}</span>
+          </button>
+        </div>
+      </PublicShell>
+    );
+  }
+
+  return (
+    <PublicShell>
+      <article className="mx-auto max-w-3xl space-y-6 px-4 py-14 sm:px-6 lg:py-20">
+        <button
+          type="button"
+          onClick={() => navigate("/news")}
+          className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[#4F46E5] hover:underline dark:text-indigo-400"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>{isFr ? "Toutes les actualités" : "All news"}</span>
+        </button>
+
+        <div className="flex flex-wrap items-center gap-3 text-xs">
+          <span className="rounded-md bg-indigo-50 px-2.5 py-1 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+            {article.category}
+          </span>
+          <span className="font-mono text-slate-500">{article.publishedAt}</span>
+          {article.authorName && (
+            <span className="text-slate-500">· {article.authorName}</span>
+          )}
+        </div>
+
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+          {isFr ? article.titleFr : article.titleEn}
+        </h1>
+
+        {(isFr ? article.excerptFr : article.excerptEn) && (
+          <p className="text-lg leading-relaxed text-slate-600 dark:text-slate-300">
+            {isFr ? article.excerptFr : article.excerptEn}
+          </p>
+        )}
+
+        <div className="border-t border-slate-200 pt-6 dark:border-slate-800">
+          <p className="whitespace-pre-wrap text-base leading-8 text-slate-800 dark:text-slate-200">
+            {isFr ? article.contentFr : article.contentEn}
+          </p>
+        </div>
+
+        {related.length > 0 && (
+          <div className="border-t border-slate-200 pt-8 dark:border-slate-800">
+            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+              {isFr ? "À lire aussi" : "Related articles"}
+            </h2>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2">
+              {related.map((r) => (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={() => navigate(`/news/${r.slug}`)}
+                  className="rounded-2xl border border-slate-200 bg-white p-4 text-left hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900"
+                >
+                  <p className="font-mono text-[11px] text-slate-400">{r.publishedAt}</p>
+                  <p className="mt-1 text-sm font-bold text-slate-900 dark:text-white">
+                    {isFr ? r.titleFr : r.titleEn}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </article>
     </PublicShell>
   );
 };

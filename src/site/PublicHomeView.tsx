@@ -32,6 +32,7 @@ import {
   PublicNavbar,
   ReviewModal,
 } from "./PublicLayout";
+import { usePublicShowcase } from "./usePublicShowcase";
 
 const FEATURE_ICONS: Record<SiteFeatureItem["mockupType"], React.ComponentType<{ className?: string }>> = {
   ai_tutor: Sparkles,
@@ -50,6 +51,7 @@ const STEP_ICONS = [UserPlus, Sparkles, Trophy];
 
 export const PublicHomeView: React.FC = () => {
   const { state, navigate, refreshPublicSiteData, hasNativeApk } = useMindora();
+  const showcase = usePublicShowcase(state.language, true);
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
   const [iosModalOpen, setIosModalOpen] = useState(false);
@@ -503,7 +505,47 @@ export const PublicHomeView: React.FC = () => {
               </div>
             )}
 
-            {sortedReviews.length === 0 ? (
+            {showcase.testimonials.length > 0 && (
+              <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {showcase.testimonials.slice(0, 6).map((t) => (
+                  <article
+                    key={t.id}
+                    className="flex flex-col justify-between rounded-2xl border border-indigo-200/80 bg-white p-6 shadow-xs dark:border-indigo-900/50 dark:bg-slate-900"
+                  >
+                    <div>
+                      <div className="flex items-center gap-1" aria-label={`${t.rating} / 5`}>
+                        {[1, 2, 3, 4, 5].map((star) => (
+                          <Star
+                            key={star}
+                            className={`h-4 w-4 ${
+                              star <= t.rating
+                                ? "fill-amber-400 text-amber-400"
+                                : "text-slate-200 dark:text-slate-700"
+                            }`}
+                          />
+                        ))}
+                      </div>
+                      <p className="mt-4 text-sm leading-relaxed text-slate-700 dark:text-slate-300">
+                        “{isFr ? t.quoteFr : t.quoteEn}”
+                      </p>
+                    </div>
+                    <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
+                      <div>
+                        <p className="text-xs font-bold text-slate-900 dark:text-white">{t.authorName}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {[t.roleOrExam, t.school, t.city].filter(Boolean).join(" · ")}
+                        </p>
+                      </div>
+                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+                        {isFr ? "Sélection" : "Featured"}
+                      </span>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {sortedReviews.length === 0 && showcase.testimonials.length === 0 ? (
               <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
                 <Star className="mx-auto h-8 w-8 text-amber-400" />
                 <h3 className="mt-4 font-display text-lg font-bold text-slate-900 dark:text-white">
@@ -520,7 +562,7 @@ export const PublicHomeView: React.FC = () => {
                   <span>{copy.reviews.leaveReviewCta}</span>
                 </button>
               </div>
-            ) : (
+            ) : sortedReviews.length > 0 ? (
               <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {sortedReviews.slice(0, 6).map((rev) => (
                   <article
@@ -578,9 +620,66 @@ export const PublicHomeView: React.FC = () => {
                   </article>
                 ))}
               </div>
-            )}
+            ) : null}
           </div>
         </section>
+
+        {/* S4b — PUBLISHED NEWS & TIPS (Live from /admin/showcase/news) */}
+        {showcase.news.length > 0 && (
+          <section className="py-16 lg:py-24">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+              <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+                <div>
+                  <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+                    {isFr ? "Actualités & Conseils" : "News & Exam Tips"}
+                  </h2>
+                  <p className="mt-2 text-base text-slate-600 dark:text-slate-400">
+                    {isFr
+                      ? "Dernières mises à jour MINDORA et conseils pour réussir vos examens."
+                      : "Latest MINDORA updates and practical tips to ace your exams."}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate("/news")}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                >
+                  <span>{isFr ? "Voir tous les articles" : "View all articles"}</span>
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                {showcase.news.slice(0, 3).map((article) => (
+                  <button
+                    key={article.id}
+                    type="button"
+                    onClick={() => navigate(`/news/${article.slug}`)}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+                          {article.category}
+                        </span>
+                        <span className="font-mono text-slate-400">{article.publishedAt}</span>
+                      </div>
+                      <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                        {isFr ? article.titleFr : article.titleEn}
+                      </h3>
+                      <p className="line-clamp-3 text-sm text-slate-600 dark:text-slate-400">
+                        {isFr ? article.excerptFr : article.excerptEn}
+                      </p>
+                    </div>
+                    <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#4F46E5] dark:text-indigo-400">
+                      <span>{isFr ? "Lire l'article" : "Read article"}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         {/* S5 — PRICING SECTION */}
         <section className="py-20 lg:py-28">

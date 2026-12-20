@@ -1,4 +1,4 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/PublicHomeView-CA9knlET.js","assets/PublicLayout-Mx8Nrrnn.js","assets/PublicPages-MgjaGa0w.js"])))=>i.map(i=>d[i]);
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/PublicHomeView-QDUHnS1b.js","assets/PublicLayout-DdGd7Lq3.js","assets/PublicPages-J6sS9jdj.js"])))=>i.map(i=>d[i]);
 var __defProp = Object.defineProperty;
 var __typeError = (msg) => {
   throw TypeError(msg);
@@ -1980,8 +1980,8 @@ function requireReactDomClient_production() {
   function escapeSelectorAttributeValueInsideDoubleQuotes(value) {
     return value.replace(
       escapeSelectorAttributeValueInsideDoubleQuotesRegex,
-      function(ch) {
-        return "\\" + ch.charCodeAt(0).toString(16) + " ";
+      function(ch2) {
+        return "\\" + ch2.charCodeAt(0).toString(16) + " ";
       }
     );
   }
@@ -24404,7 +24404,7 @@ registerPlugin("CapacitorHttp", {
   web: () => new CapacitorHttpPluginWeb()
 });
 const App$1 = registerPlugin("App", {
-  web: () => __vitePreload(() => import("./web-TpBK5-tz.js"), true ? [] : void 0).then((m2) => new m2.AppWeb())
+  web: () => __vitePreload(() => import("./web-Di1So5xx.js"), true ? [] : void 0).then((m2) => new m2.AppWeb())
 });
 var Weekday;
 (function(Weekday2) {
@@ -24417,10 +24417,10 @@ var Weekday;
   Weekday2[Weekday2["Saturday"] = 7] = "Saturday";
 })(Weekday || (Weekday = {}));
 const LocalNotifications = registerPlugin("LocalNotifications", {
-  web: () => __vitePreload(() => import("./web-CaJ-gO07.js"), true ? [] : void 0).then((m2) => new m2.LocalNotificationsWeb())
+  web: () => __vitePreload(() => import("./web-DNzXqK-m.js"), true ? [] : void 0).then((m2) => new m2.LocalNotificationsWeb())
 });
 const Network = registerPlugin("Network", {
-  web: () => __vitePreload(() => import("./web-DJuIAXEp.js"), true ? [] : void 0).then((m2) => new m2.NetworkWeb())
+  web: () => __vitePreload(() => import("./web-CA8uFMYk.js"), true ? [] : void 0).then((m2) => new m2.NetworkWeb())
 });
 const PushNotifications = registerPlugin("PushNotifications", {});
 var AppLanguage = /* @__PURE__ */ ((AppLanguage2) => {
@@ -24882,12 +24882,12 @@ function evaluateMathExpression(input) {
   const tokens = [];
   let i4 = 0;
   while (i4 < cleaned.length) {
-    const ch = cleaned[i4];
-    if (/\s/.test(ch)) {
+    const ch2 = cleaned[i4];
+    if (/\s/.test(ch2)) {
       i4++;
       continue;
     }
-    if (/[0-9.]/.test(ch)) {
+    if (/[0-9.]/.test(ch2)) {
       let numStr = "";
       while (i4 < cleaned.length && /[0-9.]/.test(cleaned[i4])) {
         numStr += cleaned[i4++];
@@ -24897,7 +24897,7 @@ function evaluateMathExpression(input) {
       tokens.push({ type: "num", value: val });
       continue;
     }
-    if (/[a-zA-Z]/.test(ch)) {
+    if (/[a-zA-Z]/.test(ch2)) {
       let ident = "";
       while (i4 < cleaned.length && /[a-zA-Z]/.test(cleaned[i4])) {
         ident += cleaned[i4++];
@@ -24914,18 +24914,18 @@ function evaluateMathExpression(input) {
       }
       continue;
     }
-    if (ch === "(") {
+    if (ch2 === "(") {
       tokens.push({ type: "lparen" });
       i4++;
       continue;
     }
-    if (ch === ")") {
+    if (ch2 === ")") {
       tokens.push({ type: "rparen" });
       i4++;
       continue;
     }
-    if (["+", "-", "*", "/", "^", "%"].includes(ch)) {
-      tokens.push({ type: "op", value: ch });
+    if (["+", "-", "*", "/", "^", "%"].includes(ch2)) {
+      tokens.push({ type: "op", value: ch2 });
       i4++;
       continue;
     }
@@ -25847,7 +25847,7 @@ function triggerConfetti(intensity = "standard") {
   }
 }
 const Preferences = registerPlugin("Preferences", {
-  web: () => __vitePreload(() => import("./web-c0UyR2-3.js"), true ? [] : void 0).then((m2) => new m2.PreferencesWeb())
+  web: () => __vitePreload(() => import("./web-Dvaz1y2J.js"), true ? [] : void 0).then((m2) => new m2.PreferencesWeb())
 });
 const ACCESS_KEY = "mindora_access_token";
 const REFRESH_KEY = "mindora_refresh_token";
@@ -26098,7 +26098,7 @@ var define_process_env_default = {};
 const t$1 = "u" > typeof window ? window : void 0, i$1 = "u" > typeof globalThis ? globalThis : t$1, e$2 = null == i$1 ? void 0 : i$1.navigator, s$2 = null == i$1 ? void 0 : i$1.document, n$1 = null == i$1 ? void 0 : i$1.location, r$1 = null == i$1 ? void 0 : i$1.fetch, o$1 = (null == i$1 ? void 0 : i$1.XMLHttpRequest) && "withCredentials" in new i$1.XMLHttpRequest() ? i$1.XMLHttpRequest : void 0, l$2 = null == i$1 ? void 0 : i$1.AbortController, a$1 = null == i$1 ? void 0 : i$1.CompressionStream, h$2 = null == e$2 ? void 0 : e$2.userAgent, u$2 = "undefined" != typeof globalThis ? globalThis : t$1;
 u$2 && "undefined" == typeof self && (u$2.self = u$2), u$2 && "undefined" == typeof File && (u$2.File = function() {
 });
-const d$2 = null != t$1 ? t$1 : {}, c$1 = "0.16.14", v$1 = { DEBUG: false, LIB_VERSION: c$1, LIB_NAME: "browser-common", JS_SDK_VERSION: c$1 };
+const d$2 = null != t$1 ? t$1 : {}, c$1 = "0.16.15", v$1 = { DEBUG: false, LIB_VERSION: c$1, LIB_NAME: "browser-common", JS_SDK_VERSION: c$1 };
 var f$1 = (function(t3) {
   return t3.AnonymousId = "anonymous_id", t3.DistinctId = "distinct_id", t3.Props = "props", t3.EnablePersonProcessing = "enable_person_processing", t3.PersonMode = "person_mode", t3.FeatureFlagDetails = "feature_flag_details", t3.FeatureFlags = "feature_flags", t3.FeatureFlagPayloads = "feature_flag_payloads", t3.BootstrapFeatureFlagDetails = "bootstrap_feature_flag_details", t3.BootstrapFeatureFlags = "bootstrap_feature_flags", t3.BootstrapFeatureFlagPayloads = "bootstrap_feature_flag_payloads", t3.OverrideFeatureFlags = "override_feature_flags", t3.Queue = "queue", t3.AiQueue = "ai_queue", t3.AiCaptureQueue = "ai_capture_queue", t3.LogsQueue = "logs_queue", t3.OptedOut = "opted_out", t3.SessionId = "session_id", t3.SessionStartTimestamp = "session_start_timestamp", t3.SessionLastTimestamp = "session_timestamp", t3.PersonProperties = "person_properties", t3.GroupProperties = "group_properties", t3.InstalledAppBuild = "installed_app_build", t3.InstalledAppVersion = "installed_app_version", t3.SessionReplay = "session_replay", t3.PushRegistered = "push_registered", t3.SessionReplayEventTriggerActivatedSession = "session_replay_event_trigger_activated_session", t3.SessionReplayTriggerGroupsActivation = "session_replay_trigger_groups_activation", t3.SurveyLastSeenDate = "survey_last_seen_date", t3.SurveysInProgress = "surveys_in_progress", t3.SurveysSeen = "surveys_seen", t3.Surveys = "surveys", t3.RemoteConfig = "remote_config", t3.FlagsEndpointWasHit = "flags_endpoint_was_hit", t3.DeviceId = "device_id", t3;
 })({}), p$2 = (function(t3) {
@@ -27190,7 +27190,7 @@ var Ye = class {
 }, Qe = class {
   constructor(t3, i4, e2, s2, n2, r2 = () => Promise.resolve(), o2, l2 = () => false) {
     var a2;
-    this._instance = t3, this.Y = i4, this.$ = e2, this.nl = s2, this.sl = n2, this.rl = r2, this.ll = o2, this.al = l2, this.X = new Ye(() => this.ul()), this.tt = null, this.cl = 0, this.hl = 0, this.dl = null, this.ct = new gi$1(), this.dt = 0, this.ht = 1, this.vl = 0, this.fl = 0, this.pl = false, this.gl = i4.maxBufferSize, this.ml = Math.max(null !== (a2 = i4.maxQueueSize) && void 0 !== a2 ? a2 : i4.maxBufferSize, i4.maxBufferSize), this.yl = i4.flushIntervalMs, this.bl = i4.maxBatchRecordsPerPost, this._l = i4.rateCapWindowMs, this.wl = i4.maxLogsPerInterval;
+    this._instance = t3, this.Y = i4, this.$ = e2, this.nl = s2, this.sl = n2, this.rl = r2, this.ll = o2, this.al = l2, this.X = new Ye(() => this.ul()), this.tt = null, this.cl = 0, this.hl = 0, this.dl = null, this.ct = new gi$1(), this.dt = 0, this.ht = 1, this.fl = 0, this.vl = 0, this.pl = false, this.gl = i4.maxBufferSize, this.ml = Math.max(null !== (a2 = i4.maxQueueSize) && void 0 !== a2 ? a2 : i4.maxBufferSize, i4.maxBufferSize), this.yl = i4.flushIntervalMs, this.bl = i4.maxBatchRecordsPerPost, this._l = i4.rateCapWindowMs, this.wl = i4.maxLogsPerInterval;
   }
   clearQueue() {
     this.hl++, this._instance.setPersistedProperty(f$1.LogsQueue, []);
@@ -27203,7 +27203,7 @@ var Ye = class {
     return this.ct.isOpen();
   }
   reset() {
-    this.X.clear(), this.vl = 0, this.fl = 0, this.pl = false, this.dt = 0, this.ht = 1, this.ct.reset(), this.bl = this.Y.maxBatchRecordsPerPost;
+    this.X.clear(), this.fl = 0, this.vl = 0, this.pl = false, this.dt = 0, this.ht = 1, this.ct.reset(), this.bl = this.Y.maxBatchRecordsPerPost;
   }
   onReconnect() {
     this.dt = 0, this.ht = 1, this.ct.isOpen() ? this.kl() && this.At() : this.ul();
@@ -27236,8 +27236,8 @@ var Ye = class {
   }
   Sl() {
     if (void 0 === this.wl) return true;
-    const t3 = Date.now(), i4 = t3 - this.vl;
-    return this._l > i4 && i4 >= 0 || (this.vl = t3, this.fl = 0, this.pl = false), this.wl > this.fl ? (this.fl++, true) : (this.pl || (this.$.warn(`captureLog dropping logs: exceeded ${this.wl} logs per ${this._l}ms`), this.pl = true), false);
+    const t3 = Date.now(), i4 = t3 - this.fl;
+    return this._l > i4 && i4 >= 0 || (this.fl = t3, this.vl = 0, this.pl = false), this.wl > this.vl ? (this.vl++, true) : (this.pl || (this.$.warn(`captureLog dropping logs: exceeded ${this.wl} logs per ${this._l}ms`), this.pl = true), false);
   }
   flush() {
     var t3 = this;
@@ -27361,7 +27361,7 @@ const Xe = (t3, { debugEnabled: i4 } = {}) => {
     e2.has(t4) || (e2.add(t4), s2.critical(`You must initialize PostHog before calling ${t4}`));
   }, createLogger: (i5, e3) => Xe(`${t3} ${i5}`, e3) };
   return s2;
-}, Ze = Xe("[PostHog.js]"), ts = (t3, i4) => Ze.createLogger(t3, i4), is = { "conversations.js": "sha384-uZxNkIx1moz2DzjkQC0Z/JopBnCgWcgSE7nqA8XVLIsIJSDPxYpOWcfrGBwTnQoW", "crisp-chat-integration.js": "sha384-5ffpz6LE82Ec+4yY2nj4ZdUiwieY8hooMJ5DbCXXguDHa5aFQ52KXCqAC3drmnC5", "dead-clicks-autocapture.js": "sha384-WVt9uRkjUcii6W71vnNv9CZNotmXpTb8T+f2eKy3J+hcaqbfWEUyUQeUfLCj3KRS", "exception-autocapture.js": "sha384-vn1NzJe2Jv0c13Oj2jH/AyIDK3C0GoFJaVCXqCD/SBwwGftE9t8Lz7zHncSLZcBA", "intercom-integration.js": "sha384-rfiIEwOZK4mxiVE59aWIZDruUpSoOabeGTR7bNhNI461oTxvM+8kr95Tc30rGKay", "lazy-recorder.js": "sha384-3OvLVop8Tia1Rj5N8VYLKnH7R8AKUvayi/YHumCe+XIyV/vqsSue1PJ/kf8zfDms", "logs.js": "sha384-avmQKqDR69nDAgaYo4mieXfXQncCAn+qky2Mmrg7eybEMFkggtrldIH65c6UT0j7", "metrics.js": "sha384-gbto79pZ3QF7rCavmzObt2yCnYiZujGnJxO45KHy68+3Lbe3b8Qh4s1OnfrKtwMy", "network-metrics.js": "sha384-CdFwbQ/oDO1vq+jpWrASgw2oTmP1+QG/69QM0EV+cutZGitrr9zBcBFqnOv8io+O", "recorder.js": "sha384-YEqK3IX3zgbRTWAzLHHq60qcv/6Zr8DYDld1T8Db6J3MiB0IY+7Qc0Q8+SzAf8gZ", "surveys.js": "sha384-QFbDFLivFDVgWV0HCLOv7wid5DMrDi8R9+OHdIpMsqc6V0c1237pphH52yy1pxJs", "tracing-headers.js": "sha384-15MpeAsefevxRbRTRXHK7UF9QZbgZ5/Ljgyavym40pTr5Yx4USfyxPhu/FFR8Dy4", "web-vitals-soft-navs.js": "sha384-recN8i2tLQWaeNtCAnErAmFlgg4+33FAHvs8l84aE+SHr6oqLAPwhFVZdP4SfKT6", "web-vitals-with-attribution-soft-navs.js": "sha384-f9L4YQQre9lKeUzyvy2Kt4dHLIXECipeMmbr7SPQAOqLi+ZCHbh1I1g/OwsK/zrp", "web-vitals-with-attribution.js": "sha384-QVSLDmgzPE1K6g6gBB8QKx/YDQbI2ot0gAcajFIAkGf34SWA3oe6m+WzcmbzpVjD", "web-vitals.js": "sha384-wNvgQ2MIesvfVwpUOblaIO/5weiMjR0Ld1eSNtW14MURV24BwfW8Svo6TsBJ3Bk9", "web-experiments.js": "sha384-f754Abh1sYSzU1pojiUCPB7hjM4rWqwl9gDbdRoldOkBUCG0ycF60r9V+H9dqI3q", "webmcp.js": "sha384-bfKjSdrA1abPHistMmBht5W26DBbwhBEGkbEJGQDY74w/Zba6uyOb+oYZNX1eop4" }, es = /^sha384-[A-Za-z0-9+/]{64}$/;
+}, Ze = Xe("[PostHog.js]"), ts = (t3, i4) => Ze.createLogger(t3, i4), is = { "conversations.js": "sha384-uZxNkIx1moz2DzjkQC0Z/JopBnCgWcgSE7nqA8XVLIsIJSDPxYpOWcfrGBwTnQoW", "crisp-chat-integration.js": "sha384-5ffpz6LE82Ec+4yY2nj4ZdUiwieY8hooMJ5DbCXXguDHa5aFQ52KXCqAC3drmnC5", "dead-clicks-autocapture.js": "sha384-lyi9iXulk0GlyP+1Ycff2pMKAN0z+5XOSiyHnrAp9haONN6A4i+VRDgZvsJxCxiI", "exception-autocapture.js": "sha384-vn1NzJe2Jv0c13Oj2jH/AyIDK3C0GoFJaVCXqCD/SBwwGftE9t8Lz7zHncSLZcBA", "intercom-integration.js": "sha384-rfiIEwOZK4mxiVE59aWIZDruUpSoOabeGTR7bNhNI461oTxvM+8kr95Tc30rGKay", "lazy-recorder.js": "sha384-uACrOT0/fXj9wq5PD/sQONpAVaL9Jh0ZiUK47QRqiHpjEim6igzmL6hUpj92HcAG", "logs.js": "sha384-avmQKqDR69nDAgaYo4mieXfXQncCAn+qky2Mmrg7eybEMFkggtrldIH65c6UT0j7", "metrics.js": "sha384-a7y7gfKTwA0iejHRBqn+pjsL+f4n1Eg0wRJ1ypMtEZBi1vEpIfeQhUiqYkUE80pY", "network-metrics.js": "sha384-CdFwbQ/oDO1vq+jpWrASgw2oTmP1+QG/69QM0EV+cutZGitrr9zBcBFqnOv8io+O", "recorder.js": "sha384-YEqK3IX3zgbRTWAzLHHq60qcv/6Zr8DYDld1T8Db6J3MiB0IY+7Qc0Q8+SzAf8gZ", "surveys.js": "sha384-fO5aki1bSXGT59T1YzlJcPJkWMnFORw5lX5I9ISR9VlLh3YxJzdu930aXUZP9Q1f", "tracing-headers.js": "sha384-15MpeAsefevxRbRTRXHK7UF9QZbgZ5/Ljgyavym40pTr5Yx4USfyxPhu/FFR8Dy4", "web-vitals-soft-navs.js": "sha384-recN8i2tLQWaeNtCAnErAmFlgg4+33FAHvs8l84aE+SHr6oqLAPwhFVZdP4SfKT6", "web-vitals-with-attribution-soft-navs.js": "sha384-f9L4YQQre9lKeUzyvy2Kt4dHLIXECipeMmbr7SPQAOqLi+ZCHbh1I1g/OwsK/zrp", "web-vitals-with-attribution.js": "sha384-QVSLDmgzPE1K6g6gBB8QKx/YDQbI2ot0gAcajFIAkGf34SWA3oe6m+WzcmbzpVjD", "web-vitals.js": "sha384-wNvgQ2MIesvfVwpUOblaIO/5weiMjR0Ld1eSNtW14MURV24BwfW8Svo6TsBJ3Bk9", "web-experiments.js": "sha384-f754Abh1sYSzU1pojiUCPB7hjM4rWqwl9gDbdRoldOkBUCG0ycF60r9V+H9dqI3q", "webmcp.js": "sha384-bfKjSdrA1abPHistMmBht5W26DBbwhBEGkbEJGQDY74w/Zba6uyOb+oYZNX1eop4" }, es = /^sha384-[A-Za-z0-9+/]{64}$/;
 let ss;
 const ns = (t3) => {
   var i4;
@@ -27480,7 +27480,7 @@ ss = Fs$1, d$2.__PosthogExtensions__.loadExternalDependency = Fs$1, d$2.__Postho
   if (t3.config.require_subresource_integrity) return Cs(e2, `Site apps can't be integrity-verified, so ${i4} is not loaded with require_subresource_integrity`);
   const s2 = t3.requestRouter.endpointFor("api", i4);
   Os$1(t3, s2, e2);
-}, v$1.DEBUG = false, v$1.LIB_VERSION = "1.467.1", v$1.LIB_NAME = "web";
+}, v$1.DEBUG = false, v$1.LIB_VERSION = "1.467.2", v$1.LIB_NAME = "web";
 var As = v$1;
 function Ms(t3, i4) {
   let e2 = `$survey_${i4}/${t3.id}`;
@@ -28152,25 +28152,25 @@ function fo(t3) {
 }
 function po(t3) {
   if (t3.length > 1e5) return "";
-  const i4 = lt(y$1(t3).split(/(\s+)/).filter((t4) => vl$1(t4)).join(""));
-  return cl$1(i4) ? "" : i4.replace(/[\r\n]/g, " ").replace(/[ ]+/g, " ").substring(0, 255);
+  const i4 = lt(y$1(t3).split(/(\s+)/).filter((t4) => wl$1(t4)).join(""));
+  return bl$1(i4) ? "" : i4.replace(/[\r\n]/g, " ").replace(/[ ]+/g, " ").substring(0, 255);
 }
 function _o(t3) {
-  return go(t3, il());
+  return go(t3, hl$1());
 }
 function go(t3, i4) {
-  return y$1(rl$1(t3, mo(t3, Ho), i4));
+  return y$1(vl$1(t3, mo(t3, Qo), i4));
 }
 function mo(t3, i4) {
   const e2 = [];
-  zo(t3) && !i4(t3) && t3.childNodes && t3.childNodes.length && _r(t3.childNodes, function(t4) {
+  Yo(t3) && !i4(t3) && t3.childNodes && t3.childNodes.length && _r(t3.childNodes, function(t4) {
     const s3 = t4.assignedSlot;
     !ho(t4) || !t4.textContent || s3 && i4(s3) || e2.push(po(t4.textContent));
   });
   const s2 = e2.join(" ");
   if (s2.length > 1e5) return "";
   const n2 = lt(s2);
-  return cl$1(n2) ? "" : n2 === s2 ? e2.join("") : n2;
+  return bl$1(n2) ? "" : n2 === s2 ? e2.join("") : n2;
 }
 function yo(t3) {
   var i4;
@@ -28196,15 +28196,15 @@ function So(t3) {
 }
 const Eo = [".ph-no-autocapture", "[data-ph-no-autocapture]"], ko = ["next", "previous", "prev", ">", "<", "→", "←", "›", "‹", "»", "«", "▶", "◀", "❯", "❮"], xo = (() => [...ko, "+", "-", "−", "–"])(), To = (() => xo.length + 10)(), Po = ["button", "a", "input", "select", "textarea", "label"], Co = ["button", "link", "tab", "menuitem", "option"], Oo = (t3, i4) => /[a-z0-9]/i.test(i4) ? m$2(xo, i4) ? new RegExp(`\\b${i4}\\b`).test(t3) : t3.includes(i4) : t3 === i4, Ro = (t3) => m$2(Po, t3.tagName.toLowerCase()) || m$2(Co, (t3.getAttribute("role") || "").toLowerCase());
 function Io(t3) {
-  return qo(t3) || true === jo(t3);
+  return Xo(t3) || true === jo(t3);
 }
 function Fo(t3) {
   let i4 = "", e2 = "";
   const s2 = (t4) => {
-    lo(t4) && zo(t4) && !Io(t4) && (i4 += ` ${mo(t4, Io)}`, e2 = e2 || t4.getAttribute("aria-label") || "", _r(t4.childNodes, s2));
+    lo(t4) && Yo(t4) && !Io(t4) && (i4 += ` ${mo(t4, Io)}`, e2 = e2 || t4.getAttribute("aria-label") || "", _r(t4.childNodes, s2));
   };
-  s2(t3), i4 = i4.replace(/\s+/g, " "), i4 = y$1(rl$1(t3, i4, il())) || y$1(i4.replace(/[0-9][0-9\s-]*/g, " ").replace(/\s+/g, " "));
-  const n2 = (vl$1(i4) ? i4 : "").toLowerCase(), r2 = t3.getAttribute("aria-label") || (n2 ? "" : e2);
+  s2(t3), i4 = i4.replace(/\s+/g, " "), i4 = y$1(vl$1(t3, i4, hl$1())) || y$1(i4.replace(/[0-9][0-9\s-]*/g, " ").replace(/\s+/g, " "));
+  const n2 = (wl$1(i4) ? i4 : "").toLowerCase(), r2 = t3.getAttribute("aria-label") || (n2 ? "" : e2);
   return { safeText: n2, ariaLabel: y$1(r2).toLowerCase() };
 }
 const Ao = [".ph-no-rageclick", ".ph-no-capture"], Mo = ["", "text", "search", "email", "password", "url", "tel", "number"];
@@ -28293,15 +28293,63 @@ function Uo(t3) {
   let e2 = 0, s2 = t3;
   for (; s2; ) {
     if (e2++ >= 1e3 || i4.has(s2)) return true;
-    i4.add(s2);
-    const t4 = fo(s2);
-    if (m$2(t4, "ph-sensitive") || m$2(t4, "ph-no-capture")) return true;
-    const n2 = s2.assignedSlot || s2.parentNode;
-    s2 = uo(n2) ? n2.host : n2 && lo(n2) ? n2 : null;
+    if (i4.add(s2), zo(s2)) return true;
+    const t4 = s2.assignedSlot || s2.parentNode;
+    s2 = uo(t4) ? t4.host : t4 && lo(t4) ? t4 : null;
   }
   return false;
 }
 function zo(t3) {
+  const i4 = fo(t3);
+  return m$2(i4, "ph-sensitive") || m$2(i4, "ph-no-capture");
+}
+function Ho(t3, i4) {
+  var e2;
+  const s2 = t3.assignedSlot;
+  if (s2 && Uo(s2)) return true;
+  if (!lo(t3)) return false;
+  if (zo(t3)) return true;
+  if (t3.shadowRoot && qo(t3.shadowRoot, i4)) return true;
+  const n2 = ao(t3, "slot") && (null === (e2 = t3.assignedNodes) || void 0 === e2 ? void 0 : e2.call(t3)) || [];
+  for (let t4 = 0; n2.length > t4; t4++) {
+    const e3 = n2[t4];
+    if (e3 && qo(e3, i4)) return true;
+  }
+  return false;
+}
+function qo(t3, i4) {
+  if (i4.has(t3)) return false;
+  for (let e2 = t3; e2; ) {
+    const s2 = i4.has(e2);
+    if (!s2 && Ho(e2, i4)) return true;
+    e2 = Wo(e2, t3, s2 || i4.has(e2));
+  }
+  return i4.add(t3), false;
+}
+function Wo(t3, i4, e2) {
+  if (t3.firstChild && !e2) return t3.firstChild;
+  for (let e3 = t3; e3 && e3 !== i4; e3 = e3.parentNode) if (e3.nextSibling) return e3.nextSibling;
+  return null;
+}
+function Vo(t3) {
+  if (lo(t3)) return t3;
+  if (uo(t3)) return t3.host;
+  const i4 = t3.parentNode;
+  return uo(i4) ? i4.host : lo(i4) ? i4 : null;
+}
+function Go(t3, i4, e2 = false) {
+  return Ko(t3) ? e2 ? t3 : Jo(t3) : t3.childNodes[i4] || Jo(t3);
+}
+function Ko(t3) {
+  const i4 = t3.nodeType;
+  return 3 === i4 || 4 === i4 || 7 === i4 || 8 === i4;
+}
+function Jo(t3) {
+  let i4 = t3;
+  for (; i4 && !i4.nextSibling; ) i4 = i4.parentNode;
+  return i4 ? i4.nextSibling : null;
+}
+function Yo(t3) {
   if (Uo(t3)) return false;
   if (m$2(fo(t3), "ph-include")) return true;
   const i4 = t3.type || "";
@@ -28313,32 +28361,32 @@ function zo(t3) {
   const e2 = t3.name || t3.id || "";
   return !R(e2) || !/^cc|cardnum|ccnum|creditcard|csc|cvc|cvv|exp|pass|pwd|routing|seccode|securitycode|securitynum|socialsec|socsec|ssn/i.test(e2.replace(/[^a-zA-Z0-9]/g, ""));
 }
-function Ho(t3) {
-  return qo(t3) || Do(t3);
+function Qo(t3) {
+  return Xo(t3) || Do(t3);
 }
-function qo(t3) {
+function Xo(t3) {
   return ao(t3, "input") && !["button", "checkbox", "submit", "reset"].includes(t3.type) || ao(t3, "select") || ao(t3, "textarea");
 }
-const Wo = /(^|[^0-9A-Za-z_])([0-9][0-9 -]*[0-9])(?=$|[^0-9A-Za-z_])/g, Vo = [16, 15, 14, 13], Go = 1e5, Ko = 1e4, Jo = 4, Yo = 4096, Qo = new RegExp("(^|[^0-9])((?!000|666)[0-9]{3}-?(?!00)[0-9]{2}-?(?!0000)[0-9]{4})(?=$|([^0-9]))", "g"), Xo = /[0-9A-Za-z_]/, Zo = 3, tl = 2, il = () => ({ nodes: Ko * Zo, length: Go * Zo, extraReadingsGranted: false });
-function el(t3, i4, e2) {
+const Zo = /(^|[^0-9A-Za-z_])([0-9][0-9 -]*[0-9])(?=$|[^0-9A-Za-z_])/g, tl = [16, 15, 14, 13], il = 1e5, el = 1e4, sl = 4, nl$1 = 4096, rl$1 = new RegExp("(^|[^0-9])((?!000|666)[0-9]{3}-?(?!00)[0-9]{2}-?(?!0000)[0-9]{4})(?=$|([^0-9]))", "g"), ol = /[0-9A-Za-z_]/, ll = 3, al = 2, hl$1 = () => ({ nodes: el * ll, length: il * ll, extraReadingsGranted: false });
+function ul$1(t3, i4, e2) {
   const s2 = [], n2 = [t3];
   let r2 = 0, o2 = 0;
   for (; n2.length; ) {
-    if (++o2 > Ko || 0 > --i4.nodes || 0 > i4.length) return;
+    if (++o2 > el || 0 > --i4.nodes || 0 > i4.length) return;
     const t4 = n2.pop();
     if (ho(t4)) {
       s2.push(t4.textContent || "");
       const e3 = s2[s2.length - 1].length;
-      if (r2 += e3, i4.length -= e3, r2 > Go || 0 > i4.length) return;
+      if (r2 += e3, i4.length -= e3, r2 > il || 0 > i4.length) return;
     } else {
-      const s3 = sl(t4, e2);
-      if (n2.length + s3.length > Math.min(Ko - o2, i4.nodes)) return;
+      const s3 = dl(t4, e2);
+      if (n2.length + s3.length > Math.min(el - o2, i4.nodes)) return;
       for (let t5 = s3.length - 1; t5 >= 0; t5--) n2.push(s3[t5]);
     }
   }
   return s2;
 }
-function sl(t3, i4) {
+function dl(t3, i4) {
   var e2;
   const s2 = t3.shadowRoot;
   if (s2 && (i4.hasShadowHost = true, "light" !== i4.mode)) return s2.childNodes;
@@ -28346,65 +28394,65 @@ function sl(t3, i4) {
   const n2 = ao(t3, "slot") ? null === (e2 = t3.assignedNodes) || void 0 === e2 ? void 0 : e2.call(t3) : void 0;
   return n2 && n2.length && (i4.hasAssignedSlot = true, "assigned" === i4.mode) ? n2 : t3.childNodes || [];
 }
-function nl$1(t3) {
+function cl$1(t3) {
   for (let i4 = 0; t3.length > i4; i4++) {
     let e2 = "";
     for (let s2 = i4; t3.length > s2 && 16 >= e2.length + t3[s2].length; s2++) if (e2 += t3[s2], it.test(e2) && rt(e2)) return true;
   }
   return false;
 }
-function rl$1(t3, i4, e2) {
+function vl$1(t3, i4, e2) {
   const s2 = lt(i4).replace(/[ ]+/g, " ");
   if (!/[0-9]/.test(s2)) return s2;
   const n2 = { mode: "assigned", hasAssignedSlot: false, hasShadowHost: false };
-  return ol(el(t3, e2, n2)) ? "" : ((n2.hasAssignedSlot || n2.hasShadowHost) && (function(t4) {
-    t4.extraReadingsGranted || (t4.extraReadingsGranted = true, t4.nodes += Ko * Zo * tl, t4.length += Go * Zo * tl);
-  })(e2), n2.hasAssignedSlot && (n2.mode = "fallback", ol(el(t3, e2, n2))) || n2.hasShadowHost && (n2.mode = "light", ol(el(t3, e2, n2))) ? "" : s2);
+  return fl(ul$1(t3, e2, n2)) ? "" : ((n2.hasAssignedSlot || n2.hasShadowHost) && (function(t4) {
+    t4.extraReadingsGranted || (t4.extraReadingsGranted = true, t4.nodes += el * ll * al, t4.length += il * ll * al);
+  })(e2), n2.hasAssignedSlot && (n2.mode = "fallback", fl(ul$1(t3, e2, n2))) || n2.hasShadowHost && (n2.mode = "light", fl(ul$1(t3, e2, n2))) ? "" : s2);
 }
-const ol = (t3) => !t3 || dl(t3.join(" ")) || dl(t3.join("")) || (function(t4) {
+const fl = (t3) => !t3 || yl(t3.join(" ")) || yl(t3.join("")) || (function(t4) {
   const i4 = [];
   for (let e2 = 0; t4.length >= e2; e2++) {
     const s2 = t4[e2];
     if (!O$1(s2) && /^\s*[0-9]+\s*$/.test(s2)) i4.push(s2.trim());
     else if (O$1(s2) || /\S/.test(s2)) {
-      if (nl$1(i4)) return true;
+      if (cl$1(i4)) return true;
       i4.length = 0;
     }
   }
   return false;
 })(t3);
-function ll(t3) {
-  return /[%+]/.test(t3) ? ul$1(t3.replace(/\+/g, " ")) : t3;
+function pl$1(t3) {
+  return /[%+]/.test(t3) ? ml(t3.replace(/\+/g, " ")) : t3;
 }
-const al = "(?:%[89ab][0-9a-f])", hl$1 = new RegExp(["%[0-7][0-9a-f]", `%c[2-9a-f]${al}`, `%d[0-9a-f]${al}`, `%e0%[ab][0-9a-f]${al}`, `%e[1-9a-cef]${al}{2}`, `%ed%[89][0-9a-f]${al}`, `%f0%[9ab][0-9a-f]${al}{2}`, `%f[1-3]${al}{3}`, `%f4%8[0-9a-f]${al}{2}`].join("|"), "gi");
-function ul$1(t3) {
-  return t3.replace(hl$1, decodeURIComponent);
+const _l$1 = "(?:%[89ab][0-9a-f])", gl$1 = new RegExp(["%[0-7][0-9a-f]", `%c[2-9a-f]${_l$1}`, `%d[0-9a-f]${_l$1}`, `%e0%[ab][0-9a-f]${_l$1}`, `%e[1-9a-cef]${_l$1}{2}`, `%ed%[89][0-9a-f]${_l$1}`, `%f0%[9ab][0-9a-f]${_l$1}{2}`, `%f[1-3]${_l$1}{3}`, `%f4%8[0-9a-f]${_l$1}{2}`].join("|"), "gi");
+function ml(t3) {
+  return t3.replace(gl$1, decodeURIComponent);
 }
-function dl(t3) {
-  return ((t4) => lt(t4) !== t4)(t3) || cl$1(t3);
+function yl(t3) {
+  return ((t4) => lt(t4) !== t4)(t3) || bl$1(t3);
 }
-function cl$1(t3) {
+function bl$1(t3) {
   let i4 = t3;
   for (let e2 = 0; ; e2++) {
-    const s2 = ll(i4);
+    const s2 = pl$1(i4);
     if (s2 === i4) return false;
-    if (e2 > 0 && ul$1(i4) !== i4 && (e2 >= Jo || t3.length > Yo)) return true;
+    if (e2 > 0 && ml(i4) !== i4 && (e2 >= sl || t3.length > nl$1)) return true;
     if (at(s2)) return true;
     i4 = s2;
   }
 }
-function vl$1(t3, i4 = true) {
+function wl$1(t3, i4 = true) {
   if (A$1(t3)) return false;
   if (R(t3)) {
     if (i4 && t3.length > 1e5) return false;
     let e2;
-    if (t3 = y$1(t3), e2 = i4 ? at(t3) || cl$1(t3) : (function(t4) {
+    if (t3 = y$1(t3), e2 = i4 ? at(t3) || bl$1(t3) : (function(t4) {
       let i5;
-      for (Wo.lastIndex = 0; i5 = Wo.exec(t4); ) {
+      for (Zo.lastIndex = 0; i5 = Zo.exec(t4); ) {
         const t5 = i5[2];
         if (!t5) continue;
         const e3 = t5.replace(/[- ]/g, "");
-        for (let t6 = 0; e3.length > t6; t6++) for (const i6 of Vo) {
+        for (let t6 = 0; e3.length > t6; t6++) for (const i6 of tl) {
           const s2 = t6 + i6;
           if (e3.length >= s2) {
             const i7 = e3.slice(t6, s2);
@@ -28416,45 +28464,45 @@ function vl$1(t3, i4 = true) {
     })(t3), e2) return false;
     if (i4 ? nt.test(t3) : (function(t4) {
       let i5;
-      for (Qo.lastIndex = 0; i5 = Qo.exec(t4); ) {
+      for (rl$1.lastIndex = 0; i5 = rl$1.exec(t4); ) {
         const t5 = i5[1], e3 = i5[3];
-        if (!(t5 && e3 && Xo.test(t5) && Xo.test(e3))) return true;
+        if (!(t5 && e3 && ol.test(t5) && ol.test(e3))) return true;
       }
       return false;
     })(t3)) return false;
   }
   return true;
 }
-function fl(t3) {
-  const i4 = il();
+function $l(t3) {
+  const i4 = hl$1();
   let e2 = go(t3, i4);
-  return e2 = rl$1(t3, `${e2} ${pl$1(t3, i4)}`, i4).trim(), vl$1(e2) ? e2 : "";
+  return e2 = vl$1(t3, `${e2} ${Sl$1(t3, i4)}`, i4).trim(), wl$1(e2) ? e2 : "";
 }
-function pl$1(t3, i4) {
+function Sl$1(t3, i4) {
   let e2 = "";
   return t3 && t3.childNodes && t3.childNodes.length && _r(t3.childNodes, function(t4) {
     var s2;
     if (t4 && "span" === (null === (s2 = t4.tagName) || void 0 === s2 ? void 0 : s2.toLowerCase())) try {
       const s3 = go(t4, i4);
-      e2 = `${e2} ${s3}`.trim(), t4.childNodes && t4.childNodes.length && (e2 = `${e2} ${pl$1(t4, i4)}`.trim());
+      e2 = `${e2} ${s3}`.trim(), t4.childNodes && t4.childNodes.length && (e2 = `${e2} ${Sl$1(t4, i4)}`.trim());
     } catch (t5) {
       Ze.error("[AutoCapture]", t5);
     }
   }), e2;
 }
-function _l$1(t3) {
+function El$1(t3) {
   return t3.replace(/"|\\"/g, '\\"');
 }
-function gl$1(t3) {
+function kl$1(t3) {
   const i4 = t3.attr__class;
   if (i4) return x$1(i4) ? i4 : co(i4);
 }
-const ml = ts("[Dead Clicks]"), yl = () => true, bl$1 = (t3) => {
+const xl = ts("[Dead Clicks]"), Tl$1 = () => true, Pl = (t3) => {
   var i4;
   const e2 = !!(null === (i4 = t3.instance.persistence) || void 0 === i4 ? void 0 : i4.get_property(Ln)), s2 = t3.instance.config.capture_dead_clicks;
   return D$2(s2) ? s2 : !!P$2(s2) || e2;
 };
-var wl$1 = class wl {
+var Cl$1 = class Cl {
   get lazyLoadedDeadClicksAutocapture() {
     return this.rc;
   }
@@ -28474,7 +28522,7 @@ var wl$1 = class wl {
   oc(t3) {
     var i4, e2;
     (null === (i4 = d$2.__PosthogExtensions__) || void 0 === i4 ? void 0 : i4.initDeadClicksAutocapture) ? t3() : null === (e2 = ns(this.instance)) || void 0 === e2 || e2(this.instance, "dead-clicks-autocapture", (i5) => {
-      i5 ? ml.error("failed to load script", i5) : t3();
+      i5 ? xl.error("failed to load script", i5) : t3();
     });
   }
   lc() {
@@ -28482,20 +28530,20 @@ var wl$1 = class wl {
     if (s$2) {
       if (!this.rc && (null === (t3 = d$2.__PosthogExtensions__) || void 0 === t3 ? void 0 : t3.initDeadClicksAutocapture)) {
         const t4 = P$2(this.instance.config.capture_dead_clicks) ? Ci({}, this.instance.config.capture_dead_clicks) : {};
-        t4.__onCapture = this.onCapture, this.onCapture && (t4.capture_dead_swipes = false), this.rc = d$2.__PosthogExtensions__.initDeadClicksAutocapture(this.instance, t4), this.rc.start(s$2), ml.info("starting...");
+        t4.__onCapture = this.onCapture, this.onCapture && (t4.capture_dead_swipes = false), this.rc = d$2.__PosthogExtensions__.initDeadClicksAutocapture(this.instance, t4), this.rc.start(s$2), xl.info("starting...");
       }
-    } else ml.error("`document` not found. Cannot start.");
+    } else xl.error("`document` not found. Cannot start.");
   }
   stop() {
-    this.rc && (this.rc.stop(), this.rc = void 0, ml.info("stopping..."));
+    this.rc && (this.rc.stop(), this.rc = void 0, xl.info("stopping..."));
   }
   discardPending() {
     var t3, i4;
     null === (t3 = this.rc) || void 0 === t3 || null === (i4 = t3.discardPending) || void 0 === i4 || i4.call(t3);
   }
 };
-const $l = ts("[SegmentIntegration]");
-function Sl$1(t3, i4, e2 = true) {
+const Ol$1 = ts("[SegmentIntegration]");
+function Rl(t3, i4, e2 = true) {
   const s2 = t3.config.segment;
   if (!s2) return i4();
   const { analytics: n2, filterProperties: r2 } = ((t4) => T$1(t4.register))(o2 = s2) ? { analytics: o2 } : o2;
@@ -28508,11 +28556,11 @@ function Sl$1(t3, i4, e2 = true) {
     "then" in r3 && T$1(r3.then) ? r3.then(n3) : n3(r3);
   })(t3, n2, (e3) => {
     n2.register(((t4, i5, { filterProperties: e4 } = {}) => {
-      "undefined" != typeof Promise && Promise.resolve || $l.warn("This browser does not have Promise support, and can not use the segment integration");
+      "undefined" != typeof Promise && Promise.resolve || Ol$1.warn("This browser does not have Promise support, and can not use the segment integration");
       const s3 = (s4, n3) => {
         if (!n3) return s4;
         const r3 = !!i5 && s4.event.anonymousId === i5 && !s4.event.userId;
-        r3 || s4.event.userId || s4.event.anonymousId === t4.get_distinct_id() || ($l.info("No userId set, resetting PostHog"), t4.reset()), r3 || (i5 = void 0), s4.event.userId && s4.event.userId !== t4.get_distinct_id() && ($l.info("UserId set, identifying with PostHog"), t4.identify(s4.event.userId));
+        r3 || s4.event.userId || s4.event.anonymousId === t4.get_distinct_id() || (Ol$1.info("No userId set, resetting PostHog"), t4.reset()), r3 || (i5 = void 0), s4.event.userId && s4.event.userId !== t4.get_distinct_id() && (Ol$1.info("UserId set, identifying with PostHog"), t4.identify(s4.event.userId));
         let o3 = t4.calculateEventProperties(n3, s4.event.properties);
         if (!A$1(e4)) {
           const t5 = s4.event.properties || {}, i6 = {};
@@ -28523,7 +28571,7 @@ function Sl$1(t3, i4, e2 = true) {
             for (const t7 of e5) try {
               if (s5 = t7(s5), A$1(s5)) return null;
             } catch (t8) {
-              return $l.error("Error in Segment filterProperties:", t8), null;
+              return Ol$1.error("Error in Segment filterProperties:", t8), null;
             }
             return s5;
           })(e4, i6);
@@ -28548,12 +28596,12 @@ function Sl$1(t3, i4, e2 = true) {
     })(t3, e3, { filterProperties: r2 })).then(() => {
       i4();
     }, (t4) => {
-      $l.error("Failed to register the Segment integration", t4), i4();
+      Ol$1.error("Failed to register the Segment integration", t4), i4();
     });
   }, e2);
 }
-const El$1 = "posthog-js";
-function kl$1(t3, { organization: i4, projectId: e2, prefix: s2, severityAllowList: n2 = ["error"], sendExceptionsToPostHog: r2 = true } = {}) {
+const Il$1 = "posthog-js";
+function Fl(t3, { organization: i4, projectId: e2, prefix: s2, severityAllowList: n2 = ["error"], sendExceptionsToPostHog: r2 = true } = {}) {
   return (o2) => {
     var l2, a2, h2, u2, d2;
     if ("*" !== n2 && !n2.includes(o2.level) || !t3.__loaded) return o2;
@@ -28568,13 +28616,13 @@ function kl$1(t3, { organization: i4, projectId: e2, prefix: s2, severityAllowLi
     return i4 && e2 && (p2.$sentry_url = (s2 || "https://sentry.io/organizations/") + i4 + "/issues/?project=" + e2 + "&query=" + o2.event_id), r2 && (null === (_2 = t3.exceptions) || void 0 === _2 || _2.sendExceptionEvent(p2)), o2;
   };
 }
-var xl = class {
+var Al$1 = class Al {
   constructor(t3, i4, e2, s2, n2, r2) {
-    this.name = El$1, this.setupOnce = function(o2) {
-      o2(kl$1(t3, { organization: i4, projectId: e2, prefix: s2, severityAllowList: n2, sendExceptionsToPostHog: null == r2 || r2 }));
+    this.name = Il$1, this.setupOnce = function(o2) {
+      o2(Fl(t3, { organization: i4, projectId: e2, prefix: s2, severityAllowList: n2, sendExceptionsToPostHog: null == r2 || r2 }));
     };
   }
-}, Tl$1 = class Tl {
+}, Ml$1 = class Ml {
   constructor(t3) {
     this.ac = (t4, i4, e2) => {
       e2 && (e2.noSessionId || e2.activityTimeout || e2.sessionPastMaximumLength || e2.crossTabAdoption) && (Ze.info("[PageViewManager] Session rotated, clearing pageview state", { sessionId: t4, changeReason: e2 }), this.uc = void 0, this._instance.scrollManager.resetContext());
@@ -28617,7 +28665,7 @@ var xl = class {
     return e2.pathname && (s2.$prev_pageview_pathname = e2.pathname), e2.timestamp && (s2.$prev_pageview_duration = (t3.getTime() - e2.timestamp.getTime()) / 1e3), s2;
   }
 };
-const Pl = ["flags", "surveys"], Cl$1 = { exposure: "hidden" }, Ol$1 = ((t3, i4) => {
+const jl = ["flags", "surveys"], Dl = { exposure: "hidden" }, Nl = ((t3, i4) => {
   const e2 = {};
   return Object.keys(i4).forEach((t4) => {
     e2[t4] = i4[t4];
@@ -28626,18 +28674,18 @@ const Pl = ["flags", "surveys"], Cl$1 = { exposure: "hidden" }, Ol$1 = ((t3, i4)
       e2[i6] = t4;
     });
   }), e2;
-})([[Cl$1, ["$people_distinct_id", Fn, "__cmpns", jn, An, Mn, Dn, Nn, Un, tn, Bn, dn, "$session_recording_enabled_server_side", zn, Hn, rs$1, ms, ys, fs, vs, Pn, Cn, Wn, Vn, Gn, ps, _s, as, Kn, Jn, Yn, Qn, Xn, Zn, tr, rr, or, fn, pn, _n, gn, mn, yn, bn]], [{ exposure: "hidden", storageGroup: "flags" }, [cs, os, ls, gs, ds]], [{ exposure: "hidden", storageGroup: "flags", volatile: true }, [us, hs]]], { [cn]: { exposure: "event", shouldSkipFromEventProperties: F$1 }, [En]: { exposure: "hidden", storageGroup: "surveys" }, [kn]: { exposure: "hidden", storageGroup: "surveys", volatile: true } }), Rl = ["$posthog_sr_group_event_trigger_", "$posthog_sr_group_url_trigger_", "$posthog_sr_group_sampling_"], Il$1 = (t3) => ((t4, i4) => Ol$1[i4] || (Rl.some((t5) => 0 === i4.indexOf(t5)) ? Cl$1 : void 0))(0, t3);
-function Fl() {
+})([[Dl, ["$people_distinct_id", Fn, "__cmpns", jn, An, Mn, Dn, Nn, Un, tn, Bn, dn, "$session_recording_enabled_server_side", zn, Hn, rs$1, ms, ys, fs, vs, Pn, Cn, Wn, Vn, Gn, ps, _s, as, Kn, Jn, Yn, Qn, Xn, Zn, tr, rr, or, fn, pn, _n, gn, mn, yn, bn]], [{ exposure: "hidden", storageGroup: "flags" }, [cs, os, ls, gs, ds]], [{ exposure: "hidden", storageGroup: "flags", volatile: true }, [us, hs]]], { [cn]: { exposure: "event", shouldSkipFromEventProperties: F$1 }, [En]: { exposure: "hidden", storageGroup: "surveys" }, [kn]: { exposure: "hidden", storageGroup: "surveys", volatile: true } }), Ll$1 = ["$posthog_sr_group_event_trigger_", "$posthog_sr_group_url_trigger_", "$posthog_sr_group_sampling_"], Bl = (t3) => ((t4, i4) => Nl[i4] || (Ll$1.some((t5) => 0 === i4.indexOf(t5)) ? Dl : void 0))(0, t3);
+function Ul() {
   try {
     return Intl.DateTimeFormat().resolvedOptions().timeZone;
   } catch (t3) {
     return;
   }
 }
-const Al$1 = (t3) => {
+const zl = (t3) => {
   const i4 = typeof document > "u" ? void 0 : document, e2 = null == i4 ? void 0 : i4.createElement("a");
   return O$1(e2) ? null : (e2.href = t3, e2);
-}, Ml$1 = "<masked>", jl = ["gclid", "gclsrc", "dclid", "gbraid", "wbraid", "fbclid", "msclkid", "twclid", "li_fat_id", "igshid", "ttclid", "rdt_cid", "epik", "qclid", "sccid", "oppref", "bfcid", "irclid", "_kx"], Dl = ["ScCid", "SsCid"], Nl = (() => [...jl, ...Dl, "sscid"])(), Ll$1 = function(t3, i4, e2) {
+}, Hl = "<masked>", ql = ["gclid", "gclsrc", "dclid", "gbraid", "wbraid", "fbclid", "msclkid", "twclid", "li_fat_id", "igshid", "ttclid", "rdt_cid", "epik", "qclid", "sccid", "oppref", "bfcid", "irclid", "_kx"], Wl = ["ScCid", "SsCid"], Vl = (() => [...ql, ...Wl, "sscid"])(), Gl = function(t3, i4, e2) {
   if (!(t3 && i4 && i4.length && t3.includes("?"))) return t3;
   const s2 = t3.split(/#(.*)/), n2 = s2[1], r2 = (s2[0] || "").split(/\?(.*)/), o2 = r2[1];
   if (null == o2) return t3;
@@ -28663,22 +28711,22 @@ const Al$1 = (t3) => {
   }
   let c2 = h2 + "?" + d2.join("&");
   return null != n2 && (c2 += "#" + n2), c2;
-}, Bl = () => {
+}, Kl = () => {
   try {
     return "u" > typeof window && false !== window.navigator.onLine;
   } catch (t3) {
     return false;
   }
-}, Ul = (t3, i4) => t3 >= i4 && Bl(), zl = (t3, i4, e2, s2) => {
+}, Jl = (t3, i4) => t3 >= i4 && Kl(), Yl = (t3, i4, e2, s2) => {
   if (0 === t3) {
-    if (Bl()) {
+    if (Kl()) {
       const t4 = i4 + 1;
       return t4 === e2 && s2(), t4;
     }
     return i4;
   }
   return 0;
-}, Hl = (t3, i4) => {
+}, Ql = (t3, i4) => {
   try {
     let e2;
     return JSON.stringify(t3, (t4, i5) => {
@@ -28688,7 +28736,7 @@ const Al$1 = (t3) => {
   } catch (i5) {
     return w$1(t3);
   }
-}, ql = function(t3, i4) {
+}, Xl = function(t3, i4) {
   const e2 = ((t3.split("#")[0] || "").split(/\?(.*)/)[1] || "").replace(/^\?+/g, "").split("&");
   let s2;
   for (let t4 = 0; e2.length > t4; t4++) {
@@ -28708,81 +28756,81 @@ const Al$1 = (t3) => {
     }
     return t4;
   }
-}, Wl = function(t3, i4) {
+}, Zl = function(t3, i4) {
   const e2 = t3.match(new RegExp(i4 + "=([^&]*)"));
   return e2 ? e2[1] : null;
-}, Vl = { sccid: Dl }, Gl = (() => ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gad_source", "mc_cid", ...jl])(), Kl = ["li_fat_id"];
-function Jl(t3, i4, e2) {
+}, ta = { sccid: Wl }, ia = (() => ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "gad_source", "mc_cid", ...ql])(), ea = ["li_fat_id"];
+function sa(t3, i4, e2) {
   if (!s$2) return {};
-  const n2 = i4 ? [...Nl, ...e2 || []] : [], r2 = Yl(Ll$1(s$2.URL, n2, Ml$1), t3), o2 = (function() {
+  const n2 = i4 ? [...Vl, ...e2 || []] : [], r2 = na(Gl(s$2.URL, n2, Hl), t3), o2 = (function() {
     const t4 = {};
-    return _r(Kl, function(i5) {
+    return _r(ea, function(i5) {
       const e3 = xr(i5);
       t4[i5] = e3 || null;
     }), t4;
   })();
   return gr(o2, r2);
 }
-function Yl(t3, i4) {
-  const e2 = Gl.concat(i4 || []), s2 = {};
+function na(t3, i4) {
+  const e2 = ia.concat(i4 || []), s2 = {};
   return _r(e2, function(i5) {
-    let e3 = ql(t3, i5);
-    !e3 && E$2.call(Vl, i5) && pr(Vl[i5], function(i6) {
-      e3 = e3 || ql(t3, i6);
+    let e3 = Xl(t3, i5);
+    !e3 && E$2.call(ta, i5) && pr(ta[i5], function(i6) {
+      e3 = e3 || Xl(t3, i6);
     }), s2[i5] = e3 || null;
   }), s2;
 }
-const Ql = [["google", /^https?:\/\/([^/?#]*\.)?google\.([a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})([/?#:]|$)/i], ["bing", /^https?:\/\/([^/?#]*\.)?bing\.com([/?#:]|$)/i], ["yahoo", /^https?:\/\/([^/?#]*\.)?yahoo\.com([/?#:]|$)/i], ["duckduckgo", /^https?:\/\/([^/?#]*\.)?duckduckgo\.com([/?#:]|$)/i]];
-function Xl(t3) {
+const ra = [["google", /^https?:\/\/([^/?#]*\.)?google\.([a-z]{2,3}|co\.[a-z]{2}|com\.[a-z]{2})([/?#:]|$)/i], ["bing", /^https?:\/\/([^/?#]*\.)?bing\.com([/?#:]|$)/i], ["yahoo", /^https?:\/\/([^/?#]*\.)?yahoo\.com([/?#:]|$)/i], ["duckduckgo", /^https?:\/\/([^/?#]*\.)?duckduckgo\.com([/?#:]|$)/i]];
+function oa(t3) {
   const i4 = (function(t4) {
     if (!t4) return null;
-    for (const [i5, e3] of Ql) if (e3.test(t4)) return i5;
+    for (const [i5, e3] of ra) if (e3.test(t4)) return i5;
     return null;
   })(t3), e2 = "yahoo" != i4 ? "q" : "p", s2 = {};
   if (!F$1(i4)) {
     s2.$search_engine = i4;
-    const n2 = ql(t3, e2);
+    const n2 = Xl(t3, e2);
     n2.length && (s2.ph_keyword = n2);
   }
   return s2;
 }
-function Zl() {
+function la() {
   return navigator.language || navigator.userLanguage;
 }
-function ta() {
-  const t3 = Zl();
+function aa() {
+  const t3 = la();
   return "string" == typeof t3 ? t3.split("-")[0] : void 0;
 }
-const ia = "$direct";
-function ea() {
-  return (null == s$2 ? void 0 : s$2.referrer) || ia;
+const ha = "$direct";
+function ua() {
+  return (null == s$2 ? void 0 : s$2.referrer) || ha;
 }
-function sa(t3, i4, e2 = false) {
-  const s2 = t3 ? [...Nl, ...i4 || []] : [], r2 = e2 ? wi$1(null == n$1 ? void 0 : n$1.href) : null == n$1 ? void 0 : n$1.href, o2 = null == r2 ? void 0 : r2.substring(0, 1e3);
-  return { r: ea().substring(0, 1e3), u: o2 ? Ll$1(o2, s2, Ml$1) : void 0 };
+function da(t3, i4, e2 = false) {
+  const s2 = t3 ? [...Vl, ...i4 || []] : [], r2 = e2 ? wi$1(null == n$1 ? void 0 : n$1.href) : null == n$1 ? void 0 : n$1.href, o2 = null == r2 ? void 0 : r2.substring(0, 1e3);
+  return { r: ua().substring(0, 1e3), u: o2 ? Gl(o2, s2, Hl) : void 0 };
 }
-function na(t3, i4 = false, e2, s2) {
+function ca(t3, i4 = false, e2, s2) {
   var n2;
-  const { r: r2, u: o2 } = t3, l2 = i4 ? wi$1(o2) : o2, a2 = l2 && e2 ? Ll$1(l2, [...Nl, ...s2 || []], Ml$1) : l2, h2 = { $referrer: r2, $referring_domain: null == r2 ? void 0 : r2 == ia ? ia : null === (n2 = Al$1(r2)) || void 0 === n2 ? void 0 : n2.host };
+  const { r: r2, u: o2 } = t3, l2 = i4 ? wi$1(o2) : o2, a2 = l2 && e2 ? Gl(l2, [...Vl, ...s2 || []], Hl) : l2, h2 = { $referrer: r2, $referring_domain: null == r2 ? void 0 : r2 == ha ? ha : null === (n2 = zl(r2)) || void 0 === n2 ? void 0 : n2.host };
   if (a2) {
     h2.$current_url = a2;
-    const t4 = Al$1(a2);
-    h2.$host = null == t4 ? void 0 : t4.host, h2.$pathname = null == t4 ? void 0 : t4.pathname, gr(h2, Yl(a2));
+    const t4 = zl(a2);
+    h2.$host = null == t4 ? void 0 : t4.host, h2.$pathname = null == t4 ? void 0 : t4.pathname, gr(h2, na(a2));
   }
   if (r2) {
-    const t4 = Xl(r2);
+    const t4 = oa(r2);
     gr(h2, t4);
   }
   return h2;
 }
-function ra() {
+function va() {
   try {
     return (/* @__PURE__ */ new Date()).getTimezoneOffset();
   } catch (t3) {
     return;
   }
 }
-const oa = { flags: hs, surveys: kn }, la = ["cookie", "localstorage", "localstorage+cookie", "sessionstorage", "memory"], aa = (t3) => `${t3}_cookie_identity_change_pending`, ha = (t3) => {
+const fa = { flags: hs, surveys: kn }, pa = ["cookie", "localstorage", "localstorage+cookie", "sessionstorage", "memory"], _a = (t3) => `${t3}_cookie_identity_change_pending`, ga = (t3) => {
   let i4 = "", e2 = 0;
   for (const s2 of t3) {
     const t4 = encodeURIComponent(JSON.stringify(s2).slice(1, -1)).length;
@@ -28790,17 +28838,17 @@ const oa = { flags: hs, surveys: kn }, la = ["cookie", "localstorage", "localsto
     i4 += s2, e2 += t4;
   }
   return i4;
-}, ua = "main", da = [cs, os, ls, gs, us, hs, ds, fs], ca = (t3) => -1 !== da.indexOf(t3), va = [An, Mn], fa = (t3) => -1 !== va.indexOf(t3), pa = (t3, i4) => {
+}, ma = "main", ya = [cs, os, ls, gs, us, hs, ds, fs], ba = (t3) => -1 !== ya.indexOf(t3), wa = [An, Mn], $a = (t3) => -1 !== wa.indexOf(t3), Sa = (t3, i4) => {
   try {
     return JSON.stringify(t3) === JSON.stringify(i4);
   } catch (e2) {
     return t3 === i4;
   }
-}, _a = (t3) => {
+}, Ea = (t3) => {
   if (!t3) return {};
   const i4 = JSON.parse(t3);
   return P$2(i4) ? i4 : {};
-}, ga = (t3) => {
+}, ka$1 = (t3) => {
   const i4 = t3[ls];
   return P$2(i4) ? Ci(Ci({}, t3), {}, { [ls]: Object.fromEntries(Object.entries(i4).map(([t4, i5]) => {
     var e2;
@@ -28810,26 +28858,26 @@ const oa = { flags: hs, surveys: kn }, la = ["cookie", "localstorage", "localsto
     for (const t5 of ["config_version", "rule_type", "rule_id", "variant_key", "forced_variant"]) delete s2.metadata[t5];
     return [t4, s2];
   })) }) : t3;
-}, ma = (t3, i4) => {
+}, xa$1 = (t3, i4) => {
   _r(t3, (e2, s2) => {
-    const n2 = Il$1(s2);
+    const n2 = Bl(s2);
     n2 && "event" !== n2.exposure || {}.hasOwnProperty.call(i4, s2) || delete t3[s2];
   });
 };
-var ya = class {
+var Ta$1 = class Ta {
   constructor(i4, e2, s2 = true, n2 = !i4.cookieless_mode) {
-    if (this.vc = {}, this.fc = false, this.gc = false, this.mc = false, this.yc = false, this.bc = false, this._c = /* @__PURE__ */ new Map(), this.wc = false, this.kc = false, this.Sc = false, this.xc = /* @__PURE__ */ new Set(), this.$c = /* @__PURE__ */ new Set(), this.Y = i4, this.Cc = s2, this.props = {}, this.Tc = void 0, this.Mc = ((t3) => {
+    if (this.fc = {}, this.vc = false, this.gc = false, this.mc = false, this.yc = false, this.bc = false, this._c = /* @__PURE__ */ new Map(), this.wc = false, this.kc = false, this.Sc = false, this.xc = /* @__PURE__ */ new Set(), this.$c = /* @__PURE__ */ new Set(), this.Y = i4, this.Cc = s2, this.props = {}, this.Tc = void 0, this.Mc = ((t3) => {
       let i5 = "";
       return t3.token && (i5 = t3.token.replace(/\+/g, "PL").replace(/\//g, "SL").replace(/=/g, "EQ")), t3.persistence_name ? "ph_" + t3.persistence_name : "ph_" + i5 + "_posthog";
     })(i4), this.ao = i4.disable_persistence || !!e2, this.nc = this.Ic(i4), this.mc = this.Ec(i4), this.load(n2), this.Ac(), i4.debug && Ze.info("Persistence loaded", i4.persistence, Ci({}, this.props)), this.update_config(i4, i4, e2), this.save(), t$1) {
       const i5 = () => this.flush();
       Er(t$1, "beforeunload", i5, { capture: false }), Er(t$1, "pagehide", i5, { capture: false }), this.ki = (i6) => {
-        if (this.fc && (!i6.storageArea || i6.storageArea === (null == t$1 ? void 0 : t$1.localStorage)) && i6.key) if (i6.key !== this.Mc) {
+        if (this.vc && (!i6.storageArea || i6.storageArea === (null == t$1 ? void 0 : t$1.localStorage)) && i6.key) if (i6.key !== this.Mc) {
           if (this.mc) {
-            const t3 = Pl.find((t4) => i6.key === this.Rc(t4));
+            const t3 = jl.find((t4) => i6.key === this.Rc(t4));
             t3 && this.Oc(i6.key, t3);
           }
-        } else this.Oc(i6.key, ua);
+        } else this.Oc(i6.key, ma);
       }, Er(t$1, "storage", this.ki);
     }
   }
@@ -28839,7 +28887,7 @@ var ya = class {
   markCrossTabFeatureFlagChanges(t3) {
     Object.entries(t3).forEach(([t4, i4]) => {
       const e2 = this._c.get(t4);
-      if (!ca(t4) || true === e2) return;
+      if (!ba(t4) || true === e2) return;
       if (true === i4) return void this.Fc(t4, true);
       const s2 = new Set(e2 || []);
       i4.forEach((t5) => s2.add(t5)), s2.size && this.Fc(t4, s2);
@@ -28857,17 +28905,17 @@ var ya = class {
     try {
       if (n2 = Br.Ie(t3), F$1(n2)) {
         const t4 = this.Dc(i4);
-        return t4.storageValue = null, i4 !== ua ? t4.persisted = false : this.Lc({}), false;
+        return t4.storageValue = null, i4 !== ma ? t4.persisted = false : this.Lc({}), false;
       }
-      s2 = _a(n2);
+      s2 = Ea(n2);
     } catch (t4) {
       return false;
     }
-    i4 === ua && this.Lc(s2);
-    const r2 = i4 === ua ? s2 : Br.$e(this.Mc);
+    i4 === ma && this.Lc(s2);
+    const r2 = i4 === ma ? s2 : Br.$e(this.Mc);
     if (r2 && this.Nc(r2)) return false;
     const o2 = this.jc(s2, i4, e2);
-    return i4 === ua && this.mc && !pa(this.qc().main, s2) || this.Bc(s2, i4, true, n2), o2;
+    return i4 === ma && this.mc && !Sa(this.qc().main, s2) || this.Bc(s2, i4, true, n2), o2;
   }
   Nc(t3) {
     const i4 = this.props[On], e2 = t3[On];
@@ -28875,7 +28923,7 @@ var ya = class {
   }
   Bc(t3, i4, e2, s2) {
     const n2 = this.Dc(i4);
-    n2.storageValue = s2, i4 !== ua && (n2.persisted = e2);
+    n2.storageValue = s2, i4 !== ma && (n2.persisted = e2);
     try {
       n2.fingerprint = this.zc(t3, i4);
     } catch (t4) {
@@ -28884,22 +28932,22 @@ var ya = class {
   }
   jc(t3, i4, e2) {
     let s2 = false;
-    return da.forEach((e3) => {
+    return ya.forEach((e3) => {
       var n2;
-      const r2 = null === (n2 = Il$1(e3)) || void 0 === n2 ? void 0 : n2.storageGroup;
-      if (i4 === ua && this.mc && r2 || i4 !== ua && r2 !== i4) return;
+      const r2 = null === (n2 = Bl(e3)) || void 0 === n2 ? void 0 : n2.storageGroup;
+      if (i4 === ma && this.mc && r2 || i4 !== ma && r2 !== i4) return;
       const o2 = e3 in t3, l2 = this.Hc(e3, o2 ? t3[e3] : void 0), a2 = this._c.has(e3) ? e3 in this.props : o2;
-      a2 === e3 in this.props && pa(l2, this.props[e3]) || (a2 ? this.Uc(e3, l2, false) : this.Wc(e3, false), s2 = true);
+      a2 === e3 in this.props && Sa(l2, this.props[e3]) || (a2 ? this.Uc(e3, l2, false) : this.Wc(e3, false), s2 = true);
     }), s2 && e2 && this.$c.forEach((t4) => t4()), s2;
   }
   Lc(t3) {
     const i4 = this.gc && this.Y.cookieWinsOnConflict ? [...zr, ...this.Y.cookie_persisted_properties || []] : [];
-    va.forEach((e2) => {
-      this.xc.has(e2) || -1 !== i4.indexOf(e2) || (e2 in t3 ? pa(t3[e2], this.props[e2]) || this.Uc(e2, t3[e2], false) : e2 in this.props && this.Wc(e2, false));
+    wa.forEach((e2) => {
+      this.xc.has(e2) || -1 !== i4.indexOf(e2) || (e2 in t3 ? Sa(t3[e2], this.props[e2]) || this.Uc(e2, t3[e2], false) : e2 in this.props && this.Wc(e2, false));
     });
   }
   Vc() {
-    return this.gc && this.fc && !this.Y.cookieWinsOnConflict;
+    return this.gc && this.vc && !this.Y.cookieWinsOnConflict;
   }
   Gc() {
     if (!this.Vc()) return;
@@ -28916,7 +28964,7 @@ var ya = class {
       } catch (t4) {
         return;
       }
-      va.forEach((t4) => {
+      wa.forEach((t4) => {
         !(t4 in i4) || t4 in this.props || this.xc.has(t4) || this.Uc(t4, i4[t4], false);
       });
     }
@@ -28933,24 +28981,24 @@ var ya = class {
     }
   }
   Pc() {
-    if (!this.fc) return false;
+    if (!this.vc) return false;
     try {
       this.Sc = false;
-      const t3 = Br.Ie(this.Mc), i4 = this.Dc(ua);
+      const t3 = Br.Ie(this.Mc), i4 = this.Dc(ma);
       let e2, s2 = false, n2 = false;
       if (t3 !== i4.storageValue) if (F$1(t3)) R(i4.storageValue) && this.Lc({}), i4.storageValue = null;
       else {
-        if (e2 = _a(t3), this.Lc(e2), this.Sc = !this.kc && this.Nc(e2), this.Sc) return false;
-        n2 = this.jc(e2, ua, false), !this.mc || pa(this.qc().main, e2) ? this.Bc(e2, ua, true, t3) : i4.storageValue = t3, s2 = true;
+        if (e2 = Ea(t3), this.Lc(e2), this.Sc = !this.kc && this.Nc(e2), this.Sc) return false;
+        n2 = this.jc(e2, ma, false), !this.mc || Sa(this.qc().main, e2) ? this.Bc(e2, ma, true, t3) : i4.storageValue = t3, s2 = true;
       }
-      return this.mc && Pl.forEach((t4) => {
-        const i5 = Br.Ie(this.Rc(t4)), r2 = this.Dc(t4), o2 = e2 || {}, l2 = s2 && da.some((i6) => {
+      return this.mc && jl.forEach((t4) => {
+        const i5 = Br.Ie(this.Rc(t4)), r2 = this.Dc(t4), o2 = e2 || {}, l2 = s2 && ya.some((i6) => {
           var e3;
-          return (null === (e3 = Il$1(i6)) || void 0 === e3 ? void 0 : e3.storageGroup) === t4 && i6 in o2;
+          return (null === (e3 = Bl(i6)) || void 0 === e3 ? void 0 : e3.storageGroup) === t4 && i6 in o2;
         });
         if (i5 === r2.storageValue && !l2) return;
         if (F$1(i5)) return r2.storageValue = null, r2.persisted = false, void (l2 && (n2 = this.jc(o2, t4, false) || n2));
-        const a2 = _a(i5);
+        const a2 = Ea(i5);
         n2 = this.jc(a2, t4, false) || n2, this.Bc(a2, t4, true, i5);
       }), n2;
     } catch (t3) {
@@ -28959,23 +29007,23 @@ var ya = class {
   }
   Fc(t3, i4) {
     this._c.set(t3, i4);
-    const e2 = Il$1(t3);
-    (null == e2 ? void 0 : e2.volatile) || (this.Dc((this.mc ? null == e2 ? void 0 : e2.storageGroup : void 0) || ua).fingerprint = void 0, this.Zc(t3));
+    const e2 = Bl(t3);
+    (null == e2 ? void 0 : e2.volatile) || (this.Dc((this.mc ? null == e2 ? void 0 : e2.storageGroup : void 0) || ma).fingerprint = void 0, this.Zc(t3));
   }
   Kc() {
-    da.forEach((t3) => this._c.set(t3, true));
+    ya.forEach((t3) => this._c.set(t3, true));
   }
   Ac() {
-    if (this.fc) try {
-      const t3 = Br.Ie(this.Mc), i4 = _a(t3);
-      this.Dc(ua).storageValue = t3, da.forEach((t4) => {
+    if (this.vc) try {
+      const t3 = Br.Ie(this.Mc), i4 = Ea(t3);
+      this.Dc(ma).storageValue = t3, ya.forEach((t4) => {
         var e2;
-        const s2 = this.mc ? null === (e2 = Il$1(t4)) || void 0 === e2 ? void 0 : e2.storageGroup : void 0, n2 = s2 ? Br.Ie(this.Rc(s2)) : null;
+        const s2 = this.mc ? null === (e2 = Bl(t4)) || void 0 === e2 ? void 0 : e2.storageGroup : void 0, n2 = s2 ? Br.Ie(this.Rc(s2)) : null;
         if (s2) {
           const t5 = this.Dc(s2);
           t5.storageValue = n2, t5.persisted = !F$1(n2);
         }
-        const r2 = s2 && !F$1(n2) ? _a(n2) : i4;
+        const r2 = s2 && !F$1(n2) ? Ea(n2) : i4;
         t4 in this.props ? this.Yc(t4, r2[t4], this.props[t4]) : t4 in r2 && this.Fc(t4, true);
       });
     } catch (t3) {
@@ -28995,14 +29043,14 @@ var ya = class {
     }), s2;
   }
   Yc(t3, i4, e2) {
-    if (!ca(t3)) return;
+    if (!ba(t3)) return;
     const s2 = this._c.get(t3);
     if (true === s2) return;
     let n2 = i4;
-    if (this.fc) try {
+    if (this.vc) try {
       var r2;
-      const i5 = this.mc ? null === (r2 = Il$1(t3)) || void 0 === r2 ? void 0 : r2.storageGroup : void 0, e3 = i5 ? this.Rc(i5) : this.Mc;
-      n2 = _a(Br.Ie(e3))[t3];
+      const i5 = this.mc ? null === (r2 = Bl(t3)) || void 0 === r2 ? void 0 : r2.storageGroup : void 0, e3 = i5 ? this.Rc(i5) : this.Mc;
+      n2 = Ea(Br.Ie(e3))[t3];
     } catch (t4) {
     }
     const o2 = new Set(s2 || []);
@@ -29015,14 +29063,14 @@ var ya = class {
         r3.has(t4) === l2.has(t4) && o2.delete(t4);
       });
     } else {
-      if (!P$2(e2)) return void (pa(n2, e2) ? this._c.delete(t3) : this.Fc(t3, true));
+      if (!P$2(e2)) return void (Sa(n2, e2) ? this._c.delete(t3) : this.Fc(t3, true));
       {
         if (!O$1(i4) && !P$2(i4) || O$1(i4) && C$1(e2) && O$1(n2)) return void this.Fc(t3, true);
         const s3 = P$2(i4) ? i4 : {}, r3 = P$2(n2) ? n2 : {};
         (/* @__PURE__ */ new Set([...Object.keys(s3), ...Object.keys(e2)])).forEach((t4) => {
-          t4 in s3 == t4 in e2 && pa(s3[t4], e2[t4]) || o2.add(t4);
+          t4 in s3 == t4 in e2 && Sa(s3[t4], e2[t4]) || o2.add(t4);
         }), o2.forEach((t4) => {
-          t4 in r3 == t4 in e2 && pa(r3[t4], e2[t4]) && o2.delete(t4);
+          t4 in r3 == t4 in e2 && Sa(r3[t4], e2[t4]) && o2.delete(t4);
         });
       }
     }
@@ -29076,22 +29124,22 @@ var ya = class {
         const i5 = c2[t4];
         (r2.isValid || -1 === zr.indexOf(t4) || false !== i5 && 0 !== i5) && delete c2[t4];
       }
-    }), this.props = gr(c2, n2), da.forEach((t4) => {
+    }), this.props = gr(c2, n2), ya.forEach((t4) => {
       const i5 = t4 in this.props;
-      t4 in h2 === i5 && pa(h2[t4], this.props[t4]) || (i5 ? this.Yc(t4, h2[t4], this.props[t4]) : this.Fc(t4, true));
+      t4 in h2 === i5 && Sa(h2[t4], this.props[t4]) || (i5 ? this.Yc(t4, h2[t4], this.props[t4]) : this.Fc(t4, true));
     }), !a2 || "$user_state" in n2 || "$user_state" in this.props || this.Uc(Kn, lr);
     const v2 = this.props[On], f2 = this.props[Kn];
-    return !a2 || v2 === u2 && f2 === d2 || (this.kc = true, this.yc = true, io.Te(aa(this.Mc), true), this.Wc(fs), this.Wc(os), this.Wc(cs), this.Wc(ls), this.Wc(gs), this.Wc(us), this.Wc(hs), this.Wc(as), this.Wc(ps), "anonymous" !== f2 || "identified" !== d2 && "anonymous" !== n2.$user_state && (O$1(u2) || v2 === u2) || (ma(this.props, n2), this.Wc(vs)), "identified" === f2 ? this.props.$user_id = v2 : delete this.props.$user_id, this.Wc(Fn)), true;
+    return !a2 || v2 === u2 && f2 === d2 || (this.kc = true, this.yc = true, io.Te(_a(this.Mc), true), this.Wc(fs), this.Wc(os), this.Wc(cs), this.Wc(ls), this.Wc(gs), this.Wc(us), this.Wc(hs), this.Wc(as), this.Wc(ps), "anonymous" !== f2 || "identified" !== d2 && "anonymous" !== n2.$user_state && (O$1(u2) || v2 === u2) || (xa$1(this.props, n2), this.Wc(vs)), "identified" === f2 ? this.props.$user_id = v2 : delete this.props.$user_id, this.Wc(Fn)), true;
   }
   consumeCookieIdentityChange() {
-    const t3 = aa(this.Mc), i4 = this.yc || !!io.Ie(t3);
+    const t3 = _a(this.Mc), i4 = this.yc || !!io.Ie(t3);
     return this.yc = false, i4 && io.Ae(t3), i4;
   }
   rh(t3 = false) {
     return !(this.bc || this.ao && !t3 || !this.Y.cookieWinsOnConflict || "localstorage+cookie" !== this.Y.persistence.toLowerCase() || (this.bc = true, 0));
   }
   oh() {
-    this.bc && (O$1(this.ah) || (clearTimeout(this.ah), this.ah = void 0), delete this.vc[ua], this.uh(true));
+    this.bc && (O$1(this.ah) || (clearTimeout(this.ah), this.ah = void 0), delete this.fc[ma], this.uh(true));
   }
   hh(t3 = true) {
     if (this.bc) try {
@@ -29104,7 +29152,7 @@ var ya = class {
     return !!this.ao;
   }
   Ic(i4) {
-    -1 === la.indexOf(i4.persistence.toLowerCase()) && (Ze.critical("Unknown persistence type " + i4.persistence + "; falling back to localStorage+cookie"), i4.persistence = "localStorage+cookie");
+    -1 === pa.indexOf(i4.persistence.toLowerCase()) && (Ze.critical("Unknown persistence type " + i4.persistence + "; falling back to localStorage+cookie"), i4.persistence = "localStorage+cookie");
     const e2 = ((i5 = [], e3 = false, s3 = () => false) => {
       const n3 = [...zr, ...i5];
       return Ci(Ci({}, Br), {}, { $e(t3) {
@@ -29168,13 +29216,13 @@ var ya = class {
     })(i4.cookie_persisted_properties || [], i4.cookieWinsOnConflict, () => !!this.ao);
     let s2, n2 = false, r2 = false;
     const o2 = i4.persistence.toLowerCase();
-    return "localstorage" === o2 && Br.Ce() ? (s2 = Br, r2 = true) : "localstorage+cookie" === o2 && e2.Ce() ? (s2 = e2, r2 = true, n2 = true) : "sessionstorage" === o2 && io.Ce() ? s2 = io : "memory" === o2 ? s2 = Xr : "cookie" === o2 && Nr.Ce() ? (s2 = Nr, n2 = true) : e2.Ce() ? (s2 = e2, r2 = true, n2 = true) : Nr.Ce() ? (s2 = Nr, n2 = true) : s2 = Xr, this.fc = r2, this.gc = n2, s2;
+    return "localstorage" === o2 && Br.Ce() ? (s2 = Br, r2 = true) : "localstorage+cookie" === o2 && e2.Ce() ? (s2 = e2, r2 = true, n2 = true) : "sessionstorage" === o2 && io.Ce() ? s2 = io : "memory" === o2 ? s2 = Xr : "cookie" === o2 && Nr.Ce() ? (s2 = Nr, n2 = true) : e2.Ce() ? (s2 = e2, r2 = true, n2 = true) : Nr.Ce() ? (s2 = Nr, n2 = true) : s2 = Xr, this.vc = r2, this.gc = n2, s2;
   }
   Rc(t3) {
     return `${this.Mc}__${t3}`;
   }
   Ec(t3) {
-    return this.fc && !!t3.split_storage;
+    return this.vc && !!t3.split_storage;
   }
   dh() {
     return this.nc === Nr;
@@ -29182,7 +29230,7 @@ var ya = class {
   properties() {
     const t3 = {};
     return _r(this.props, (i4, e2) => {
-      const s2 = Il$1(e2);
+      const s2 = Bl(e2);
       if (!s2 || "event" === s2.exposure) {
         var n2;
         if (null == s2 || null === (n2 = s2.shouldSkipFromEventProperties) || void 0 === n2 ? void 0 : n2.call(s2, i4)) return;
@@ -29205,30 +29253,30 @@ var ya = class {
       var r2, o2;
       const t4 = null == e2 ? void 0 : e2[On], i5 = null !== (r2 = null == e2 ? void 0 : e2.$user_state) && void 0 !== r2 ? r2 : lr, l2 = n2[On], a2 = null !== (o2 = n2.$user_state) && void 0 !== o2 ? o2 : lr, h2 = io.$e(this.Mc), u2 = !O$1(t4) || !O$1(null == e2 ? void 0 : e2.$user_state) || !!h2 && !C$1(h2);
       if (l2 !== t4 || a2 !== i5) {
-        u2 && (this.yc = true, this.ao || io.Te(aa(this.Mc), true));
+        u2 && (this.yc = true, this.ao || io.Te(_a(this.Mc), true));
         const e3 = gr({}, this.props);
-        Ur.forEach((t5) => delete e3[t5]), u2 && "anonymous" === a2 && ("identified" === i5 || "anonymous" === s2.$user_state || !O$1(t4) && l2 !== t4) && (ma(e3, s2), delete e3[vs]), this.props = e3;
+        Ur.forEach((t5) => delete e3[t5]), u2 && "anonymous" === a2 && ("identified" === i5 || "anonymous" === s2.$user_state || !O$1(t4) && l2 !== t4) && (xa$1(e3, s2), delete e3[vs]), this.props = e3;
         const n3 = /* @__PURE__ */ new Set();
         Ur.forEach((t5) => {
           var i6;
-          const e4 = null === (i6 = Il$1(t5)) || void 0 === i6 ? void 0 : i6.storageGroup;
+          const e4 = null === (i6 = Bl(t5)) || void 0 === i6 ? void 0 : i6.storageGroup;
           e4 && n3.add(e4);
         }), n3.forEach((t5) => {
           if (this.ao) return;
           const i6 = {};
           _r(this.props, (e5, s3) => {
             var n4;
-            (null === (n4 = Il$1(s3)) || void 0 === n4 ? void 0 : n4.storageGroup) === t5 && (i6[s3] = e5);
+            (null === (n4 = Bl(s3)) || void 0 === n4 ? void 0 : n4.storageGroup) === t5 && (i6[s3] = e5);
           });
-          const e4 = ga(i6);
-          C$1(i6) ? (Br.Ae(this.Rc(t5)), this.vc[t5] = {}) : Br.Te(this.Rc(t5), e4) && (this.vc[t5] = { persisted: true, fingerprint: this.zc(e4, t5) });
+          const e4 = ka$1(i6);
+          C$1(i6) ? (Br.Ae(this.Rc(t5)), this.fc[t5] = {}) : Br.Te(this.Rc(t5), e4) && (this.fc[t5] = { persisted: true, fingerprint: this.zc(e4, t5) });
         });
       }
     }
-    io.Ie(aa(this.Mc)) && (this.yc = true);
+    io.Ie(_a(this.Mc)) && (this.yc = true);
   }
   fh() {
-    for (const t3 of Pl) {
+    for (const t3 of jl) {
       const i4 = Br.$e(this.Rc(t3));
       if (i4 && !C$1(i4)) {
         const e2 = this.Dc(t3);
@@ -29239,11 +29287,11 @@ var ya = class {
   ph(t3) {
     return Object.keys(this.props).some((i4) => {
       var e2;
-      return (null === (e2 = Il$1(i4)) || void 0 === e2 ? void 0 : e2.storageGroup) === t3;
+      return (null === (e2 = Bl(i4)) || void 0 === e2 ? void 0 : e2.storageGroup) === t3;
     });
   }
   gh(t3, i4) {
-    const e2 = oa[t3];
+    const e2 = fa[t3];
     if (!e2) return false;
     const s2 = i4[e2], n2 = this.props[e2];
     return M$2(s2) && M$2(n2) && n2 > s2;
@@ -29258,7 +29306,7 @@ var ya = class {
     t3.forEach((t4) => {
       var i5;
       if (this.xc.has(t4)) return;
-      const e3 = this.mc ? null === (i5 = Il$1(t4)) || void 0 === i5 ? void 0 : i5.storageGroup : void 0, n2 = e3 ? Br.$e(this.Rc(e3)) : s2();
+      const e3 = this.mc ? null === (i5 = Bl(t4)) || void 0 === i5 ? void 0 : i5.storageGroup : void 0, n2 = e3 ? Br.$e(this.Rc(e3)) : s2();
       if (n2 && t4 in n2) this.Uc(t4, n2[t4], false);
       else {
         if (e3) {
@@ -29270,11 +29318,11 @@ var ya = class {
     });
   }
   refreshMetaIdentifiers() {
-    this.ao || (this.yh() ? this.bh() : this.mh(va));
+    this.ao || (this.yh() ? this.bh() : this.mh(wa));
   }
   bh() {
     const t3 = this._h();
-    (O$1(t3) || t3 !== this.wh) && (this.mh(va), this.kh(t3));
+    (O$1(t3) || t3 !== this.wh) && (this.mh(wa), this.kh(t3));
   }
   kh(t3 = this._h()) {
     this.wh = 0 === this.xc.size ? t3 : void 0;
@@ -29307,28 +29355,28 @@ var ya = class {
     const e2 = !!i4 && this.Pc();
     if (this.Sc) return void (this.Y.debug && Ze.warn("skipping persistence write because storage belongs to a different distinct ID"));
     if (t3 || this.Gc(), this.mc) return this.Sh(), void (e2 && this.$c.forEach((t4) => t4()));
-    const s2 = this.xh(this.nc, this.Mc, this.props, ua);
+    const s2 = this.xh(this.nc, this.Mc, this.props, ma);
     "written" === s2 && (this.eh(this.props), this.Jc(this.props)), "failed" !== s2 && (this._c.clear(), this.kc = false, this.xc.clear()), "written" === s2 && this.kh(), e2 && this.$c.forEach((t4) => t4());
   }
   Sh() {
-    const { main: t3, groups: i4 } = this.qc(), e2 = this.xh(this.nc, this.Mc, t3, ua);
-    "written" === e2 && (this.eh(t3), this.Jc(t3)), "failed" !== e2 && (this.kc = false, this.xc.clear(), da.forEach((t4) => {
+    const { main: t3, groups: i4 } = this.qc(), e2 = this.xh(this.nc, this.Mc, t3, ma);
+    "written" === e2 && (this.eh(t3), this.Jc(t3)), "failed" !== e2 && (this.kc = false, this.xc.clear(), ya.forEach((t4) => {
       var i5;
-      (null === (i5 = Il$1(t4)) || void 0 === i5 ? void 0 : i5.storageGroup) || this._c.delete(t4);
+      (null === (i5 = Bl(t4)) || void 0 === i5 ? void 0 : i5.storageGroup) || this._c.delete(t4);
     })), "written" === e2 && this.kh();
-    for (const t4 of Pl) {
+    for (const t4 of jl) {
       var s2;
       const e3 = i4[t4];
-      if (C$1(e3) && !(null === (s2 = this.vc[t4]) || void 0 === s2 ? void 0 : s2.persisted)) {
-        da.forEach((i5) => {
+      if (C$1(e3) && !(null === (s2 = this.fc[t4]) || void 0 === s2 ? void 0 : s2.persisted)) {
+        ya.forEach((i5) => {
           var e4;
-          (null === (e4 = Il$1(i5)) || void 0 === e4 ? void 0 : e4.storageGroup) === t4 && this._c.delete(i5);
+          (null === (e4 = Bl(i5)) || void 0 === e4 ? void 0 : e4.storageGroup) === t4 && this._c.delete(i5);
         });
         continue;
       }
       const n2 = this.xh(Br, this.Rc(t4), e3, t4);
-      "failed" !== n2 && da.forEach((i5) => {
-        const e4 = Il$1(i5);
+      "failed" !== n2 && ya.forEach((i5) => {
+        const e4 = Bl(i5);
         (null == e4 ? void 0 : e4.storageGroup) !== t4 || "written" !== n2 && e4.volatile || this._c.delete(i5);
       });
     }
@@ -29337,32 +29385,32 @@ var ya = class {
     const t3 = {}, i4 = { flags: {}, surveys: {} };
     return _r(this.props, (e2, s2) => {
       var n2;
-      const r2 = null === (n2 = Il$1(s2)) || void 0 === n2 ? void 0 : n2.storageGroup;
+      const r2 = null === (n2 = Bl(s2)) || void 0 === n2 ? void 0 : n2.storageGroup;
       r2 ? i4[r2][s2] = e2 : t3[s2] = e2;
     }), { main: t3, groups: i4 };
   }
   zc(t3, i4) {
-    if (i4 === ua) return JSON.stringify(t3) + "|" + this.$h + "|" + this.Ch + "|" + this.Th;
+    if (i4 === ma) return JSON.stringify(t3) + "|" + this.$h + "|" + this.Ch + "|" + this.Th;
     const e2 = {};
     return _r(t3, (t4, i5) => {
       var s2;
-      e2[i5] = (null === (s2 = Il$1(i5)) || void 0 === s2 ? void 0 : s2.volatile) ? "__volatile__" : t4;
+      e2[i5] = (null === (s2 = Bl(i5)) || void 0 === s2 ? void 0 : s2.volatile) ? "__volatile__" : t4;
     }), JSON.stringify(e2);
   }
   xh(t3, i4, e2, s2) {
     const n2 = this.Dc(s2);
-    if (s2 !== ua && !n2.dirty && !O$1(n2.fingerprint)) return "skipped";
+    if (s2 !== ma && !n2.dirty && !O$1(n2.fingerprint)) return "skipped";
     let r2, o2 = e2;
     try {
-      if (o2 = ga(e2), r2 = this.zc(o2, s2), r2 === n2.fingerprint) return n2.dirty = false, "skipped";
+      if (o2 = ka$1(e2), r2 = this.zc(o2, s2), r2 === n2.fingerprint) return n2.dirty = false, "skipped";
     } catch (t4) {
       r2 = void 0;
     }
-    return t3.Te(i4, o2, this.$h, this.Ch, this.Th, this.Y.debug) ? (n2.dirty = false, s2 !== ua && (n2.persisted = true), O$1(r2) || (n2.fingerprint = r2), this.fc && (n2.storageValue = Br.Ie(i4)), "written") : (this.Y.debug && Ze.warn(`failed to persist storage entry "${i4}"; will retry on next save`), "failed");
+    return t3.Te(i4, o2, this.$h, this.Ch, this.Th, this.Y.debug) ? (n2.dirty = false, s2 !== ma && (n2.persisted = true), O$1(r2) || (n2.fingerprint = r2), this.vc && (n2.storageValue = Br.Ie(i4)), "written") : (this.Y.debug && Ze.warn(`failed to persist storage entry "${i4}"; will retry on next save`), "failed");
   }
   remove({ keepGroupEntries: t3 = false } = {}) {
-    if (this.Kc(), O$1(this.ah) || (clearTimeout(this.ah), this.ah = void 0), this.nc.Ae(this.Mc, false), this.nc.Ae(this.Mc, true), !t3 && this.Cc) for (const t4 of Pl) Br.Ae(this.Rc(t4));
-    t3 ? delete this.vc[ua] : this.vc = {}, this.ih = void 0, this.nh = void 0, this.Qc = void 0;
+    if (this.Kc(), O$1(this.ah) || (clearTimeout(this.ah), this.ah = void 0), this.nc.Ae(this.Mc, false), this.nc.Ae(this.Mc, true), !t3 && this.Cc) for (const t4 of jl) Br.Ae(this.Rc(t4));
+    t3 ? delete this.fc[ma] : this.fc = {}, this.ih = void 0, this.nh = void 0, this.Qc = void 0;
   }
   clear() {
     this.remove(), this.props = {}, this.Tc = void 0;
@@ -29397,23 +29445,23 @@ var ya = class {
   update_campaign_params() {
     const t3 = null == s$2 ? void 0 : s$2.URL;
     if (t3 === this.Tc) return;
-    const i4 = Jl(this.Y.custom_campaign_params, this.Y.mask_personal_data_properties, this.Y.custom_personal_data_properties), e2 = !C$1(br(i4));
+    const i4 = sa(this.Y.custom_campaign_params, this.Y.mask_personal_data_properties, this.Y.custom_personal_data_properties), e2 = !C$1(br(i4));
     return e2 && this.register(i4), this.Tc = t3, e2 ? i4 : void 0;
   }
   update_search_keyword() {
     this.register((function() {
       const t3 = null == s$2 ? void 0 : s$2.referrer;
-      return t3 ? Xl(t3) : {};
+      return t3 ? oa(t3) : {};
     })());
   }
   update_referrer_info() {
     var t3;
-    this.register_once({ $referrer: ea(), $referring_domain: (null == s$2 ? void 0 : s$2.referrer) && (null === (t3 = Al$1(s$2.referrer)) || void 0 === t3 ? void 0 : t3.host) || ia }, void 0);
+    this.register_once({ $referrer: ua(), $referring_domain: (null == s$2 ? void 0 : s$2.referrer) && (null === (t3 = zl(s$2.referrer)) || void 0 === t3 ? void 0 : t3.host) || ha }, void 0);
   }
   set_initial_person_info() {
     if (this.props.$initial_campaign_params || this.props.$initial_referrer_info) return;
-    const t3 = sa(this.Y.mask_personal_data_properties, this.Y.custom_personal_data_properties, this.Y.disable_capture_url_hashes);
-    this.register_once({ [Zn]: this.gc ? { r: ha(t3.r), u: t3.u ? ha(t3.u) : void 0 } : t3 }, void 0);
+    const t3 = da(this.Y.mask_personal_data_properties, this.Y.custom_personal_data_properties, this.Y.disable_capture_url_hashes);
+    this.register_once({ [Zn]: this.gc ? { r: ga(t3.r), u: t3.u ? ga(t3.u) : void 0 } : t3 }, void 0);
   }
   get_initial_props() {
     const t3 = {};
@@ -29426,7 +29474,7 @@ var ya = class {
     const i4 = this.props[Zn];
     if (i4) {
       const e2 = (function(t4, i5 = false, e3, s2) {
-        const n2 = na(t4, i5, e3, s2), r2 = {};
+        const n2 = ca(t4, i5, e3, s2), r2 = {};
         return _r(n2, function(t5, i6) {
           r2[`$initial_${b$2(i6)}`] = t5;
         }), r2;
@@ -29455,7 +29503,7 @@ var ya = class {
       if (this.Mh = this.$h = t3.cookie_expiration, this.set_disabled(l2), this.set_cross_subdomain(t3.cross_subdomain_cookie), this.set_secure(t3.secure_cookie), d2) {
         const t4 = this.props;
         this.clear(), this.nc = h2, this.mc = u2, this.props = t4, this.save();
-      } else o2 && (this.nc = h2, l2 || (delete this.vc[ua], this.uh()));
+      } else o2 && (this.nc = h2, l2 || (delete this.fc[ma], this.uh()));
     } finally {
       this.wc = false, c2 && this.hh();
     }
@@ -29463,7 +29511,7 @@ var ya = class {
   Ih() {
     const t3 = this.props[Zn];
     if (!this.gc || !P$2(t3) || "string" != typeof t3.r) return;
-    const i4 = ha(t3.r), e2 = "string" == typeof t3.u ? ha(t3.u) : t3.u;
+    const i4 = ga(t3.r), e2 = "string" == typeof t3.u ? ga(t3.u) : t3.u;
     i4 === t3.r && e2 === t3.u || this.Uc(Zn, Ci(Ci({}, t3), {}, { r: i4, u: e2 }));
   }
   set_disabled(t3) {
@@ -29492,22 +29540,22 @@ var ya = class {
   Uc(t3, i4, e2 = true) {
     var s2;
     const n2 = this.props[t3];
-    this.props[t3] = i4, e2 && ("distinct_id" !== t3 && "$user_state" !== t3 || n2 === i4 || (this.kc = true), fa(t3) && !pa(n2, i4) && this.xc.add(t3), this.Yc(t3, n2, i4), (null === (s2 = Il$1(t3)) || void 0 === s2 ? void 0 : s2.volatile) || this.Zc(t3));
+    this.props[t3] = i4, e2 && ("distinct_id" !== t3 && "$user_state" !== t3 || n2 === i4 || (this.kc = true), $a(t3) && !Sa(n2, i4) && this.xc.add(t3), this.Yc(t3, n2, i4), (null === (s2 = Bl(t3)) || void 0 === s2 ? void 0 : s2.volatile) || this.Zc(t3));
   }
   Wc(t3, i4 = true) {
-    delete this.props[t3], i4 && (ca(t3) && this.Fc(t3, true), fa(t3) && this.xc.add(t3), this.Zc(t3));
+    delete this.props[t3], i4 && (ba(t3) && this.Fc(t3, true), $a(t3) && this.xc.add(t3), this.Zc(t3));
   }
   Zc(t3) {
     var i4;
-    const e2 = null === (i4 = Il$1(t3)) || void 0 === i4 ? void 0 : i4.storageGroup;
+    const e2 = null === (i4 = Bl(t3)) || void 0 === i4 ? void 0 : i4.storageGroup;
     e2 && (this.Dc(e2).dirty = true);
   }
   Dc(t3) {
-    return this.vc[t3] || (this.vc[t3] = {});
+    return this.fc[t3] || (this.fc[t3] = {});
   }
 };
-const wa = { Activation: "events", Cancellation: "cancelEvents" }, ka$1 = { Popover: "popover", API: "api", Widget: "widget" }, Ca$1 = { SHOWN: "survey shown", DISMISSED: "survey dismissed", SENT: "survey sent" }, Oa = { SURVEY_ID: "$survey_id", SURVEY_ITERATION: "$survey_iteration", SURVEY_LAST_SEEN_DATE: "$survey_last_seen_date" }, Ra = { Popover: "popover", Inline: "inline" };
-function Ia(t3) {
+const Ca$1 = { Activation: "events", Cancellation: "cancelEvents" }, Fa = { Popover: "popover", API: "api", Widget: "widget" }, Da = { SHOWN: "survey shown", DISMISSED: "survey dismissed", SENT: "survey sent" }, Na = { SURVEY_ID: "$survey_id", SURVEY_ITERATION: "$survey_iteration", SURVEY_LAST_SEEN_DATE: "$survey_last_seen_date" }, La = { Popover: "popover", Inline: "inline" };
+function Ba(t3) {
   let i4 = true;
   return { dispose() {
     if (i4) {
@@ -29518,17 +29566,17 @@ function Ia(t3) {
     }
   } };
 }
-const Fa = ts("[RateLimiter]");
-var Aa$1 = class Aa {
+const Ua = ts("[RateLimiter]");
+var za = class {
   constructor(t3) {
     this.serverLimits = {}, this.lastEventRateLimited = false, this.checkForLimiting = (t4) => {
       const i4 = t4.text;
       if (i4 && i4.length) try {
         (JSON.parse(i4).quota_limited || []).forEach((t5) => {
-          Fa.info(`${t5 || "events"} is quota limited.`), this.serverLimits[t5] = (/* @__PURE__ */ new Date()).getTime() + 6e4;
+          Ua.info(`${t5 || "events"} is quota limited.`), this.serverLimits[t5] = (/* @__PURE__ */ new Date()).getTime() + 6e4;
         });
       } catch (t5) {
-        return void Fa.warn(`could not rate limit - continuing. Error: "${null == t5 ? void 0 : t5.message}"`, { text: i4 });
+        return void Ua.warn(`could not rate limit - continuing. Error: "${null == t5 ? void 0 : t5.message}"`, { text: i4 });
       }
     }, this.instance = t3, this.lastEventRateLimited = this.clientRateLimitContext(true).isRateLimited;
   }
@@ -29575,8 +29623,8 @@ var Aa$1 = class Aa {
     return false !== i4 && (/* @__PURE__ */ new Date()).getTime() < i4;
   }
 };
-const Ma = ts("[RemoteConfig]");
-var ja = class {
+const Ha = ts("[RemoteConfig]");
+var qa$1 = class qa {
   constructor(t3) {
     this._instance = t3;
   }
@@ -29603,77 +29651,77 @@ var ja = class {
   }
   load() {
     try {
-      if (this.remoteConfig) return Ma.info("Using preloaded remote config", this.remoteConfig), void this.Dh(this.remoteConfig);
-      if (this._instance.Lh()) return void Ma.warn("Remote config is disabled. Falling back to local config.");
+      if (this.remoteConfig) return Ha.info("Using preloaded remote config", this.remoteConfig), void this.Dh(this.remoteConfig);
+      if (this._instance.Lh()) return void Ha.warn("Remote config is disabled. Falling back to local config.");
       if (!this._instance.config.opt_in_site_apps) return void this.Fh((t3) => {
         this.Dh(t3.json, t3);
       });
       this.Ph((t3) => {
-        if (!t3) return Ma.info("No config found after loading remote JS config. Falling back to JSON."), void this.Fh((t4) => {
+        if (!t3) return Ha.info("No config found after loading remote JS config. Falling back to JSON."), void this.Fh((t4) => {
           this.Dh(t4.json, t4);
         });
         this.Dh(t3);
       });
     } catch (t3) {
-      Ma.error("Error loading remote config", t3), this.Dh();
+      Ha.error("Error loading remote config", t3), this.Dh();
     }
   }
   Dh(t3, i4) {
-    !t3 && i4 && (0 === i4.statusCode ? i4.error || Ma.warn("Failed to fetch remote config from PostHog.") : Ma.error("Failed to fetch remote config from PostHog."));
+    !t3 && i4 && (0 === i4.statusCode ? i4.error || Ha.warn("Failed to fetch remote config from PostHog.") : Ha.error("Failed to fetch remote config from PostHog."));
     try {
       this._instance.Dh(t3 ? { ok: true, config: t3 } : { ok: false });
     } catch (t4) {
-      Ma.error("Error applying remote config", t4);
+      Ha.error("Error applying remote config", t4);
     }
     if (false !== (null == t3 ? void 0 : t3.hasFeatureFlags) && !this._instance.config.advanced_disable_feature_flags_on_first_load) try {
       var e2;
       null === (e2 = this._instance.featureFlags) || void 0 === e2 || e2.ensureFlagsLoaded();
     } catch (t4) {
-      Ma.error("Error loading feature flags", t4);
+      Ha.error("Error loading feature flags", t4);
     }
   }
-}, Da = Uint8Array, Na = Uint16Array, La = Uint32Array, Ba = new Da([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 0, 0, 0]), Ua = new Da([0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0, 0]), za = new Da([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]), Ha = function(t3, i4) {
-  for (var e2 = new Na(31), s2 = 0; 31 > s2; ++s2) e2[s2] = i4 += 1 << t3[s2 - 1];
-  var n2 = new La(e2[30]);
+}, Wa = Uint8Array, Va = Uint16Array, Ga = Uint32Array, Ka = new Wa([0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0, 0, 0, 0]), Ja = new Wa([0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13, 0, 0]), Ya = new Wa([16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]), Qa = function(t3, i4) {
+  for (var e2 = new Va(31), s2 = 0; 31 > s2; ++s2) e2[s2] = i4 += 1 << t3[s2 - 1];
+  var n2 = new Ga(e2[30]);
   for (s2 = 1; 30 > s2; ++s2) for (var r2 = e2[s2]; e2[s2 + 1] > r2; ++r2) n2[r2] = r2 - e2[s2] << 5 | s2;
   return [e2, n2];
-}, qa$1 = Ha(Ba, 2), Wa = qa$1[1];
-qa$1[0][28] = 258, Wa[258] = 28;
-for (var Va = Ha(Ua, 0)[1], Ga = new Na(32768), Ka = 0; 32768 > Ka; ++Ka) {
-  var Ja = (43690 & Ka) >>> 1 | (21845 & Ka) << 1;
-  Ga[Ka] = ((65280 & (Ja = (61680 & (Ja = (52428 & Ja) >>> 2 | (13107 & Ja) << 2)) >>> 4 | (3855 & Ja) << 4)) >>> 8 | (255 & Ja) << 8) >>> 1;
+}, Xa = Qa(Ka, 2), Za = Xa[1];
+Xa[0][28] = 258, Za[258] = 28;
+for (var th = Qa(Ja, 0)[1], ih = new Va(32768), eh = 0; 32768 > eh; ++eh) {
+  var sh = (43690 & eh) >>> 1 | (21845 & eh) << 1;
+  ih[eh] = ((65280 & (sh = (61680 & (sh = (52428 & sh) >>> 2 | (13107 & sh) << 2)) >>> 4 | (3855 & sh) << 4)) >>> 8 | (255 & sh) << 8) >>> 1;
 }
-var Ya = function(t3, i4, e2) {
-  for (var s2 = t3.length, n2 = 0, r2 = new Na(i4); s2 > n2; ++n2) ++r2[t3[n2] - 1];
-  var o2, l2 = new Na(i4);
+var nh = function(t3, i4, e2) {
+  for (var s2 = t3.length, n2 = 0, r2 = new Va(i4); s2 > n2; ++n2) ++r2[t3[n2] - 1];
+  var o2, l2 = new Va(i4);
   for (n2 = 0; i4 > n2; ++n2) l2[n2] = l2[n2 - 1] + r2[n2 - 1] << 1;
-  for (o2 = new Na(s2), n2 = 0; s2 > n2; ++n2) o2[n2] = Ga[l2[t3[n2] - 1]++] >>> 15 - t3[n2];
+  for (o2 = new Va(s2), n2 = 0; s2 > n2; ++n2) o2[n2] = ih[l2[t3[n2] - 1]++] >>> 15 - t3[n2];
   return o2;
-}, Qa = new Da(288);
-for (Ka = 0; 144 > Ka; ++Ka) Qa[Ka] = 8;
-for (Ka = 144; 256 > Ka; ++Ka) Qa[Ka] = 9;
-for (Ka = 256; 280 > Ka; ++Ka) Qa[Ka] = 7;
-for (Ka = 280; 288 > Ka; ++Ka) Qa[Ka] = 8;
-var Xa = new Da(32);
-for (Ka = 0; 32 > Ka; ++Ka) Xa[Ka] = 5;
-var Za = Ya(Qa, 9), th = Ya(Xa, 5), ih = function(t3) {
+}, rh = new Wa(288);
+for (eh = 0; 144 > eh; ++eh) rh[eh] = 8;
+for (eh = 144; 256 > eh; ++eh) rh[eh] = 9;
+for (eh = 256; 280 > eh; ++eh) rh[eh] = 7;
+for (eh = 280; 288 > eh; ++eh) rh[eh] = 8;
+var oh = new Wa(32);
+for (eh = 0; 32 > eh; ++eh) oh[eh] = 5;
+var lh = nh(rh, 9), ah = nh(oh, 5), hh = function(t3) {
   return (t3 / 8 | 0) + (7 & t3 && 1);
-}, eh = function(t3, i4, e2) {
+}, uh = function(t3, i4, e2) {
   (null == e2 || e2 > t3.length) && (e2 = t3.length);
-  var s2 = new (t3 instanceof Na ? Na : t3 instanceof La ? La : Da)(e2 - i4);
+  var s2 = new (t3 instanceof Va ? Va : t3 instanceof Ga ? Ga : Wa)(e2 - i4);
   return s2.set(t3.subarray(i4, e2)), s2;
-}, sh = function(t3, i4, e2) {
+}, dh = function(t3, i4, e2) {
   var s2 = i4 / 8 | 0;
   t3[s2] |= e2 <<= 7 & i4, t3[s2 + 1] |= e2 >>> 8;
-}, nh = function(t3, i4, e2) {
+}, ch = function(t3, i4, e2) {
   var s2 = i4 / 8 | 0;
   t3[s2] |= e2 <<= 7 & i4, t3[s2 + 1] |= e2 >>> 8, t3[s2 + 2] |= e2 >>> 16;
-}, rh = function(t3, i4) {
+}, vh = function(t3, i4) {
   for (var e2 = [], s2 = 0; t3.length > s2; ++s2) t3[s2] && e2.push({ s: s2, f: t3[s2] });
   var n2 = e2.length, r2 = e2.slice();
-  if (!n2) return [new Da(0), 0];
+  if (!n2) return [new Wa(0), 0];
   if (1 == n2) {
-    var o2 = new Da(e2[0].s + 1);
+    var o2 = new Wa(e2[0].s + 1);
     return o2[e2[0].s] = 1, [o2, 1];
   }
   e2.sort(function(t4, i5) {
@@ -29683,7 +29731,7 @@ var Za = Ya(Qa, 9), th = Ya(Xa, 5), ih = function(t3) {
   for (e2[0] = { s: -1, f: l2.f + a2.f, l: l2, r: a2 }; u2 != n2 - 1; ) l2 = e2[e2[d2].f > e2[h2].f ? h2++ : d2++], a2 = e2[h2 != u2 && e2[d2].f > e2[h2].f ? h2++ : d2++], e2[u2++] = { s: -1, f: l2.f + a2.f, l: l2, r: a2 };
   var c2 = r2[0].s;
   for (s2 = 1; n2 > s2; ++s2) r2[s2].s > c2 && (c2 = r2[s2].s);
-  var v2 = new Na(c2 + 1), f2 = oh(e2[u2 - 1], v2, 0);
+  var v2 = new Va(c2 + 1), f2 = fh(e2[u2 - 1], v2, 0);
   if (f2 > i4) {
     s2 = 0;
     var p2 = 0, _2 = f2 - i4, g2 = 1 << _2;
@@ -29704,12 +29752,12 @@ var Za = Ya(Qa, 9), th = Ya(Xa, 5), ih = function(t3) {
     }
     f2 = i4;
   }
-  return [new Da(v2), f2];
-}, oh = function(t3, i4, e2) {
-  return -1 == t3.s ? Math.max(oh(t3.l, i4, e2 + 1), oh(t3.r, i4, e2 + 1)) : i4[t3.s] = e2;
-}, lh = function(t3) {
+  return [new Wa(v2), f2];
+}, fh = function(t3, i4, e2) {
+  return -1 == t3.s ? Math.max(fh(t3.l, i4, e2 + 1), fh(t3.r, i4, e2 + 1)) : i4[t3.s] = e2;
+}, ph = function(t3) {
   for (var i4 = t3.length; i4 && !t3[--i4]; ) ;
-  for (var e2 = new Na(++i4), s2 = 0, n2 = t3[0], r2 = 1, o2 = function(t4) {
+  for (var e2 = new Va(++i4), s2 = 0, n2 = t3[0], r2 = 1, o2 = function(t4) {
     e2[s2++] = t4;
   }, l2 = 1; i4 >= l2; ++l2) if (t3[l2] == n2 && l2 != i4) ++r2;
   else {
@@ -29724,53 +29772,53 @@ var Za = Ya(Qa, 9), th = Ya(Xa, 5), ih = function(t3) {
     r2 = 1, n2 = t3[l2];
   }
   return [e2.subarray(0, s2), i4];
-}, ah = function(t3, i4) {
+}, _h = function(t3, i4) {
   for (var e2 = 0, s2 = 0; i4.length > s2; ++s2) e2 += t3[s2] * i4[s2];
   return e2;
-}, hh = function(t3, i4, e2) {
-  var s2 = e2.length, n2 = ih(i4 + 2);
+}, gh = function(t3, i4, e2) {
+  var s2 = e2.length, n2 = hh(i4 + 2);
   t3[n2] = 255 & s2, t3[n2 + 1] = s2 >>> 8, t3[n2 + 2] = 255 ^ t3[n2], t3[n2 + 3] = 255 ^ t3[n2 + 1];
   for (var r2 = 0; s2 > r2; ++r2) t3[n2 + r2 + 4] = e2[r2];
   return 8 * (n2 + 4 + s2);
-}, uh = function(t3, i4, e2, s2, n2, r2, o2, l2, a2, h2, u2) {
-  sh(i4, u2++, e2), ++n2[256];
-  for (var d2 = rh(n2, 15), c2 = d2[0], v2 = d2[1], f2 = rh(r2, 15), p2 = f2[0], _2 = f2[1], g2 = lh(c2), m2 = g2[0], y2 = g2[1], b2 = lh(p2), w2 = b2[0], S2 = b2[1], E2 = new Na(19), k2 = 0; m2.length > k2; ++k2) E2[31 & m2[k2]]++;
+}, mh = function(t3, i4, e2, s2, n2, r2, o2, l2, a2, h2, u2) {
+  dh(i4, u2++, e2), ++n2[256];
+  for (var d2 = vh(n2, 15), c2 = d2[0], v2 = d2[1], f2 = vh(r2, 15), p2 = f2[0], _2 = f2[1], g2 = ph(c2), m2 = g2[0], y2 = g2[1], b2 = ph(p2), w2 = b2[0], S2 = b2[1], E2 = new Va(19), k2 = 0; m2.length > k2; ++k2) E2[31 & m2[k2]]++;
   for (k2 = 0; w2.length > k2; ++k2) E2[31 & w2[k2]]++;
-  for (var x2 = rh(E2, 7), T2 = x2[0], P2 = x2[1], C2 = 19; C2 > 4 && !T2[za[C2 - 1]]; --C2) ;
-  var O2, R2, I2, F2, A2 = h2 + 5 << 3, M2 = ah(n2, Qa) + ah(r2, Xa) + o2, j2 = ah(n2, c2) + ah(r2, p2) + o2 + 14 + 3 * C2 + ah(E2, T2) + (2 * E2[16] + 3 * E2[17] + 7 * E2[18]);
-  if (M2 >= A2 && j2 >= A2) return hh(i4, u2, t3.subarray(a2, a2 + h2));
-  if (sh(i4, u2, 1 + (M2 > j2)), u2 += 2, M2 > j2) {
-    O2 = Ya(c2, v2), R2 = c2, I2 = Ya(p2, _2), F2 = p2;
-    var D2 = Ya(T2, P2);
-    for (sh(i4, u2, y2 - 257), sh(i4, u2 + 5, S2 - 1), sh(i4, u2 + 10, C2 - 4), u2 += 14, k2 = 0; C2 > k2; ++k2) sh(i4, u2 + 3 * k2, T2[za[k2]]);
+  for (var x2 = vh(E2, 7), T2 = x2[0], P2 = x2[1], C2 = 19; C2 > 4 && !T2[Ya[C2 - 1]]; --C2) ;
+  var O2, R2, I2, F2, A2 = h2 + 5 << 3, M2 = _h(n2, rh) + _h(r2, oh) + o2, j2 = _h(n2, c2) + _h(r2, p2) + o2 + 14 + 3 * C2 + _h(E2, T2) + (2 * E2[16] + 3 * E2[17] + 7 * E2[18]);
+  if (M2 >= A2 && j2 >= A2) return gh(i4, u2, t3.subarray(a2, a2 + h2));
+  if (dh(i4, u2, 1 + (M2 > j2)), u2 += 2, M2 > j2) {
+    O2 = nh(c2, v2), R2 = c2, I2 = nh(p2, _2), F2 = p2;
+    var D2 = nh(T2, P2);
+    for (dh(i4, u2, y2 - 257), dh(i4, u2 + 5, S2 - 1), dh(i4, u2 + 10, C2 - 4), u2 += 14, k2 = 0; C2 > k2; ++k2) dh(i4, u2 + 3 * k2, T2[Ya[k2]]);
     u2 += 3 * C2;
     for (var N2 = [m2, w2], L2 = 0; 2 > L2; ++L2) {
       var B2 = N2[L2];
-      for (k2 = 0; B2.length > k2; ++k2) sh(i4, u2, D2[U2 = 31 & B2[k2]]), u2 += T2[U2], U2 > 15 && (sh(i4, u2, B2[k2] >>> 5 & 127), u2 += B2[k2] >>> 12);
+      for (k2 = 0; B2.length > k2; ++k2) dh(i4, u2, D2[U2 = 31 & B2[k2]]), u2 += T2[U2], U2 > 15 && (dh(i4, u2, B2[k2] >>> 5 & 127), u2 += B2[k2] >>> 12);
     }
-  } else O2 = Za, R2 = Qa, I2 = th, F2 = Xa;
+  } else O2 = lh, R2 = rh, I2 = ah, F2 = oh;
   for (k2 = 0; l2 > k2; ++k2) if (s2[k2] > 255) {
     var U2;
-    nh(i4, u2, O2[257 + (U2 = s2[k2] >>> 18 & 31)]), u2 += R2[U2 + 257], U2 > 7 && (sh(i4, u2, s2[k2] >>> 23 & 31), u2 += Ba[U2]);
+    ch(i4, u2, O2[257 + (U2 = s2[k2] >>> 18 & 31)]), u2 += R2[U2 + 257], U2 > 7 && (dh(i4, u2, s2[k2] >>> 23 & 31), u2 += Ka[U2]);
     var z2 = 31 & s2[k2];
-    nh(i4, u2, I2[z2]), u2 += F2[z2], z2 > 3 && (nh(i4, u2, s2[k2] >>> 5 & 8191), u2 += Ua[z2]);
-  } else nh(i4, u2, O2[s2[k2]]), u2 += R2[s2[k2]];
-  return nh(i4, u2, O2[256]), u2 + R2[256];
-}, dh = new La([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]), vh = (function() {
-  for (var t3 = new La(256), i4 = 0; 256 > i4; ++i4) {
+    ch(i4, u2, I2[z2]), u2 += F2[z2], z2 > 3 && (ch(i4, u2, s2[k2] >>> 5 & 8191), u2 += Ja[z2]);
+  } else ch(i4, u2, O2[s2[k2]]), u2 += R2[s2[k2]];
+  return ch(i4, u2, O2[256]), u2 + R2[256];
+}, yh = new Ga([65540, 131080, 131088, 131104, 262176, 1048704, 1048832, 2114560, 2117632]), wh = (function() {
+  for (var t3 = new Ga(256), i4 = 0; 256 > i4; ++i4) {
     for (var e2 = i4, s2 = 9; --s2; ) e2 = (1 & e2 && 3988292384) ^ e2 >>> 1;
     t3[i4] = e2;
   }
   return t3;
-})(), fh = function(t3, i4, e2) {
+})(), $h = function(t3, i4, e2) {
   for (; e2; ++i4) t3[i4] = e2, e2 >>>= 8;
 };
-function ph(t3, i4) {
+function Sh(t3, i4) {
   void 0 === i4 && (i4 = {});
   var e2 = /* @__PURE__ */ (function() {
     var t4 = 4294967295;
     return { p(i5) {
-      for (var e3 = t4, s3 = 0; i5.length > s3; ++s3) e3 = vh[255 & e3 ^ i5[s3]] ^ e3 >>> 8;
+      for (var e3 = t4, s3 = 0; i5.length > s3; ++s3) e3 = wh[255 & e3 ^ i5[s3]] ^ e3 >>> 8;
       t4 = e3;
     }, d() {
       return 4294967295 ^ t4;
@@ -29778,20 +29826,20 @@ function ph(t3, i4) {
   })(), s2 = t3.length;
   e2.p(t3);
   var n2, r2, o2, l2, a2, u2 = (l2 = 10 + ((n2 = i4).filename && n2.filename.length + 1 || 0), a2 = 8, (function(t4, i5, e3, s3, n3, r3) {
-    var o3 = t4.length, l3 = new Da(s3 + o3 + 5 * (1 + Math.floor(o3 / 7e3)) + n3), a3 = l3.subarray(s3, l3.length - n3), h3 = 0;
+    var o3 = t4.length, l3 = new Wa(s3 + o3 + 5 * (1 + Math.floor(o3 / 7e3)) + n3), a3 = l3.subarray(s3, l3.length - n3), h3 = 0;
     if (!i5 || 8 > o3) for (var u3 = 0; o3 >= u3; u3 += 65535) {
       var d3 = u3 + 65535;
-      o3 > d3 ? h3 = hh(a3, h3, t4.subarray(u3, d3)) : (a3[u3] = r3, h3 = hh(a3, h3, t4.subarray(u3, o3)));
+      o3 > d3 ? h3 = gh(a3, h3, t4.subarray(u3, d3)) : (a3[u3] = r3, h3 = gh(a3, h3, t4.subarray(u3, o3)));
     }
     else {
-      for (var c2 = dh[i5 - 1], v2 = c2 >>> 13, f2 = 8191 & c2, p2 = (1 << e3) - 1, _2 = new Na(32768), g2 = new Na(p2 + 1), m2 = Math.ceil(e3 / 3), y2 = 2 * m2, b2 = function(i6) {
+      for (var c2 = yh[i5 - 1], v2 = c2 >>> 13, f2 = 8191 & c2, p2 = (1 << e3) - 1, _2 = new Va(32768), g2 = new Va(p2 + 1), m2 = Math.ceil(e3 / 3), y2 = 2 * m2, b2 = function(i6) {
         return (t4[i6] ^ t4[i6 + 1] << m2 ^ t4[i6 + 2] << y2) & p2;
-      }, w2 = new La(25e3), S2 = new Na(288), E2 = new Na(32), k2 = 0, x2 = 0, T2 = (u3 = 0, 0), P2 = 0, C2 = 0; o3 > u3; ++u3) {
+      }, w2 = new Ga(25e3), S2 = new Va(288), E2 = new Va(32), k2 = 0, x2 = 0, T2 = (u3 = 0, 0), P2 = 0, C2 = 0; o3 > u3; ++u3) {
         var O2 = b2(u3), R2 = 32767 & u3, I2 = g2[O2];
         if (_2[R2] = I2, g2[O2] = R2, u3 >= P2) {
           var F2 = o3 - u3;
           if ((k2 > 7e3 || T2 > 24576) && F2 > 423) {
-            h3 = uh(t4, a3, 0, w2, S2, E2, x2, T2, C2, u3 - C2, h3), T2 = k2 = x2 = 0, C2 = u3;
+            h3 = mh(t4, a3, 0, w2, S2, E2, x2, T2, C2, u3 - C2, h3), T2 = k2 = x2 = 0, C2 = u3;
             for (var A2 = 0; 286 > A2; ++A2) S2[A2] = 0;
             for (A2 = 0; 30 > A2; ++A2) E2[A2] = 0;
           }
@@ -29811,32 +29859,32 @@ function ph(t3, i4) {
             N2 += (R2 = I2) - (I2 = _2[R2]) + 32768 & 32767;
           }
           if (j2) {
-            w2[T2++] = 268435456 | Wa[M2] << 18 | Va[j2];
-            var G2 = 31 & Wa[M2], K2 = 31 & Va[j2];
-            x2 += Ba[G2] + Ua[K2], ++S2[257 + G2], ++E2[K2], P2 = u3 + M2, ++k2;
+            w2[T2++] = 268435456 | Za[M2] << 18 | th[j2];
+            var G2 = 31 & Za[M2], K2 = 31 & th[j2];
+            x2 += Ka[G2] + Ja[K2], ++S2[257 + G2], ++E2[K2], P2 = u3 + M2, ++k2;
           } else w2[T2++] = t4[u3], ++S2[t4[u3]];
         }
       }
-      h3 = uh(t4, a3, r3, w2, S2, E2, x2, T2, C2, u3 - C2, h3);
+      h3 = mh(t4, a3, r3, w2, S2, E2, x2, T2, C2, u3 - C2, h3);
     }
-    return eh(l3, 0, s3 + ih(h3) + n3);
+    return uh(l3, 0, s3 + hh(h3) + n3);
   })(r2 = t3, null == (o2 = i4).level ? 6 : o2.level, null == o2.mem ? Math.ceil(1.5 * Math.max(8, Math.min(13, Math.log(r2.length)))) : 12 + o2.mem, l2, a2, true)), d2 = u2.length;
   return (function(t4, i5) {
     var e3 = i5.filename;
-    if (t4[0] = 31, t4[1] = 139, t4[2] = 8, t4[8] = 2 > i5.level ? 4 : 9 == i5.level ? 2 : 0, t4[9] = 3, 0 != i5.mtime && fh(t4, 4, Math.floor(new Date(i5.mtime || Date.now()) / 1e3)), e3) {
+    if (t4[0] = 31, t4[1] = 139, t4[2] = 8, t4[8] = 2 > i5.level ? 4 : 9 == i5.level ? 2 : 0, t4[9] = 3, 0 != i5.mtime && $h(t4, 4, Math.floor(new Date(i5.mtime || Date.now()) / 1e3)), e3) {
       t4[3] = 8;
       for (var s3 = 0; e3.length >= s3; ++s3) t4[s3 + 10] = e3.charCodeAt(s3);
     }
-  })(u2, i4), fh(u2, d2 - 8, e2.d()), fh(u2, d2 - 4, s2), u2;
+  })(u2, i4), $h(u2, d2 - 8, e2.d()), $h(u2, d2 - 4, s2), u2;
 }
-const _h = !!o$1 || !!r$1, gh = /* @__PURE__ */ new WeakMap(), mh = (t3) => gh.has(t3), yh = "text/plain";
-let bh = 0, wh = false;
-const $h = (t3, i4) => {
+const Eh = !!o$1 || !!r$1, kh = /* @__PURE__ */ new WeakMap(), xh = (t3) => kh.has(t3), Th = "text/plain";
+let Ph = 0, Ch = false;
+const Oh = (t3, i4) => {
   const [e2, s2] = t3.split("#"), [n2, r2] = e2.split("?");
   if (!r2) return t3;
   const o2 = r2.split("&").filter((t4) => t4.split("=")[0] !== i4).join("&");
   return `${n2}${o2 ? `?${o2}` : ""}${s2 ? `#${s2}` : ""}`;
-}, Sh = (t3, i4, e2 = true) => {
+}, Rh = (t3, i4, e2 = true) => {
   const s2 = t3.indexOf("#"), n2 = -1 === s2 ? "" : t3.slice(s2), r2 = -1 === s2 ? t3 : t3.slice(0, s2), o2 = r2.indexOf("?"), l2 = -1 === o2 ? r2 : r2.slice(0, o2), a2 = -1 === o2 ? "" : r2.slice(o2 + 1), h2 = Ci({}, i4), u2 = a2.split("&").filter((t4) => "" !== t4).map((t4) => {
     const i5 = t4.indexOf("="), s3 = -1 === i5 ? t4 : t4.slice(0, i5), n3 = e2 ? h2[s3] : void 0;
     return delete h2[s3], A$1(n3) ? t4 : `${s3}=${n3}`;
@@ -29848,67 +29896,67 @@ const $h = (t3, i4) => {
     }), n3.join(i5);
   })(h2);
   return d2 && u2.push(d2), `${u2.length > 0 ? `${l2}?${u2.join("&")}` : l2}${n2}`;
-}, Eh = (t3) => {
+}, Ih = (t3) => {
   if (t3.Xo) return t3.Xo;
   const { data: i4, compression: e2 } = t3;
   if (!i4) return;
   if (e2 === p$2.GZipJS) {
-    const t4 = ph((function(t5) {
+    const t4 = Sh((function(t5) {
       var i5 = t5.length;
       if ("undefined" != typeof TextEncoder) return new TextEncoder().encode(t5);
-      for (var e3 = new Da(t5.length + (t5.length >>> 1)), s3 = 0, n2 = function(t6) {
+      for (var e3 = new Wa(t5.length + (t5.length >>> 1)), s3 = 0, n2 = function(t6) {
         e3[s3++] = t6;
       }, r2 = 0; i5 > r2; ++r2) {
         if (s3 + 5 > e3.length) {
-          var o2 = new Da(s3 + 8 + (i5 - r2 << 1));
+          var o2 = new Wa(s3 + 8 + (i5 - r2 << 1));
           o2.set(e3), e3 = o2;
         }
         var l2 = t5.charCodeAt(r2);
         128 > l2 ? n2(l2) : 2048 > l2 ? (n2(192 | l2 >>> 6), n2(128 | 63 & l2)) : l2 > 55295 && 57344 > l2 ? (n2(240 | (l2 = 65536 + (1047552 & l2) | 1023 & t5.charCodeAt(++r2)) >>> 18), n2(128 | l2 >>> 12 & 63), n2(128 | l2 >>> 6 & 63), n2(128 | 63 & l2)) : (n2(224 | l2 >>> 12), n2(128 | l2 >>> 6 & 63), n2(128 | 63 & l2));
       }
-      return eh(e3, 0, s3);
-    })(Hl(i4)), { mtime: 0 });
-    return { contentType: yh, body: t4.buffer.slice(t4.byteOffset, t4.byteOffset + t4.byteLength), estimatedSize: t4.byteLength };
+      return uh(e3, 0, s3);
+    })(Ql(i4)), { mtime: 0 });
+    return { contentType: Th, body: t4.buffer.slice(t4.byteOffset, t4.byteOffset + t4.byteLength), estimatedSize: t4.byteLength };
   }
   if (e2 === p$2.Base64) {
     const e3 = (function(t4) {
       return t4 ? btoa(encodeURIComponent(t4).replace(/%([0-9A-F]{2})/g, (t5, i5) => String.fromCharCode(parseInt(i5, 16)))) : t4;
-    })(Hl(i4)), s3 = "sendBeacon" === t3.transport, n2 = s3 ? e3 : ((t4) => "data=" + encodeURIComponent("string" == typeof t4 ? t4 : Hl(t4)))(e3);
-    return { contentType: s3 ? yh : "application/x-www-form-urlencoded", body: n2, estimatedSize: new Blob([n2]).size };
+    })(Ql(i4)), s3 = "sendBeacon" === t3.transport, n2 = s3 ? e3 : ((t4) => "data=" + encodeURIComponent("string" == typeof t4 ? t4 : Ql(t4)))(e3);
+    return { contentType: s3 ? Th : "application/x-www-form-urlencoded", body: n2, estimatedSize: new Blob([n2]).size };
   }
-  const s2 = Hl(i4);
+  const s2 = Ql(i4);
   return { contentType: "application/json", body: s2, estimatedSize: new Blob([s2]).size };
-}, kh = (t3) => {
-  const i4 = () => "sendBeacon" === t3.transport ? { url: Sh(t3.url, { compression: p$2.Base64 }), encodedBody: Eh(Ci(Ci({}, t3), {}, { compression: p$2.Base64, Xo: void 0 })) } : { url: $h(t3.url, "compression"), encodedBody: Eh(Ci(Ci({}, t3), {}, { compression: void 0, Xo: void 0 })) };
+}, Fh = (t3) => {
+  const i4 = () => "sendBeacon" === t3.transport ? { url: Rh(t3.url, { compression: p$2.Base64 }), encodedBody: Ih(Ci(Ci({}, t3), {}, { compression: p$2.Base64, Xo: void 0 })) } : { url: Oh(t3.url, "compression"), encodedBody: Ih(Ci(Ci({}, t3), {}, { compression: void 0, Xo: void 0 })) };
   let e2;
   try {
-    e2 = Eh(t3);
+    e2 = Ih(t3);
   } catch (e3) {
-    if (Te(t3.compression, ql(t3.url, "compression"))) return Ze.error("Failed to gzip request body, sending uncompressed payload", e3), i4();
+    if (Te(t3.compression, Xl(t3.url, "compression"))) return Ze.error("Failed to gzip request body, sending uncompressed payload", e3), i4();
     throw e3;
   }
-  return e2 && Te(t3.compression, ql(t3.url, "compression")) && !((s2 = e2.body) instanceof ArrayBuffer ? xe(new Uint8Array(s2)) : ArrayBuffer.isView(s2) && xe(new Uint8Array(s2.buffer, s2.byteOffset, s2.byteLength))) ? (wh = true, i4()) : { url: t3.url, encodedBody: e2 };
+  return e2 && Te(t3.compression, Xl(t3.url, "compression")) && !((s2 = e2.body) instanceof ArrayBuffer ? xe(new Uint8Array(s2)) : ArrayBuffer.isView(s2) && xe(new Uint8Array(s2.buffer, s2.byteOffset, s2.byteLength))) ? (Ch = true, i4()) : { url: t3.url, encodedBody: e2 };
   var s2;
-}, xh = (t3) => {
+}, Ah = (t3) => {
   try {
-    return kh(t3);
+    return Fh(t3);
   } catch (e2) {
     var i4;
     return Ze.error(e2), void (null === (i4 = t3.callback) || void 0 === i4 || i4.call(t3, { statusCode: 0, error: e2 }));
   }
-}, Th = (function() {
+}, Mh = (function() {
   var t3 = J$1(function* (t4) {
     const i4 = yield (function(t5) {
       return Me.apply(this, arguments);
-    })(Hl(t4.data), As.DEBUG, { rethrow: true });
+    })(Ql(t4.data), As.DEBUG, { rethrow: true });
     if (!i4) return t4;
     const e2 = yield i4.arrayBuffer();
-    return Ci(Ci({}, t4), {}, { Xo: { contentType: yh, body: e2, estimatedSize: e2.byteLength } });
+    return Ci(Ci({}, t4), {}, { Xo: { contentType: Th, body: e2, estimatedSize: e2.byteLength } });
   });
   return function(i4) {
     return t3.apply(this, arguments);
   };
-})(), Ph = (t3) => bi$1("AbortError", "PostHog request timed out" + (t3 ? ` after ${t3}ms` : "")), Ch = /Failed to fetch|NetworkError|Load failed/i, Oh = (t3) => "TypeError" === (null == t3 ? void 0 : t3.name) && Ch.test((null == t3 ? void 0 : t3.message) || ""), Rh = (t3) => {
+})(), jh = (t3) => bi$1("AbortError", "PostHog request timed out" + (t3 ? ` after ${t3}ms` : "")), Dh = /Failed to fetch|NetworkError|Load failed/i, Nh = (t3) => "TypeError" === (null == t3 ? void 0 : t3.name) && Dh.test((null == t3 ? void 0 : t3.message) || ""), Lh = (t3) => {
   try {
     const i4 = (function(t4, i5 = Date.now(), e2 = 3e5) {
       if ("string" != typeof t4 || !t4) return;
@@ -29925,12 +29973,12 @@ const $h = (t3, i4) => {
   } catch (t4) {
     return;
   }
-}, Ih = (t3) => {
+}, Bh = (t3) => {
   var i4;
-  const e2 = xh(t3);
+  const e2 = Ah(t3);
   if (!e2) return;
   const s2 = new o$1();
-  gh.set(s2, true);
+  kh.set(s2, true);
   const { url: n2, encodedBody: r2 } = e2;
   s2.open(t3.method || "GET", n2, true);
   const { contentType: l2, body: a2 } = null != r2 ? r2 : {};
@@ -29944,7 +29992,7 @@ const $h = (t3, i4) => {
     var i5;
     if (h2) {
       var e3;
-      const i6 = Ph(t3.timeout);
+      const i6 = jh(t3.timeout);
       return Ze.warn(i6), void (null === (e3 = t3.callback) || void 0 === e3 || e3.call(t3, { statusCode: 0, error: i6 }));
     }
     const n3 = { statusCode: s2.status, text: s2.responseText };
@@ -29952,10 +30000,10 @@ const $h = (t3, i4) => {
       n3.json = JSON.parse(s2.responseText);
     } catch (t4) {
     }
-    null === (i5 = t3.callback) || void 0 === i5 || i5.call(t3, n3, Rh(() => s2.getResponseHeader("Retry-After")));
+    null === (i5 = t3.callback) || void 0 === i5 || i5.call(t3, n3, Lh(() => s2.getResponseHeader("Retry-After")));
   }, null === (i4 = t3.onSend) || void 0 === i4 || i4.call(t3, n2), s2.send(a2);
-}, Fh = (t3) => {
-  const i4 = xh(t3);
+}, Uh = (t3) => {
+  const i4 = Ah(t3);
   if (!i4) return;
   const { url: e2, encodedBody: s2 } = i4, { contentType: n2, body: o2, estimatedSize: a2 } = null != s2 ? s2 : {}, h2 = new Headers();
   _r(t3.headers, function(t4, i5) {
@@ -29967,7 +30015,7 @@ const $h = (t3, i4) => {
     u2 = { signal: i5.signal, timeout: setTimeout(() => {
       d2 = true;
       try {
-        i5.abort(Ph(t3.timeout));
+        i5.abort(jh(t3.timeout));
       } catch (t4) {
         v2(t4);
       }
@@ -29976,18 +30024,18 @@ const $h = (t3, i4) => {
   let c2 = false;
   const v2 = (i5) => {
     var e3;
-    c2 || (c2 = true, d2 && "AbortError" === (null == i5 ? void 0 : i5.name) || Oh(i5) ? Ze.warn(i5) : Ze.error(i5), null === (e3 = t3.callback) || void 0 === e3 || e3.call(t3, { statusCode: 0, error: i5 }));
+    c2 || (c2 = true, d2 && "AbortError" === (null == i5 ? void 0 : i5.name) || Nh(i5) ? Ze.warn(i5) : Ze.error(i5), null === (e3 = t3.callback) || void 0 === e3 || e3.call(t3, { statusCode: 0, error: i5 }));
   };
   let f2 = 0;
   const p2 = () => {
-    bh -= f2, f2 = 0, u2 && clearTimeout(u2.timeout);
+    Ph -= f2, f2 = 0, u2 && clearTimeout(u2.timeout);
   };
   try {
     var _2;
     const i5 = Ci({ method: (null == t3 ? void 0 : t3.method) || "GET", headers: h2, referrerPolicy: "strict-origin", body: o2, signal: null == u2 ? void 0 : u2.signal }, t3.fetchOptions);
     null === (_2 = t3.onSend) || void 0 === _2 || _2.call(t3, e2);
     const s3 = null != a2 ? a2 : O$1(o2) ? 0 : void 0;
-    i5.keepalive = "POST" === i5.method && !t3.Ku && false !== i5.keepalive && i5.body === o2 && !O$1(s3) && s3 >= 0 && 52428.8 > bh + s3, i5.keepalive && (f2 = s3, bh += f2), r$1(e2, i5).then((i6) => i6.text().then((e3) => {
+    i5.keepalive = "POST" === i5.method && !t3.Ku && false !== i5.keepalive && i5.body === o2 && !O$1(s3) && s3 >= 0 && 52428.8 > Ph + s3, i5.keepalive && (f2 = s3, Ph += f2), r$1(e2, i5).then((i6) => i6.text().then((e3) => {
       var s4;
       if (c2) return;
       const n3 = { statusCode: i6.status, text: e3 };
@@ -29996,40 +30044,40 @@ const $h = (t3, i4) => {
       } catch (t4) {
         Ze.error(t4);
       }
-      c2 = true, p2(), null === (s4 = t3.callback) || void 0 === s4 || s4.call(t3, n3, Rh(() => i6.headers.get("Retry-After")));
+      c2 = true, p2(), null === (s4 = t3.callback) || void 0 === s4 || s4.call(t3, n3, Lh(() => i6.headers.get("Retry-After")));
     })).catch((t4) => {
       p2(), v2(t4);
     }).finally(p2);
   } catch (t4) {
     p2(), v2(t4);
   }
-}, Ah = (t3) => {
+}, zh = (t3) => {
   try {
     var i4;
-    const { url: s2, encodedBody: n2 } = kh(t3), { contentType: o2, body: l2, estimatedSize: a2 } = null != n2 ? n2 : {};
+    const { url: s2, encodedBody: n2 } = Fh(t3), { contentType: o2, body: l2, estimatedSize: a2 } = null != n2 ? n2 : {};
     if (!l2) return;
     const h2 = l2 instanceof Blob ? l2 : new Blob([l2], { type: o2 });
     if (e$2.sendBeacon(s2, h2)) return;
     const u2 = x$1(t3.data) ? t3.data : null === (i4 = t3.data) || void 0 === i4 ? void 0 : i4.batch;
     if (x$1(u2) && u2.length > 1 && (null != a2 ? a2 : 0) > 16384) {
       const i5 = Math.ceil(u2.length / 2), e2 = (i6) => x$1(t3.data) ? i6 : Ci(Ci({}, t3.data), {}, { batch: i6 });
-      return Ah(Ci(Ci({}, t3), {}, { data: e2(u2.slice(0, i5)) })), void Ah(Ci(Ci({}, t3), {}, { data: e2(u2.slice(i5)) }));
+      return zh(Ci(Ci({}, t3), {}, { data: e2(u2.slice(0, i5)) })), void zh(Ci(Ci({}, t3), {}, { data: e2(u2.slice(i5)) }));
     }
-    Ze.warn(`Beacon of ~${null != a2 ? a2 : 0} bytes was rejected by the browser, falling back to ${r$1 ? "fetch" : "XHR"}`), r$1 ? Fh(Ci(Ci({}, t3), {}, { Ku: true })) : Ih(t3);
+    Ze.warn(`Beacon of ~${null != a2 ? a2 : 0} bytes was rejected by the browser, falling back to ${r$1 ? "fetch" : "XHR"}`), r$1 ? Uh(Ci(Ci({}, t3), {}, { Ku: true })) : Bh(t3);
   } catch (t4) {
     Ze.warn("Beacon send failed", t4);
   }
-}, Mh = (t3, i4, e2, s2) => {
+}, Hh = (t3, i4, e2, s2) => {
   const n2 = "query" === s2 ? "POST" === i4 ? "sent_at" : "_" : void 0;
-  return Sh(e2 === p$2.GZipJS ? $h(t3, "compression") : t3, Ci(Ci({}, n2 ? { [n2]: Date.now().toString() } : {}), e2 === p$2.GZipJS ? {} : { compression: e2 }));
-}, jh = (() => {
+  return Rh(e2 === p$2.GZipJS ? Oh(t3, "compression") : t3, Ci(Ci({}, n2 ? { [n2]: Date.now().toString() } : {}), e2 === p$2.GZipJS ? {} : { compression: e2 }));
+}, qh = (() => {
   const t3 = [];
-  return r$1 && t3.push({ transport: "fetch", method: Fh }), o$1 && t3.push({ transport: "XHR", method: Ih }), (null == e$2 ? void 0 : e$2.sendBeacon) && t3.push({ transport: "sendBeacon", method: Ah }), t3;
+  return r$1 && t3.push({ transport: "fetch", method: Uh }), o$1 && t3.push({ transport: "XHR", method: Bh }), (null == e$2 ? void 0 : e$2.sendBeacon) && t3.push({ transport: "sendBeacon", method: zh }), t3;
 })();
-let Dh = !_h && -1 === (null == h$2 ? void 0 : h$2.indexOf("MSIE")) && -1 === (null == h$2 ? void 0 : h$2.indexOf("Mozilla"));
-function Nh(t3, i4, e2) {
+let Wh = !Eh && -1 === (null == h$2 ? void 0 : h$2.indexOf("MSIE")) && -1 === (null == h$2 ? void 0 : h$2.indexOf("Mozilla"));
+function Vh(t3, i4, e2) {
   var s2, n2, r2, o2;
-  e2 && (i4 = Ci(Ci({}, i4), {}, { callback: (t4) => e2(t4) })), t3.__loaded ? Dh ? t3.__request_queue.push(i4) : t3.rateLimiter.isServerRateLimited(i4.batchKey) ? i4.fireCallbackOnDrop && (null === (r2 = i4.callback) || void 0 === r2 || r2.call(i4, { statusCode: 429 })) : (i4.transport = i4.transport || t3.config.api_transport, i4.headers = Ci(Ci({}, t3.config.request_headers), i4.headers), i4.compression = "best-available" === i4.compression ? null !== (s2 = t3.compression) && void 0 !== s2 ? s2 : i4.compressionFallback : i4.compression, (O$1(t3.config.disable_beacon) ? t3.config.__preview_disable_beacon : t3.config.disable_beacon) && (i4.disableTransport = ["sendBeacon"]), i4.fetchOptions = i4.fetchOptions || t3.config.fetch_options, null === (n2 = i4.onDispatch) || void 0 === n2 || n2.call(i4), ((t4, i5) => {
+  e2 && (i4 = Ci(Ci({}, i4), {}, { callback: (t4) => e2(t4) })), t3.__loaded ? Wh ? t3.__request_queue.push(i4) : t3.rateLimiter.isServerRateLimited(i4.batchKey) ? i4.fireCallbackOnDrop && (null === (r2 = i4.callback) || void 0 === r2 || r2.call(i4, { statusCode: 429 })) : (i4.transport = i4.transport || t3.config.api_transport, i4.headers = Ci(Ci({}, t3.config.request_headers), i4.headers), i4.compression = "best-available" === i4.compression ? null !== (s2 = t3.compression) && void 0 !== s2 ? s2 : i4.compressionFallback : i4.compression, (O$1(t3.config.disable_beacon) ? t3.config.__preview_disable_beacon : t3.config.disable_beacon) && (i4.disableTransport = ["sendBeacon"]), i4.fetchOptions = i4.fetchOptions || t3.config.fetch_options, null === (n2 = i4.onDispatch) || void 0 === n2 || n2.call(i4), ((t4, i5) => {
     var e3, s3, n3;
     const r3 = Ci(Ci({}, t4), {}, { callback: null != i5 ? i5 : (i6) => {
       var e4;
@@ -30041,8 +30089,8 @@ function Nh(t3, i4, e2) {
       var i6, e4;
       const s4 = (x$1(t5) ? t5 : [t5]).map((t6) => Ci(Ci({}, t6), t6.timestamp instanceof Date && !isNaN(t6.timestamp.getTime()) ? { timestamp: t6.timestamp.toISOString() } : {})), n4 = s4[0];
       return { api_key: null !== (i6 = null == n4 || null === (e4 = n4.properties) || void 0 === e4 ? void 0 : e4.token) && void 0 !== i6 ? i6 : null == n4 ? void 0 : n4.token, batch: s4, sent_at: (/* @__PURE__ */ new Date()).toISOString() };
-    })(r3.data) : "body" === r3.timestampMode && (r3.data = ((t5, i6 = (/* @__PURE__ */ new Date()).toISOString()) => x$1(t5) ? t5.map((t6) => Ci(Ci({}, t6), {}, { sent_at: i6 })) : Ci(Ci({}, t5), {}, { sent_at: i6 }))(r3.data))), r3.url = Mh(r3.url, r3.method, r3.compression, r3.timestampMode);
-    const l2 = jh.filter((t5) => !r3.disableTransport || !t5.transport || !r3.disableTransport.includes(t5.transport)), h2 = null !== (s3 = null === (n3 = (function(t5, i6) {
+    })(r3.data) : "body" === r3.timestampMode && (r3.data = ((t5, i6 = (/* @__PURE__ */ new Date()).toISOString()) => x$1(t5) ? t5.map((t6) => Ci(Ci({}, t6), {}, { sent_at: i6 })) : Ci(Ci({}, t5), {}, { sent_at: i6 }))(r3.data))), r3.url = Hh(r3.url, r3.method, r3.compression, r3.timestampMode);
+    const l2 = qh.filter((t5) => !r3.disableTransport || !t5.transport || !r3.disableTransport.includes(t5.transport)), h2 = null !== (s3 = null === (n3 = (function(t5, i6) {
       for (let e4 = 0; t5.length > e4; e4++) if (i6(t5[e4])) return t5[e4];
     })(l2, (t5) => t5.transport === o3)) || void 0 === n3 ? void 0 : n3.method) && void 0 !== s3 ? s3 : l2[0].method;
     if (!h2) throw new Error("No available transport method");
@@ -30051,25 +30099,25 @@ function Nh(t3, i4, e2) {
         h2(t5);
       } catch (t6) {
         var i6;
-        Oh(t6) ? Ze.warn(t6) : Ze.error(t6), null === (i6 = r3.callback) || void 0 === i6 || i6.call(r3, { statusCode: 0, error: t6 });
+        Nh(t6) ? Ze.warn(t6) : Ze.error(t6), null === (i6 = r3.callback) || void 0 === i6 || i6.call(r3, { statusCode: 0, error: t6 });
       }
     };
-    "sendBeacon" !== o3 && !r3.preferSyncCompression && r3.data && r3.compression === p$2.GZipJS && a$1 && "undefined" != typeof Promise && !wh ? Th(r3).then((t5) => {
+    "sendBeacon" !== o3 && !r3.preferSyncCompression && r3.data && r3.compression === p$2.GZipJS && a$1 && "undefined" != typeof Promise && !Ch ? Mh(r3).then((t5) => {
       u2(t5);
     }).catch((i6) => {
-      if (Pe(i6)) return wh = true, void u2(Ci(Ci({}, r3), {}, { compression: void 0, url: Mh(t4.url, t4.method, void 0, t4.timestampMode) }));
+      if (Pe(i6)) return Ch = true, void u2(Ci(Ci({}, r3), {}, { compression: void 0, url: Hh(t4.url, t4.method, void 0, t4.timestampMode) }));
       ((t5) => {
         if (!t5 || "object" != typeof t5) return false;
         const i7 = "name" in t5 ? String(t5.name) : "";
         return Pe(t5) || i7 === ke;
-      })(i6) && (wh = true), u2(r3);
+      })(i6) && (Ch = true), u2(r3);
     }) : u2(r3);
   })(i4, (s3, n3) => {
     var r3, o3, l2;
     t3.rateLimiter.checkForLimiting(s3), 400 > s3.statusCode && 0 !== s3.statusCode || null === (r3 = (o3 = t3.config).on_request_error) || void 0 === r3 || r3.call(o3, s3), e2 ? e2(s3, n3) : null === (l2 = i4.callback) || void 0 === l2 || l2.call(i4, s3);
   })) : i4.fireCallbackOnDrop && (null === (o2 = i4.callback) || void 0 === o2 || o2.call(i4, { statusCode: 0 }));
 }
-var Lh = class {
+var Gh = class {
   constructor(t3, i4) {
     this.Nh = true, this.jh = [], this.qh = Z((null == i4 ? void 0 : i4.flush_interval_ms) || 3e3, 250, 5e3, Ze.createLogger("flush interval"), 3e3), this.Bh = t3;
   }
@@ -30130,47 +30178,47 @@ var Lh = class {
     return this.jh = [], t3;
   }
 };
-const Bh = (t3, i4, e2) => {
+const Kh = (t3, i4, e2) => {
   try {
     i4(...e2);
   } catch (i5) {
     Ze.critical(`Error in "${t3}" event listener`, i5);
   }
 };
-var Uh = class {
+var Jh = class {
   on(t3, i4) {
     return this.El[t3] || (this.El[t3] = []), this.El[t3].push(i4), () => {
       this.El[t3] = this.El[t3].filter((t4) => t4 !== i4);
     };
   }
   emit(t3, i4) {
-    for (const e2 of this.El[t3] || []) Bh(t3, e2, [i4]);
-    for (const e2 of this.El["*"] || []) Bh(t3, e2, [t3, i4]);
+    for (const e2 of this.El[t3] || []) Kh(t3, e2, [i4]);
+    for (const e2 of this.El["*"] || []) Kh(t3, e2, [t3, i4]);
   }
   constructor() {
     this.El = {};
   }
 };
-const zh = ts("[SessionId]"), Hh = 864e5;
-function qh(t3) {
+const Yh = ts("[SessionId]"), Qh = 864e5;
+function Xh(t3) {
   var i4;
   return "reload" === (null === (i4 = t3.activation) || void 0 === i4 ? void 0 : i4.navigationType);
 }
-var Wh = class {
+var Zh = class {
   on(t3, i4) {
     return this.Jh.on(t3, i4);
   }
   constructor(t3, i4, e2) {
     var s2;
-    if (this.Zh = null, this.Kh = null, this.Yh = [], this.Xh = void 0, this.ed = false, this.Jh = new Uh(), this.nd = (t4, i5) => !(!j$1(t4) || !j$1(i5)) && Math.abs(t4 - i5) > this.sessionTimeoutMs, !t3.persistence) throw new Error("SessionIdManager requires a PostHogPersistence instance");
+    if (this.Zh = null, this.Kh = null, this.Yh = [], this.Xh = void 0, this.ed = false, this.Jh = new Jh(), this.nd = (t4, i5) => !(!j$1(t4) || !j$1(i5)) && Math.abs(t4 - i5) > this.sessionTimeoutMs, !t3.persistence) throw new Error("SessionIdManager requires a PostHogPersistence instance");
     if ("always" === t3.config.cookieless_mode) throw new Error('SessionIdManager cannot be used with cookieless_mode="always"');
     this.Y = t3.config, this.sd = t3.persistence, this.ri = void 0, this.Ge = void 0, this._sessionStartTimestamp = null, this.rd = void 0, this._sessionActivityTimestamp = null, this.od = i4 || Fr, this.ld = e2 || Fr;
     const n2 = this.Y.persistence_name || this.Y.token;
-    if (this._sessionTimeoutMs = 1e3 * Z(this.Y.session_idle_timeout_seconds || 1800, 60, 36e3, zh.createLogger("session_idle_timeout_seconds"), 1800), t3.register({ $configured_session_timeout_ms: this._sessionTimeoutMs }), this.ad(), this.ud = "ph_" + n2 + "_window_id", this.hd = "ph_" + n2 + "_primary_window_exists", this.dd()) {
+    if (this._sessionTimeoutMs = 1e3 * Z(this.Y.session_idle_timeout_seconds || 1800, 60, 36e3, Yh.createLogger("session_idle_timeout_seconds"), 1800), t3.register({ $configured_session_timeout_ms: this._sessionTimeoutMs }), this.ad(), this.ud = "ph_" + n2 + "_window_id", this.hd = "ph_" + n2 + "_primary_window_exists", this.dd()) {
       const t4 = io.$e(this.ud), i5 = io.$e(this.hd);
       t4 && !i5 ? this.ri = t4 : io.Ae(this.ud), io.Te(this.hd, true);
     }
-    (null === (s2 = this.Y.bootstrap) || void 0 === s2 ? void 0 : s2.sessionID) && this.setBootstrapSessionId(this.Y.bootstrap.sessionID), this.vd();
+    (null === (s2 = this.Y.bootstrap) || void 0 === s2 ? void 0 : s2.sessionID) && this.setBootstrapSessionId(this.Y.bootstrap.sessionID), this.fd();
   }
   get sessionTimeoutMs() {
     return this._sessionTimeoutMs;
@@ -30183,7 +30231,7 @@ var Wh = class {
   dd() {
     return "memory" !== this.Y.persistence && !this.sd.ao && io.Ce();
   }
-  fd(t3) {
+  vd(t3) {
     t3 !== this.ri && (this.ri = t3, this.dd() && io.Te(this.ud, t3));
   }
   pd() {
@@ -30226,7 +30274,7 @@ var Wh = class {
   peekSessionAndWindowId() {
     var t3;
     const i4 = this.sd.props[zn], e2 = Date.now();
-    if ("always" !== this.Y.cookieless_mode && !this.rd && this.ri && this.Ge && x$1(i4) && i4[1] === this.Ge && j$1(this._sessionStartTimestamp) && Math.abs(e2 - this._sessionStartTimestamp) <= Hh && !this.nd(e2, this.kd(null !== (t3 = i4[0]) && void 0 !== t3 ? t3 : 0))) return { sessionId: this.Ge, windowId: this.ri };
+    if ("always" !== this.Y.cookieless_mode && !this.rd && this.ri && this.Ge && x$1(i4) && i4[1] === this.Ge && j$1(this._sessionStartTimestamp) && Math.abs(e2 - this._sessionStartTimestamp) <= Qh && !this.nd(e2, this.kd(null !== (t3 = i4[0]) && void 0 !== t3 ? t3 : 0))) return { sessionId: this.Ge, windowId: this.ri };
   }
   resetSessionId() {
     this.Zh = null, this.rd = void 0, clearTimeout(this.xd), this.xd = void 0, this.md(null, null, null);
@@ -30240,9 +30288,9 @@ var Wh = class {
           if ("7" !== i6[12]) throw new Error("Not a UUIDv7");
           return parseInt(i6.substring(0, 12), 16);
         })(t4);
-        return e3 > i5 + 6e4 ? void zh.error("Bootstrap sessionID cannot be in the future") : e3;
+        return e3 > i5 + 6e4 ? void Yh.error("Bootstrap sessionID cannot be in the future") : e3;
       } catch (t5) {
-        return void zh.error("Invalid sessionID in bootstrap", t5);
+        return void Yh.error("Invalid sessionID in bootstrap", t5);
       }
     })(t3);
     return !O$1(e2) && (i4 ? this.rd = { sessionId: t3, sessionStartTimestamp: e2 } : this.md(t3, (/* @__PURE__ */ new Date()).getTime(), e2), true);
@@ -30250,9 +30298,9 @@ var Wh = class {
   destroy() {
     this.ed = true, this._d(), clearTimeout(this.xd), this.xd = void 0, this.Xh && t$1 && (t$1.removeEventListener(ur, this.Xh, { capture: false }), t$1.removeEventListener("pageswap", this.Xh), this.Xh = void 0), this.Yh = [];
   }
-  vd() {
+  fd() {
     this.Xh = (t3) => {
-      ("pageswap" !== t3.type || qh(t3)) && (this._d(), this.dd() && io.Ae(this.hd));
+      ("pageswap" !== t3.type || Xh(t3)) && (this._d(), this.dd() && io.Ae(this.hd));
     }, Er(t$1, "pageswap", this.Xh), Er(t$1, ur, this.Xh, { capture: false });
   }
   checkAndGetSessionAndWindowId(t3 = false, i4 = null, e2 = false) {
@@ -30266,17 +30314,17 @@ var Wh = class {
     let [, l2, a2] = this.wd();
     const h2 = !O$1(n2) && l2 !== n2, u2 = this.kd();
     let d2 = this.pd();
-    const c2 = this.rd, v2 = !!c2 && (c2.sessionStartTimestamp > s2 + 6e4 || s2 - c2.sessionStartTimestamp > Hh), f2 = c2 ? v2 : j$1(a2) && Math.abs(s2 - a2) > Hh;
+    const c2 = this.rd, v2 = !!c2 && (c2.sessionStartTimestamp > s2 + 6e4 || s2 - c2.sessionStartTimestamp > Qh), f2 = c2 ? v2 : j$1(a2) && Math.abs(s2 - a2) > Qh;
     let p2 = false, _2 = h2, g2 = !l2 || !!c2;
     const m2 = l2;
     let y2 = !g2 && !t3 && this.nd(s2, u2);
-    if (y2 && (y2 = this.Sd(s2), y2 || zh.info("cross-tab refresh kept the session alive", { sessionId: l2 }), [, l2, a2] = this.wd(), y2 || (g2 = !l2 || !!c2)), g2 || y2 || f2) {
+    if (y2 && (y2 = this.Sd(s2), y2 || Yh.info("cross-tab refresh kept the session alive", { sessionId: l2 }), [, l2, a2] = this.wd(), y2 || (g2 = !l2 || !!c2)), g2 || y2 || f2) {
       _2 = false;
       const t4 = c2 && !v2;
-      l2 = t4 ? c2.sessionId : this.od(), d2 = this.ld(), zh.info("new session ID assigned", { sessionId: l2, windowId: d2, bootstrapped: !!t4, changeReason: { noSessionId: g2, activityTimeout: y2, sessionPastMaximumLength: f2 } }), a2 = t4 ? c2.sessionStartTimestamp : s2, this.rd = void 0, p2 = true;
-    } else d2 || (d2 = this.ld(), p2 = true), _2 = _2 || l2 !== m2, _2 && (zh.info("adopted cross-tab session id", { sessionId: l2, windowId: d2 }), p2 = true);
+      l2 = t4 ? c2.sessionId : this.od(), d2 = this.ld(), Yh.info("new session ID assigned", { sessionId: l2, windowId: d2, bootstrapped: !!t4, changeReason: { noSessionId: g2, activityTimeout: y2, sessionPastMaximumLength: f2 } }), a2 = t4 ? c2.sessionStartTimestamp : s2, this.rd = void 0, p2 = true;
+    } else d2 || (d2 = this.ld(), p2 = true), _2 = _2 || l2 !== m2, _2 && (Yh.info("adopted cross-tab session id", { sessionId: l2, windowId: d2 }), p2 = true);
     const b2 = j$1(u2) && t3 && !f2 ? u2 : s2, w2 = j$1(a2) ? a2 : (/* @__PURE__ */ new Date()).getTime();
-    this.fd(d2), this.md(l2, b2, w2), t3 || this.ad();
+    this.vd(d2), this.md(l2, b2, w2), t3 || this.ad();
     const S2 = { noSessionId: g2, activityTimeout: y2, sessionPastMaximumLength: f2, crossTabAdoption: _2 };
     return p2 && this.Yh.forEach((t4) => t4(l2, d2, S2)), { sessionId: l2, windowId: d2, sessionStartTimestamp: w2, changeReason: p2 ? S2 : void 0, lastActivityTimestamp: u2 };
   }
@@ -30289,12 +30337,12 @@ var Wh = class {
     }, 1.1 * this.sessionTimeoutMs));
   }
 };
-const Vh = 18e5;
-function Gh(t3, i4) {
+const tu = 18e5;
+function iu(t3, i4) {
   const e2 = i4 - t3;
-  return e2 >= 0 && Vh >= e2;
+  return e2 >= 0 && tu >= e2;
 }
-var Kh = class {
+var eu = class {
   get $d() {
     const { token: t3, persistence_name: i4 } = this._instance.config;
     return "ph_replay_retry_" + JSON.stringify([t3, i4 || t3]);
@@ -30317,7 +30365,7 @@ var Kh = class {
     var i4, e2;
     if (this.Rd = true, !this.Cd()) return void this.clearStoredReplayHandoff();
     const s2 = null !== (i4 = this.Ed) && void 0 !== i4 ? i4 : io.$e(this.$d);
-    if (this.clearStoredReplayHandoff(), !(s2 && t3.batchGroup && s2.batchGroup === t3.batchGroup && s2.url === t3.url && M$2(s2.savedAt) && Gh(s2.savedAt, Date.now()) && M$2(s2.retryAt) && M$2(s2.retriesPerformedSoFar) && s2.retriesPerformedSoFar >= 1 && 10 >= s2.retriesPerformedSoFar && x$1(t3.data) && x$1(s2.data) && s2.data.length)) return;
+    if (this.clearStoredReplayHandoff(), !(s2 && t3.batchGroup && s2.batchGroup === t3.batchGroup && s2.url === t3.url && M$2(s2.savedAt) && iu(s2.savedAt, Date.now()) && M$2(s2.retryAt) && M$2(s2.retriesPerformedSoFar) && s2.retriesPerformedSoFar >= 1 && 10 >= s2.retriesPerformedSoFar && x$1(t3.data) && x$1(s2.data) && s2.data.length)) return;
     const n2 = null === (e2 = t3.data[0]) || void 0 === e2 ? void 0 : e2.properties;
     n2 && s2.data.every((t4) => {
       var i5, e3, s3, r2;
@@ -30327,12 +30375,12 @@ var Kh = class {
   constructor(t3) {
     if (this._instance = t3, this.Pd = false, this.Fd = 3e3, this.jh = [], this.Rd = false, this.Td = 0, this.Dd = (t4) => {
       var i4;
-      if (!qh(t4) || !this.jh.length || !this.Cd()) return;
+      if (!Xh(t4) || !this.jh.length || !this.Cd()) return;
       const e2 = null === (i4 = this._instance.sessionManager) || void 0 === i4 ? void 0 : i4.peekSessionAndWindowId();
       if (!e2) return;
       const s2 = this._instance.get_distinct_id(), n2 = Date.now();
       for (const { retryAt: t5, requestOptions: i5, savedAt: r2 } of this.jh) {
-        if (!O$1(r2) && !Gh(r2, n2)) continue;
+        if (!O$1(r2) && !iu(r2, n2)) continue;
         const { batchKey: o2, batchGroup: l2, url: a2, data: h2, retriesPerformedSoFar: u2, callback: d2 } = i5;
         if ("recordings" === o2 && l2 && x$1(h2) && h2.length && !d2 && h2.every((t6) => {
           var i6, n3, r3;
@@ -30340,11 +30388,11 @@ var Kh = class {
         }) && h2.some(({ properties: t6 }) => {
           const i6 = t6.$snapshot_data;
           return x$1(i6) && i6.some((t7) => 2 === (null == t7 ? void 0 : t7.type));
-        })) return void to(this.$d, { batchGroup: l2, url: $h(a2, "retry_count"), data: h2, retriesPerformedSoFar: u2, retryAt: t5, savedAt: null != r2 ? r2 : n2 }, 262144);
+        })) return void to(this.$d, { batchGroup: l2, url: Oh(a2, "retry_count"), data: h2, retriesPerformedSoFar: u2, retryAt: t5, savedAt: null != r2 ? r2 : n2 }, 262144);
       }
     }, this.jh = [], this.Ld = true, this.Cd(true)) {
-      const t4 = io.$e(this.$d), i4 = Date.now(), e2 = this.Cd(), s2 = M$2(null == t4 ? void 0 : t4.savedAt) && Gh(t4.savedAt, i4);
-      (!e2 || t4 && !s2) && this.clearStoredReplayHandoff(), !e2 && s2 && (this.Ed = t4, this.Id = setTimeout(() => this.Md(), t4.savedAt + Vh - i4));
+      const t4 = io.$e(this.$d), i4 = Date.now(), e2 = this.Cd(), s2 = M$2(null == t4 ? void 0 : t4.savedAt) && iu(t4.savedAt, i4);
+      (!e2 || t4 && !s2) && this.clearStoredReplayHandoff(), !e2 && s2 && (this.Ed = t4, this.Id = setTimeout(() => this.Md(), t4.savedAt + tu - i4));
     } else this.clearStoredReplayHandoff();
     this.resume();
   }
@@ -30363,9 +30411,9 @@ var Kh = class {
   }
   retriableRequest(t3, i4, e2) {
     const s2 = t3.retriesPerformedSoFar, n2 = Ci({}, t3);
-    delete n2.retriesPerformedSoFar, this.Rd || "recordings" !== n2.batchKey || i4 || this.Ad(n2), j$1(s2) && (n2.url = Sh(n2.url, { retry_count: s2 }));
+    delete n2.retriesPerformedSoFar, this.Rd || "recordings" !== n2.batchKey || i4 || this.Ad(n2), j$1(s2) && (n2.url = Rh(n2.url, { retry_count: s2 }));
     const r2 = this.Td;
-    Nh(this._instance, i4 ? Ci(Ci({}, n2), {}, { transport: i4 }) : n2, (t4, i5) => {
+    Vh(this._instance, i4 ? Ci(Ci({}, n2), {}, { transport: i4 }) : n2, (t4, i5) => {
       var o2;
       if ("recordings" !== n2.batchKey || r2 === this.Td) {
         if (200 !== t4.statusCode && (400 > t4.statusCode || t4.statusCode >= 500)) {
@@ -30380,7 +30428,7 @@ var Kh = class {
     const s2 = t3.retriesPerformedSoFar || 0;
     t3.retriesPerformedSoFar = s2 + 1;
     const n2 = Math.max((function(t4) {
-      const i5 = 3e3 * Math.pow(2, t4), e3 = i5 / 2, s3 = Math.min(Vh, i5), n3 = (Math.random() - 0.5) * (s3 - e3);
+      const i5 = 3e3 * Math.pow(2, t4), e3 = i5 / 2, s3 = Math.min(tu, i5), n3 = (Math.random() - 0.5) * (s3 - e3);
       return Math.ceil(s3 + n3);
     })(s2), null != i4 ? i4 : 0), r2 = Date.now() + n2;
     this.jh.push({ retryAt: r2, requestOptions: t3, savedAt: e2 });
@@ -30409,7 +30457,7 @@ var Kh = class {
     }
     this.jh = [];
   }
-}, Jh = class {
+}, su = class {
   constructor(t3) {
     this._instance = t3, this.zd = false, this.Hd = () => {
       if (this.zd) {
@@ -30481,15 +30529,15 @@ var Kh = class {
     return this.Kd("x");
   }
 };
-const Yh = (t3) => sa(null == t3 ? void 0 : t3.config.mask_personal_data_properties, null == t3 ? void 0 : t3.config.custom_personal_data_properties, null == t3 ? void 0 : t3.config.disable_capture_url_hashes);
-var Qh = class {
+const nu = (t3) => da(null == t3 ? void 0 : t3.config.mask_personal_data_properties, null == t3 ? void 0 : t3.config.custom_personal_data_properties, null == t3 ? void 0 : t3.config.disable_capture_url_hashes);
+var ru = class {
   constructor(t3, i4, e2, s2) {
     this.ii = (t4) => {
       const i5 = this.Yd();
       if (i5 && i5.sessionId === t4) return;
       const e3 = { sessionId: t4, props: this.Xd(this._instance) };
       this.sd.register({ [Jn]: e3 });
-    }, this._instance = t3, this.tv = i4, this.sd = e2, this.Xd = s2 || Yh, this.tv.onSessionId(this.ii);
+    }, this._instance = t3, this.tf = i4, this.sd = e2, this.Xd = s2 || nu, this.tf.onSessionId(this.ii);
   }
   Yd() {
     return this.sd.props[Jn];
@@ -30497,7 +30545,7 @@ var Qh = class {
   getSetOnceProps() {
     var t3;
     const i4 = null === (t3 = this.Yd()) || void 0 === t3 ? void 0 : t3.props;
-    return i4 ? "r" in i4 ? na(i4, this._instance.config.disable_capture_url_hashes, this._instance.config.mask_personal_data_properties, this._instance.config.custom_personal_data_properties) : { $referring_domain: i4.referringDomain, $pathname: i4.initialPathName, utm_source: i4.utm_source, utm_campaign: i4.utm_campaign, utm_medium: i4.utm_medium, utm_content: i4.utm_content, utm_term: i4.utm_term } : {};
+    return i4 ? "r" in i4 ? ca(i4, this._instance.config.disable_capture_url_hashes, this._instance.config.mask_personal_data_properties, this._instance.config.custom_personal_data_properties) : { $referring_domain: i4.referringDomain, $pathname: i4.initialPathName, utm_source: i4.utm_source, utm_campaign: i4.utm_campaign, utm_medium: i4.utm_medium, utm_content: i4.utm_content, utm_term: i4.utm_term } : {};
   }
   getSessionProps() {
     const t3 = {};
@@ -30506,7 +30554,7 @@ var Qh = class {
     }), t3;
   }
 };
-const Xh = Object.freeze(["2026-08-30", "2026-08-29", "2026-06-25", "2026-05-30", "2026-01-30", "2025-11-30", "2025-05-24"]), Zh = function(t3, i4) {
+const ou = Object.freeze(["2026-08-30", "2026-08-29", "2026-06-25", "2026-05-30", "2026-01-30", "2025-11-30", "2025-05-24"]), lu = function(t3, i4) {
   if (!t3) return false;
   const e2 = t3.userAgent;
   if (e2 && X$1(e2, i4)) return true;
@@ -30517,8 +30565,8 @@ const Xh = Object.freeze(["2026-08-30", "2026-08-29", "2026-06-25", "2026-05-30"
   }
   return !!t3.webdriver;
 };
-function tu() {
-  return (tu = J$1(function* () {
+function au() {
+  return (au = J$1(function* () {
     const t3 = null == e$2 ? void 0 : e$2.userAgentData;
     if (null == t3 ? void 0 : t3.getHighEntropyValues) try {
       const i4 = yield t3.getHighEntropyValues(["model"]), e2 = null == i4 ? void 0 : i4.model;
@@ -30528,13 +30576,13 @@ function tu() {
     }
   })).apply(this, arguments);
 }
-function iu(t3, i4, e2) {
-  return Hl({ distinct_id: t3, userPropertiesToSet: i4, userPropertiesToSetOnce: e2 });
+function hu(t3, i4, e2) {
+  return Ql({ distinct_id: t3, userPropertiesToSet: i4, userPropertiesToSetOnce: e2 });
 }
-const eu = "custom", su = "i.posthog.com", nu = /^\/static\//, ru = ["/s/", "/e/", "/i/", "/api/conversations/v1/widget/"];
-var ou = class {
+const uu = "custom", du = "i.posthog.com", cu = /^\/static\//, vu = ["/s/", "/e/", "/i/", "/api/conversations/v1/widget/"];
+var fu = class {
   constructor(t3) {
-    this.ev = {}, this.instance = t3;
+    this.ef = {}, this.instance = t3;
   }
   get apiHost() {
     const t3 = this.instance.config.api_host.trim().replace(/\/$/, "");
@@ -30547,61 +30595,61 @@ var ou = class {
   get uiHost() {
     var t3;
     let i4 = null === (t3 = this.instance.config.ui_host) || void 0 === t3 ? void 0 : t3.replace(/\/$/, "");
-    return i4 || (i4 = this.apiHost.replace(`.${su}`, ".posthog.com")), "https://app.posthog.com" === i4 ? "https://us.posthog.com" : i4;
+    return i4 || (i4 = this.apiHost.replace(`.${du}`, ".posthog.com")), "https://app.posthog.com" === i4 ? "https://us.posthog.com" : i4;
   }
   get region() {
-    return this.ev[this.apiHost] || (this.ev[this.apiHost] = /https:\/\/(app|us|us-assets)(\.i)?\.posthog\.com/i.test(this.apiHost) ? "us" : /https:\/\/(eu|eu-assets)(\.i)?\.posthog\.com/i.test(this.apiHost) ? "eu" : eu), this.ev[this.apiHost];
+    return this.ef[this.apiHost] || (this.ef[this.apiHost] = /https:\/\/(app|us|us-assets)(\.i)?\.posthog\.com/i.test(this.apiHost) ? "us" : /https:\/\/(eu|eu-assets)(\.i)?\.posthog\.com/i.test(this.apiHost) ? "eu" : uu), this.ef[this.apiHost];
   }
-  iv(t3) {
-    if (!nu.test(t3)) return;
+  if(t3) {
+    if (!cu.test(t3)) return;
     const i4 = this.instance.config.asset_host;
     return "string" == typeof i4 && i4.trim().replace(/\/$/, "") || void 0;
   }
-  nv(t3) {
-    const i4 = Al$1(t3);
+  nf(t3) {
+    const i4 = zl(t3);
     return i4 ? i4.protocol + "//" + i4.host + i4.pathname : void 0;
   }
-  sv(t3, i4, e2) {
+  sf(t3, i4, e2) {
     if ("ui" === t3) return e2;
     let s2 = e2;
     const n2 = this.instance.config.rewriteRequestPath;
     if (n2) {
       var r2;
-      const t4 = (null === (r2 = Al$1(e2)) || void 0 === r2 ? void 0 : r2.href) || e2;
+      const t4 = (null === (r2 = zl(e2)) || void 0 === r2 ? void 0 : r2.href) || e2;
       s2 = n2(new URL(t4)).toString();
     }
-    if (n2 && "api" === t3 && ru.some((t4) => 0 === i4.indexOf(t4))) {
-      const t4 = this.nv(s2);
+    if (n2 && "api" === t3 && vu.some((t4) => 0 === i4.indexOf(t4))) {
+      const t4 = this.nf(s2);
       if (t4) {
         const i5 = this.apiHost;
-        let e3 = this.rv;
-        (null == e3 ? void 0 : e3.apiHost) === i5 && e3.rewriteRequestPath === n2 || (e3 = { apiHost: i5, rewriteRequestPath: n2, urls: /* @__PURE__ */ new Set() }, this.rv = e3), e3.urls.add(t4);
+        let e3 = this.rf;
+        (null == e3 ? void 0 : e3.apiHost) === i5 && e3.rewriteRequestPath === n2 || (e3 = { apiHost: i5, rewriteRequestPath: n2, urls: /* @__PURE__ */ new Set() }, this.rf = e3), e3.urls.add(t4);
       }
     }
     return s2;
   }
   isIngestionEndpoint(t3) {
-    const i4 = this.rv, e2 = this.nv(t3);
+    const i4 = this.rf, e2 = this.nf(t3);
     return (null == i4 ? void 0 : i4.apiHost) === this.apiHost && i4.rewriteRequestPath === this.instance.config.rewriteRequestPath && !!e2 && i4.urls.has(e2);
   }
   endpointFor(t3, i4 = "") {
-    if (i4 && (i4 = "/" === i4[0] ? i4 : `/${i4}`), "ui" === t3) return this.sv(t3, i4, this.uiHost + i4);
-    if ("flags" === t3) return this.sv(t3, i4, this.flagsApiHost + i4);
+    if (i4 && (i4 = "/" === i4[0] ? i4 : `/${i4}`), "ui" === t3) return this.sf(t3, i4, this.uiHost + i4);
+    if ("flags" === t3) return this.sf(t3, i4, this.flagsApiHost + i4);
     if ("assets" === t3) {
-      const e3 = this.iv(i4);
-      if (e3) return this.sv(t3, i4, `${e3}${i4}`);
+      const e3 = this.if(i4);
+      if (e3) return this.sf(t3, i4, `${e3}${i4}`);
     }
-    if (this.region === eu) return this.sv(t3, i4, this.apiHost + i4);
-    const e2 = su + i4;
+    if (this.region === uu) return this.sf(t3, i4, this.apiHost + i4);
+    const e2 = du + i4;
     switch (t3) {
       case "assets":
-        return this.sv(t3, i4, `https://${this.region}-assets.${e2}`);
+        return this.sf(t3, i4, `https://${this.region}-assets.${e2}`);
       case "api":
-        return this.sv(t3, i4, `https://${this.region}.${e2}`);
+        return this.sf(t3, i4, `https://${this.region}.${e2}`);
     }
   }
 };
-const lu = ts("[Surveys]"), au = (t3) => {
+const pu = ts("[Surveys]"), _u = (t3) => {
   try {
     const i4 = ((t4) => ((t5, i5) => `seenSurvey_${(function(t6) {
       return t6.current_iteration && t6.current_iteration > 0 ? `${t6.id}_${t6.current_iteration}` : t6.id;
@@ -30609,17 +30657,17 @@ const lu = ts("[Surveys]"), au = (t3) => {
     if (localStorage.getItem(i4)) return;
     localStorage.setItem(i4, "true");
   } catch (t4) {
-    lu.error("Failed to persist survey seen state", t4);
+    pu.error("Failed to persist survey seen state", t4);
   }
-}, hu = [ka$1.Popover, ka$1.Widget, ka$1.API], uu = { ignoreConditions: false, ignoreDelay: false, displayType: Ra.Popover }, du = ts("[PostHog ExternalIntegrations]"), cu = { intercom: "intercom-integration", crispChat: "crisp-chat-integration" };
-var vu = class {
+}, gu = [Fa.Popover, Fa.Widget, Fa.API], mu = { ignoreConditions: false, ignoreDelay: false, displayType: La.Popover }, yu = ts("[PostHog ExternalIntegrations]"), bu = { intercom: "intercom-integration", crispChat: "crisp-chat-integration" };
+var wu = class {
   constructor(t3) {
     this._instance = t3;
   }
   oc(t3, i4) {
     var e2;
     null === (e2 = ns(this._instance)) || void 0 === e2 || e2(this._instance, t3, (t4) => {
-      if (t4) return du.error("failed to load script", t4);
+      if (t4) return yu.error("failed to load script", t4);
       i4();
     });
   }
@@ -30627,13 +30675,13 @@ var vu = class {
     var t3;
     for (const [n2, r2] of Object.entries(null !== (t3 = this._instance.config.integrations) && void 0 !== t3 ? t3 : {})) {
       var i4, e2, s2;
-      r2 && !(null === (i4 = d$2.__PosthogExtensions__) || void 0 === i4 || null === (i4 = i4.integrations) || void 0 === i4 ? void 0 : i4[n2]) && this.oc(cu[n2], () => {
+      r2 && !(null === (i4 = d$2.__PosthogExtensions__) || void 0 === i4 || null === (i4 = i4.integrations) || void 0 === i4 ? void 0 : i4[n2]) && this.oc(bu[n2], () => {
         var t4;
         null === (t4 = d$2.__PosthogExtensions__) || void 0 === t4 || null === (t4 = t4.integrations) || void 0 === t4 || null === (t4 = t4[n2]) || void 0 === t4 || t4.start(this._instance);
       }), !r2 && (null === (e2 = d$2.__PosthogExtensions__) || void 0 === e2 || null === (e2 = e2.integrations) || void 0 === e2 ? void 0 : e2[n2]) && (null === (s2 = d$2.__PosthogExtensions__) || void 0 === s2 || null === (s2 = s2.integrations) || void 0 === s2 || null === (s2 = s2[n2]) || void 0 === s2 || s2.stop());
     }
   }
-}, fu = class {
+}, $u = class {
   constructor(t3) {
     this.disabled = false === t3;
     const i4 = P$2(t3) ? t3 : {};
@@ -30661,11 +30709,11 @@ var vu = class {
     return false;
   }
 };
-const pu = () => typeof window > "u" ? void 0 : window, _u = () => typeof document > "u" ? void 0 : document, gu = "$copy_autocapture", mu = ["password", "hidden", "file", "checkbox", "button", "submit", "reset", "image"], yu = ts("[AutoCapture]");
-function bu(t3, i4) {
+const Su = () => typeof window > "u" ? void 0 : window, Eu = () => typeof document > "u" ? void 0 : document, ku = "$copy_autocapture", xu = ["password", "hidden", "file", "checkbox", "button", "submit", "reset", "image"], Tu = ts("[AutoCapture]");
+function Pu(t3, i4) {
   return i4.length > t3 ? i4.slice(0, t3) + "..." : i4;
 }
-function wu(t3) {
+function Cu(t3) {
   if (t3.previousElementSibling) return t3.previousElementSibling;
   let i4 = t3;
   do {
@@ -30673,7 +30721,7 @@ function wu(t3) {
   } while (i4 && !lo(i4));
   return i4;
 }
-function $u(t3, { e: i4, maskAllElementAttributes: e2, maskAllText: s2, elementAttributeIgnoreList: n2, elementsChainAsString: r2, disableCaptureUrlHashes: o2 }) {
+function Ou$1(t3, { e: i4, maskAllElementAttributes: e2, maskAllText: s2, elementAttributeIgnoreList: n2, elementsChainAsString: r2, disableCaptureUrlHashes: o2 }) {
   var l2, a2;
   if (!lo(t3)) return { props: {} };
   const h2 = [t3], u2 = /* @__PURE__ */ new Set([t3]);
@@ -30684,51 +30732,51 @@ function $u(t3, { e: i4, maskAllElementAttributes: e2, maskAllText: s2, elementA
     u2.add(i5), h2.push(i5), d2 = i5;
   }
   const c2 = "click" === i4.type && "http://www.w3.org/2000/svg" === t3.namespaceURI ? h2.findIndex((t4) => ao(t4, "button") || ao(t4, "a")) : -1;
-  c2 > 0 && (s2 = s2 || h2.slice(0, c2 + 1).some((t4) => !zo(t4) || Ho(t4)));
+  c2 > 0 && (s2 = s2 || h2.slice(0, c2 + 1).some((t4) => !Yo(t4) || Qo(t4)));
   const v2 = [], f2 = {};
   let p2, _2 = false, g2 = false;
   if (_r(h2, (t4) => {
-    const i5 = zo(t4);
-    if (i5 && ao(t4, "a") && !Ho(t4) && !e2 && !(null == n2 ? void 0 : n2.includes("href"))) {
+    const i5 = Yo(t4);
+    if (i5 && ao(t4, "a") && !Qo(t4) && !e2 && !(null == n2 ? void 0 : n2.includes("href"))) {
       const e3 = t4.getAttribute("href");
-      _2 = !!(i5 && e3 && vl$1(e3)) && (o2 ? wi$1(e3) : e3);
+      _2 = !!(i5 && e3 && wl$1(e3)) && (o2 ? wi$1(e3) : e3);
     }
     m$2(fo(t4), "ph-no-capture") && (g2 = true), v2.push((function(t5, i6, e3, s3, n3 = false) {
       var r3;
       const o3 = t5.tagName.toLowerCase(), l3 = { tag_name: o3 };
-      bo.indexOf(o3) > -1 && !e3 && (l3.$el_text = "a" === o3.toLowerCase() || "button" === o3.toLowerCase() ? bu(1024, fl(t5)) : bu(1024, _o(t5)));
+      bo.indexOf(o3) > -1 && !e3 && (l3.$el_text = "a" === o3.toLowerCase() || "button" === o3.toLowerCase() ? Pu(1024, $l(t5)) : Pu(1024, _o(t5)));
       const a3 = fo(t5);
-      !i6 && !(null == s3 ? void 0 : s3.includes("class")) && a3.length > 0 && vl$1(null !== (r3 = t5.getAttribute("class")) && void 0 !== r3 ? r3 : "") && (l3.classes = a3.filter(function(t6) {
+      !i6 && !(null == s3 ? void 0 : s3.includes("class")) && a3.length > 0 && wl$1(null !== (r3 = t5.getAttribute("class")) && void 0 !== r3 ? r3 : "") && (l3.classes = a3.filter(function(t6) {
         return "" !== t6;
       }));
-      const h3 = Ho(t5);
+      const h3 = Qo(t5);
       _r(Uo(t5) ? [] : t5.attributes, function(t6) {
         var e4;
-        if ((!h3 || -1 !== ["name", "id", "class", "aria-label"].indexOf(t6.name)) && !(null == s3 ? void 0 : s3.includes(t6.name)) && !i6 && vl$1(t6.value) && (!R(e4 = t6.name) || "_ngcontent" !== e4.substring(0, 10) && "_nghost" !== e4.substring(0, 7))) {
+        if ((!h3 || -1 !== ["name", "id", "class", "aria-label"].indexOf(t6.name)) && !(null == s3 ? void 0 : s3.includes(t6.name)) && !i6 && wl$1(t6.value) && (!R(e4 = t6.name) || "_ngcontent" !== e4.substring(0, 10) && "_nghost" !== e4.substring(0, 7))) {
           let i7 = t6.value;
-          "class" === t6.name && (i7 = co(i7).join(" ")), l3["attr__" + t6.name] = bu(1024, "href" === t6.name && n3 ? wi$1(i7) : i7);
+          "class" === t6.name && (i7 = co(i7).join(" ")), l3["attr__" + t6.name] = Pu(1024, "href" === t6.name && n3 ? wi$1(i7) : i7);
         }
       });
       let u3 = 1, d3 = 1, c3 = t5;
-      for (; c3 = wu(c3); ) u3++, c3.tagName === t5.tagName && d3++;
+      for (; c3 = Cu(c3); ) u3++, c3.tagName === t5.tagName && d3++;
       return l3.nth_child = u3, l3.nth_of_type = d3, l3;
     })(t4, e2, s2, n2, o2)), _r((function(t5) {
-      if (!zo(t5)) return {};
+      if (!Yo(t5)) return {};
       const i6 = {};
       return _r(t5.attributes, function(t6) {
         if (t6.name && 0 === t6.name.indexOf("data-ph-capture-attribute")) {
           const e3 = t6.name.replace("data-ph-capture-attribute-", ""), s3 = t6.value;
-          e3 && s3 && vl$1(s3) && (i6[e3] = s3);
+          e3 && s3 && wl$1(s3) && (i6[e3] = s3);
         }
       }), i6;
     })(t4), (t5, i6) => {
       ({}).hasOwnProperty.call(f2, i6) || (f2[i6] = t5);
     });
   }), g2) return { props: {}, explicitNoCapture: g2 };
-  if (c2 > 0 && (t3 = h2[c2], v2.splice(0, c2)), s2 || (v2[0].$el_text = ao(t3, "a") || ao(t3, "button") ? fl(t3) : _o(t3)), _2) {
+  if (c2 > 0 && (t3 = h2[c2], v2.splice(0, c2)), s2 || (v2[0].$el_text = ao(t3, "a") || ao(t3, "button") ? $l(t3) : _o(t3)), _2) {
     var y2, b2;
     v2[0].attr__href = _2;
-    const t4 = null === (y2 = Al$1(_2)) || void 0 === y2 ? void 0 : y2.host, i5 = null === (b2 = pu()) || void 0 === b2 || null === (b2 = b2.location) || void 0 === b2 ? void 0 : b2.host;
+    const t4 = null === (y2 = zl(_2)) || void 0 === y2 ? void 0 : y2.host, i5 = null === (b2 = Su()) || void 0 === b2 || null === (b2 = b2.location) || void 0 === b2 ? void 0 : b2.host;
     t4 && i5 && t4 !== i5 && (p2 = _2);
   }
   return { props: gr((S2 = i4.type, { $event_type: S2, $ce_version: 1 }), r2 ? {} : { $elements: v2 }, { $elements_chain: (w2 = v2, x$1(w2) ? (function(t4) {
@@ -30742,32 +30790,32 @@ function $u(t3, { e: i4, maskAllElementAttributes: e2, maskAllText: s2, elementA
       const n3 = Ci(Ci(Ci(Ci({}, t5.text ? { text: t5.text } : {}), {}, { "nth-child": null !== (i5 = t5.nth_child) && void 0 !== i5 ? i5 : 0, "nth-of-type": null !== (e3 = t5.nth_of_type) && void 0 !== e3 ? e3 : 0 }, t5.href ? { href: t5.href } : {}), t5.attr_id ? { attr_id: t5.attr_id } : {}), t5.attributes), r3 = {};
       return mr(n3).sort(([t6], [i6]) => (function(t7, i7) {
         return i7 > t7 ? -1 : t7 > i7 ? 1 : 0;
-      })(t6, i6)).forEach(([t6, i6]) => r3[_l$1(t6.toString())] = _l$1(i6.toString())), s3 += ":", s3 += mr(r3).map(([t6, i6]) => `${t6}="${i6}"`).join(""), s3;
+      })(t6, i6)).forEach(([t6, i6]) => r3[El$1(t6.toString())] = El$1(i6.toString())), s3 += ":", s3 += mr(r3).map(([t6, i6]) => `${t6}="${i6}"`).join(""), s3;
     }).join(";");
   })((function(t4) {
     return t4.map((t5) => {
       var i5, e3;
-      const s3 = { text: null === (i5 = t5.$el_text) || void 0 === i5 ? void 0 : i5.slice(0, 400), tag_name: t5.tag_name, href: null === (e3 = t5.attr__href) || void 0 === e3 ? void 0 : e3.slice(0, 2048), attr_class: gl$1(t5), attr_id: t5.attr__id, nth_child: t5.nth_child, nth_of_type: t5.nth_of_type, attributes: {} };
+      const s3 = { text: null === (i5 = t5.$el_text) || void 0 === i5 ? void 0 : i5.slice(0, 400), tag_name: t5.tag_name, href: null === (e3 = t5.attr__href) || void 0 === e3 ? void 0 : e3.slice(0, 2048), attr_class: kl$1(t5), attr_id: t5.attr__id, nth_child: t5.nth_child, nth_of_type: t5.nth_of_type, attributes: {} };
       return mr(t5).filter(([t6]) => 0 === t6.indexOf("attr__")).forEach(([t6, i6]) => s3.attributes[t6] = i6), s3;
     });
   })(w2)) : "") }, (null === (l2 = v2[0]) || void 0 === l2 ? void 0 : l2.$el_text) ? { $el_text: null === (a2 = v2[0]) || void 0 === a2 ? void 0 : a2.$el_text } : {}, p2 && "click" === i4.type ? { $external_click_url: p2 } : {}, f2), target: t3 };
   var w2, S2;
 }
-const Su = "autocapture";
-var Eu = class {
+const Ru = "autocapture";
+var Iu = class {
   Eu() {
     this.Au = void 0, clearTimeout(this.Ru), this.Ru = void 0;
   }
   Ou(t3) {
     var i4;
-    if (!zo(t3)) return true;
+    if (!Yo(t3)) return true;
     const e2 = null !== (i4 = this.Pu().css_selector_ignorelist) && void 0 !== i4 ? i4 : Eo, s2 = /* @__PURE__ */ new Set();
     let n2 = t3;
     for (; n2; ) {
       if (s2.size >= 1e3 || s2.has(n2)) return true;
       s2.add(n2);
       const t4 = n2, i5 = fo(t4);
-      if (m$2(i5, "ph-no-capture") || m$2(i5, "ph-sensitive") || Ho(t4) || e2.some((i6) => wo(t4, i6))) return true;
+      if (m$2(i5, "ph-no-capture") || m$2(i5, "ph-sensitive") || Qo(t4) || e2.some((i6) => wo(t4, i6))) return true;
       const r2 = n2.assignedSlot || n2.parentNode;
       n2 = uo(r2) ? r2.host : r2 && lo(r2) ? r2 : null;
     }
@@ -30793,24 +30841,24 @@ var Eu = class {
       var n2, r2, o2;
       if (e2.excluded) return null;
       const t4 = null !== (n2 = this.Pu().css_selector_ignorelist) && void 0 !== n2 ? n2 : Eo;
-      return [s2, null === (r2 = _u()) || void 0 === r2 ? void 0 : r2.documentElement, null === (o2 = _u()) || void 0 === o2 ? void 0 : o2.body].some((i5) => {
+      return [s2, null === (r2 = Eu()) || void 0 === r2 ? void 0 : r2.documentElement, null === (o2 = Eu()) || void 0 === o2 ? void 0 : o2.body].some((i5) => {
         if (!i5) return false;
         const e3 = fo(i5);
-        return m$2(e3, "ph-no-capture") || m$2(e3, "ph-sensitive") || !zo(i5) || Ho(i5) || t4.some((t5) => wo(i5, t5));
+        return m$2(e3, "ph-no-capture") || m$2(e3, "ph-sensitive") || !Yo(i5) || Qo(i5) || t4.some((t5) => wo(i5, t5));
       }) ? null : e2.target;
     }
   }
   constructor(t3) {
-    this.iu = t3, this.name = Su, this.Lu = false, this.Nu = null, this.ju = false, this.qu = /* @__PURE__ */ new Map(), this.Bu = false, this.Y = { enabled: false, rageclick: false, maskAllElementAttributes: false, maskAllText: false, disableCaptureUrlHashes: false, remoteRequestsDisabled: false }, this.mo = false, this.iu.refresh(this.Y), this.rageclicks = new fu(this.Y.rageclick), this.zu = null;
+    this.iu = t3, this.name = Ru, this.Lu = false, this.Nu = null, this.ju = false, this.qu = /* @__PURE__ */ new Map(), this.Bu = false, this.Y = { enabled: false, rageclick: false, maskAllElementAttributes: false, maskAllText: false, disableCaptureUrlHashes: false, remoteRequestsDisabled: false }, this.mo = false, this.iu.refresh(this.Y), this.rageclicks = new $u(this.Y.rageclick), this.zu = null;
   }
   setup(t3) {
     this.Hu(), this.Xa = t3;
     const i4 = t3.onRemoteConfig(this.onRemoteConfig.bind(this));
-    this.mo ? i4.dispose() : (this.fu = i4, this.startIfEnabled());
+    this.mo ? i4.dispose() : (this.vu = i4, this.startIfEnabled());
   }
   dispose() {
     var t3;
-    this.mo || (this.mo = true, this.Xa = void 0, null === (t3 = this.fu) || void 0 === t3 || t3.dispose(), this.fu = void 0, this.qu.clear(), this.zu = null, this.Uu());
+    this.mo || (this.mo = true, this.Xa = void 0, null === (t3 = this.vu) || void 0 === t3 || t3.dispose(), this.vu = void 0, this.qu.clear(), this.zu = null, this.Uu());
   }
   Pu() {
     return this.iu.refresh(this.Y), this.Y;
@@ -30820,8 +30868,8 @@ var Eu = class {
     return this.Pu(), this.Y.url_allowlist = null === (t3 = this.Y.url_allowlist) || void 0 === t3 ? void 0 : t3.map((t4) => new RegExp(t4)), this.Y.url_ignorelist = null === (i4 = this.Y.url_ignorelist) || void 0 === i4 ? void 0 : i4.map((t4) => new RegExp(t4)), this.Y;
   }
   Wu() {
-    const t3 = pu(), i4 = _u();
-    if (!this.isBrowserSupported()) return void yu.info("Disabling Automatic Event Collection because this browser is not supported");
+    const t3 = Su(), i4 = Eu();
+    if (!this.isBrowserSupported()) return void Tu.info("Disabling Automatic Event Collection because this browser is not supported");
     if (!t3 || !i4) return;
     this.Vu = t3, this.Gu = i4;
     const e2 = this.Qu = (i5) => {
@@ -30833,7 +30881,7 @@ var Eu = class {
         if (F$1(t4)) return;
         this.Ju(i5, "$autocapture", t4);
       } catch (t4) {
-        yu.error("Failed to capture event", t4);
+        Tu.error("Failed to capture event", t4);
       }
     };
     if (Er(t3, "blur", e2), Er(i4, "submit", e2, { capture: true }), Er(i4, "change", e2, { capture: true }), Er(i4, "click", e2, { capture: true }), _r(["pointerdown", "pointermove", "pointerup", "pointercancel"], (t4) => {
@@ -30842,9 +30890,9 @@ var Eu = class {
       const e3 = this.Zu = (i5) => {
         i5 = i5 || (null == t3 ? void 0 : t3.event);
         try {
-          this.Ju(i5, gu);
+          this.Ju(i5, ku);
         } catch (t4) {
-          yu.error("Failed to capture clipboard event", t4);
+          Tu.error("Failed to capture clipboard event", t4);
         }
       };
       Er(i4, "copy", e3, { capture: true }), Er(i4, "cut", e3, { capture: true }), Er(i4, "paste", e3, { capture: true });
@@ -30881,7 +30929,7 @@ var Eu = class {
     const s2 = [];
     return null === (e2 = this.zu) || void 0 === e2 || e2.forEach((e3) => {
       var n2;
-      const r2 = null === (n2 = _u()) || void 0 === n2 ? void 0 : n2.querySelectorAll(e3);
+      const r2 = null === (n2 = Eu()) || void 0 === n2 ? void 0 : n2.querySelectorAll(e3);
       null == r2 || r2.forEach((n3) => {
         t3 !== n3 && i4 !== n3 || m$2(s2, e3) || s2.push(e3);
       });
@@ -30904,7 +30952,7 @@ var Eu = class {
     const n2 = this.Hu();
     var r2;
     "$autocapture" === i4 && "click" === t3.type && t3 instanceof MouseEvent && n2.rageclick && (null === (r2 = this.rageclicks) || void 0 === r2 ? void 0 : r2.isRageClick(t3.clientX, t3.clientY, t3.timeStamp || (/* @__PURE__ */ new Date()).getTime(), s2)) && No(s2, n2.rageclick) && this.Ju(t3, "$rageclick", e2);
-    const o2 = i4 === gu, l2 = o2 ? Ci(Ci({}, n2), {}, { dom_event_allowlist: void 0 }) : n2;
+    const o2 = i4 === ku, l2 = o2 ? Ci(Ci({}, n2), {}, { dom_event_allowlist: void 0 }) : n2;
     if (s2 && (function(t4, i5, e3, s3, n3, r3) {
       var o3;
       const l3 = typeof window > "u" ? void 0 : window;
@@ -30945,22 +30993,37 @@ var Eu = class {
       }
     })(s2, t3, l2, o2, o2 ? ["copy", "cut", "paste"] : void 0, { config: { get_current_url: n2.getCurrentUrl } })) {
       var a2;
-      const { props: e3, explicitNoCapture: r3, target: o3 } = $u(s2, { e: t3, maskAllElementAttributes: n2.maskAllElementAttributes, maskAllText: n2.maskAllText, elementAttributeIgnoreList: n2.element_attribute_ignorelist, elementsChainAsString: this.Bu, disableCaptureUrlHashes: n2.disableCaptureUrlHashes });
+      const { props: e3, explicitNoCapture: r3, target: o3 } = Ou$1(s2, { e: t3, maskAllElementAttributes: n2.maskAllElementAttributes, maskAllText: n2.maskAllText, elementAttributeIgnoreList: n2.element_attribute_ignorelist, elementsChainAsString: this.Bu, disableCaptureUrlHashes: n2.disableCaptureUrlHashes });
       if (r3) return false;
       const l3 = this.getElementSelectors(s2, o3);
-      if (l3 && l3.length > 0 && (e3.$element_selectors = l3), i4 === gu) {
+      if (l3 && l3.length > 0 && (e3.$element_selectors = l3), i4 === ku) {
         const i5 = t3.type || "clipboard";
         if ("paste" !== i5) {
           var h2, u2;
-          const t4 = null === (h2 = pu()) || void 0 === h2 || null === (h2 = h2.getSelection()) || void 0 === h2 ? void 0 : h2.toString(), i6 = A$1(c2 = t4) ? null : po(c2).trim();
-          if (!i6) return false;
-          e3.$selected_content = i6, e3.$clipboard_text_length = null !== (u2 = null == t4 ? void 0 : t4.length) && void 0 !== u2 ? u2 : 0;
+          if (Uo(s2)) return false;
+          const t4 = null === (h2 = Su()) || void 0 === h2 ? void 0 : h2.getSelection(), i6 = null == t4 ? void 0 : t4.toString(), n3 = A$1(c2 = i6) ? null : po(c2).trim();
+          if (!n3 || t4 && (function(t5) {
+            const i7 = /* @__PURE__ */ new Set();
+            for (let e4 = 0; (t5.rangeCount || 0) > e4; e4++) {
+              const s3 = t5.getRangeAt(e4), n4 = Vo(s3.startContainer);
+              if (n4 && Uo(n4)) return true;
+              if (s3.collapsed) {
+                const { startContainer: t6, startOffset: e5 } = s3;
+                if (Ho(Ko(t6) ? t6 : t6.childNodes[e5] || t6, i7)) return true;
+                continue;
+              }
+              const r4 = Go(s3.endContainer, s3.endOffset);
+              for (let t6 = Go(s3.startContainer, s3.startOffset, true); t6 && t6 !== r4; t6 = t6.firstChild || Jo(t6)) if (Ho(t6, i7)) return true;
+            }
+            return false;
+          })(t4)) return false;
+          e3.$selected_content = n3, e3.$clipboard_text_length = null !== (u2 = null == i6 ? void 0 : i6.length) && void 0 !== u2 ? u2 : 0;
         }
         e3.$copy_type = i5;
       }
-      if ("$autocapture" === i4 && "change" === t3.type && n2.capture_value_css_selector_allowlist && !n2.maskAllText && (ao(d2 = s2, "input") ? !m$2(mu, d2.type) : ao(d2, "textarea") || ao(d2, "select") && !d2.multiple) && (function(t4, i5) {
+      if ("$autocapture" === i4 && "change" === t3.type && n2.capture_value_css_selector_allowlist && !n2.maskAllText && (ao(d2 = s2, "input") ? !m$2(xu, d2.type) : ao(d2, "textarea") || ao(d2, "select") && !d2.multiple) && (function(t4, i5) {
         var e4;
-        if (!zo(t4)) return false;
+        if (!Yo(t4)) return false;
         const s3 = null !== (e4 = i5.css_selector_ignorelist) && void 0 !== e4 ? e4 : Eo, n3 = /* @__PURE__ */ new Set();
         let r4 = t4;
         for (ao(t4, "select") && (r4 = t4.options[t4.selectedIndex] || t4); r4; ) {
@@ -30977,7 +31040,7 @@ var Eu = class {
         try {
           i5 = T$1(t4) ? !!t4(s2) : x$1(t4) && t4.some((t5) => wo(s2, t5));
         } catch (t5) {
-          yu.error("capture_value_css_selector_allowlist threw", t5);
+          Tu.error("capture_value_css_selector_allowlist threw", t5);
         }
         i5 && (e3.$input_value = s2.value);
       }
@@ -30987,14 +31050,14 @@ var Eu = class {
   }
   isBrowserSupported() {
     var t3;
-    return T$1(null === (t3 = _u()) || void 0 === t3 ? void 0 : t3.querySelectorAll);
+    return T$1(null === (t3 = Eu()) || void 0 === t3 ? void 0 : t3.querySelectorAll);
   }
 };
-const ku = "featureFlags", xu = "logs", Tu = () => {
+const Fu = "featureFlags", Au$1 = "logs", Mu = () => {
   var i4;
   return (null == t$1 || null === (i4 = t$1.performance) || void 0 === i4 ? void 0 : i4.now) ? t$1.performance.now() : Date.now();
-}, Pu = [], Cu = [50, 75, 100, 150, 200, 300, 400, 500, 750, 1e3, 1500, 2e3, 3e3, 5e3, 1e4], Ou$1 = [5, 10, 25, ...Cu], Ru = (t3) => t3.every((i4, e2) => i4 && (0 === e2 || i4 >= t3[e2 - 1]));
-var Iu = class {
+}, ju = [], Du = [50, 75, 100, 150, 200, 300, 400, 500, 750, 1e3, 1500, 2e3, 3e3, 5e3, 1e4], Nu = [5, 10, 25, ...Du], Lu = (t3) => t3.every((i4, e2) => i4 && (0 === e2 || i4 >= t3[e2 - 1]));
+var Bu = class {
   constructor(t3) {
     this._instance = t3;
   }
@@ -31018,15 +31081,15 @@ var Iu = class {
     var i4;
     null === (i4 = this._instance.persistence) || void 0 === i4 || i4.unregister(t3);
   }
-}, Fu = class {
+}, Uu = class {
   constructor(t3) {
-    this.instance = t3, this.$ = Ze, this.kv = new Iu(t3), this.onSession = (t4) => Ia(this.instance.onSessionId((i4) => {
+    this.instance = t3, this.$ = Ze, this.kv = new Bu(t3), this.onSession = (t4) => Ba(this.instance.onSessionId((i4) => {
       try {
         t4(i4);
       } catch (t5) {
         this.$.error("Browser extension session listener failed", t5);
       }
-    })), this.onEvent = (t4) => Ia(this.instance._addCaptureHook((i4, e2) => {
+    })), this.onEvent = (t4) => Ba(this.instance._addCaptureHook((i4, e2) => {
       if (e2) try {
         t4({ event: i4, properties: e2.properties });
       } catch (t5) {
@@ -31040,7 +31103,7 @@ var Iu = class {
           this.$.error("Browser extension remote config listener failed", t5);
         }
       }, e2 = this.instance.ts.on("extensionsRemoteConfig", i4);
-      return this.instance.es && i4(this.instance.es), Ia(e2);
+      return this.instance.es && i4(this.instance.es), Ba(e2);
     };
   }
   get logger() {
@@ -31092,17 +31155,17 @@ var Iu = class {
   getExtension(t3) {
     let i4;
     switch (t3) {
-      case ku:
+      case Fu:
       case "featureFlagsCommon":
         i4 = this.instance.featureFlags;
         break;
-      case xu:
+      case Au$1:
         i4 = this.instance.logs;
         break;
       case "surveys":
         i4 = this.instance.surveys;
         break;
-      case Su:
+      case Ru:
         i4 = this.instance.autocapture;
     }
     return i4;
@@ -31117,30 +31180,30 @@ var Iu = class {
     return !O$1(t3) || !(null === (i4 = this.instance.rateLimiter) || void 0 === i4 ? void 0 : i4.lastEventRateLimited);
   }
   registerDynamicEventProperties(t3) {
-    return Ia(this.instance.rs(t3));
+    return Ba(this.instance.rs(t3));
   }
   sendRequest(i4) {
     var e2 = this;
     return J$1(function* (i5, s2 = {}) {
       var n2;
-      const r2 = null !== (n2 = s2.target) && void 0 !== n2 ? n2 : "api", o2 = s2.query ? Sh(i5, s2.query) : i5, l2 = e2.instance.requestRouter.endpointFor(r2, o2), a2 = { method: s2.method, url: l2, data: s2.body, headers: s2.headers, timeout: s2.timeoutMs, fireCallbackOnDrop: true, transport: s2.transport, compression: s2.compression, compressionFallback: "flags" === s2.target && "best-available" === s2.compression ? p$2.Base64 : void 0, timestampMode: s2.sentAt };
+      const r2 = null !== (n2 = s2.target) && void 0 !== n2 ? n2 : "api", o2 = s2.query ? Rh(i5, s2.query) : i5, l2 = e2.instance.requestRouter.endpointFor(r2, o2), a2 = { method: s2.method, url: l2, data: s2.body, headers: s2.headers, timeout: s2.timeoutMs, fireCallbackOnDrop: true, transport: s2.transport, compression: s2.compression, compressionFallback: "flags" === s2.target && "best-available" === s2.compression ? p$2.Base64 : void 0, timestampMode: s2.sentAt };
       return "api" === r2 && "/i/v1/logs" === i5 && (a2.batchKey = "logs"), "sendBeacon" === s2.transport ? (e2.instance._send_request(a2), { statusCode: 202 }) : new Promise((i6) => {
         var s3;
         if (a2.callback = i6, "flags" === r2 && (null === (s3 = e2.instance.config.metrics) || void 0 === s3 ? void 0 : s3.flags)) {
           let s4, n3;
           a2.onDispatch = () => {
-            s4 = Tu();
+            s4 = Mu();
           }, a2.onSend = (i7) => {
             n3 = ((i8) => {
               try {
                 return ((i9) => {
                   var e3;
-                  const s5 = null == t$1 ? void 0 : t$1.PerformanceObserver, n4 = null === (e3 = Al$1(i9)) || void 0 === e3 ? void 0 : e3.href;
+                  const s5 = null == t$1 ? void 0 : t$1.PerformanceObserver, n4 = null === (e3 = zl(i9)) || void 0 === e3 ? void 0 : e3.href;
                   if (!s5 || !n4) return;
-                  const r3 = Tu(), o3 = { name: n4, before: 1 / 0, inFlight: true };
+                  const r3 = Mu(), o3 = { name: n4, before: 1 / 0, inFlight: true };
                   let l3, a3, h2, u2 = 1 / 0, d2 = false;
                   const c2 = () => {
-                    d2 || (d2 = true, clearTimeout(h2), p2.disconnect(), Pu.splice(Pu.indexOf(o3), 1));
+                    d2 || (d2 = true, clearTimeout(h2), p2.disconnect(), ju.splice(ju.indexOf(o3), 1));
                   };
                   let v2 = false;
                   const f2 = (t3) => {
@@ -31154,8 +31217,8 @@ var Iu = class {
                     }
                   }, p2 = new s5((t3) => f2(t3.getEntriesByName(n4, "resource")));
                   p2.observe({ entryTypes: ["resource"] });
-                  for (const t3 of Pu) t3.name === n4 && (t3.before = Math.min(t3.before, r3), v2 = v2 || t3.inFlight);
-                  return Pu.push(o3), { take(t3, i10) {
+                  for (const t3 of ju) t3.name === n4 && (t3.before = Math.min(t3.before, r3), v2 = v2 || t3.inFlight);
+                  return ju.push(o3), { take(t3, i10) {
                     d2 || (u2 = t3, o3.inFlight = false, a3 = i10, h2 = setTimeout(c2, 5e3), T$1(p2.takeRecords) && f2(p2.takeRecords()));
                   }, stop: c2 };
                 })(i8);
@@ -31165,18 +31228,18 @@ var Iu = class {
             })(i7);
           }, a2.callback = (t3) => {
             if (i6(t3), O$1(s4)) return;
-            const r3 = s4, o3 = Tu();
+            const r3 = s4, o3 = Mu();
             try {
               const i7 = ((t4, i8) => {
                 var e3, s5;
-                const n4 = i8.statusCode || void 0, r4 = { "server.address": (null !== (e3 = null === (s5 = Al$1(t4)) || void 0 === s5 ? void 0 : s5.hostname) && void 0 !== e3 ? e3 : t4).replace(/^\[(.*)\]$/, "$1") };
+                const n4 = i8.statusCode || void 0, r4 = { "server.address": (null !== (e3 = null === (s5 = zl(t4)) || void 0 === s5 ? void 0 : s5.hostname) && void 0 !== e3 ? e3 : t4).replace(/^\[(.*)\]$/, "$1") };
                 n4 && (r4["http.response.status_code"] = n4);
                 const o4 = ((t5, i9) => t5 ? 400 > t5 ? void 0 : String(t5) : "AbortError" === (null == i9 ? void 0 : i9.name) ? "timeout" : "_OTHER")(n4, i8.error);
                 o4 && (r4["error.type"] = o4);
-                const l3 = Fl();
+                const l3 = Ul();
                 return l3 && (r4["client.timezone"] = l3), r4;
               })(l2, t3);
-              if (e2.ss("posthog.flags.request.duration", o3 - r3, Cu, i7), t3.statusCode && n3) return void n3.take(o3, (t4) => e2.ls(t4, r3, o3, i7));
+              if (e2.ss("posthog.flags.request.duration", o3 - r3, Du, i7), t3.statusCode && n3) return void n3.take(o3, (t4) => e2.ls(t4, r3, o3, i7));
             } catch (t4) {
               Ze.error("Failed to record the /flags request timing", t4);
             }
@@ -31190,17 +31253,17 @@ var Iu = class {
   ls(t3, i4, e2, s2) {
     if (t3.responseEnd >= t3.startTime) try {
       const n2 = Math.min(t3.responseEnd, e2);
-      this.ss("posthog.flags.request.pre_send_duration", t3.startTime - i4, Ou$1, s2), this.ss("posthog.flags.request.network_duration", n2 - t3.startTime, Cu, s2), this.ss("posthog.flags.request.main_thread_duration", e2 - n2, Ou$1, s2), this.us(t3, n2, s2);
+      this.ss("posthog.flags.request.pre_send_duration", t3.startTime - i4, Nu, s2), this.ss("posthog.flags.request.network_duration", n2 - t3.startTime, Du, s2), this.ss("posthog.flags.request.main_thread_duration", e2 - n2, Nu, s2), this.us(t3, n2, s2);
     } catch (t4) {
       Ze.error("Failed to record the /flags request timing split", t4);
     }
   }
   us(t3, i4, e2) {
     const { startTime: s2, fetchStart: n2, domainLookupStart: r2, domainLookupEnd: o2, connectStart: l2, connectEnd: a2, secureConnectionStart: h2, requestStart: u2, responseStart: d2, nextHopProtocol: c2 } = t3;
-    if (t3.workerStart > 0 || !Ru([s2, n2, r2, o2, l2, a2, u2, d2, i4]) || h2 && !Ru([l2, h2, a2])) return;
+    if (t3.workerStart > 0 || !Lu([s2, n2, r2, o2, l2, a2, u2, d2, i4]) || h2 && !Lu([l2, h2, a2])) return;
     const v2 = o2 - r2, f2 = a2 - l2, p2 = Ci(Ci({}, e2), {}, { "posthog.connection.reused": a2 === n2 });
     c2 && (p2["posthog.connection.protocol"] = c2);
-    const _2 = (t4, i5) => this.ss(t4, i5, Ou$1, p2);
+    const _2 = (t4, i5) => this.ss(t4, i5, Nu, p2);
     _2("posthog.flags.request.queue_duration", u2 - s2 - v2 - f2), _2("posthog.flags.request.dns_duration", v2), _2("posthog.flags.request.connect_duration", f2), h2 && _2("posthog.flags.request.tls_duration", a2 - h2), _2("posthog.flags.request.response_wait_duration", d2 - u2), _2("posthog.flags.request.download_duration", i4 - d2);
   }
   ss(t3, i4, e2, s2) {
@@ -31208,88 +31271,88 @@ var Iu = class {
     null === (n2 = this.instance.metrics) || void 0 === n2 || n2.histogram(t3, i4, { unit: "ms", attributes: Ci({}, s2), bounds: e2 });
   }
 };
-const Au$1 = {};
-let Mu = 0;
-const ju = () => {
-}, Du = (t3) => m$2(["distinct_id", "distinctid"], t3.toLowerCase()) || m$2(["undefined", "null"], t3.toLowerCase()), Nu = 'Consent opt in/out is not valid with cookieless_mode="always" and will be ignored', Lu = "Surveys module not available", Bu = ["$user_id", qn, vs, tr, Fn], Uu = "sanitize_properties is deprecated. Use before_send instead", zu = "Invalid value for property_denylist config: ", Hu = ["$recording_status", "$sdk_debug_recording_script_not_loaded", "$sdk_debug_replay_url_trigger_status", "$sdk_debug_replay_event_trigger_status", "$sdk_debug_replay_linked_flag_trigger_status", "$sdk_debug_replay_rrweb_error", "$sdk_debug_replay_internal_buffer_length", "$sdk_debug_replay_flushed_size"], qu = ["$feature_flag_called", "$$heatmap", "$snapshot"], Wu = /^[\w.-]{1,64}$/, Vu = (t3) => "$" === t3.charAt(0) && !m$2(qu, t3), Gu = /^[A-Za-z0-9_-]{1,400}$/, Ku = [{ property: "$fbc", cookieName: "_fbc", pattern: /^fb\.[0-9]+\.[0-9]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/, isClick: true }, { property: "$fbp", cookieName: "_fbp", pattern: /^fb\.[0-9]+\.[0-9]+\.[0-9]+$/, isClick: false }], Ju = (t3, i4) => {
+const zu = {};
+let Hu = 0;
+const qu = () => {
+}, Wu = (t3) => m$2(["distinct_id", "distinctid"], t3.toLowerCase()) || m$2(["undefined", "null"], t3.toLowerCase()), Vu = 'Consent opt in/out is not valid with cookieless_mode="always" and will be ignored', Gu = "Surveys module not available", Ku = ["$user_id", qn, vs, tr, Fn], Ju = "sanitize_properties is deprecated. Use before_send instead", Yu = "Invalid value for property_denylist config: ", Qu = ["$recording_status", "$sdk_debug_recording_script_not_loaded", "$sdk_debug_replay_url_trigger_status", "$sdk_debug_replay_event_trigger_status", "$sdk_debug_replay_linked_flag_trigger_status", "$sdk_debug_replay_rrweb_error", "$sdk_debug_replay_internal_buffer_length", "$sdk_debug_replay_flushed_size"], Xu = ["$feature_flag_called", "$$heatmap", "$snapshot"], Zu = /^[\w.-]{1,64}$/, td = (t3) => "$" === t3.charAt(0) && !m$2(Xu, t3), id = /^[A-Za-z0-9_-]{1,400}$/, ed = [{ property: "$fbc", cookieName: "_fbc", pattern: /^fb\.[0-9]+\.[0-9]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?$/, isClick: true }, { property: "$fbp", cookieName: "_fbp", pattern: /^fb\.[0-9]+\.[0-9]+\.[0-9]+$/, isClick: false }], sd = (t3, i4) => {
   const e2 = t3.get_property(i4.isClick ? An : Mn);
   return R(e2) && i4.pattern.test(e2) ? { value: e2, delivered: false } : P$2(e2) && R(e2.value) && i4.pattern.test(e2.value) ? { value: e2.value, delivered: true === e2.delivered } : void 0;
-}, Yu = (t3, i4, e2, s2) => {
+}, nd = (t3, i4, e2, s2) => {
   t3.register({ [i4.isClick ? An : Mn]: { value: e2, delivered: s2 } });
-}, Qu = (t3, i4, e2, s2) => e2 === (null == s2 ? void 0 : s2.value) ? { value: e2, pending: !s2.delivered } : (Yu(t3, i4, e2, false), { value: e2, pending: true }), Xu = ["token", "distinct_id", er], Zu = "posthog", td = [...Xh].sort()[Xh.length - 1], id = (t3) => {
+}, rd = (t3, i4, e2, s2) => e2 === (null == s2 ? void 0 : s2.value) ? { value: e2, pending: !s2.delivered } : (nd(t3, i4, e2, false), { value: e2, pending: true }), od = ["token", "distinct_id", er], ld = "posthog", ad = [...ou].sort()[ou.length - 1], hd = (t3) => {
   const i4 = {};
   return t3 && "unset" !== t3 ? ("2025-11-30" > t3 || (i4.strictMinimumDuration = true), "2026-05-30" > t3 || (i4.canvasCapture = { resolutionScale: 0.6 }), "2026-06-25" > t3 || (i4.streamNetworkBody = true), "2026-08-30" > t3 || (i4.captureJsonLd = true), i4) : i4;
-}, ed = (i4) => {
+}, ud = (i4) => {
   var e2;
-  return Ci({ api_host: "https://us.i.posthog.com", flags_api_host: null, ui_host: null, asset_host: null, token: "", autocapture: true, cross_subdomain_cookie: Sr(null == s$2 ? void 0 : s$2.location), persistence: "localStorage+cookie", persistence_name: "", cookie_persisted_properties: [], loaded: ju, save_campaign_params: true, custom_campaign_params: [], custom_blocked_useragents: [], save_referrer: true, capture_pageleave: "if_capture_pageview", defaults: null != i4 ? i4 : "unset", __preview_deferred_init_extensions: false, __preview_replay_sync_fetch: true, __preview_external_dependency_versioned_paths: false, __preview_cookie_wins_on_conflict: false, debug: n$1 && R(null == n$1 ? void 0 : n$1.search) && -1 !== n$1.search.indexOf("__posthog_debug=true") || false, cookie_expiration: 365, upgrade: false, disable_session_recording: false, disable_persistence: false, disable_web_experiments: true, disable_surveys: false, disable_surveys_automatic_display: false, disable_conversations: false, disable_product_tours: false, disableDeviceModel: false, reuseAnonymousId: false, disable_external_dependency_loading: false, strict_script_versioning: "fallback", enable_recording_console_log: void 0, secure_cookie: "https:" === (null == t$1 || null === (e2 = t$1.location) || void 0 === e2 ? void 0 : e2.protocol), ip: false, opt_out_capturing_by_default: false, opt_out_persistence_by_default: false, opt_out_useragent_filter: false, opt_out_capturing_persistence_type: "localStorage", consent_persistence_name: null, opt_out_capturing_cookie_prefix: null, opt_in_site_apps: false, property_denylist: [], respect_dnt: false, sanitize_properties: null, request_headers: {}, request_batching: true, properties_string_max_length: 65535, mask_all_element_attributes: false, mask_all_text: false, mask_personal_data_properties: false, custom_personal_data_properties: [], advanced_disable_flags: false, advanced_disable_decide: false, advanced_disable_feature_flags: false, advanced_disable_feature_flags_on_first_load: false, advanced_only_evaluate_survey_feature_flags: false, advanced_feature_flags_dedup_per_session: false, advanced_enable_surveys: false, advanced_disable_toolbar_metrics: false, feature_flag_request_timeout_ms: 3e3, feature_flag_request_max_retries: 1, surveys_request_timeout_ms: 1e4, on_request_error(t3) {
+  return Ci({ api_host: "https://us.i.posthog.com", flags_api_host: null, ui_host: null, asset_host: null, token: "", autocapture: true, cross_subdomain_cookie: Sr(null == s$2 ? void 0 : s$2.location), persistence: "localStorage+cookie", persistence_name: "", cookie_persisted_properties: [], loaded: qu, save_campaign_params: true, custom_campaign_params: [], custom_blocked_useragents: [], save_referrer: true, capture_pageleave: "if_capture_pageview", defaults: null != i4 ? i4 : "unset", __preview_deferred_init_extensions: false, __preview_replay_sync_fetch: true, __preview_external_dependency_versioned_paths: false, __preview_cookie_wins_on_conflict: false, debug: n$1 && R(null == n$1 ? void 0 : n$1.search) && -1 !== n$1.search.indexOf("__posthog_debug=true") || false, cookie_expiration: 365, upgrade: false, disable_session_recording: false, disable_persistence: false, disable_web_experiments: true, disable_surveys: false, disable_surveys_automatic_display: false, disable_conversations: false, disable_product_tours: false, disableDeviceModel: false, reuseAnonymousId: false, disable_external_dependency_loading: false, strict_script_versioning: "fallback", enable_recording_console_log: void 0, secure_cookie: "https:" === (null == t$1 || null === (e2 = t$1.location) || void 0 === e2 ? void 0 : e2.protocol), ip: false, opt_out_capturing_by_default: false, opt_out_persistence_by_default: false, opt_out_useragent_filter: false, opt_out_capturing_persistence_type: "localStorage", consent_persistence_name: null, opt_out_capturing_cookie_prefix: null, opt_in_site_apps: false, property_denylist: [], respect_dnt: false, sanitize_properties: null, request_headers: {}, request_batching: true, properties_string_max_length: 65535, mask_all_element_attributes: false, mask_all_text: false, mask_personal_data_properties: false, custom_personal_data_properties: [], advanced_disable_flags: false, advanced_disable_decide: false, advanced_disable_feature_flags: false, advanced_disable_feature_flags_on_first_load: false, advanced_only_evaluate_survey_feature_flags: false, advanced_feature_flags_dedup_per_session: false, advanced_enable_surveys: false, advanced_disable_toolbar_metrics: false, feature_flag_request_timeout_ms: 3e3, feature_flag_request_max_retries: 1, surveys_request_timeout_ms: 1e4, on_request_error(t3) {
     0 !== t3.statusCode && Ze.error("Bad HTTP status: " + t3.statusCode + " " + t3.text);
-  }, get_device_id: (t3) => t3, capture_performance: void 0, name: "posthog", bootstrap: {}, disable_compression: false, session_idle_timeout_seconds: 1800, person_profiles: hr, before_send: void 0, get_current_url: void 0, request_queue_config: { flush_interval_ms: 3e3 }, error_tracking: {}, _onCapture: ju }, ((t3) => ({ rageclick: t3 && t3 >= "2026-05-30" ? { content_ignorelist: xo, ignore_text_selection: true } : !t3 || "2025-11-30" > t3 || { content_ignorelist: true }, capture_pageview: !t3 || "2025-05-24" > t3 || "history_change", session_recording: id(t3), external_scripts_inject_target: t3 && t3 >= "2026-01-30" ? "head" : "body", internal_or_test_user_hostname: t3 && t3 >= "2026-01-30" ? /^(localhost|127\.0\.0\.1)$/ : void 0, persistence_save_debounce_ms: t3 && t3 >= "2026-05-30" ? 250 : 0, split_storage: !(!t3 || "2026-05-30" > t3), detect_google_search_app: !(!t3 || "2026-05-30" > t3), disable_capture_url_hashes: !(!t3 || "2026-06-25" > t3), cookieWinsOnConflict: !(!t3 || "unset" === t3 || "2026-08-29" > t3) }))(i4));
-}, sd = [["process_person", "person_profiles"], ["xhr_headers", "request_headers"], ["cookie_name", "persistence_name"], ["disable_cookie", "disable_persistence"], ["__preview_disable_beacon", "disable_beacon"], ["store_google", "save_campaign_params"], ["verbose", "debug"], ["__preview_cookie_wins_on_conflict", "cookieWinsOnConflict"], ["__extensionClasses", "extensionClasses"]], nd = (t3) => {
+  }, get_device_id: (t3) => t3, capture_performance: void 0, name: "posthog", bootstrap: {}, disable_compression: false, session_idle_timeout_seconds: 1800, person_profiles: hr, before_send: void 0, get_current_url: void 0, request_queue_config: { flush_interval_ms: 3e3 }, error_tracking: {}, _onCapture: qu }, ((t3) => ({ rageclick: t3 && t3 >= "2026-05-30" ? { content_ignorelist: xo, ignore_text_selection: true } : !t3 || "2025-11-30" > t3 || { content_ignorelist: true }, capture_pageview: !t3 || "2025-05-24" > t3 || "history_change", session_recording: hd(t3), external_scripts_inject_target: t3 && t3 >= "2026-01-30" ? "head" : "body", internal_or_test_user_hostname: t3 && t3 >= "2026-01-30" ? /^(localhost|127\.0\.0\.1)$/ : void 0, persistence_save_debounce_ms: t3 && t3 >= "2026-05-30" ? 250 : 0, split_storage: !(!t3 || "2026-05-30" > t3), detect_google_search_app: !(!t3 || "2026-05-30" > t3), disable_capture_url_hashes: !(!t3 || "2026-06-25" > t3), cookieWinsOnConflict: !(!t3 || "unset" === t3 || "2026-08-29" > t3) }))(i4));
+}, dd = [["process_person", "person_profiles"], ["xhr_headers", "request_headers"], ["cookie_name", "persistence_name"], ["disable_cookie", "disable_persistence"], ["__preview_disable_beacon", "disable_beacon"], ["store_google", "save_campaign_params"], ["verbose", "debug"], ["__preview_cookie_wins_on_conflict", "cookieWinsOnConflict"], ["__extensionClasses", "extensionClasses"]], cd = (t3) => {
   var i4;
   return null !== (i4 = t3.extensionClasses) && void 0 !== i4 ? i4 : t3.__extensionClasses;
-}, rd = (t3) => Ci(Ci({}, ad.__defaultExtensionClasses), nd(t3)), od = (t3) => {
+}, vd = (t3) => Ci(Ci({}, _d.__defaultExtensionClasses), cd(t3)), fd = (t3) => {
   const i4 = {};
-  for (const [e3, s3] of sd) O$1(t3[e3]) || (i4[s3] = t3[e3]);
+  for (const [e3, s3] of dd) O$1(t3[e3]) || (i4[s3] = t3[e3]);
   const e2 = gr({}, i4, t3), s2 = t3.__preview_external_dependency_versioned_paths;
-  return O$1(s2) || (O$1(t3.strict_script_versioning) && (e2.strict_script_versioning = !!s2), R(s2) && O$1(t3.asset_host) && (e2.asset_host = s2)), x$1(t3.property_blacklist) && (O$1(t3.property_denylist) ? e2.property_denylist = t3.property_blacklist : x$1(t3.property_denylist) ? e2.property_denylist = [...t3.property_blacklist, ...t3.property_denylist] : Ze.error(zu + t3.property_denylist)), e2;
+  return O$1(s2) || (O$1(t3.strict_script_versioning) && (e2.strict_script_versioning = !!s2), R(s2) && O$1(t3.asset_host) && (e2.asset_host = s2)), x$1(t3.property_blacklist) && (O$1(t3.property_denylist) ? e2.property_denylist = t3.property_blacklist : x$1(t3.property_denylist) ? e2.property_denylist = [...t3.property_blacklist, ...t3.property_denylist] : Ze.error(Yu + t3.property_denylist)), e2;
 };
-var ld = class {
+var pd = class {
   constructor() {
     this.__forceAllowLocalhost = false;
   }
-  get ov() {
+  get lf() {
     return this.__forceAllowLocalhost;
   }
-  set ov(t3) {
+  set lf(t3) {
     Ze.error("WebPerformanceObserver is deprecated and has no impact on network capture. Use `_forceAllowLocalhostNetworkCapture` on `posthog.sessionRecording`"), this.__forceAllowLocalhost = t3;
   }
-}, ad = class i2 {
-  lv(t3) {
+}, _d = class i2 {
+  af(t3) {
     if (!t3) return;
-    const i4 = this.av.indexOf(t3);
-    -1 !== i4 && this.av.splice(i4, 1);
+    const i4 = this.uf.indexOf(t3);
+    -1 !== i4 && this.uf.splice(i4, 1);
   }
-  uv(t3, i4) {
+  cf(t3, i4) {
     var e2;
-    return this.lv(t3), this.av.push(i4), null === (e2 = i4.initialize) || void 0 === e2 || e2.call(i4), i4;
+    return this.af(t3), this.uf.push(i4), null === (e2 = i4.initialize) || void 0 === e2 || e2.call(i4), i4;
   }
-  hv() {
+  hf() {
     return so(this.config, this.consent);
   }
-  dv() {
-    if (this.vv) return;
-    if (!this.fv || !("capture_pageview" in this.fv)) return;
-    if (rd(this.config).historyAutocapture) return;
+  df() {
+    if (this.ff) return;
+    if (!this.vf || !("capture_pageview" in this.vf)) return;
+    if (vd(this.config).historyAutocapture) return;
     const t3 = this.config.capture_pageview;
-    ("history_change" === t3 || P$2(t3) && (t3.path || t3.search || t3.hash && !this.config.disable_capture_url_hashes)) && (this.vv = true, Ze.warn("capture_pageview is set to capture history changes, but the history autocapture extension is not loaded, so only the first pageview of each page load is captured. With the slim bundle, pass extensionClasses: { historyAutocapture: AnalyticsExtensions.historyAutocapture } from 'posthog-js/dist/extension-bundles', or set capture_pageview: true to capture page loads only."));
+    ("history_change" === t3 || P$2(t3) && (t3.path || t3.search || t3.hash && !this.config.disable_capture_url_hashes)) && (this.ff = true, Ze.warn("capture_pageview is set to capture history changes, but the history autocapture extension is not loaded, so only the first pageview of each page load is captured. With the slim bundle, pass extensionClasses: { historyAutocapture: AnalyticsExtensions.historyAutocapture } from 'posthog-js/dist/extension-bundles', or set capture_pageview: true to capture page loads only."));
   }
-  pv(t3 = {}) {
+  pf(t3 = {}) {
     var e2;
-    !this.gv && this.fv && (this.gv = true, null === (e2 = i2.__warnIfExtensionsMissing) || void 0 === e2 || e2.call(i2, this.fv, t3));
+    !this.gf && this.vf && (this.gf = true, null === (e2 = i2.__warnIfExtensionsMissing) || void 0 === e2 || e2.call(i2, this.vf, t3));
   }
-  mv() {
-    if (this.yv) return;
+  mf() {
+    if (this.yf) return;
     if (this.config.reuseAnonymousId) return;
     if (this.config.segment) return;
-    if (this.hv()) return;
+    if (this.hf()) return;
     const t3 = "memory" === this.config.persistence || "sessionStorage" === this.config.persistence;
     if (!t3 && !this.config.disable_persistence) return;
-    if (this.bv) return;
+    if (this.bf) return;
     let i4, e2, s2;
-    t3 ? (i4 = `persistence is set to '${this.config.persistence}'`, e2 = "memory" === this.config.persistence ? "on every page load" : "for every new browser tab or window", s2 = "Either set persistence to 'localStorage+cookie', keep this persistence and pass a stable ID through bootstrap.distinctID, or enable reuseAnonymousId.") : (i4 = "persistence is disabled (disable_persistence is true)", e2 = "on every page load", s2 = "Either set disable_persistence to false, keep persistence disabled and pass a stable ID through bootstrap.distinctID, or enable reuseAnonymousId."), this.yv = true, console.warn("[PostHog.js]", `${i4} but no bootstrap.distinctID was provided. PostHog will mint a new distinct ID ${e2}, so calling identify() merges a new ID onto the person each time. A person can then pass the distinct-ID limit and its events stop appearing on person pages and the session tab. ${s2}`);
+    t3 ? (i4 = `persistence is set to '${this.config.persistence}'`, e2 = "memory" === this.config.persistence ? "on every page load" : "for every new browser tab or window", s2 = "Either set persistence to 'localStorage+cookie', keep this persistence and pass a stable ID through bootstrap.distinctID, or enable reuseAnonymousId.") : (i4 = "persistence is disabled (disable_persistence is true)", e2 = "on every page load", s2 = "Either set disable_persistence to false, keep persistence disabled and pass a stable ID through bootstrap.distinctID, or enable reuseAnonymousId."), this.yf = true, console.warn("[PostHog.js]", `${i4} but no bootstrap.distinctID was provided. PostHog will mint a new distinct ID ${e2}, so calling identify() merges a new ID onto the person each time. A person can then pass the distinct-ID limit and its events stop appearing on person pages and the session tab. ${s2}`);
   }
-  _v() {
+  _f() {
     const t3 = this.persistence;
-    if (!t3 || this.wv) return;
-    if (this.hv()) return void ("on_reject" === this.config.cookieless_mode && "$posthog_cookieless" !== this.get_distinct_id() && (this.Sv(), this.xv()));
+    if (!t3 || this.wf) return;
+    if (this.hf()) return void ("on_reject" === this.config.cookieless_mode && "$posthog_cookieless" !== this.get_distinct_id() && (this.kf(), this.Sf()));
     if ("$posthog_cookieless" !== this.get_distinct_id()) return;
-    this.$v() || t3.load(true);
+    this.xf() || t3.load(true);
     const i4 = this.get_distinct_id();
     if (!i4 || "$posthog_cookieless" === i4) {
       const i5 = this.config.get_device_id(Fr());
       this.register({ distinct_id: i5, $device_id: i5 }), t3.set_property(Kn, lr);
     }
-    this.Sv();
+    this.kf();
   }
   get decideEndpointWasHit() {
     var t3, i4;
@@ -31301,10 +31364,10 @@ var ld = class {
   }
   constructor() {
     var t3;
-    this.Cv = false, this.Tv = false, this.Mv = false, this.webPerformance = new ld(), this.Iv = false, this.version = As.LIB_VERSION, this.__loadExternalDependency = ss, this.Ev = /* @__PURE__ */ new Set(), this.Av = false, this.Rv = "", this.ts = new Uh(), this.av = [], this.Ov = [], this.Pv = false, this.Fv = 0, this.bv = false, this.yv = false, this.vv = false, this.gv = false, this.wv = false, this._calculate_event_properties = this.calculateEventProperties.bind(this), this.config = ed(), this.SentryIntegration = xl, this.sentryIntegration = (t4) => (function(t5, i4) {
-      const e3 = kl$1(t5, i4);
-      return { name: El$1, processEvent: (t6) => e3(t6) };
-    })(this, t4), this.__request_queue = [], this.__loaded = false, this.analyticsDefaultEndpoint = "/e/", this.Dv = false, this.Lv = null, this.Nv = null, this.jv = null, this.scrollManager = new Jh(this), this.pageViewManager = new Tl$1(this), this.rateLimiter = new Aa$1(this), this.requestRouter = new ou(this), this.consent = new no(this), this.externalIntegrations = new vu(this);
+    this.$f = false, this.Cf = false, this.Tf = false, this.webPerformance = new pd(), this.Mf = false, this.version = As.LIB_VERSION, this.__loadExternalDependency = ss, this.If = /* @__PURE__ */ new Set(), this.Ef = false, this.Af = "", this.ts = new Jh(), this.uf = [], this.Rf = [], this.Of = false, this.Pf = 0, this.bf = false, this.yf = false, this.ff = false, this.gf = false, this.wf = false, this._calculate_event_properties = this.calculateEventProperties.bind(this), this.config = ud(), this.SentryIntegration = Al$1, this.sentryIntegration = (t4) => (function(t5, i4) {
+      const e3 = Fl(t5, i4);
+      return { name: Il$1, processEvent: (t6) => e3(t6) };
+    })(this, t4), this.__request_queue = [], this.__loaded = false, this.analyticsDefaultEndpoint = "/e/", this.Ff = false, this.Df = null, this.Lf = null, this.Nf = null, this.scrollManager = new su(this), this.pageViewManager = new Ml$1(this), this.rateLimiter = new za(this), this.requestRouter = new fu(this), this.consent = new no(this), this.externalIntegrations = new wu(this);
     const e2 = null !== (t3 = i2.__defaultExtensionClasses) && void 0 !== t3 ? t3 : {};
     this.featureFlags = e2.featureFlags && new e2.featureFlags(this), this.toolbar = e2.toolbar && new e2.toolbar(this), this.surveys = e2.surveys && new e2.surveys(this), this.conversations = e2.conversations && new e2.conversations(this), this.logs = e2.logs && new e2.logs(this), this.metrics = e2.metrics && new e2.metrics(this), this.experiments = e2.experiments && new e2.experiments(this), this.exceptions = e2.exceptions && new e2.exceptions(this), this.people = { set: (t4, i4, e3) => {
       const s2 = R(t4) ? { [t4]: i4 } : t4;
@@ -31315,10 +31378,10 @@ var ld = class {
     } }, this.on("eventCaptured", (t4) => Ze.info(`send "${null == t4 ? void 0 : t4.event}"`, t4));
   }
   init(t3, e2, s2) {
-    if (s2 && s2 !== Zu) {
+    if (s2 && s2 !== ld) {
       var n2;
-      const r2 = null !== (n2 = Au$1[s2]) && void 0 !== n2 ? n2 : new i2();
-      return r2._init(t3, e2, s2), Au$1[s2] = r2, Au$1[Zu][s2] = r2, r2;
+      const r2 = null !== (n2 = zu[s2]) && void 0 !== n2 ? n2 : new i2();
+      return r2._init(t3, e2, s2), zu[s2] = r2, zu[ld][s2] = r2, r2;
     }
     return this._init(t3, e2, s2);
   }
@@ -31328,68 +31391,68 @@ var ld = class {
     if (!a2) return Ze.critical("PostHog was initialized without a token. This likely indicates a misconfiguration. Please check the first argument passed to posthog.init()"), this;
     var h2;
     if (this.__loaded) return a2 !== (null === (h2 = this.config) || void 0 === h2 ? void 0 : h2.token) ? console.warn("[PostHog.js]", `You have already initialized PostHog with a different project token! Re-initializing is a no-op, so events will keep going to the project this instance was initialized with. To capture into a second project, load PostHog once, then initialize a named instance after the SDK has loaded, e.g. posthog.init('${a2}', { ... }, 'project2')`) : console.warn("[PostHog.js]", "You have already initialized PostHog! Re-initializing is a no-op"), this;
-    this.__loaded = true, this.config = ed(e2.defaults), e2.debug = this.qv(e2.debug), this.fv = e2, this.Bv = [], e2.person_profiles ? this.Nv = e2.person_profiles : e2.process_person && (this.Nv = e2.process_person);
-    const u2 = ed(e2.defaults), d2 = od(e2), c2 = gr({}, u2, d2, { name: n2, token: a2 });
+    this.__loaded = true, this.config = ud(e2.defaults), e2.debug = this.jf(e2.debug), this.vf = e2, this.qf = [], e2.person_profiles ? this.Lf = e2.person_profiles : e2.process_person && (this.Lf = e2.process_person);
+    const u2 = ud(e2.defaults), d2 = fd(e2), c2 = gr({}, u2, d2, { name: n2, token: a2 });
     P$2(u2.rageclick) && P$2(d2.rageclick) && (c2.rageclick = gr({}, u2.rageclick, d2.rageclick)), P$2(u2.session_recording) && P$2(d2.session_recording) && (c2.session_recording = gr({}, u2.session_recording, d2.session_recording)), this.set_config(c2), this.config.on_xhr_error && Ze.error("on_xhr_error is deprecated. Use on_request_error instead"), this.compression = e2.disable_compression ? void 0 : p$2.GZipJS;
-    const v2 = this.$v(), f2 = !this.hv();
-    if (this.persistence = new ya(this.config, v2, true, f2), this.sessionPersistence = "sessionStorage" === this.config.persistence || "memory" === this.config.persistence ? this.persistence : new ya(Ci(Ci({}, this.config), {}, { persistence: "sessionStorage" }), v2, false, f2), this.Rv = "ph_" + (this.config.persistence_name || this.config.token) + "_session_registered_properties", "memory" !== this.config.persistence && !v2 && io.Ce()) {
-      const t3 = io.$e(this.Rv);
+    const v2 = this.xf(), f2 = !this.hf();
+    if (this.persistence = new Ta$1(this.config, v2, true, f2), this.sessionPersistence = "sessionStorage" === this.config.persistence || "memory" === this.config.persistence ? this.persistence : new Ta$1(Ci(Ci({}, this.config), {}, { persistence: "sessionStorage" }), v2, false, f2), this.Af = "ph_" + (this.config.persistence_name || this.config.token) + "_session_registered_properties", "memory" !== this.config.persistence && !v2 && io.Ce()) {
+      const t3 = io.$e(this.Af);
       x$1(t3) && t3.forEach((t4) => {
-        R(t4) && this.Ev.add(t4);
+        R(t4) && this.If.add(t4);
       });
-    } else io.Ae(this.Rv);
+    } else io.Ae(this.Af);
     const _2 = Ci({}, this.persistence.props), g2 = Ci({}, this.sessionPersistence.props);
-    this.register({ $initialization_time: (/* @__PURE__ */ new Date()).toISOString() }), this.zv = new Lh((t3, i5) => this.Hv(t3, i5), this.config.request_queue_config), this.Uv = new Kh(this), this.__request_queue = [];
-    const m2 = this.hv();
-    m2 || (this.sessionManager = new Wh(this), this.sessionPropsManager = new Qh(this, this.sessionManager, this.persistence), this.sessionManager.onSessionId((t3, i5, e3) => {
-      ((null == e3 ? void 0 : e3.activityTimeout) || (null == e3 ? void 0 : e3.sessionPastMaximumLength) || (null == e3 ? void 0 : e3.crossTabAdoption)) && this.Wv();
-    })), O$1(this.get_distinct_id()) || this.Vv() || (this.persistence.syncCookieProperties(), this.Vv() || (this.persistence.unregister(Ur), this.persistence.unregister(Bu))), this.Gv(), this.config.__preview_deferred_init_extensions ? (Ze.info("Deferring extension initialization to improve startup performance"), this.Qv = setTimeout(() => {
-      this.Qv = void 0, this.Jv(m2);
-    }, 0)) : (Ze.info("Initializing extensions synchronously"), this.Jv(m2)), As.DEBUG = As.DEBUG || this.config.debug, As.DEBUG && Ze.info("Starting in debug mode", { this: this, config: e2, thisC: Ci({}, this.config), p: _2, s: g2 }), this.config.identity_distinct_id && !(null === (r2 = e2.bootstrap) || void 0 === r2 ? void 0 : r2.distinctID) && (e2.bootstrap = Ci(Ci({}, e2.bootstrap), {}, { distinctID: this.config.identity_distinct_id, isIdentifiedID: true }));
+    this.register({ $initialization_time: (/* @__PURE__ */ new Date()).toISOString() }), this.Bf = new Gh((t3, i5) => this.zf(t3, i5), this.config.request_queue_config), this.Hf = new eu(this), this.__request_queue = [];
+    const m2 = this.hf();
+    m2 || (this.sessionManager = new Zh(this), this.sessionPropsManager = new ru(this, this.sessionManager, this.persistence), this.sessionManager.onSessionId((t3, i5, e3) => {
+      ((null == e3 ? void 0 : e3.activityTimeout) || (null == e3 ? void 0 : e3.sessionPastMaximumLength) || (null == e3 ? void 0 : e3.crossTabAdoption)) && this.Uf();
+    })), O$1(this.get_distinct_id()) || this.Wf() || (this.persistence.syncCookieProperties(), this.Wf() || (this.persistence.unregister(Ur), this.persistence.unregister(Ku))), this.Vf(), this.config.__preview_deferred_init_extensions ? (Ze.info("Deferring extension initialization to improve startup performance"), this.Gf = setTimeout(() => {
+      this.Gf = void 0, this.Qf(m2);
+    }, 0)) : (Ze.info("Initializing extensions synchronously"), this.Qf(m2)), As.DEBUG = As.DEBUG || this.config.debug, As.DEBUG && Ze.info("Starting in debug mode", { this: this, config: e2, thisC: Ci({}, this.config), p: _2, s: g2 }), this.config.identity_distinct_id && !(null === (r2 = e2.bootstrap) || void 0 === r2 ? void 0 : r2.distinctID) && (e2.bootstrap = Ci(Ci({}, e2.bootstrap), {}, { distinctID: this.config.identity_distinct_id, isIdentifiedID: true }));
     const y2 = null === (o2 = e2.bootstrap) || void 0 === o2 ? void 0 : o2.distinctID;
-    if (this.bv = !!y2 && !I$1(y2), null === (l2 = e2.bootstrap) || void 0 === l2 ? void 0 : l2.distinctID) {
-      const t3 = e2.bootstrap.distinctID, i5 = !O$1(this.get_distinct_id()) && !this.Vv(), s2 = i5 ? void 0 : this.get_distinct_id(), n3 = this.persistence.get_property(Kn);
+    if (this.bf = !!y2 && !I$1(y2), null === (l2 = e2.bootstrap) || void 0 === l2 ? void 0 : l2.distinctID) {
+      const t3 = e2.bootstrap.distinctID, i5 = !O$1(this.get_distinct_id()) && !this.Wf(), s2 = i5 ? void 0 : this.get_distinct_id(), n3 = this.persistence.get_property(Kn);
       if (e2.bootstrap.isIdentifiedID && null != s2 && s2 !== t3 && "anonymous" === n3) this.identify(t3);
       else if (e2.bootstrap.isIdentifiedID && null != s2 && s2 !== t3 && "identified" === n3) Ze.warn("Bootstrap distinctID differs from an already-identified user. The existing identity is preserved. Call reset() before reinitializing if you intend to switch users.");
       else {
-        const s3 = this.config.get_device_id(Fr()), n4 = i5 ? this.Zv() : void 0, r3 = e2.bootstrap.isIdentifiedID ? null != n4 ? n4 : s3 : t3;
+        const s3 = this.config.get_device_id(Fr()), n4 = i5 ? this.Jf() : void 0, r3 = e2.bootstrap.isIdentifiedID ? null != n4 ? n4 : s3 : t3;
         this.persistence.set_property(Kn, e2.bootstrap.isIdentifiedID ? ar : lr), this.register({ distinct_id: t3, $device_id: r3 });
       }
     }
     if (m2) this.register_once({ distinct_id: ir, $device_id: null }, "");
-    else if (!this.Vv()) {
+    else if (!this.Wf()) {
       const t3 = this.get_distinct_id();
       O$1(t3) || I$1(t3) || Ze.warn(`Replacing invalid persisted distinct_id of type ${typeof t3} with a new anonymous ID`);
       const i5 = this.config.get_device_id(Fr());
       var b2;
-      this.persistence.syncCookieProperties(), this.Vv() || this.register({ distinct_id: i5, $device_id: null !== (b2 = this.Zv()) && void 0 !== b2 ? b2 : i5, [Kn]: lr });
+      this.persistence.syncCookieProperties(), this.Wf() || this.register({ distinct_id: i5, $device_id: null !== (b2 = this.Jf()) && void 0 !== b2 ? b2 : i5, [Kn]: lr });
     }
-    const w2 = rd(this.config);
+    const w2 = vd(this.config);
     var S2, E2, k2;
-    return w2.exceptions && (this.exceptions = null !== (S2 = this.exceptions) && void 0 !== S2 ? S2 : new w2.exceptions(this), null === (E2 = (k2 = this.exceptions).Kv) || void 0 === E2 || E2.call(k2), this.av.push(this.exceptions)), w2.exceptionObserver && this.av.push(this.exceptionObserver = new w2.exceptionObserver(this)), Er(t$1, "onpagehide" in self ? "pagehide" : "unload", this._handle_unload.bind(this), { passive: false }), Er(t$1, "pageshow", (t3) => {
-      if (this.Tv = false, !this.Mv) {
+    return w2.exceptions && (this.exceptions = null !== (S2 = this.exceptions) && void 0 !== S2 ? S2 : new w2.exceptions(this), null === (E2 = (k2 = this.exceptions).Zf) || void 0 === E2 || E2.call(k2), this.uf.push(this.exceptions)), w2.exceptionObserver && this.uf.push(this.exceptionObserver = new w2.exceptionObserver(this)), Er(t$1, "onpagehide" in self ? "pagehide" : "unload", this._handle_unload.bind(this), { passive: false }), Er(t$1, "pageshow", (t3) => {
+      if (this.Cf = false, !this.Tf) {
         var i5;
         if (t3.persisted && this.persistence) {
           const t4 = this.persistence.get_property(On), i6 = this.persistence.get_property(Kn);
-          this.persistence.load(), this.Yv() || t4 === this.persistence.get_property("distinct_id") && i6 === this.persistence.get_property("$user_state") || this.Xv();
+          this.persistence.load(), this.Kf() || t4 === this.persistence.get_property("distinct_id") && i6 === this.persistence.get_property("$user_state") || this.Yf();
         }
-        null === (i5 = this.Uv) || void 0 === i5 || i5.resume();
+        null === (i5 = this.Hf) || void 0 === i5 || i5.resume();
       }
-    }), (null == s$2 ? void 0 : s$2.addEventListener) && Er(s$2, bs, this.tf.bind(this)), e2.segment ? Sl$1(this, () => this.ef()) : this.ef(), T$1(this.config._onCapture) && this.config._onCapture !== ju && (Ze.warn("onCapture is deprecated. Please use `before_send` instead"), this.on("eventCaptured", (t3) => this.config._onCapture(t3.event, t3))), this.config.ip && Ze.warn('The `ip` config option has NO EFFECT AT ALL and has been deprecated. Use a custom transformation or "Discard IP data" project setting instead. See https://posthog.com/tutorials/web-redact-properties#hiding-customer-ip-address for more information.'), O$1(e2.__extensionClasses) || Ze.warn("`__extensionClasses` is deprecated. Use `extensionClasses` instead."), this.config.disableDeviceModel || (function() {
-      return tu.apply(this, arguments);
+    }), (null == s$2 ? void 0 : s$2.addEventListener) && Er(s$2, bs, this.Xf.bind(this)), e2.segment ? Rl(this, () => this.tv()) : this.tv(), T$1(this.config._onCapture) && this.config._onCapture !== qu && (Ze.warn("onCapture is deprecated. Please use `before_send` instead"), this.on("eventCaptured", (t3) => this.config._onCapture(t3.event, t3))), this.config.ip && Ze.warn('The `ip` config option has NO EFFECT AT ALL and has been deprecated. Use a custom transformation or "Discard IP data" project setting instead. See https://posthog.com/tutorials/web-redact-properties#hiding-customer-ip-address for more information.'), O$1(e2.__extensionClasses) || Ze.warn("`__extensionClasses` is deprecated. Use `extensionClasses` instead."), this.config.disableDeviceModel || (function() {
+      return au.apply(this, arguments);
     })().then((t3) => {
       t3 && this.register({ [In]: t3 });
-    }).catch(ju), this;
+    }).catch(qu), this;
   }
-  if(t3) {
+  ev(t3) {
     const i4 = t3;
     return R(i4.name) && T$1(i4.setup);
   }
-  nf(t3, i4) {
+  iv(t3, i4) {
     var e2 = this;
-    this.if(t3) ? i4.push(J$1(function* () {
+    this.ev(t3) ? i4.push(J$1(function* () {
       try {
-        yield t3.setup(e2.sf());
+        yield t3.setup(e2.nv());
       } catch (e3) {
         Ze.error(`Failed to set up extension "${t3.name}"`, e3);
         try {
@@ -31399,25 +31462,25 @@ var ld = class {
           Ze.error(`Failed to dispose extension "${t3.name}"`, i6);
         }
       }
-    })) : this.av.push(t3);
+    })) : this.uf.push(t3);
   }
-  Gv() {
+  Vf() {
     var t3, e2, s2, n2 = this;
-    const r2 = null !== (t3 = null === (e2 = nd(this.config)) || void 0 === e2 ? void 0 : e2.featureFlags) && void 0 !== t3 ? t3 : null === (s2 = i2.__defaultExtensionClasses) || void 0 === s2 ? void 0 : s2.featureFlags;
+    const r2 = null !== (t3 = null === (e2 = cd(this.config)) || void 0 === e2 ? void 0 : e2.featureFlags) && void 0 !== t3 ? t3 : null === (s2 = i2.__defaultExtensionClasses) || void 0 === s2 ? void 0 : s2.featureFlags;
     var o2, l2, a2;
-    if (r2) if (this.featureFlags && this.featureFlags instanceof r2 || (null === (o2 = this.rf) || void 0 === o2 || o2.call(this), this.rf = void 0, this.featureFlags = new r2(this)), T$1(this.featureFlags.onReloading) && T$1(this.featureFlags.setup)) {
-      if (!this.rf) {
-        this.rf = this.featureFlags.onReloading(() => {
+    if (r2) if (this.featureFlags && this.featureFlags instanceof r2 || (null === (o2 = this.sv) || void 0 === o2 || o2.call(this), this.sv = void 0, this.featureFlags = new r2(this)), T$1(this.featureFlags.onReloading) && T$1(this.featureFlags.setup)) {
+      if (!this.sv) {
+        this.sv = this.featureFlags.onReloading(() => {
           this.ts.emit("featureFlagsReloading", true);
         });
         const t4 = this.featureFlags;
         J$1(function* () {
           try {
-            yield t4.setup(n2.sf());
+            yield t4.setup(n2.nv());
           } catch (i4) {
             Ze.error("Failed to set up feature flags", i4);
-            const e3 = n2.rf;
-            n2.rf = void 0;
+            const e3 = n2.sv;
+            n2.sv = void 0;
             try {
               null == e3 || e3();
             } catch (t5) {
@@ -31433,32 +31496,32 @@ var ld = class {
       }
     } else null === (l2 = (a2 = this.featureFlags).initialize) || void 0 === l2 || l2.call(a2);
   }
-  Jv(t3) {
-    const i4 = performance.now(), e2 = rd(this.config), s2 = [];
+  Qf(t3) {
+    const i4 = performance.now(), e2 = vd(this.config), s2 = [];
     var n2, r2, o2, l2, a2, h2, u2;
-    e2.historyAutocapture && this.av.push(this.historyAutocapture = new e2.historyAutocapture(this)), this.dv(), this.pv(e2), e2.tracingHeaders && this.av.push(this.tracingHeaders = new e2.tracingHeaders(this)), e2.siteApps && this.av.push(this.siteApps = new e2.siteApps(this)), e2.sessionRecording && !t3 && this.av.push(this.sessionRecording = new e2.sessionRecording(this)), e2.autocapture && this.nf(this.autocapture = new e2.autocapture(this), s2), e2.surveys && this.nf(this.surveys = null !== (n2 = this.surveys) && void 0 !== n2 ? n2 : new e2.surveys(this), s2), e2.logs && this.nf(this.logs = null !== (r2 = this.logs) && void 0 !== r2 ? r2 : new e2.logs(this), s2), e2.metrics && this.av.push(this.metrics = null !== (o2 = this.metrics) && void 0 !== o2 ? o2 : new e2.metrics(this)), e2.conversations && this.av.push(this.conversations = null !== (l2 = this.conversations) && void 0 !== l2 ? l2 : new e2.conversations(this)), e2.productTours && this.av.push(this.productTours = new e2.productTours(this)), e2.heatmaps && this.av.push(this.heatmaps = new e2.heatmaps(this)), e2.webVitalsAutocapture && this.nf(this.webVitalsAutocapture = new e2.webVitalsAutocapture(this), s2), e2.deadClicksAutocapture && this.av.push(this.deadClicksAutocapture = new e2.deadClicksAutocapture(this, bl$1)), e2.toolbar && this.av.push(this.toolbar = null !== (a2 = this.toolbar) && void 0 !== a2 ? a2 : new e2.toolbar(this)), e2.experiments && this.av.push(this.experiments = null !== (h2 = this.experiments) && void 0 !== h2 ? h2 : new e2.experiments(this)), e2.webMCP && this.av.push(this.webMCP = null !== (u2 = this.webMCP) && void 0 !== u2 ? u2 : new e2.webMCP(this));
-    const d2 = this.av.length > 0 || s2.length > 0;
+    e2.historyAutocapture && this.uf.push(this.historyAutocapture = new e2.historyAutocapture(this)), this.df(), this.pf(e2), e2.tracingHeaders && this.uf.push(this.tracingHeaders = new e2.tracingHeaders(this)), e2.siteApps && this.uf.push(this.siteApps = new e2.siteApps(this)), e2.sessionRecording && !t3 && this.uf.push(this.sessionRecording = new e2.sessionRecording(this)), e2.autocapture && this.iv(this.autocapture = new e2.autocapture(this), s2), e2.surveys && this.iv(this.surveys = null !== (n2 = this.surveys) && void 0 !== n2 ? n2 : new e2.surveys(this), s2), e2.logs && this.iv(this.logs = null !== (r2 = this.logs) && void 0 !== r2 ? r2 : new e2.logs(this), s2), e2.metrics && this.uf.push(this.metrics = null !== (o2 = this.metrics) && void 0 !== o2 ? o2 : new e2.metrics(this)), e2.conversations && this.uf.push(this.conversations = null !== (l2 = this.conversations) && void 0 !== l2 ? l2 : new e2.conversations(this)), e2.productTours && this.uf.push(this.productTours = new e2.productTours(this)), e2.heatmaps && this.uf.push(this.heatmaps = new e2.heatmaps(this)), e2.webVitalsAutocapture && this.iv(this.webVitalsAutocapture = new e2.webVitalsAutocapture(this), s2), e2.deadClicksAutocapture && this.uf.push(this.deadClicksAutocapture = new e2.deadClicksAutocapture(this, Pl)), e2.toolbar && this.uf.push(this.toolbar = null !== (a2 = this.toolbar) && void 0 !== a2 ? a2 : new e2.toolbar(this)), e2.experiments && this.uf.push(this.experiments = null !== (h2 = this.experiments) && void 0 !== h2 ? h2 : new e2.experiments(this)), e2.webMCP && this.uf.push(this.webMCP = null !== (u2 = this.webMCP) && void 0 !== u2 ? u2 : new e2.webMCP(this));
+    const d2 = this.uf.length > 0 || s2.length > 0;
     this.config.disable_scroll_properties || s2.unshift(() => {
       this.scrollManager.startMeasuringScrollPosition();
-    }), this.av.forEach((t4) => {
+    }), this.uf.forEach((t4) => {
       t4.initialize && s2.push(() => {
         var i5;
         null === (i5 = t4.initialize) || void 0 === i5 || i5.call(t4);
       });
     }), s2.push(() => {
-      if (this.lf) {
-        const t4 = this.lf;
-        this.lf = void 0, this.av.forEach((i5) => {
+      if (this.rv) {
+        const t4 = this.rv;
+        this.rv = void 0, this.uf.forEach((i5) => {
           var e3;
           return null === (e3 = i5.onRemoteConfig) || void 0 === e3 ? void 0 : e3.call(i5, t4);
         });
       }
-    }), this.af(s2, i4, d2);
+    }), this.ov(s2, i4, d2);
   }
-  af(t3, i4, e2) {
+  ov(t3, i4, e2) {
     for (var s2, n2; t3.length > 0; ) {
-      if (this.config.__preview_deferred_init_extensions && performance.now() - i4 >= 30 && t3.length > 0) return void (this.Qv = setTimeout(() => {
-        this.Qv = void 0, this.af(t3, i4, e2);
+      if (this.config.__preview_deferred_init_extensions && performance.now() - i4 >= 30 && t3.length > 0) return void (this.Gf = setTimeout(() => {
+        this.Gf = void 0, this.ov(t3, i4, e2);
       }, 0));
       const s3 = t3.shift();
       if (s3) try {
@@ -31474,53 +31537,53 @@ var ld = class {
     if (!s$2 || !s$2.body) return Ze.info("document not ready yet, trying again in 500 milliseconds..."), void setTimeout(() => {
       this.Dh(t3);
     }, 500);
-    if (this.config.__preview_deferred_init_extensions && (this.lf = t3), this.es = t3, this.compression = void 0, t3.ok) {
+    if (this.config.__preview_deferred_init_extensions && (this.rv = t3), this.es = t3, this.compression = void 0, t3.ok) {
       var i4;
       const e2 = t3.config;
       e2.supportedCompression && !this.config.disable_compression && (this.compression = m$2(e2.supportedCompression, p$2.GZipJS) ? p$2.GZipJS : m$2(e2.supportedCompression, p$2.Base64) ? p$2.Base64 : void 0), (null === (i4 = e2.analytics) || void 0 === i4 ? void 0 : i4.endpoint) && (this.analyticsDefaultEndpoint = e2.analytics.endpoint);
     }
-    this.set_config({ person_profiles: this.Nv ? this.Nv : hr }), this.ts.emit("extensionsRemoteConfig", t3), this.av.forEach((i5) => {
+    this.set_config({ person_profiles: this.Lf ? this.Lf : hr }), this.ts.emit("extensionsRemoteConfig", t3), this.uf.forEach((i5) => {
       var e2;
       return null === (e2 = i5.onRemoteConfig) || void 0 === e2 ? void 0 : e2.call(i5, t3);
     });
   }
-  ef() {
+  tv() {
     try {
       this.config.loaded(this);
     } catch (t3) {
       Ze.critical("`loaded` function failed", t3);
     }
-    if (this.uf(), this.config.internal_or_test_user_hostname && (null == n$1 ? void 0 : n$1.hostname)) {
+    if (this.lv(), this.config.internal_or_test_user_hostname && (null == n$1 ? void 0 : n$1.hostname)) {
       const t3 = n$1.hostname, i4 = this.config.internal_or_test_user_hostname;
       ("string" == typeof i4 ? t3 === i4 : i4.test(t3)) && this.setInternalOrTestUser();
     }
     this.config.capture_pageview && setTimeout(() => {
-      (this.consent.isOptedIn() || this.hv()) && this.cf();
-    }, 1), this.hf = new ja(this), this.hf.load();
+      (this.consent.isOptedIn() || this.hf()) && this.av();
+    }, 1), this.uv = new qa$1(this), this.uv.load();
   }
-  uf() {
+  lv() {
     var t3;
-    this.is_capturing() && this.config.request_batching && (null === (t3 = this.zv) || void 0 === t3 || t3.enable());
+    this.is_capturing() && this.config.request_batching && (null === (t3 = this.Bf) || void 0 === t3 || t3.enable());
   }
   _dom_loaded() {
-    this.is_capturing() && pr(this.__request_queue, (t3) => this.Hv(t3)), this.__request_queue = [], this.uf();
+    this.is_capturing() && pr(this.__request_queue, (t3) => this.zf(t3)), this.__request_queue = [], this.lv();
   }
   _handle_unload() {
     var t3, i4, e2, s2, n2, r2;
-    this.Tv = true, null === (t3 = this.surveys) || void 0 === t3 || null === (i4 = t3.handlePageUnload) || void 0 === i4 || i4.call(t3), null === (e2 = this.metrics) || void 0 === e2 || e2.flush("sendBeacon"), this.config.request_batching ? (this.df() && this.capture(cr), null === (s2 = this.logs) || void 0 === s2 || s2.flushLogs("sendBeacon"), null === (n2 = this.zv) || void 0 === n2 || n2.unload(), null === (r2 = this.Uv) || void 0 === r2 || r2.unload()) : this.df() && this.capture(cr, null, { transport: "sendBeacon" });
+    this.Cf = true, null === (t3 = this.surveys) || void 0 === t3 || null === (i4 = t3.handlePageUnload) || void 0 === i4 || i4.call(t3), null === (e2 = this.metrics) || void 0 === e2 || e2.flush("sendBeacon"), this.config.request_batching ? (this.hv() && this.capture(cr), null === (s2 = this.logs) || void 0 === s2 || s2.flushLogs("sendBeacon"), null === (n2 = this.Bf) || void 0 === n2 || n2.unload(), null === (r2 = this.Hf) || void 0 === r2 || r2.unload()) : this.hv() && this.capture(cr, null, { transport: "sendBeacon" });
   }
-  tf() {
+  Xf() {
     var t3;
-    "hidden" === (null == s$2 ? void 0 : s$2.visibilityState) && (null === (t3 = this.zv) || void 0 === t3 || t3.flush());
+    "hidden" === (null == s$2 ? void 0 : s$2.visibilityState) && (null === (t3 = this.Bf) || void 0 === t3 || t3.flush());
   }
   _send_request(t3) {
-    Nh(this, t3);
+    Vh(this, t3);
   }
-  Hv(t3, i4) {
-    this.Uv ? this.Uv.retriableRequest(t3, i4) : this._send_request(i4 ? Ci(Ci({}, t3), {}, { transport: i4 }) : t3);
+  zf(t3, i4) {
+    this.Hf ? this.Hf.retriableRequest(t3, i4) : this._send_request(i4 ? Ci(Ci({}, t3), {}, { transport: i4 }) : t3);
   }
   _execute_array(t3) {
-    Mu++;
+    Hu++;
     try {
       let i4;
       const e2 = [], s2 = [], n2 = [];
@@ -31549,11 +31612,11 @@ var ld = class {
       };
       r2(e2, this), r2(s2, this), r2(n2, this);
     } finally {
-      Mu--;
+      Hu--;
     }
   }
   push(t3) {
-    if (Mu > 0 && x$1(t3) && R(t3[0])) {
+    if (Hu > 0 && x$1(t3) && R(t3[0])) {
       const e2 = i2.prototype[t3[0]];
       return void (T$1(e2) && e2.apply(this, t3.slice(1)));
     }
@@ -31564,22 +31627,22 @@ var ld = class {
   }
   Ju(t3, i4, e2, s2) {
     var n2, r2, o2, l2, a2, h2;
-    if (!(this.__loaded && this.persistence && this.sessionPersistence && this.zv)) return void Ze.uninitializedWarning("posthog.capture");
+    if (!(this.__loaded && this.persistence && this.sessionPersistence && this.Bf)) return void Ze.uninitializedWarning("posthog.capture");
     if (!this.is_capturing()) return void Ze.info(`Event "${t3}" was not captured because capturing is disabled (opted out or consent pending).`);
     if (O$1(t3) || !R(t3)) return void Ze.error("No event name provided to posthog.capture");
-    if (this._v(), "$snapshot" === t3 && this.hv()) return;
+    if (this._f(), "$snapshot" === t3 && this.hf()) return;
     const u2 = !this.config.opt_out_useragent_filter && this._is_bot();
-    if (u2 && !this.config.__preview_capture_bot_pageviews) return this.Cv || (this.Cv = true, console.warn("[PostHog.js] Events are being dropped because the user agent looks like a bot. Set `opt_out_useragent_filter: true` to capture them, e.g. in end-to-end tests. Note that logs from `captureLog` are not subject to this filter.")), void Ze.info(`Event "${t3}" was not captured because the user agent looks like a bot. Set \`opt_out_useragent_filter: true\` to capture it.`);
+    if (u2 && !this.config.__preview_capture_bot_pageviews) return this.$f || (this.$f = true, console.warn("[PostHog.js] Events are being dropped because the user agent looks like a bot. Set `opt_out_useragent_filter: true` to capture them, e.g. in end-to-end tests. Note that logs from `captureLog` are not subject to this filter.")), void Ze.info(`Event "${t3}" was not captured because the user agent looks like a bot. Set \`opt_out_useragent_filter: true\` to capture it.`);
     const d2 = (null == e2 ? void 0 : e2.skip_client_rate_limiting) ? void 0 : this.rateLimiter.clientRateLimitContext();
     if (null == d2 ? void 0 : d2.isRateLimited) return void Ze.critical("This capture call is ignored due to client rate limiting.");
-    (null == i4 ? void 0 : i4.$current_url) && !R(null == i4 ? void 0 : i4.$current_url) && (Ze.error("Invalid `$current_url` property provided to `posthog.capture`. Input must be a string. Ignoring provided value."), null == i4 || delete i4.$current_url), "$exception" !== t3 || (null == e2 ? void 0 : e2.vf) || Ze.warn("Using `posthog.capture('$exception')` is unreliable because it does not attach required metadata. Use `posthog.captureException(error)` instead, which attaches required metadata automatically."), this.persistence.syncCookieProperties();
-    const c2 = this.Yv();
+    (null == i4 ? void 0 : i4.$current_url) && !R(null == i4 ? void 0 : i4.$current_url) && (Ze.error("Invalid `$current_url` property provided to `posthog.capture`. Input must be a string. Ignoring provided value."), null == i4 || delete i4.$current_url), "$exception" !== t3 || (null == e2 ? void 0 : e2.dv) || Ze.warn("Using `posthog.capture('$exception')` is unreliable because it does not attach required metadata. Use `posthog.captureException(error)` instead, which attaches required metadata automatically."), this.persistence.syncCookieProperties();
+    const c2 = this.Kf();
     if (s2 && c2 && "anonymous" === this.persistence.get_property("$user_state")) return;
     let v2;
     this.sessionPersistence.update_search_keyword(), this.config.save_campaign_params && (v2 = this.sessionPersistence.update_campaign_params()), this.config.save_referrer && this.sessionPersistence.update_referrer_info(), (this.config.save_campaign_params || this.config.save_referrer) && this.persistence.set_initial_person_info();
     const f2 = /* @__PURE__ */ new Date(), p2 = (null == e2 ? void 0 : e2.timestamp) || f2, _2 = yi$1(null == e2 ? void 0 : e2.uuid, Fr);
-    s2 && true === s2.$process_person_profile && this.ff() && this.pf("_calculate_event_properties");
-    let g2 = { uuid: _2, event: t3, properties: null != s2 ? s2 : this.gf(t3, i4 || {}, p2, _2, false, true) };
+    s2 && true === s2.$process_person_profile && this.fv() && this.vv("_calculate_event_properties");
+    let g2 = { uuid: _2, event: t3, properties: null != s2 ? s2 : this.pv(t3, i4 || {}, p2, _2, false, true) };
     const m2 = null === (n2 = this.featureFlags) || void 0 === n2 || null === (r2 = n2.flagEventCapture) || void 0 === r2 ? void 0 : r2.call(n2, i4);
     var y2;
     if (m2 && (_r(m2.omit, (t4) => {
@@ -31588,27 +31651,27 @@ var ld = class {
     "$pageview" === t3 && this.config.__preview_capture_bot_pageviews && u2 && (g2.event = "$bot_pageview", g2.properties.$browser_type = "bot"), d2 && (g2.properties.$lib_rate_limit_remaining_tokens = d2.remainingTokens);
     const b2 = "$feature_flag_called" === t3 && false === g2.properties.$feature_flag_has_experiment && true === this.get_property("$minimal_flag_called_events");
     (null == e2 ? void 0 : e2.$set) && !b2 && (g2.$set = null == e2 ? void 0 : e2.$set);
-    const w2 = P$2(null == i4 ? void 0 : i4.$set) ? i4.$set : void 0, S2 = x$1(null == i4 ? void 0 : i4.$unset) ? i4.$unset : [], E2 = (null == e2 ? void 0 : e2.$unset) || [], k2 = !(!this.config.save_campaign_params || this.hv()), T2 = this.persistence;
+    const w2 = P$2(null == i4 ? void 0 : i4.$set) ? i4.$set : void 0, S2 = x$1(null == i4 ? void 0 : i4.$unset) ? i4.$unset : [], E2 = (null == e2 ? void 0 : e2.$unset) || [], k2 = !(!this.config.save_campaign_params || this.hf()), T2 = this.persistence;
     T2.refreshMetaIdentifiersBeforeCapture();
-    const I2 = Ku.map((t4) => {
+    const I2 = ed.map((t4) => {
       var i5;
       const s3 = t4.property, n3 = !!(null == e2 ? void 0 : e2.$set) && s3 in e2.$set, r3 = n3 || !!w2 && s3 in w2, o3 = ((t5, i6, e3, s4, n4, r4, o4) => {
-        const l3 = Ju(t5, i6);
+        const l3 = sd(t5, i6);
         if (n4 || s4 && (!R(e3) || !i6.pattern.test(e3))) return void t5.unregister(i6.isClick ? An : Mn);
-        if (s4) return Qu(t5, i6, e3, l3);
-        const a3 = i6.isClick && R(o4) && Gu.test(o4) ? o4 : void 0, h3 = r4 ? xr(i6.cookieName) : void 0, u3 = R(h3) && i6.pattern.test(h3) ? h3 : void 0;
+        if (s4) return rd(t5, i6, e3, l3);
+        const a3 = i6.isClick && R(o4) && id.test(o4) ? o4 : void 0, h3 = r4 ? xr(i6.cookieName) : void 0, u3 = R(h3) && i6.pattern.test(h3) ? h3 : void 0;
         return !u3 || i6.isClick && !((t6, i7, e4) => {
           const s5 = t6.split(".");
           if (i7) return s5[3] === i7;
           if (!e4) return true;
           const n5 = e4.value.split(".");
           return s5[3] === n5[3] || Number(s5[2]) > Number(n5[2]);
-        })(u3, a3, l3) ? a3 ? (null == l3 ? void 0 : l3.value.split(".")[3]) === a3 ? { value: l3.value, pending: !l3.delivered } : Qu(t5, i6, `fb.1.${Date.now()}.${a3}`, l3) : l3 ? { value: l3.value, pending: !l3.delivered } : void 0 : Qu(t5, i6, u3, l3);
+        })(u3, a3, l3) ? a3 ? (null == l3 ? void 0 : l3.value.split(".")[3]) === a3 ? { value: l3.value, pending: !l3.delivered } : rd(t5, i6, `fb.1.${Date.now()}.${a3}`, l3) : l3 ? { value: l3.value, pending: !l3.delivered } : void 0 : rd(t5, i6, u3, l3);
       })(T2, t4, n3 ? null == e2 || null === (i5 = e2.$set) || void 0 === i5 ? void 0 : i5[s3] : null == w2 ? void 0 : w2[s3], r3, -1 !== S2.indexOf(s3) || -1 !== E2.indexOf(s3), k2, null == v2 ? void 0 : v2.fbclid);
       return o3 && true === g2.properties.$process_person_profile && o3.pending && !r3 && !b2 && (g2.$set = Ci({ [s3]: o3.value }, g2.$set)), { channel: t4, update: o3 };
     }), F2 = null == e2 ? void 0 : e2.$unset;
     F2 && (g2.$unset = F2);
-    const M2 = b2 || s2 && false === g2.properties.$process_person_profile ? void 0 : this.mf(null == e2 ? void 0 : e2.$set_once, t3 !== fr, t3 === vr);
+    const M2 = b2 || s2 && false === g2.properties.$process_person_profile ? void 0 : this.gv(null == e2 ? void 0 : e2.$set_once, t3 !== fr, t3 === vr);
     if (M2 && (g2.$set_once = M2), (null == e2 ? void 0 : e2._noTruncate) || (j2 = this.config.properties_string_max_length, g2 = (function(t4, i5) {
       const e3 = /* @__PURE__ */ new Set();
       return (function t5(s3, n3) {
@@ -31631,10 +31694,10 @@ var ld = class {
         void 0 !== t4[i6] && (e3[i6] = t4[i6]);
       };
       return Ee.forEach(s3), i5.forEach(s3), e3;
-    })(g2.properties, m2 ? Xu.concat(m2.keep) : Xu)), t3 === Ca$1.DISMISSED || t3 === Ca$1.SENT) {
-      const e3 = null == i4 ? void 0 : i4[Oa.SURVEY_ID], s3 = null == i4 ? void 0 : i4[Oa.SURVEY_ITERATION];
-      au({ id: e3, current_iteration: s3 }), g2.$set = Ci(Ci({}, g2.$set), {}, { [Ms({ id: e3, current_iteration: s3 }, t3 === Ca$1.SENT ? "responded" : "dismissed")]: true });
-    } else t3 === Ca$1.SHOWN && (g2.$set = Ci(Ci({}, g2.$set), {}, { [Oa.SURVEY_LAST_SEEN_DATE]: (/* @__PURE__ */ new Date()).toISOString() }));
+    })(g2.properties, m2 ? od.concat(m2.keep) : od)), t3 === Da.DISMISSED || t3 === Da.SENT) {
+      const e3 = null == i4 ? void 0 : i4[Na.SURVEY_ID], s3 = null == i4 ? void 0 : i4[Na.SURVEY_ITERATION];
+      _u({ id: e3, current_iteration: s3 }), g2.$set = Ci(Ci({}, g2.$set), {}, { [Ms({ id: e3, current_iteration: s3 }, t3 === Da.SENT ? "responded" : "dismissed")]: true });
+    } else t3 === Da.SHOWN && (g2.$set = Ci(Ci({}, g2.$set), {}, { [Na.SURVEY_LAST_SEEN_DATE]: (/* @__PURE__ */ new Date()).toISOString() }));
     var j2;
     const D2 = Ci(Ci({}, g2.properties.$set), g2.$set), N2 = this.persistence.get_property("$stored_person_properties") || {};
     if (Object.keys(D2).some((t4) => N2[t4] !== D2[t4]) && this.setPersonPropertiesForFlags(D2), !A$1(this.config.before_send)) {
@@ -31647,7 +31710,7 @@ var ld = class {
       if (!t4) return;
       g2 = t4;
     }
-    this.sessionRecording && !this.sessionRecording.isReplayOff && !this.Pv && Vu(t3) && (this.Pv = true, setTimeout(() => this.Pv = false, 3e4));
+    this.sessionRecording && !this.sessionRecording.isReplayOff && !this.Of && td(t3) && (this.Of = true, setTimeout(() => this.Of = false, 3e4));
     const L2 = [];
     I2.forEach(({ channel: t4, update: i5 }) => {
       var e3, s3, n3;
@@ -31658,17 +31721,17 @@ var ld = class {
       t4.statusCode >= 200 && 300 > t4.statusCode && ((t5, i5) => {
         if (!t5) return;
         const e3 = ({ channel: i6, value: e4 }) => {
-          const s4 = Ju(t5, i6);
+          const s4 = sd(t5, i6);
           return (null == s4 ? void 0 : s4.value) === e4 && !s4.delivered;
         }, s3 = i5.filter(e3);
-        s3.length && (t5.refreshMetaIdentifiers(), s3.filter(e3).forEach(({ channel: i6, value: e4 }) => Yu(t5, i6, e4, true)));
+        s3.length && (t5.refreshMetaIdentifiers(), s3.filter(e3).forEach(({ channel: i6, value: e4 }) => nd(t5, i6, e4, true)));
       })(this.persistence, L2);
     } } : {});
     if (!this.config.request_batching || e2 && !(null == e2 ? void 0 : e2._batchKey) || (null == e2 ? void 0 : e2.send_instantly)) {
       var q2;
       let t4;
-      !H2.transport && !H2.callback && C$1(null !== (q2 = this.config.request_headers) && void 0 !== q2 ? q2 : {}) && this.Tv && (t4 = "sendBeacon"), this.Hv(H2, t4);
-    } else this.zv.enqueue(H2);
+      !H2.transport && !H2.callback && C$1(null !== (q2 = this.config.request_headers) && void 0 !== q2 ? q2 : {}) && this.Cf && (t4 = "sendBeacon"), this.zf(H2, t4);
+    } else this.Bf.enqueue(H2);
     return null === (h2 = this.featureFlags) || void 0 === h2 || h2.sendFlagCallsPendingCapture(), g2;
   }
   _addCaptureHook(t3) {
@@ -31676,46 +31739,46 @@ var ld = class {
   }
   getExtension(t3) {
     var i4;
-    return null === (i4 = this.yf) || void 0 === i4 ? void 0 : i4.getExtension(t3);
+    return null === (i4 = this.mv) || void 0 === i4 ? void 0 : i4.getExtension(t3);
   }
-  sf() {
+  nv() {
     var t3;
-    return null !== (t3 = this.yf) && void 0 !== t3 ? t3 : this.yf = new Fu(this);
+    return null !== (t3 = this.mv) && void 0 !== t3 ? t3 : this.mv = new Uu(this);
   }
   rs(t3) {
-    this.Ov.push(t3);
+    this.Rf.push(t3);
     let i4 = true;
     return () => {
       if (!i4) return;
       i4 = false;
-      const e2 = this.Ov.indexOf(t3);
-      -1 !== e2 && this.Ov.splice(e2, 1);
+      const e2 = this.Rf.indexOf(t3);
+      -1 !== e2 && this.Rf.splice(e2, 1);
     };
   }
-  Yv(t3 = true) {
+  Kf(t3 = true) {
     var i4;
-    return !!(null === (i4 = this.persistence) || void 0 === i4 ? void 0 : i4.consumeCookieIdentityChange()) && (this.Xv(t3), true);
+    return !!(null === (i4 = this.persistence) || void 0 === i4 ? void 0 : i4.consumeCookieIdentityChange()) && (this.Yf(t3), true);
   }
-  Xv(t3 = true) {
+  Yf(t3 = true) {
     var i4, e2, s2, n2;
-    this.jv = null, "anonymous" === (null === (i4 = this.persistence) || void 0 === i4 ? void 0 : i4.get_property("$user_state")) && (null === (s2 = this.sessionPersistence) || void 0 === s2 || s2.clear(), null === (n2 = this.exceptionObserver) || void 0 === n2 || n2.reset(), this.Ev.clear(), this.bf()), null === (e2 = this.featureFlags) || void 0 === e2 || e2.reset(), t3 && this.reloadFeatureFlags();
+    this.Nf = null, "anonymous" === (null === (i4 = this.persistence) || void 0 === i4 ? void 0 : i4.get_property("$user_state")) && (null === (s2 = this.sessionPersistence) || void 0 === s2 || s2.clear(), null === (n2 = this.exceptionObserver) || void 0 === n2 || n2.reset(), this.If.clear(), this.yv()), null === (e2 = this.featureFlags) || void 0 === e2 || e2.reset(), t3 && this.reloadFeatureFlags();
   }
   calculateEventProperties(t3, i4, e2, s2, n2) {
-    return this.gf(t3, i4, e2, s2, n2, false);
+    return this.pv(t3, i4, e2, s2, n2, false);
   }
-  gf(i4, e2, r2, o2, l2, a2 = false) {
+  pv(i4, e2, r2, o2, l2, a2 = false) {
     if (r2 = r2 || /* @__PURE__ */ new Date(), !this.persistence || !this.sessionPersistence) return e2;
-    this._v(), a2 || (this.persistence.syncCookieProperties(), this.Yv());
+    this._f(), a2 || (this.persistence.syncCookieProperties(), this.Kf());
     const u2 = l2 ? void 0 : this.persistence.remove_event_timer(i4);
     let d2 = Ci({}, e2);
-    if (d2.token = this.config.token, d2.$config_defaults = "latest" === this.config.defaults ? td : this.config.defaults, this.hv() && (d2[er] = true), "$snapshot" === i4) {
+    if (d2.token = this.config.token, d2.$config_defaults = "latest" === this.config.defaults ? ad : this.config.defaults, this.hf() && (d2[er] = true), "$snapshot" === i4) {
       const t3 = Ci(Ci({}, this.persistence.properties()), this.sessionPersistence.properties());
       return d2.distinct_id = t3.distinct_id, (!R(d2.distinct_id) && !M$2(d2.distinct_id) || I$1(d2.distinct_id)) && Ze.error("Invalid distinct_id for replay event. This indicates a bug in your implementation"), d2;
     }
     const c2 = (function(i5, e3, s2, r3 = false) {
       var o3, l3, a3, u3;
       if (!h$2) return {};
-      const d3 = i5 ? [...Nl, ...e3 || []] : [], [c3, f3] = li(h$2), [p3, _3] = (function(t3) {
+      const d3 = i5 ? [...Vl, ...e3 || []] : [], [c3, f3] = li(h$2), [p3, _3] = (function(t3) {
         for (let i6 = 0; di.length > i6; i6++) {
           const [e4, s3, n2] = di[i6], r4 = t3.match(e4);
           if (r4) {
@@ -31731,7 +31794,7 @@ var ld = class {
       O$1(s2) || (m2.detectGoogleSearchApp = s2);
       const y3 = {}, b3 = null === (o3 = navigator) || void 0 === o3 || null === (o3 = o3.userAgentData) || void 0 === o3 ? void 0 : o3.platform, w3 = null === (l3 = navigator) || void 0 === l3 ? void 0 : l3.maxTouchPoints, S3 = null == t$1 || null === (a3 = t$1.screen) || void 0 === a3 ? void 0 : a3.width, E3 = null == t$1 || null === (u3 = t$1.screen) || void 0 === u3 ? void 0 : u3.height, k3 = null == t$1 ? void 0 : t$1.devicePixelRatio;
       O$1(b3) || (y3.userAgentDataPlatform = b3), O$1(w3) || (y3.maxTouchPoints = w3), O$1(S3) || (y3.screenWidth = S3), O$1(E3) || (y3.screenHeight = E3), O$1(k3) || (y3.devicePixelRatio = k3);
-      const x2 = gr(br({ $os: c3, $os_version: f3, $browser: si$1(h$2, navigator.vendor, g3, m2), $webview_app: p3, $webview_app_version: _3, $device: ai(h$2), $device_type: hi$1(h$2, y3), $timezone: Fl(), $timezone_offset: ra() }), { $current_url: Ll$1(r3 ? wi$1(null == n$1 ? void 0 : n$1.href) : null == n$1 ? void 0 : n$1.href, d3, Ml$1), $host: null == n$1 ? void 0 : n$1.host, $pathname: null == n$1 ? void 0 : n$1.pathname, $raw_user_agent: h$2.length > 1e3 ? h$2.substring(0, 997) + "..." : h$2, $browser_version: ri$1(h$2, navigator.vendor, g3, m2), $browser_language: Zl(), $browser_language_prefix: ta(), $screen_height: null == t$1 ? void 0 : t$1.screen.height, $screen_width: null == t$1 ? void 0 : t$1.screen.width, $viewport_height: null == t$1 ? void 0 : t$1.innerHeight, $viewport_width: null == t$1 ? void 0 : t$1.innerWidth, $lib: v$1.LIB_NAME, $lib_version: v$1.LIB_VERSION, $insert_id: Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10), $time: Date.now() / 1e3 });
+      const x2 = gr(br({ $os: c3, $os_version: f3, $browser: si$1(h$2, navigator.vendor, g3, m2), $webview_app: p3, $webview_app_version: _3, $device: ai(h$2), $device_type: hi$1(h$2, y3), $timezone: Ul(), $timezone_offset: va() }), { $current_url: Gl(r3 ? wi$1(null == n$1 ? void 0 : n$1.href) : null == n$1 ? void 0 : n$1.href, d3, Hl), $host: null == n$1 ? void 0 : n$1.host, $pathname: null == n$1 ? void 0 : n$1.pathname, $raw_user_agent: h$2.length > 1e3 ? h$2.substring(0, 997) + "..." : h$2, $browser_version: ri$1(h$2, navigator.vendor, g3, m2), $browser_language: la(), $browser_language_prefix: aa(), $screen_height: null == t$1 ? void 0 : t$1.screen.height, $screen_width: null == t$1 ? void 0 : t$1.screen.width, $viewport_height: null == t$1 ? void 0 : t$1.innerHeight, $viewport_width: null == t$1 ? void 0 : t$1.innerWidth, $lib: v$1.LIB_NAME, $lib_version: v$1.LIB_VERSION, $insert_id: Math.random().toString(36).substring(2, 10) + Math.random().toString(36).substring(2, 10), $time: Date.now() / 1e3 });
       return v$1.SDK_DIST_CHANNEL && (x2.$sdk_dist_channel = v$1.SDK_DIST_CHANNEL), x2;
     })(this.config.mask_personal_data_properties, this.config.custom_personal_data_properties, this.config.detect_google_search_app, this.config.disable_capture_url_hashes);
     if (this.sessionManager) {
@@ -31743,14 +31806,14 @@ var ld = class {
     try {
       var _2;
       if (this.sessionRecording) {
-        const t3 = this.sessionRecording.sdkDebugProperties, e3 = !this.Pv && Vu(i4);
-        for (const i5 in t3) (e3 || m$2(Hu, i5)) && (d2[i5] = t3[i5]);
+        const t3 = this.sessionRecording.sdkDebugProperties, e3 = !this.Of && td(i4);
+        for (const i5 in t3) (e3 || m$2(Qu, i5)) && (d2[i5] = t3[i5]);
       }
-      f2 = null === (_2 = this.Uv) || void 0 === _2 ? void 0 : _2.length;
+      f2 = null === (_2 = this.Hf) || void 0 === _2 ? void 0 : _2.length;
     } catch (t3) {
       d2.$sdk_debug_error_capturing_properties = String(t3);
     }
-    if (this.requestRouter.region === eu && (d2.$lib_custom_api_host = this.config.api_host), p2 = "$pageview" !== i4 || l2 ? "$pageleave" !== i4 || l2 ? this.pageViewManager.doEvent() : this.pageViewManager.doPageLeave(r2) : this.pageViewManager.doPageView(r2, o2), d2 = gr(d2, p2), "$pageview" === i4 && s$2 && (d2.title = s$2.title), !O$1(u2)) {
+    if (this.requestRouter.region === uu && (d2.$lib_custom_api_host = this.config.api_host), p2 = "$pageview" !== i4 || l2 ? "$pageleave" !== i4 || l2 ? this.pageViewManager.doEvent() : this.pageViewManager.doPageLeave(r2) : this.pageViewManager.doPageView(r2, o2), d2 = gr(d2, p2), "$pageview" === i4 && s$2 && (d2.title = s$2.title), !O$1(u2)) {
       const t3 = r2.getTime() - u2;
       d2.$duration = parseFloat((t3 / 1e3).toFixed(3));
     }
@@ -31760,27 +31823,27 @@ var ld = class {
       t3 in g2 && delete y2[t3];
     });
     const S2 = {};
-    if (this.Ov.length > 0) for (const t3 of this.Ov.slice()) try {
+    if (this.Rf.length > 0) for (const t3 of this.Rf.slice()) try {
       gr(S2, t3());
     } catch (t4) {
       Ze.error("Failed to produce browser extension event properties", t4);
     }
     d2 = gr({}, c2, g2, y2, Ci(Ci({}, S2), d2)), f2 ? d2.$sdk_debug_retry_queue_size = f2 : delete d2.$sdk_debug_retry_queue_size, d2.$is_identified = this._isIdentified(), x$1(this.config.property_denylist) ? _r(this.config.property_denylist, function(t3) {
       delete d2[t3];
-    }) : Ze.error(zu + this.config.property_denylist + " or property_blacklist config: " + this.config.property_blacklist);
+    }) : Ze.error(Yu + this.config.property_denylist + " or property_blacklist config: " + this.config.property_blacklist);
     const E2 = this.config.sanitize_properties;
-    E2 && (Ze.error(Uu), d2 = E2(d2, i4));
-    const k2 = this.ff();
-    return d2.$process_person_profile = k2, k2 && !l2 && this.pf("_calculate_event_properties"), d2;
+    E2 && (Ze.error(Ju), d2 = E2(d2, i4));
+    const k2 = this.fv();
+    return d2.$process_person_profile = k2, k2 && !l2 && this.vv("_calculate_event_properties"), d2;
   }
-  mf(t3, i4 = true, e2 = false) {
+  gv(t3, i4 = true, e2 = false) {
     var s2;
-    if (!this.persistence || !this.ff()) return t3;
-    if (this.Iv && !e2) return t3;
+    if (!this.persistence || !this.fv()) return t3;
+    if (this.Mf && !e2) return t3;
     const n2 = this.persistence.get_initial_props(), r2 = null === (s2 = this.sessionPropsManager) || void 0 === s2 ? void 0 : s2.getSetOnceProps();
     let o2 = gr({}, n2, r2 || {}, t3 || {});
     const l2 = this.config.sanitize_properties;
-    return l2 && (Ze.error(Uu), o2 = l2(o2, "$set_once")), i4 && (this.Iv = true), C$1(o2) ? void 0 : o2;
+    return l2 && (Ze.error(Ju), o2 = l2(o2, "$set_once")), i4 && (this.Mf = true), C$1(o2) ? void 0 : o2;
   }
   register(t3, i4) {
     var e2;
@@ -31792,9 +31855,9 @@ var ld = class {
   }
   register_for_session(t3) {
     var i4, e2;
-    null === (i4 = this.persistence) || void 0 === i4 || i4.syncCookieProperties(), this.Yv();
-    const s2 = null === (e2 = this.sessionPersistence) || void 0 === e2 ? void 0 : e2.register(t3), n2 = this.Ev.size;
-    Object.keys(t3).forEach((t4) => this.Ev.add(t4)), (s2 || this.Av || this.Ev.size !== n2) && this.bf();
+    null === (i4 = this.persistence) || void 0 === i4 || i4.syncCookieProperties(), this.Kf();
+    const s2 = null === (e2 = this.sessionPersistence) || void 0 === e2 ? void 0 : e2.register(t3), n2 = this.If.size;
+    Object.keys(t3).forEach((t4) => this.If.add(t4)), (s2 || this.Ef || this.If.size !== n2) && this.yv();
   }
   unregister(t3) {
     var i4;
@@ -31802,23 +31865,23 @@ var ld = class {
   }
   unregister_for_session(t3) {
     var i4;
-    null === (i4 = this.sessionPersistence) || void 0 === i4 || i4.unregister(t3), this.Ev.delete(t3), this.bf();
+    null === (i4 = this.sessionPersistence) || void 0 === i4 || i4.unregister(t3), this.If.delete(t3), this.yv();
   }
-  _f(t3, i4) {
+  bv(t3, i4) {
     this.register({ [t3]: i4 });
   }
-  Wv() {
-    this.Ev.forEach((t3) => {
+  Uf() {
+    this.If.forEach((t3) => {
       var i4;
       null === (i4 = this.sessionPersistence) || void 0 === i4 || i4.unregister(t3);
-    }), this.Ev.clear(), this.bf();
+    }), this.If.clear(), this.yv();
   }
-  bf() {
+  yv() {
     var t3;
-    if (this.Av = false, !this.Rv) return;
-    if ("memory" === this.config.persistence || (null === (t3 = this.sessionPersistence) || void 0 === t3 ? void 0 : t3.ao) || !io.Ce()) return void io.Ae(this.Rv);
+    if (this.Ef = false, !this.Af) return;
+    if ("memory" === this.config.persistence || (null === (t3 = this.sessionPersistence) || void 0 === t3 ? void 0 : t3.ao) || !io.Ce()) return void io.Ae(this.Af);
     const i4 = [];
-    this.Ev.forEach((t4) => i4.push(t4)), i4.length > 0 ? this.Av = !io.Te(this.Rv, i4) : io.Ae(this.Rv);
+    this.If.forEach((t4) => i4.push(t4)), i4.length > 0 ? this.Ef = !io.Te(this.Af, i4) : io.Ae(this.Af);
   }
   getFeatureFlag(t3, i4) {
     var e2;
@@ -31864,7 +31927,7 @@ var ld = class {
     });
   }
   onSurveysLoaded(t3) {
-    return this.surveys ? this.surveys.onSurveysLoaded(t3) : (t3([], { isLoaded: false, error: Lu }), () => {
+    return this.surveys ? this.surveys.onSurveysLoaded(t3) : (t3([], { isLoaded: false, error: Gu }), () => {
     });
   }
   onSessionId(t3) {
@@ -31873,20 +31936,20 @@ var ld = class {
     };
   }
   getSurveys(t3, i4 = false) {
-    this.surveys ? this.surveys.getSurveys(t3, i4) : t3([], { isLoaded: false, error: Lu });
+    this.surveys ? this.surveys.getSurveys(t3, i4) : t3([], { isLoaded: false, error: Gu });
   }
   getActiveMatchingSurveys(t3, i4 = false) {
-    this.surveys ? this.surveys.getActiveMatchingSurveys(t3, i4) : t3([], { isLoaded: false, error: Lu });
+    this.surveys ? this.surveys.getActiveMatchingSurveys(t3, i4) : t3([], { isLoaded: false, error: Gu });
   }
   onActiveMatchingSurveysChanged(t3) {
-    return this.surveys ? this.surveys.onActiveMatchingSurveysChanged(t3) : (t3([], { isLoaded: false, error: Lu }), () => {
+    return this.surveys ? this.surveys.onActiveMatchingSurveysChanged(t3) : (t3([], { isLoaded: false, error: Gu }), () => {
     });
   }
   renderSurvey(t3, i4) {
     var e2;
     null === (e2 = this.surveys) || void 0 === e2 || e2.renderSurvey(t3, i4);
   }
-  displaySurvey(t3, i4 = uu) {
+  displaySurvey(t3, i4 = mu) {
     var e2;
     null === (e2 = this.surveys) || void 0 === e2 || e2.displaySurvey(t3, i4);
   }
@@ -31896,29 +31959,29 @@ var ld = class {
   }
   canRenderSurvey(t3) {
     var i4, e2;
-    return null !== (i4 = null === (e2 = this.surveys) || void 0 === e2 ? void 0 : e2.canRenderSurvey(t3)) && void 0 !== i4 ? i4 : { visible: false, disabledReason: Lu };
+    return null !== (i4 = null === (e2 = this.surveys) || void 0 === e2 ? void 0 : e2.canRenderSurvey(t3)) && void 0 !== i4 ? i4 : { visible: false, disabledReason: Gu };
   }
   canRenderSurveyAsync(t3, i4 = false) {
     var e2, s2;
-    return null !== (e2 = null === (s2 = this.surveys) || void 0 === s2 ? void 0 : s2.canRenderSurveyAsync(t3, i4)) && void 0 !== e2 ? e2 : Promise.resolve({ visible: false, disabledReason: Lu });
+    return null !== (e2 = null === (s2 = this.surveys) || void 0 === s2 ? void 0 : s2.canRenderSurveyAsync(t3, i4)) && void 0 !== e2 ? e2 : Promise.resolve({ visible: false, disabledReason: Gu });
   }
-  Vv() {
+  Wf() {
     const t3 = this.get_distinct_id();
-    return M$2(t3) ? isFinite(t3) : !(!R(t3) || I$1(t3)) && ("$posthog_cookieless" === t3 ? this.hv() : !Du(t3));
+    return M$2(t3) ? isFinite(t3) : !(!R(t3) || I$1(t3)) && ("$posthog_cookieless" === t3 ? this.hf() : !Wu(t3));
   }
-  Zv() {
+  Jf() {
     const t3 = this.get_property("$device_id");
     return R(t3) && !I$1(t3) ? t3 : void 0;
   }
-  wf(t3) {
-    return !t3 || I$1(t3) ? (Ze.critical("Unique user id has not been set in posthog.identify"), false) : "$posthog_cookieless" === t3 ? (Ze.critical(`The string "${t3}" was set in posthog.identify which indicates an error. This ID is only used as a sentinel value.`), false) : !Du(t3) || (Ze.critical(`The string "${t3}" was set in posthog.identify which indicates an error. This ID should be unique to the user and not a hardcoded string.`), false);
+  _v(t3) {
+    return !t3 || I$1(t3) ? (Ze.critical("Unique user id has not been set in posthog.identify"), false) : "$posthog_cookieless" === t3 ? (Ze.critical(`The string "${t3}" was set in posthog.identify which indicates an error. This ID is only used as a sentinel value.`), false) : !Wu(t3) || (Ze.critical(`The string "${t3}" was set in posthog.identify which indicates an error. This ID should be unique to the user and not a hardcoded string.`), false);
   }
   identify(t3, i4, e2) {
     if (!this.__loaded || !this.persistence) return Ze.uninitializedWarning("posthog.identify");
-    if (M$2(t3) && (t3 = t3.toString(), Ze.warn("The first argument to posthog.identify was a number, but it should be a string. It has been converted to a string.")), !this.wf(t3)) return;
-    if (!this.pf("posthog.identify")) return;
-    this._v();
-    const s2 = this.get_distinct_id(), n2 = this.persistence.syncCookieProperties() && this.get_distinct_id() !== s2, r2 = this.Yv(false), o2 = this.persistence.rh();
+    if (M$2(t3) && (t3 = t3.toString(), Ze.warn("The first argument to posthog.identify was a number, but it should be a string. It has been converted to a string.")), !this._v(t3)) return;
+    if (!this.vv("posthog.identify")) return;
+    this._f();
+    const s2 = this.get_distinct_id(), n2 = this.persistence.syncCookieProperties() && this.get_distinct_id() !== s2, r2 = this.Kf(false), o2 = this.persistence.rh();
     let l2 = false;
     try {
       const s3 = this.get_distinct_id();
@@ -31928,11 +31991,11 @@ var ld = class {
       if (u2 && !o3 && (null === (a2 = this.sessionRecording) || void 0 === a2 || a2.discardHeldDataOnStop()), u2 && o3) {
         var h2;
         const n3 = this.config.reuseAnonymousId ? { distinct_id: t3 } : { distinct_id: t3, $anon_distinct_id: s3 };
-        this.persistence.set_property(Kn, ar), this.setPersonPropertiesForFlags({ $set: i4 || {}, $set_once: e2 || {} }, false), this.config.cookieWinsOnConflict && this.persistence.oh(), this.capture("$identify", n3, { $set: i4 || {}, $set_once: e2 || {} }) && (this.jv = iu(t3, i4, e2)), null === (h2 = this.featureFlags) || void 0 === h2 || h2.setAnonymousDistinctId(this.config.reuseAnonymousId ? void 0 : s3);
+        this.persistence.set_property(Kn, ar), this.setPersonPropertiesForFlags({ $set: i4 || {}, $set_once: e2 || {} }, false), this.config.cookieWinsOnConflict && this.persistence.oh(), this.capture("$identify", n3, { $set: i4 || {}, $set_once: e2 || {} }) && (this.Nf = hu(t3, i4, e2)), null === (h2 = this.featureFlags) || void 0 === h2 || h2.setAnonymousDistinctId(this.config.reuseAnonymousId ? void 0 : s3);
       } else if (d2) {
         this.persistence.set_property(Kn, ar);
         const s4 = i4 || {}, n3 = e2 || {};
-        this.setPersonPropertiesForFlags({ $set: s4, $set_once: n3 }, false), this.config.cookieWinsOnConflict && this.persistence.oh(), this.capture("$set", { $set: s4, $set_once: n3 }) && (this.jv = iu(t3, i4, e2));
+        this.setPersonPropertiesForFlags({ $set: s4, $set_once: n3 }, false), this.config.cookieWinsOnConflict && this.persistence.oh(), this.capture("$set", { $set: s4, $set_once: n3 }) && (this.Nf = hu(t3, i4, e2));
       } else (i4 || e2) && this.setPersonProperties(i4, e2);
       u2 || n2 || r2 ? (this.reloadFeatureFlags(), this.featureFlags ? this.featureFlags.resetFlagCallReported() : this.unregister(ps)) : d2 && (i4 || e2) && this.reloadFeatureFlags(), l2 = true;
     } finally {
@@ -31941,21 +32004,21 @@ var ld = class {
   }
   setPersonProperties(t3, i4) {
     if (!t3 && !i4) return;
-    if (!this.pf("posthog.setPersonProperties")) return;
-    const e2 = iu(this.get_distinct_id(), t3, i4);
-    this.jv !== e2 ? (this.setPersonPropertiesForFlags({ $set: t3 || {}, $set_once: i4 || {} }, true), this.capture("$set", { $set: t3 || {}, $set_once: i4 || {} }) && (this.jv = e2)) : Ze.info("A duplicate setPersonProperties call was made with the same properties. It has been ignored.");
+    if (!this.vv("posthog.setPersonProperties")) return;
+    const e2 = hu(this.get_distinct_id(), t3, i4);
+    this.Nf !== e2 ? (this.setPersonPropertiesForFlags({ $set: t3 || {}, $set_once: i4 || {} }, true), this.capture("$set", { $set: t3 || {}, $set_once: i4 || {} }) && (this.Nf = e2)) : Ze.info("A duplicate setPersonProperties call was made with the same properties. It has been ignored.");
   }
   unsetPersonProperties(t3) {
     var i4;
     const e2 = (x$1(t3) ? t3 : [t3]).filter((t4) => R(t4) && t4.length > 0);
-    0 !== e2.length && this.pf("posthog.unsetPersonProperties") && (null === (i4 = this.featureFlags) || void 0 === i4 || i4.unsetPersonPropertiesForFlags(e2, true), this.capture("$set", { $unset: e2 }), this.jv = null);
+    0 !== e2.length && this.vv("posthog.unsetPersonProperties") && (null === (i4 = this.featureFlags) || void 0 === i4 || i4.unsetPersonPropertiesForFlags(e2, true), this.capture("$set", { $unset: e2 }), this.Nf = null);
   }
   group(t3, i4, e2) {
     var s2;
     if (!t3 || !i4) return void Ze.error("posthog.group requires a group type and group key");
-    null === (s2 = this.persistence) || void 0 === s2 || s2.syncCookieProperties(), this.Yv();
+    null === (s2 = this.persistence) || void 0 === s2 || s2.syncCookieProperties(), this.Kf();
     const n2 = this.getGroups(), r2 = n2[t3] !== i4;
-    if (r2 && this.resetGroupPropertiesForFlags(t3), this.register({ $groups: Ci(Ci({}, n2), {}, { [t3]: i4 }) }), (r2 || e2) && this.ff()) {
+    if (r2 && this.resetGroupPropertiesForFlags(t3), this.register({ $groups: Ci(Ci({}, n2), {}, { [t3]: i4 }) }), (r2 || e2) && this.fv()) {
       const s3 = { $group_type: t3, $group_key: i4 };
       e2 && (s3.$group_set = e2), this.capture(fr, s3);
     }
@@ -31974,7 +32037,7 @@ var ld = class {
   }
   setGroupPropertiesForFlags(t3, i4 = true) {
     var e2;
-    this.pf("posthog.setGroupPropertiesForFlags") && (null === (e2 = this.featureFlags) || void 0 === e2 || e2.setGroupPropertiesForFlags(t3, i4));
+    this.vv("posthog.setGroupPropertiesForFlags") && (null === (e2 = this.featureFlags) || void 0 === e2 || e2.setGroupPropertiesForFlags(t3, i4));
   }
   resetGroupPropertiesForFlags(t3) {
     var i4;
@@ -31982,31 +32045,31 @@ var ld = class {
   }
   reset(t3) {
     const i4 = D$2(t3) ? t3 : null == t3 ? void 0 : t3.resetDeviceID, e2 = D$2(t3) || null == t3 ? void 0 : t3.bootstrap;
-    this.kf(i4, false, e2);
+    this.wv(i4, false, e2);
   }
-  kf(t3, i4 = false, e2) {
+  wv(t3, i4 = false, e2) {
     var s2, n2, r2, o2, l2, a2, h2, u2;
     if (Ze.info("reset"), !this.__loaded) return Ze.uninitializedWarning("posthog.reset");
-    null === (s2 = this.Uv) || void 0 === s2 || s2.clearStoredReplayHandoff();
+    null === (s2 = this.Hf) || void 0 === s2 || s2.clearStoredReplayHandoff();
     const d2 = null == e2 ? void 0 : e2.sessionID;
-    this.config.bootstrap = e2 || (null === (n2 = this.fv) || void 0 === n2 ? void 0 : n2.bootstrap) || {}, null === (r2 = this.featureFlags) || void 0 === r2 || null === (o2 = r2.updateConfig) || void 0 === o2 || o2.call(r2, this.config, this.Lh());
+    this.config.bootstrap = e2 || (null === (n2 = this.vf) || void 0 === n2 ? void 0 : n2.bootstrap) || {}, null === (r2 = this.featureFlags) || void 0 === r2 || null === (o2 = r2.updateConfig) || void 0 === o2 || o2.call(r2, this.config, this.Lh());
     const c2 = this.get_property(Rn), v2 = this.get_property(In), f2 = this.get_property(dn);
     null === (l2 = this.sessionRecording) || void 0 === l2 || l2.flushBeforeIdentityReset();
     const p2 = this.is_capturing(), _2 = this.has_opted_out_capturing();
     var g2;
     null === (a2 = this.exceptionObserver) || void 0 === a2 || a2.reset(), i4 || (this.consent.reset(), null === (g2 = this.deadClicksAutocapture) || void 0 === g2 || g2.discardPending()), i4 || !p2 || this.is_capturing() || console.warn("[PostHog.js]", "reset() cleared the stored consent, and capturing is now off because of `opt_out_capturing_by_default`. Call opt_in_capturing() again, and prefer calling reset() before opting in rather than after.");
-    const m2 = null === (h2 = this.persistence) || void 0 === h2 || null === (u2 = h2.rh) || void 0 === u2 ? void 0 : u2.call(h2), y2 = this.wv;
-    this.wv = y2 || i4;
+    const m2 = null === (h2 = this.persistence) || void 0 === h2 || null === (u2 = h2.rh) || void 0 === u2 ? void 0 : u2.call(h2), y2 = this.wf;
+    this.wf = y2 || i4;
     let b2 = false;
     try {
       var w2, S2, E2, k2, x2, T2, P2, C2, R2, I2, F2, M2, j2;
-      if (null === (w2 = this.persistence) || void 0 === w2 || w2.clear(), null === (S2 = this.sessionPersistence) || void 0 === S2 || S2.clear(), this.Ev.clear(), this.bf(), O$1(f2) || null === (I2 = this.persistence) || void 0 === I2 || I2.register({ $session_recording_remote_config: f2 }), null === (E2 = this.surveys) || void 0 === E2 || E2.reset(), null === (k2 = this.featureFlags) || void 0 === k2 || k2.reset(), null === (x2 = this.conversations) || void 0 === x2 || x2.reset(), null === (T2 = this.logs) || void 0 === T2 || T2.reset(), null === (P2 = this.metrics) || void 0 === P2 || P2.reset(), null === (C2 = this.persistence) || void 0 === C2 || C2.set_property("$user_state", "anonymous"), null === (R2 = this.sessionManager) || void 0 === R2 || R2.resetSessionId(), this.jv = null, "always" === this.config.cookieless_mode) this.register_once({ distinct_id: ir, $device_id: null }, "");
+      if (null === (w2 = this.persistence) || void 0 === w2 || w2.clear(), null === (S2 = this.sessionPersistence) || void 0 === S2 || S2.clear(), this.If.clear(), this.yv(), O$1(f2) || null === (I2 = this.persistence) || void 0 === I2 || I2.register({ $session_recording_remote_config: f2 }), null === (E2 = this.surveys) || void 0 === E2 || E2.reset(), null === (k2 = this.featureFlags) || void 0 === k2 || k2.reset(), null === (x2 = this.conversations) || void 0 === x2 || x2.reset(), null === (T2 = this.logs) || void 0 === T2 || T2.reset(), null === (P2 = this.metrics) || void 0 === P2 || P2.reset(), null === (C2 = this.persistence) || void 0 === C2 || C2.set_property("$user_state", "anonymous"), null === (R2 = this.sessionManager) || void 0 === R2 || R2.resetSessionId(), this.Nf = null, "always" === this.config.cookieless_mode) this.register_once({ distinct_id: ir, $device_id: null }, "");
       else {
         const i5 = this.config.get_device_id(Fr());
         this.register_once({ distinct_id: i5, $device_id: t3 ? i5 : c2 }, ""), t3 || O$1(v2) || this.register({ [In]: v2 });
       }
       if (this.register({ $last_posthog_reset: (/* @__PURE__ */ new Date()).toISOString() }, 1), e2) {
-        if (e2.distinctID && !this.hv() && (null === (j2 = this.persistence) || void 0 === j2 || j2.set_property("$user_state", e2.isIdentifiedID ? "identified" : "anonymous"), this.register({ distinct_id: e2.distinctID })), null === (F2 = this.featureFlags) || void 0 === F2 || F2.initialize(), !A$1(d2) && !(null === (M2 = this.sessionManager) || void 0 === M2 ? void 0 : M2.setBootstrapSessionId(d2, true))) {
+        if (e2.distinctID && !this.hf() && (null === (j2 = this.persistence) || void 0 === j2 || j2.set_property("$user_state", e2.isIdentifiedID ? "identified" : "anonymous"), this.register({ distinct_id: e2.distinctID })), null === (F2 = this.featureFlags) || void 0 === F2 || F2.initialize(), !A$1(d2) && !(null === (M2 = this.sessionManager) || void 0 === M2 ? void 0 : M2.setBootstrapSessionId(d2, true))) {
           const t4 = Ci({}, e2);
           delete t4.sessionID, this.config.bootstrap = t4;
         }
@@ -32014,18 +32077,18 @@ var ld = class {
       delete this.config.identity_distinct_id, delete this.config.identity_hash, delete this.config.identity_claims, b2 = true;
     } finally {
       var D2, N2;
-      this.wv = y2, m2 && (null === (D2 = this.persistence) || void 0 === D2 || null === (N2 = D2.hh) || void 0 === N2 || N2.call(D2, b2));
+      this.wf = y2, m2 && (null === (D2 = this.persistence) || void 0 === D2 || null === (N2 = D2.hh) || void 0 === N2 || N2.call(D2, b2));
     }
     var L2;
-    this.es && (null === (L2 = this.conversations) || void 0 === L2 || L2.onRemoteConfig(this.es)), !i4 && _2 && this.Sf(), this.reloadFeatureFlags();
+    this.es && (null === (L2 = this.conversations) || void 0 === L2 || L2.onRemoteConfig(this.es)), !i4 && _2 && this.Sv(), this.reloadFeatureFlags();
   }
   shutdown(t3) {
     var i4 = this;
     return J$1(function* () {
       if (!i4.__loaded) return void Ze.uninitializedWarning("posthog.shutdown");
-      i4.Mv = true, clearTimeout(i4.Qv), i4.Qv = void 0;
-      const t4 = i4.rf;
-      i4.rf = void 0;
+      i4.Tf = true, clearTimeout(i4.Gf), i4.Gf = void 0;
+      const t4 = i4.sv;
+      i4.sv = void 0;
       for (const e2 of [() => {
         var t5;
         return null === (t5 = i4.sessionRecording) || void 0 === t5 ? void 0 : t5.dispose();
@@ -32055,10 +32118,10 @@ var ld = class {
         return null === (t5 = i4.webVitalsAutocapture) || void 0 === t5 ? void 0 : t5.dispose();
       }, () => null == t4 ? void 0 : t4(), () => {
         var t5;
-        return null === (t5 = i4.zv) || void 0 === t5 ? void 0 : t5.unload();
+        return null === (t5 = i4.Bf) || void 0 === t5 ? void 0 : t5.unload();
       }, () => {
         var t5;
-        return null === (t5 = i4.Uv) || void 0 === t5 ? void 0 : t5.unload();
+        return null === (t5 = i4.Hf) || void 0 === t5 ? void 0 : t5.unload();
       }, () => {
         var t5;
         return null === (t5 = i4.featureFlags) || void 0 === t5 ? void 0 : t5.destroy();
@@ -32080,11 +32143,11 @@ var ld = class {
   }
   setIdentity(t3, i4) {
     var e2;
-    delete this.config.identity_claims, this.config.identity_distinct_id = t3, this.config.identity_hash = i4, this.alias(t3), null === (e2 = this.conversations) || void 0 === e2 || e2.xf();
+    delete this.config.identity_claims, this.config.identity_distinct_id = t3, this.config.identity_hash = i4, this.alias(t3), null === (e2 = this.conversations) || void 0 === e2 || e2.xv();
   }
   clearIdentity() {
     var t3;
-    delete this.config.identity_distinct_id, delete this.config.identity_hash, delete this.config.identity_claims, null === (t3 = this.conversations) || void 0 === t3 || t3.$f();
+    delete this.config.identity_distinct_id, delete this.config.identity_hash, delete this.config.identity_claims, null === (t3 = this.conversations) || void 0 === t3 || t3.$v();
   }
   get_distinct_id() {
     return this.get_property("distinct_id");
@@ -32109,28 +32172,28 @@ var ld = class {
     return s2;
   }
   alias(t3, i4) {
-    return t3 === this.get_property("$people_distinct_id") ? (Ze.critical("Attempting to create alias for existing People user - aborting."), -2) : this.pf("posthog.alias") ? (O$1(i4) && (i4 = this.get_distinct_id()), t3 !== i4 ? (this._f(Fn, t3), this.capture("$create_alias", { alias: t3, distinct_id: i4 })) : (Ze.warn("alias matches current distinct_id - skipping api call."), this.identify(t3), -1)) : void 0;
+    return t3 === this.get_property("$people_distinct_id") ? (Ze.critical("Attempting to create alias for existing People user - aborting."), -2) : this.vv("posthog.alias") ? (O$1(i4) && (i4 = this.get_distinct_id()), t3 !== i4 ? (this.bv(Fn, t3), this.capture("$create_alias", { alias: t3, distinct_id: i4 })) : (Ze.warn("alias matches current distinct_id - skipping api call."), this.identify(t3), -1)) : void 0;
   }
   set_config(t3) {
     const i4 = Ci({}, this.config);
     if (P$2(t3)) {
       var e2, s2, n2, r2, o2, l2, a2, h2, u2, d2, c2, v2, f2, p2, _2, g2;
-      const E2 = od(t3);
+      const E2 = fd(t3);
       gr(this.config, E2);
-      const k2 = this.$v();
+      const k2 = this.xf();
       if (this.persistence) {
         const t4 = "sessionStorage" === this.config.persistence || "memory" === this.config.persistence;
         var m2, y2;
         if (t4 && this.sessionPersistence !== this.persistence && (null === (m2 = this.sessionPersistence) || void 0 === m2 || m2.remove(), null === (y2 = this.sessionPersistence) || void 0 === y2 || y2.destroy()), this.persistence.update_config(this.config, i4, k2), t4) this.sessionPersistence = this.persistence;
-        else if (this.sessionPersistence === this.persistence) this.sessionPersistence = new ya(Ci(Ci({}, this.config), {}, { persistence: "sessionStorage" }), k2, false);
+        else if (this.sessionPersistence === this.persistence) this.sessionPersistence = new Ta$1(Ci(Ci({}, this.config), {}, { persistence: "sessionStorage" }), k2, false);
         else {
           var b2;
           null === (b2 = this.sessionPersistence) || void 0 === b2 || b2.update_config(Ci(Ci({}, this.config), {}, { persistence: "sessionStorage" }), Ci(Ci({}, i4), {}, { persistence: "sessionStorage" }), k2);
         }
       }
-      const x2 = this.qv(this.config.debug);
+      const x2 = this.jf(this.config.debug);
       var w2, S2;
-      D$2(x2) && (this.config.debug = x2), D$2(this.config.debug) && (this.config.debug ? (As.DEBUG = true, Br.Ce() && Br.Te("ph_debug", true), Ze.info("set_config", { config: t3, oldConfig: i4, newConfig: Ci({}, this.config) })) : (As.DEBUG = false, Br.Ce() && Br.Ae("ph_debug"))), null === (e2 = this.featureFlags) || void 0 === e2 || null === (s2 = e2.updateConfig) || void 0 === s2 || s2.call(e2, this.config, this.Lh()), null === (n2 = this.exceptionObserver) || void 0 === n2 || n2.onConfigChange(E2, i4), null === (r2 = this.exceptions) || void 0 === r2 || r2.onConfigChange(), null === (o2 = this.metrics) || void 0 === o2 || o2.onConfigChange(), null === (l2 = this.webMCP) || void 0 === l2 || l2.startIfEnabled(), (t3.disable_session_recording || "memory" === t3.persistence || t3.before_send || (null === (a2 = t3.session_recording) || void 0 === a2 ? void 0 : a2.selectMaskingFn)) && (null === (w2 = this.Uv) || void 0 === w2 || w2.clearStoredReplayHandoff()), null === (h2 = this.sessionRecording) || void 0 === h2 || h2.startIfEnabledOrStop(), null === (u2 = this.tracingHeaders) || void 0 === u2 || u2.startIfEnabledOrStop(), null === (d2 = this.autocapture) || void 0 === d2 || d2.startIfEnabled(), null === (c2 = this.heatmaps) || void 0 === c2 || c2.startIfEnabled(), null === (v2 = this.webVitalsAutocapture) || void 0 === v2 || v2.startIfEnabledOrStop(), ("capture_pageview" in t3 || "disable_capture_url_hashes" in t3) && (null === (S2 = this.historyAutocapture) || void 0 === S2 || S2.startIfEnabledOrStop()), null === (f2 = this.exceptionObserver) || void 0 === f2 || f2.startIfEnabledOrStop(), null === (p2 = this.deadClicksAutocapture) || void 0 === p2 || p2.startIfEnabledOrStop(), null === (_2 = this.surveys) || void 0 === _2 || _2.loadIfEnabled(), this.Sv(), null === (g2 = this.externalIntegrations) || void 0 === g2 || g2.startIfEnabledOrStop(), !i4.segment && this.config.segment && this.persistence && Sl$1(this, ju, false);
+      D$2(x2) && (this.config.debug = x2), D$2(this.config.debug) && (this.config.debug ? (As.DEBUG = true, Br.Ce() && Br.Te("ph_debug", true), Ze.info("set_config", { config: t3, oldConfig: i4, newConfig: Ci({}, this.config) })) : (As.DEBUG = false, Br.Ce() && Br.Ae("ph_debug"))), null === (e2 = this.featureFlags) || void 0 === e2 || null === (s2 = e2.updateConfig) || void 0 === s2 || s2.call(e2, this.config, this.Lh()), null === (n2 = this.exceptionObserver) || void 0 === n2 || n2.onConfigChange(E2, i4), null === (r2 = this.exceptions) || void 0 === r2 || r2.onConfigChange(), null === (o2 = this.metrics) || void 0 === o2 || o2.onConfigChange(), null === (l2 = this.webMCP) || void 0 === l2 || l2.startIfEnabled(), (t3.disable_session_recording || "memory" === t3.persistence || t3.before_send || (null === (a2 = t3.session_recording) || void 0 === a2 ? void 0 : a2.selectMaskingFn)) && (null === (w2 = this.Hf) || void 0 === w2 || w2.clearStoredReplayHandoff()), null === (h2 = this.sessionRecording) || void 0 === h2 || h2.startIfEnabledOrStop(), null === (u2 = this.tracingHeaders) || void 0 === u2 || u2.startIfEnabledOrStop(), null === (d2 = this.autocapture) || void 0 === d2 || d2.startIfEnabled(), null === (c2 = this.heatmaps) || void 0 === c2 || c2.startIfEnabled(), null === (v2 = this.webVitalsAutocapture) || void 0 === v2 || v2.startIfEnabledOrStop(), ("capture_pageview" in t3 || "disable_capture_url_hashes" in t3) && (null === (S2 = this.historyAutocapture) || void 0 === S2 || S2.startIfEnabledOrStop()), null === (f2 = this.exceptionObserver) || void 0 === f2 || f2.startIfEnabledOrStop(), null === (p2 = this.deadClicksAutocapture) || void 0 === p2 || p2.startIfEnabledOrStop(), null === (_2 = this.surveys) || void 0 === _2 || _2.loadIfEnabled(), this.kf(), null === (g2 = this.externalIntegrations) || void 0 === g2 || g2.startIfEnabledOrStop(), !i4.segment && this.config.segment && this.persistence && Rl(this, qu, false);
     }
   }
   _overrideSDKInfo(t3, i4) {
@@ -32151,9 +32214,9 @@ var ld = class {
   }
   markUserActivity(t3) {
     var i4;
-    if (!this.__loaded || !this.sessionManager || !this.is_capturing() || this.hv() || "visible" !== (null == s$2 ? void 0 : s$2.visibilityState)) return;
-    const e2 = Date.now(), n2 = e2 - this.Fv;
-    n2 >= 0 && 1e3 > n2 || (this.Fv = e2, this.sessionManager.checkAndGetSessionAndWindowId(false), (null === (i4 = this.sessionRecording) || void 0 === i4 ? void 0 : i4.started) && this.sessionRecording.tryAddCustomEvent("$user_activity", { reason: R(t3) && Wu.test(t3) ? t3 : void 0 }));
+    if (!this.__loaded || !this.sessionManager || !this.is_capturing() || this.hf() || "visible" !== (null == s$2 ? void 0 : s$2.visibilityState)) return;
+    const e2 = Date.now(), n2 = e2 - this.Pf;
+    n2 >= 0 && 1e3 > n2 || (this.Pf = e2, this.sessionManager.checkAndGetSessionAndWindowId(false), (null === (i4 = this.sessionRecording) || void 0 === i4 ? void 0 : i4.started) && this.sessionRecording.tryAddCustomEvent("$user_activity", { reason: R(t3) && Zu.test(t3) ? t3 : void 0 }));
   }
   captureException(t3, i4) {
     try {
@@ -32174,7 +32237,7 @@ var ld = class {
   }
   get logger() {
     var t3, e2;
-    return null !== (t3 = null === (e2 = this.logs) || void 0 === e2 ? void 0 : e2.logger) && void 0 !== t3 ? t3 : i2.Cf;
+    return null !== (t3 = null === (e2 = this.logs) || void 0 === e2 ? void 0 : e2.logger) && void 0 !== t3 ? t3 : i2.Cv;
   }
   startExceptionAutocapture(t3) {
     this.set_config({ capture_exceptions: null == t3 || t3 });
@@ -32196,58 +32259,58 @@ var ld = class {
   }
   toString() {
     var t3;
-    let i4 = null !== (t3 = this.config.name) && void 0 !== t3 ? t3 : Zu;
-    return i4 !== Zu && (i4 = "posthog." + i4), i4;
+    let i4 = null !== (t3 = this.config.name) && void 0 !== t3 ? t3 : ld;
+    return i4 !== ld && (i4 = "posthog." + i4), i4;
   }
   _isIdentified() {
     var t3, i4;
     return "identified" === (null === (t3 = this.persistence) || void 0 === t3 ? void 0 : t3.get_property("$user_state")) || "identified" === (null === (i4 = this.sessionPersistence) || void 0 === i4 ? void 0 : i4.get_property("$user_state"));
   }
-  ff() {
+  fv() {
     var t3, i4;
     return !("never" === this.config.person_profiles || "identified_only" === this.config.person_profiles && !this._isIdentified() && C$1(this.getGroups()) && !(null === (t3 = this.persistence) || void 0 === t3 || null === (t3 = t3.props) || void 0 === t3 ? void 0 : t3.__alias) && !(null === (i4 = this.persistence) || void 0 === i4 || null === (i4 = i4.props) || void 0 === i4 ? void 0 : i4.$epp));
   }
-  df() {
+  hv() {
     return true === this.config.capture_pageleave || "if_capture_pageview" === this.config.capture_pageleave && !!this.config.capture_pageview;
   }
   createPersonProfile() {
-    this.ff() || this.pf("posthog.createPersonProfile") && this.setPersonProperties({}, {});
+    this.fv() || this.vv("posthog.createPersonProfile") && this.setPersonProperties({}, {});
   }
   setInternalOrTestUser() {
-    this.pf("posthog.setInternalOrTestUser") && this.setPersonProperties({ $internal_or_test_user: true });
+    this.vv("posthog.setInternalOrTestUser") && this.setPersonProperties({ $internal_or_test_user: true });
   }
-  pf(t3) {
-    return "never" === this.config.person_profiles ? (Ze.error(t3 + ' was called, but process_person is set to "never". This call will be ignored.'), false) : (this.mv(), this._f(tr, true), true);
+  vv(t3) {
+    return "never" === this.config.person_profiles ? (Ze.error(t3 + ' was called, but process_person is set to "never". This call will be ignored.'), false) : (this.mf(), this.bv(tr, true), true);
   }
-  $v() {
+  xf() {
     if ("always" === this.config.cookieless_mode) return true;
     const t3 = this.consent.isOptedOut();
     return this.config.disable_persistence || t3 && !(!this.config.opt_out_persistence_by_default && "on_reject" !== this.config.cookieless_mode);
   }
-  Sv() {
+  kf() {
     var t3, i4;
-    const e2 = this.$v();
+    const e2 = this.xf();
     var s2, n2, r2, o2, l2, a2, h2;
-    if (this.consent.isOptedOut()) null === (s2 = this.Uv) || void 0 === s2 || s2.clearReplayRetries();
+    if (this.consent.isOptedOut()) null === (s2 = this.Hf) || void 0 === s2 || s2.clearReplayRetries();
     else if (e2) {
       var u2;
-      null === (u2 = this.Uv) || void 0 === u2 || u2.clearStoredReplayHandoff();
+      null === (u2 = this.Hf) || void 0 === u2 || u2.clearStoredReplayHandoff();
     }
-    return this.is_capturing() || (null === (n2 = this.logs) || void 0 === n2 || n2.Tf(), null === (r2 = this.heatmaps) || void 0 === r2 || r2.discardPending(), null === (o2 = this.deadClicksAutocapture) || void 0 === o2 || o2.discardPending(), null === (l2 = this.exceptionObserver) || void 0 === l2 || l2.reset()), (null === (t3 = this.persistence) || void 0 === t3 ? void 0 : t3.ao) !== e2 && (null === (a2 = this.persistence) || void 0 === a2 || a2.set_disabled(e2)), (null === (i4 = this.sessionPersistence) || void 0 === i4 ? void 0 : i4.ao) !== e2 && (null === (h2 = this.sessionPersistence) || void 0 === h2 || h2.set_disabled(e2)), this.bf(), e2;
+    return this.is_capturing() || (null === (n2 = this.logs) || void 0 === n2 || n2.Tv(), null === (r2 = this.heatmaps) || void 0 === r2 || r2.discardPending(), null === (o2 = this.deadClicksAutocapture) || void 0 === o2 || o2.discardPending(), null === (l2 = this.exceptionObserver) || void 0 === l2 || l2.reset()), (null === (t3 = this.persistence) || void 0 === t3 ? void 0 : t3.ao) !== e2 && (null === (a2 = this.persistence) || void 0 === a2 || a2.set_disabled(e2)), (null === (i4 = this.sessionPersistence) || void 0 === i4 ? void 0 : i4.ao) !== e2 && (null === (h2 = this.sessionPersistence) || void 0 === h2 || h2.set_disabled(e2)), this.yv(), e2;
   }
   opt_in_capturing(t3) {
     var e2, s2, n2;
-    if ("always" === this.config.cookieless_mode) return void Ze.warn(Nu);
-    if (this.hv()) {
+    if ("always" === this.config.cookieless_mode) return void Ze.warn(Vu);
+    if (this.hf()) {
       var r2, o2, l2, a2, h2, u2;
-      null === (r2 = this.sessionRecording) || void 0 === r2 || r2.dispose({ discardBufferedEvents: true }), this.kf(true, true), null === (o2 = this.sessionManager) || void 0 === o2 || o2.destroy(), null === (l2 = this.pageViewManager) || void 0 === l2 || l2.destroy(), this.sessionManager = new Wh(this), this.pageViewManager = new Tl$1(this), this.persistence && (this.sessionPropsManager = new Qh(this, this.sessionManager, this.persistence));
-      const t4 = null !== (a2 = null === (h2 = nd(this.config)) || void 0 === h2 ? void 0 : h2.sessionRecording) && void 0 !== a2 ? a2 : null === (u2 = i2.__defaultExtensionClasses) || void 0 === u2 ? void 0 : u2.sessionRecording;
+      null === (r2 = this.sessionRecording) || void 0 === r2 || r2.dispose({ discardBufferedEvents: true }), this.wv(true, true), null === (o2 = this.sessionManager) || void 0 === o2 || o2.destroy(), null === (l2 = this.pageViewManager) || void 0 === l2 || l2.destroy(), this.sessionManager = new Zh(this), this.pageViewManager = new Ml$1(this), this.persistence && (this.sessionPropsManager = new ru(this, this.sessionManager, this.persistence));
+      const t4 = null !== (a2 = null === (h2 = cd(this.config)) || void 0 === h2 ? void 0 : h2.sessionRecording) && void 0 !== a2 ? a2 : null === (u2 = i2.__defaultExtensionClasses) || void 0 === u2 ? void 0 : u2.sessionRecording;
       var d2, c2;
-      t4 && (this.sessionRecording = this.uv(this.sessionRecording, new t4(this)), this.es && (null === (d2 = this.sessionRecording) || void 0 === d2 || null === (c2 = d2.onRemoteConfig) || void 0 === c2 || c2.call(d2, this.es)));
+      t4 && (this.sessionRecording = this.cf(this.sessionRecording, new t4(this)), this.es && (null === (d2 = this.sessionRecording) || void 0 === d2 || null === (c2 = d2.onRemoteConfig) || void 0 === c2 || c2.call(d2, this.es)));
     }
     const v2 = 1 === this.consent.consent;
     var f2, p2, _2, g2, m2;
-    v2 ? this._v() : (null === (f2 = this.heatmaps) || void 0 === f2 || f2.discardPending(), null === (p2 = this.deadClicksAutocapture) || void 0 === p2 || p2.discardPending()), this.consent.optInOut(true), this.Sv(), this.uf(), null === (e2 = this.sessionRecording) || void 0 === e2 || e2.startIfEnabledOrStop(), "on_reject" == this.config.cookieless_mode && (null === (_2 = this.surveys) || void 0 === _2 || _2.loadIfEnabled(), null === (g2 = this.conversations) || void 0 === g2 || g2.loadIfEnabled()), v2 || !O$1(null == t3 ? void 0 : t3.captureEventName) && !(null == t3 ? void 0 : t3.captureEventName) || this.capture(null !== (m2 = null == t3 ? void 0 : t3.captureEventName) && void 0 !== m2 ? m2 : "$opt_in", null == t3 ? void 0 : t3.captureProperties, { send_instantly: true }), null === (s2 = this.persistence) || void 0 === s2 || s2.syncCookieProperties(), this.Yv(), null === (n2 = this.featureFlags) || void 0 === n2 || n2.sendFlagCallsPendingCapture(), this.config.capture_pageview && this.cf();
+    v2 ? this._f() : (null === (f2 = this.heatmaps) || void 0 === f2 || f2.discardPending(), null === (p2 = this.deadClicksAutocapture) || void 0 === p2 || p2.discardPending()), this.consent.optInOut(true), this.kf(), this.lv(), null === (e2 = this.sessionRecording) || void 0 === e2 || e2.startIfEnabledOrStop(), "on_reject" == this.config.cookieless_mode && (null === (_2 = this.surveys) || void 0 === _2 || _2.loadIfEnabled(), null === (g2 = this.conversations) || void 0 === g2 || g2.loadIfEnabled()), v2 || !O$1(null == t3 ? void 0 : t3.captureEventName) && !(null == t3 ? void 0 : t3.captureEventName) || this.capture(null !== (m2 = null == t3 ? void 0 : t3.captureEventName) && void 0 !== m2 ? m2 : "$opt_in", null == t3 ? void 0 : t3.captureProperties, { send_instantly: true }), null === (s2 = this.persistence) || void 0 === s2 || s2.syncCookieProperties(), this.Kf(), null === (n2 = this.featureFlags) || void 0 === n2 || n2.sendFlagCallsPendingCapture(), this.config.capture_pageview && this.av();
   }
   opt_out_capturing() {
     var t3;
@@ -32259,14 +32322,14 @@ var ld = class {
         Ze.error("could not hand over session recording data before opting out", t4);
       }
       var e2, s2;
-      if (null === (t3 = this.exceptionObserver) || void 0 === t3 || t3.reset(), this.consent.optInOut(false), this.Sv(), "on_reject" === this.config.cookieless_mode) "$posthog_cookieless" !== this.get_distinct_id() && (null === (e2 = this.deadClicksAutocapture) || void 0 === e2 || e2.discardPending()), this.xv();
+      if (null === (t3 = this.exceptionObserver) || void 0 === t3 || t3.reset(), this.consent.optInOut(false), this.kf(), "on_reject" === this.config.cookieless_mode) "$posthog_cookieless" !== this.get_distinct_id() && (null === (e2 = this.deadClicksAutocapture) || void 0 === e2 || e2.discardPending()), this.Sf();
       else null === (s2 = this.sessionRecording) || void 0 === s2 || s2.startIfEnabledOrStop();
-    } else Ze.warn(Nu);
+    } else Ze.warn(Vu);
   }
-  xv() {
+  Sf() {
     var t3, i4, e2;
     const s2 = this.sessionRecording;
-    null == s2 || s2.dispose({ discardBufferedEvents: true }), null === (t3 = this.heatmaps) || void 0 === t3 || t3.discardPending(), "$posthog_cookieless" !== this.get_distinct_id() && this.kf(true, true), this.register({ distinct_id: ir, $device_id: null }), this.lv(s2), this.sessionRecording = void 0, null === (i4 = this.sessionManager) || void 0 === i4 || i4.destroy(), null === (e2 = this.pageViewManager) || void 0 === e2 || e2.destroy(), this.sessionManager = void 0, this.sessionPropsManager = void 0, this.config.capture_pageview && this.cf(), this.uf();
+    null == s2 || s2.dispose({ discardBufferedEvents: true }), null === (t3 = this.heatmaps) || void 0 === t3 || t3.discardPending(), "$posthog_cookieless" !== this.get_distinct_id() && this.wv(true, true), this.register({ distinct_id: ir, $device_id: null }), this.af(s2), this.sessionRecording = void 0, null === (i4 = this.sessionManager) || void 0 === i4 || i4.destroy(), null === (e2 = this.pageViewManager) || void 0 === e2 || e2.destroy(), this.sessionManager = void 0, this.sessionPropsManager = void 0, this.config.capture_pageview && this.av(), this.lv();
   }
   has_opted_in_capturing() {
     return this.consent.isOptedIn();
@@ -32279,27 +32342,27 @@ var ld = class {
     return 1 === t3 ? "granted" : 0 === t3 ? "denied" : "pending";
   }
   is_capturing() {
-    return !this.wv && ("always" === this.config.cookieless_mode || ("on_reject" === this.config.cookieless_mode ? this.consent.isRejected() || this.consent.isOptedIn() : !this.has_opted_out_capturing()));
+    return !this.wf && ("always" === this.config.cookieless_mode || ("on_reject" === this.config.cookieless_mode ? this.consent.isRejected() || this.consent.isOptedIn() : !this.has_opted_out_capturing()));
   }
   clear_opt_in_out_capturing() {
     var t3;
-    this.consent.reset(), null === (t3 = this.deadClicksAutocapture) || void 0 === t3 || t3.discardPending(), this.Sv(), this.Sf();
+    this.consent.reset(), null === (t3 = this.deadClicksAutocapture) || void 0 === t3 || t3.discardPending(), this.kf(), this.Sv();
   }
-  Sf() {
+  Sv() {
     var t3;
     this.has_opted_out_capturing() || null === (t3 = this.sessionRecording) || void 0 === t3 || t3.startIfEnabledOrStop();
   }
   _is_bot() {
-    return e$2 ? Zh(e$2, this.config.custom_blocked_useragents) : void 0;
+    return e$2 ? lu(e$2, this.config.custom_blocked_useragents) : void 0;
   }
-  cf() {
-    s$2 && ("visible" === s$2.visibilityState ? this.Dv || (this.Dv = true, this.capture(dr, { title: s$2.title }, { send_instantly: true }), this.Lv && (s$2.removeEventListener(bs, this.Lv), this.Lv = null)) : this.Lv || (this.Lv = this.cf.bind(this), Er(s$2, bs, this.Lv)));
+  av() {
+    s$2 && ("visible" === s$2.visibilityState ? this.Ff || (this.Ff = true, this.capture(dr, { title: s$2.title }, { send_instantly: true }), this.Df && (s$2.removeEventListener(bs, this.Df), this.Df = null)) : this.Df || (this.Df = this.av.bind(this), Er(s$2, bs, this.Df)));
   }
   debug(i4) {
     false === i4 ? (null == t$1 || t$1.console.log("You've disabled debug mode."), this.set_config({ debug: false })) : (null == t$1 || t$1.console.log("You're now in debug mode. All calls to PostHog will be logged in your console.\nYou can disable this with `posthog.debug(false)`."), this.set_config({ debug: true }));
   }
   Lh() {
-    const t3 = this.fv || {};
+    const t3 = this.vf || {};
     return "advanced_disable_flags" in t3 ? !!t3.advanced_disable_flags : false !== this.config.advanced_disable_flags ? !!this.config.advanced_disable_flags : true === this.config.advanced_disable_decide ? (Ze.warn("Config field 'advanced_disable_decide' is deprecated. Please use 'advanced_disable_flags' instead. The old field will be removed in a future major version."), true) : (function(t4, i4, e2, s2, n2) {
       const r2 = i4 in t4 && !A$1(t4[i4]), o2 = e2 in t4 && !A$1(t4[e2]);
       return r2 ? t4[i4] : !!o2 && (n2 && n2.warn(`Config field '${e2}' is deprecated. Please use '${i4}' instead. The old field will be removed in a future major version.`), t4[e2]);
@@ -32332,115 +32395,115 @@ var ld = class {
   captureTraceMetric(t3, i4, e2) {
     this.capture("$ai_metric", { $ai_trace_id: String(t3), $ai_metric_name: i4, $ai_metric_value: String(e2) });
   }
-  qv(t3) {
+  jf(t3) {
     const i4 = D$2(t3) && !t3, e2 = Br.Ce() && "true" === Br.Ie("ph_debug");
     return !i4 && (!!e2 || t3);
   }
 };
-ad.__defaultExtensionClasses = {}, ad.Cf = /* @__PURE__ */ (() => {
+_d.__defaultExtensionClasses = {}, _d.Cv = /* @__PURE__ */ (() => {
   const t3 = () => {
   };
   return { trace: t3, debug: t3, info: t3, warn: t3, error: t3, fatal: t3 };
 })(), (function(t3, i4) {
   for (let e2 = 0; i4.length > e2; e2++) t3.prototype[i4[e2]] = yr(t3.prototype[i4[e2]]);
-})(ad, ["identify"]);
-const hd = ["[data-ph-capture-value]"];
-var ud = class {
+})(_d, ["identify"]);
+const gd = ["[data-ph-capture-value]"];
+var md = class {
   constructor(t3) {
     this._instance = t3;
   }
   refresh(t3) {
     var i4;
     const e2 = this._instance.config, s2 = P$2(e2.autocapture) ? e2.autocapture : void 0;
-    t3.enabled = !!e2.autocapture, t3.rageclick = e2.rageclick, t3.maskAllElementAttributes = e2.mask_all_element_attributes, t3.maskAllText = e2.mask_all_text, t3.disableCaptureUrlHashes = e2.disable_capture_url_hashes, t3.getCurrentUrl = e2.get_current_url, t3.remoteRequestsDisabled = this._instance.Lh(), t3.url_allowlist = null == s2 ? void 0 : s2.url_allowlist, t3.url_ignorelist = null == s2 ? void 0 : s2.url_ignorelist, t3.dom_event_allowlist = null == s2 ? void 0 : s2.dom_event_allowlist, t3.element_allowlist = null == s2 ? void 0 : s2.element_allowlist, t3.css_selector_allowlist = null == s2 ? void 0 : s2.css_selector_allowlist, t3.css_selector_ignorelist = null == s2 ? void 0 : s2.css_selector_ignorelist, t3.element_attribute_ignorelist = null == s2 ? void 0 : s2.element_attribute_ignorelist, t3.capture_copied_text = null == s2 ? void 0 : s2.capture_copied_text, t3.capture_value_css_selector_allowlist = null !== (i4 = null == s2 ? void 0 : s2.capture_value_css_selector_allowlist) && void 0 !== i4 ? i4 : hd;
+    t3.enabled = !!e2.autocapture, t3.rageclick = e2.rageclick, t3.maskAllElementAttributes = e2.mask_all_element_attributes, t3.maskAllText = e2.mask_all_text, t3.disableCaptureUrlHashes = e2.disable_capture_url_hashes, t3.getCurrentUrl = e2.get_current_url, t3.remoteRequestsDisabled = this._instance.Lh(), t3.url_allowlist = null == s2 ? void 0 : s2.url_allowlist, t3.url_ignorelist = null == s2 ? void 0 : s2.url_ignorelist, t3.dom_event_allowlist = null == s2 ? void 0 : s2.dom_event_allowlist, t3.element_allowlist = null == s2 ? void 0 : s2.element_allowlist, t3.css_selector_allowlist = null == s2 ? void 0 : s2.css_selector_allowlist, t3.css_selector_ignorelist = null == s2 ? void 0 : s2.css_selector_ignorelist, t3.element_attribute_ignorelist = null == s2 ? void 0 : s2.element_attribute_ignorelist, t3.capture_copied_text = null == s2 ? void 0 : s2.capture_copied_text, t3.capture_value_css_selector_allowlist = null !== (i4 = null == s2 ? void 0 : s2.capture_value_css_selector_allowlist) && void 0 !== i4 ? i4 : gd;
   }
 };
-const dd = (t3) => {
+const yd = (t3) => {
   for (; null == t3 ? void 0 : t3.__rrweb_original__; ) t3 = t3.__rrweb_original__;
   return t3;
-}, cd = (t3) => {
+}, bd = (t3) => {
   var i4;
   return T$1(t3) ? null !== (i4 = t3.__posthog_layer__) && void 0 !== i4 ? i4 : t3.__rrweb_layer__ : void 0;
-}, vd = (t3, i4) => {
+}, wd = (t3, i4) => {
   try {
     return t3();
   } catch (t4) {
     return i4;
   }
-}, fd = (t3, i4) => vd(() => t3(i4()), void 0), pd = (t3) => vd(() => T$1(t3) && T$1(t3.call), false), _d = (t3, i4) => vd(() => {
+}, $d = (t3, i4) => wd(() => t3(i4()), void 0), Sd = (t3) => wd(() => T$1(t3) && T$1(t3.call), false), Ed = (t3, i4) => wd(() => {
   t3.__POSTHOG_INSTRUMENTED__ = true, Object.defineProperty(t3, "__posthog_layer__", { enumerable: false, value: i4 });
-}, void 0), gd = (t3, i4, e2, s2) => {
-  vd(() => {
+}, void 0), kd = (t3, i4, e2, s2) => {
+  wd(() => {
     delete e2.__POSTHOG_INSTRUMENTED__;
-  }, void 0), vd(() => {
+  }, void 0), wd(() => {
     const n2 = t3[i4];
     if (n2 === e2) return void (t3[i4] = s2.next);
     const r2 = [];
-    let o2 = cd(n2);
+    let o2 = bd(n2);
     for (; o2 && -1 === r2.indexOf(o2); ) {
-      if (o2.next === e2) return void ((o2.checksNext || pd(s2.next)) && (o2.next = s2.next));
-      r2.push(o2), o2 = cd(o2.next);
+      if (o2.next === e2) return void ((o2.checksNext || Sd(s2.next)) && (o2.next = s2.next));
+      r2.push(o2), o2 = bd(o2.next);
     }
   }, void 0);
 };
-const md = ts("[ExceptionAutocapture]");
-let yd;
-const bd = () => {
-}, wd = (t3) => {
+const xd = ts("[ExceptionAutocapture]");
+let Td;
+const Pd = () => {
+}, Cd = (t3) => {
   var i4;
   if ("function" == typeof t3) return null !== (i4 = t3.__posthog_layer__) && void 0 !== i4 ? i4 : t3.__rrweb_layer__;
 };
-function $d(t3, i4, e2) {
+function Od(t3, i4, e2) {
   try {
-    if (!(i4 in t3)) return bd;
+    if (!(i4 in t3)) return Pd;
     const s2 = { next: t3[i4] }, n2 = e2(function(...t4) {
       return s2.next.apply(this, t4);
     });
     return "function" == typeof n2 && (n2.prototype = n2.prototype || {}, Object.defineProperties(n2, { __posthog_wrapped__: { enumerable: false, value: true }, __posthog_layer__: { enumerable: false, value: s2 } })), t3[i4] = n2, () => {
       if (t3[i4] === n2) return void (t3[i4] = s2.next);
-      let e3 = t3[i4], r2 = wd(e3);
+      let e3 = t3[i4], r2 = Cd(e3);
       for (; r2; ) {
         if (r2.next === n2) return void (r2.next = s2.next);
-        e3 = r2.next, r2 = wd(e3);
+        e3 = r2.next, r2 = Cd(e3);
       }
     };
   } catch (t4) {
-    return bd;
+    return Pd;
   }
 }
-const Sd = ts("[TracingHeaders]"), Ed = (t3, i4) => (null == t3 ? void 0 : t3.then) ? t3.then(i4) : i4(t3), kd = () => typeof window > "u" ? void 0 : window, xd = 9e5, Td = ["CLS", "FCP", "INP", "LCP"], Pd = ["INP", "LCP"], Cd = ["interactionTarget", "interactionType", "inputDelay", "processingDuration", "presentationDelay", "loadState", "target", "url", "timeToFirstByte", "resourceLoadDelay", "resourceLoadDuration", "elementRenderDelay", "largestShiftTarget", "largestShiftTime", "largestShiftValue", "firstByteToFCP"];
-var Od = class {
+const Rd = ts("[TracingHeaders]"), Id = (t3, i4) => (null == t3 ? void 0 : t3.then) ? t3.then(i4) : i4(t3), Fd = () => typeof window > "u" ? void 0 : window, Ad = 9e5, Md$1 = ["CLS", "FCP", "INP", "LCP"], jd = ["INP", "LCP"], Dd$1 = ["interactionTarget", "interactionType", "inputDelay", "processingDuration", "presentationDelay", "loadState", "target", "url", "timeToFirstByte", "resourceLoadDelay", "resourceLoadDuration", "elementRenderDelay", "largestShiftTarget", "largestShiftTime", "largestShiftValue", "firstByteToFCP"];
+var Nd = class {
   constructor(t3) {
-    this.ne = t3, this.name = "webVitalsAutocapture", this.mo = false, this.Mf = false, this.Lu = false, this.If = 0, this.xe = { navigationKey: void 0, url: void 0, metrics: [], firstMetricTimestamp: void 0 }, this.Ef = (t4 = false) => {
+    this.ne = t3, this.name = "webVitalsAutocapture", this.mo = false, this.Mv = false, this.Lu = false, this.Iv = 0, this.xe = { navigationKey: void 0, url: void 0, metrics: [], firstMetricTimestamp: void 0 }, this.Ev = (t4 = false) => {
       var i4;
       const e2 = this.xe;
       this.bi(), 0 !== e2.metrics.length && (null === (i4 = this.Xa) || void 0 === i4 || i4.capture("$web_vitals", Ci({ $current_url: e2.url }, e2.metrics.reduce((t5, i5) => Ci(Ci({}, t5), {}, { [`$web_vitals_${i5.name}_event`]: Ci({}, i5), [`$web_vitals_${i5.name}_value`]: i5.value }), {})), t4 ? { delivery: "unload" } : void 0));
-    }, this.Af = (t4) => {
+    }, this.Av = (t4) => {
       if (!this.Xa || this.mo || !this.isEnabled) return;
       if (this.xe = this.xe || { navigationKey: void 0, url: void 0, metrics: [], firstMetricTimestamp: void 0 }, A$1(null == t4 ? void 0 : t4.name) || A$1(null == t4 ? void 0 : t4.value)) return void this.Xa.logger.error("[Web Vitals] Invalid metric received", t4);
-      const i4 = "string" == typeof t4.navigationURL ? t4.navigationURL : void 0, e2 = this.Rf(i4);
+      const i4 = "string" == typeof t4.navigationURL ? t4.navigationURL : void 0, e2 = this.Rv(i4);
       if (O$1(e2)) return;
       const s2 = M$2(t4.navigationId) || "string" == typeof t4.navigationId ? `navigation:${t4.navigationId}` : `url:${e2}`;
-      if (this.Of && t4.value >= this.Of) return void this.Xa.logger.error("[Web Vitals] Ignoring metric with value >= " + this.Of, t4);
+      if (this.Ov && t4.value >= this.Ov) return void this.Xa.logger.error("[Web Vitals] Ignoring metric with value >= " + this.Ov, t4);
       if (this.xe.navigationKey !== s2) {
-        if (this.Ef(), this.mo) return;
-        this.Pf = setTimeout(this.Ef, this.flushToCaptureTimeoutMs);
+        if (this.Ev(), this.mo) return;
+        this.Pv = setTimeout(this.Ev, this.flushToCaptureTimeoutMs);
       }
       O$1(this.xe.navigationKey) && (this.xe.navigationKey = s2, this.xe.url = e2), this.xe.firstMetricTimestamp = O$1(this.xe.firstMetricTimestamp) ? Date.now() : this.xe.firstMetricTimestamp;
       const n2 = this.Xa.session, r2 = Ci(Ci(Ci({}, t4), i4 ? { navigationURL: e2 } : {}), {}, { $current_url: e2, timestamp: Date.now() });
       if (delete r2.entries, P$2(t4.attribution) && this.attributionMetrics.indexOf(t4.name) > -1) {
         const i5 = {};
-        for (const e3 of Cd) {
-          const s3 = "url" === e3 && "string" == typeof t4.attribution[e3] ? this.Rf(t4.attribution[e3]) : t4.attribution[e3];
+        for (const e3 of Dd$1) {
+          const s3 = "url" === e3 && "string" == typeof t4.attribution[e3] ? this.Rv(t4.attribution[e3]) : t4.attribution[e3];
           O$1(s3) || (i5[e3] = s3);
         }
         r2.attribution = i5;
       } else delete r2.attribution;
-      (null == n2 ? void 0 : n2.sessionId) && n2.windowId && (r2.$session_id = n2.sessionId, r2.$window_id = n2.windowId), this.xe.metrics.push(r2), this.xe.metrics.length === this.allowedMetrics.length && this.Ef();
+      (null == n2 ? void 0 : n2.sessionId) && n2.windowId && (r2.$session_id = n2.sessionId, r2.$window_id = n2.windowId), this.xe.metrics.push(r2), this.xe.metrics.length === this.allowedMetrics.length && this.Ev();
     }, this.Ci = () => {
       var t4;
-      "hidden" === (null === (t4 = kd()) || void 0 === t4 ? void 0 : t4.document.visibilityState) && this.Ef(true);
-    }, this.wi = () => this.Ef(true), this.Ff = (t4) => {
+      "hidden" === (null === (t4 = Fd()) || void 0 === t4 ? void 0 : t4.document.visibilityState) && this.Ev(true);
+    }, this.wi = () => this.Ev(true), this.Fv = (t4) => {
       var i4;
       if (this.mo || this.Lu || !this.isEnabled) return;
       let e2, s2, n2, r2, o2 = false;
@@ -32450,65 +32513,65 @@ var Od = class {
       }
       if (!(e2 && s2 && n2 && r2)) return void (null === (i4 = this.Xa) || void 0 === i4 || i4.logger.error("[Web Vitals] callbacks not loaded - not starting"));
       const l2 = { reportSoftNavs: this.useSoftNavs }, a2 = o2 && this.attributionMetrics.indexOf("INP") > -1 ? Ci(Ci({}, l2), {}, { includeProcessedEventEntries: false }) : l2;
-      if (this.allowedMetrics.indexOf("LCP") > -1 && e2(this.Af.bind(this), l2), this.allowedMetrics.indexOf("CLS") > -1 && s2(this.Af.bind(this), l2), this.allowedMetrics.indexOf("FCP") > -1 && n2(this.Af.bind(this), l2), this.allowedMetrics.indexOf("INP") > -1 && r2(this.Af.bind(this), a2), this.mo) return;
-      const h2 = kd();
+      if (this.allowedMetrics.indexOf("LCP") > -1 && e2(this.Av.bind(this), l2), this.allowedMetrics.indexOf("CLS") > -1 && s2(this.Av.bind(this), l2), this.allowedMetrics.indexOf("FCP") > -1 && n2(this.Av.bind(this), l2), this.allowedMetrics.indexOf("INP") > -1 && r2(this.Av.bind(this), a2), this.mo) return;
+      const h2 = Fd();
       Er(null == h2 ? void 0 : h2.document, bs, this.Ci), Er(h2, "pagehide", this.wi), this.Lu = true;
     };
   }
   setup(t3) {
-    if (!this.mo) return this.Xa = t3, Ed(t3.kv.initialize(), () => {
+    if (!this.mo) return this.Xa = t3, Id(t3.kv.initialize(), () => {
       if (this.mo) return;
-      this.Mf = !!t3.kv.get(ws);
-      const i4 = this.If, e2 = t3.onRemoteConfig((t4) => this.onRemoteConfig(t4));
-      this.mo ? e2.dispose() : (this.fu = e2, this.If === i4 && this.startIfEnabled());
+      this.Mv = !!t3.kv.get(ws);
+      const i4 = this.Iv, e2 = t3.onRemoteConfig((t4) => this.onRemoteConfig(t4));
+      this.mo ? e2.dispose() : (this.vu = e2, this.Iv === i4 && this.startIfEnabled());
     });
   }
   dispose() {
     var t3;
     if (this.mo) return;
-    this.mo = true, null === (t3 = this.fu) || void 0 === t3 || t3.dispose();
-    const i4 = kd();
+    this.mo = true, null === (t3 = this.vu) || void 0 === t3 || t3.dispose();
+    const i4 = Fd();
     null == i4 || i4.document.removeEventListener("visibilitychange", this.Ci), null == i4 || i4.removeEventListener("pagehide", this.wi), this.bi(), this.Xa = void 0;
   }
   clearPendingMetrics() {
     this.bi();
   }
-  get Df() {
+  get Dv() {
     return this.ne.getConfig().capture_performance;
   }
   get allowedMetrics() {
     var t3, i4;
-    const e2 = P$2(this.Df) ? null === (t3 = this.Df) || void 0 === t3 ? void 0 : t3.web_vitals_allowed_metrics : void 0;
-    return A$1(e2) ? (null === (i4 = this.Xa) || void 0 === i4 ? void 0 : i4.kv.get("$web_vitals_allowed_metrics")) || Td : e2;
+    const e2 = P$2(this.Dv) ? null === (t3 = this.Dv) || void 0 === t3 ? void 0 : t3.web_vitals_allowed_metrics : void 0;
+    return A$1(e2) ? (null === (i4 = this.Xa) || void 0 === i4 ? void 0 : i4.kv.get("$web_vitals_allowed_metrics")) || Md$1 : e2;
   }
   get flushToCaptureTimeoutMs() {
-    return (P$2(this.Df) ? this.Df.web_vitals_delayed_flush_ms : void 0) || 5e3;
+    return (P$2(this.Dv) ? this.Dv.web_vitals_delayed_flush_ms : void 0) || 5e3;
   }
   get attributionMetrics() {
-    const t3 = P$2(this.Df) ? this.Df.web_vitals_attribution : void 0;
-    return D$2(t3) ? t3 ? Td : [] : x$1(t3) ? t3 : Pd;
+    const t3 = P$2(this.Dv) ? this.Dv.web_vitals_attribution : void 0;
+    return D$2(t3) ? t3 ? Md$1 : [] : x$1(t3) ? t3 : jd;
   }
   get useAttribution() {
     return this.attributionMetrics.length > 0;
   }
   get useSoftNavs() {
-    const t3 = P$2(this.Df) ? this.Df.__preview_web_vitals_soft_navs : void 0;
+    const t3 = P$2(this.Dv) ? this.Dv.__preview_web_vitals_soft_navs : void 0;
     return null != t3 && t3;
   }
-  get Of() {
-    const t3 = P$2(this.Df) && M$2(this.Df.__web_vitals_max_value) ? this.Df.__web_vitals_max_value : xd;
-    return t3 > 0 && 6e4 >= t3 ? xd : t3;
+  get Ov() {
+    const t3 = P$2(this.Dv) && M$2(this.Dv.__web_vitals_max_value) ? this.Dv.__web_vitals_max_value : Ad;
+    return t3 > 0 && 6e4 >= t3 ? Ad : t3;
   }
   get isEnabled() {
     var t3;
     const i4 = null === (t3 = typeof location > "u" ? void 0 : location) || void 0 === t3 ? void 0 : t3.protocol;
     var e2;
     if ("http:" !== i4 && "https:" !== i4) return null === (e2 = this.Xa) || void 0 === e2 || e2.logger.info("[Web Vitals] disabled on non-http/https protocols"), false;
-    const s2 = P$2(this.Df) ? this.Df.web_vitals : D$2(this.Df) ? this.Df : void 0;
-    return D$2(s2) ? s2 : this.Mf;
+    const s2 = P$2(this.Dv) ? this.Dv.web_vitals : D$2(this.Dv) ? this.Dv : void 0;
+    return D$2(s2) ? s2 : this.Mv;
   }
   startIfEnabled() {
-    this.Xa && !this.mo && this.isEnabled && !this.Lu && (this.If++, this.Xa.logger.info("[Web Vitals] enabled, starting..."), this.ne.loadObservers(() => this.Lf, this.Ff));
+    this.Xa && !this.mo && this.isEnabled && !this.Lu && (this.Iv++, this.Xa.logger.info("[Web Vitals] enabled, starting..."), this.ne.loadObservers(() => this.Lv, this.Fv));
   }
   startIfEnabledOrStop() {
     this.isEnabled ? this.startIfEnabled() : this.bi();
@@ -32518,24 +32581,24 @@ var Od = class {
     const i4 = t3.config;
     if (!("capturePerformance" in i4)) return;
     const e2 = P$2(i4.capturePerformance) && !!i4.capturePerformance.web_vitals, s2 = P$2(i4.capturePerformance) ? i4.capturePerformance.web_vitals_allowed_metrics : void 0;
-    this.Xa.kv.set({ [ws]: e2, [$s]: s2 }), this.Mf = e2, this.startIfEnabled();
+    this.Xa.kv.set({ [ws]: e2, [$s]: s2 }), this.Mv = e2, this.startIfEnabled();
   }
-  get Lf() {
+  get Lv() {
     return this.useSoftNavs ? this.useAttribution ? "web-vitals-with-attribution-soft-navs" : "web-vitals-soft-navs" : this.useAttribution ? "web-vitals-with-attribution" : "web-vitals";
   }
-  Rf(t3) {
+  Rv(t3) {
     var i4, e2;
-    const s2 = t3 || (null === (i4 = kd()) || void 0 === i4 ? void 0 : i4.location.href);
+    const s2 = t3 || (null === (i4 = Fd()) || void 0 === i4 ? void 0 : i4.location.href);
     if (!s2) return void (null === (e2 = this.Xa) || void 0 === e2 || e2.logger.error("[Web Vitals] Could not determine current URL"));
-    const n2 = this.ne.getConfig(), r2 = n2.disable_capture_url_hashes ? wi$1(s2) : s2, o2 = n2.custom_personal_data_properties, l2 = n2.mask_personal_data_properties ? [...Nl, ...o2 || []] : [];
-    return Ll$1(r2, l2, Ml$1);
+    const n2 = this.ne.getConfig(), r2 = n2.disable_capture_url_hashes ? wi$1(s2) : s2, o2 = n2.custom_personal_data_properties, l2 = n2.mask_personal_data_properties ? [...Vl, ...o2 || []] : [];
+    return Gl(r2, l2, Hl);
   }
   bi() {
-    clearTimeout(this.Pf), this.Pf = void 0, this.xe = { navigationKey: void 0, url: void 0, metrics: [], firstMetricTimestamp: void 0 };
+    clearTimeout(this.Pv), this.Pv = void 0, this.xe = { navigationKey: void 0, url: void 0, metrics: [], firstMetricTimestamp: void 0 };
   }
 };
-const Rd = ts("[SessionRecording]"), Id = [rr, or, fn, pn, _n, gn, mn, yn, bn];
-function Fd(t3, i4) {
+const Ld$1 = ts("[SessionRecording]"), Bd = [rr, or, fn, pn, _n, gn, mn, yn, bn];
+function Ud(t3, i4) {
   return i4.some((i5) => (function(t4, i6) {
     const e2 = i6.split("*");
     if (1 === e2.length) return t4 === i6;
@@ -32552,15 +32615,15 @@ function Fd(t3, i4) {
     return true;
   })(t3, i5));
 }
-const Ad = ["$current_url", "$pathname", "$referrer", "$referring_domain", "$session_entry_url", "$session_entry_pathname", "$session_entry_referrer", "$session_entry_referring_domain"], Md$1 = ts("[Heatmaps]");
-function jd(t3) {
+const zd$1 = ["$current_url", "$pathname", "$referrer", "$referring_domain", "$session_entry_url", "$session_entry_pathname", "$session_entry_referrer", "$session_entry_referring_domain"], Hd = ts("[Heatmaps]");
+function qd(t3) {
   return P$2(t3) && "clientX" in t3 && "clientY" in t3 && M$2(t3.clientX) && M$2(t3.clientY);
 }
-function Dd$1(t3) {
+function Wd(t3) {
   return x$1(t3) && t3.every((t4) => R(t4) && t4.length > 0);
 }
-const Nd = ts("[Product Tours]"), Ld$1 = [Wn, Vn, Gn, Bn], Bd = ["ph_product_tour_shown_", "ph_product_tour_completed_", "ph_product_tour_dismissed_", "ph_last_seen_tour_date_"], Ud = ts("[SiteApps]"), zd$1 = "Error while initializing PostHog app with config id ";
-function Hd(t3, i4, e2) {
+const Vd = ts("[Product Tours]"), Gd = [Wn, Vn, Gn, Bn], Kd$1 = ["ph_product_tour_shown_", "ph_product_tour_completed_", "ph_product_tour_dismissed_", "ph_last_seen_tour_date_"], Jd = ts("[SiteApps]"), Yd = "Error while initializing PostHog app with config id ";
+function Qd(t3, i4, e2) {
   if (A$1(t3)) return false;
   switch (e2) {
     case "exact":
@@ -32575,9 +32638,9 @@ function Hd(t3, i4, e2) {
       return false;
   }
 }
-var qd = class {
+var Xd = class {
   constructor(t3) {
-    this.xo = t3, this.Al = /* @__PURE__ */ new Set(), this.Rl = /* @__PURE__ */ new Set(), this.Ol = new Uh(), this.Pl = (t4, i4) => this.Fl(t4, i4) && this.Dl(t4, i4) && this.Ll(t4, i4) && this.Nl(t4, i4), this.Fl = (t4, i4) => !(null == i4 ? void 0 : i4.event) || (null == t4 ? void 0 : t4.event) === (null == i4 ? void 0 : i4.event);
+    this.xo = t3, this.Al = /* @__PURE__ */ new Set(), this.Rl = /* @__PURE__ */ new Set(), this.Ol = new Jh(), this.Pl = (t4, i4) => this.Fl(t4, i4) && this.Dl(t4, i4) && this.Ll(t4, i4) && this.Nl(t4, i4), this.Fl = (t4, i4) => !(null == i4 ? void 0 : i4.event) || (null == t4 ? void 0 : t4.event) === (null == i4 ? void 0 : i4.event);
   }
   init() {
     var t3, i4;
@@ -32587,7 +32650,7 @@ var qd = class {
   }
   dispose() {
     var t3, i4, e2;
-    null === (t3 = this.jl) || void 0 === t3 || t3.call(this), this.jl = void 0, null === (i4 = this.xo) || void 0 === i4 || null === (e2 = i4.setElementSelectors) || void 0 === e2 || e2.call(i4, /* @__PURE__ */ new Set(), this), this.Ol = new Uh();
+    null === (t3 = this.jl) || void 0 === t3 || t3.call(this), this.jl = void 0, null === (i4 = this.xo) || void 0 === i4 || null === (e2 = i4.setElementSelectors) || void 0 === e2 || e2.call(i4, /* @__PURE__ */ new Set(), this), this.Ol = new Jh();
   }
   register(t3) {
     var i4, e2;
@@ -32636,7 +32699,7 @@ var qd = class {
         return false;
       }
       if (!r2 || "string" != typeof r2) return false;
-      if (!Hd(r2, i4.url, i4.url_matching || "contains")) return false;
+      if (!Qd(r2, i4.url, i4.url_matching || "contains")) return false;
     }
     return true;
   }
@@ -32647,9 +32710,9 @@ var qd = class {
     var e2;
     if (!(null == i4 ? void 0 : i4.href)) return true;
     const s2 = this.Wl(t3);
-    if (s2.length > 0) return s2.some((t4) => Hd(t4.href, i4.href, i4.href_matching || "exact"));
+    if (s2.length > 0) return s2.some((t4) => Qd(t4.href, i4.href, i4.href_matching || "exact"));
     const n2 = (null == t3 || null === (e2 = t3.properties) || void 0 === e2 ? void 0 : e2.$elements_chain) || "";
-    return !!n2 && Hd((function(t4) {
+    return !!n2 && Qd((function(t4) {
       const i5 = t4.match(/(?::|")href="(.*?)"/);
       return i5 ? i5[1] : "";
     })(n2), i4.href, i4.href_matching || "exact");
@@ -32658,14 +32721,14 @@ var qd = class {
     var e2;
     if (!(null == i4 ? void 0 : i4.text)) return true;
     const s2 = this.Wl(t3);
-    if (s2.length > 0) return s2.some((t4) => Hd(t4.text, i4.text, i4.text_matching || "exact") || Hd(t4.$el_text, i4.text, i4.text_matching || "exact"));
+    if (s2.length > 0) return s2.some((t4) => Qd(t4.text, i4.text, i4.text_matching || "exact") || Qd(t4.$el_text, i4.text, i4.text_matching || "exact"));
     const n2 = (null == t3 || null === (e2 = t3.properties) || void 0 === e2 ? void 0 : e2.$elements_chain) || "";
     return !!n2 && (r2 = (function(t4) {
       const i5 = [], e3 = /(?::|")text="(.*?)"/g;
       let s3;
       for (; !A$1(s3 = e3.exec(t4)); ) i5.includes(s3[1]) || i5.push(s3[1]);
       return i5;
-    })(n2), o2 = i4.text, l2 = i4.text_matching || "exact", r2.some((t4) => Hd(t4, o2, l2)));
+    })(n2), o2 = i4.text, l2 = i4.text_matching || "exact", r2.some((t4) => Qd(t4, o2, l2)));
     var r2, o2, l2;
   }
   Ul(t3, i4) {
@@ -32697,7 +32760,7 @@ var qd = class {
     });
     var e2, s2;
   }
-}, Wd = class {
+}, Zd = class {
   constructor(t3, i4) {
     this.Vl = i4, this.Gl = [], this.xo = t3, this.Ql = /* @__PURE__ */ new Map(), this.Jl = /* @__PURE__ */ new Map(), this.Zl = /* @__PURE__ */ new Map();
   }
@@ -32731,7 +32794,7 @@ var qd = class {
     }), e2;
   }
   xa(t3, i4, e2) {
-    const s2 = (e2 === wa.Activation ? this.Ql : this.Jl).get(t3);
+    const s2 = (e2 === Ca$1.Activation ? this.Ql : this.Jl).get(t3);
     let n2 = [];
     return this.$a((t4) => {
       n2 = t4.filter((t5) => null == s2 ? void 0 : s2.includes(t5.id));
@@ -32757,7 +32820,7 @@ var qd = class {
     });
     var s2;
     if (i4 && this.Zl.clear(), 0 === e2.length) return void (i4 && (null === (s2 = this.Ia) || void 0 === s2 || s2.replace([])));
-    this.Ia || (this.Ia = new qd(this.xo), this.Ia.init(), this.Ia.Bl((t4) => this.onAction(t4)));
+    this.Ia || (this.Ia = new Xd(this.xo), this.Ia.init(), this.Ia.Bl((t4) => this.onAction(t4)));
     const n2 = [];
     e2.forEach((t4) => {
       var i5;
@@ -32787,7 +32850,7 @@ var qd = class {
     }), o2 = t3.filter((t4) => {
       var i5, e3;
       return (null === (i5 = t4.conditions) || void 0 === i5 ? void 0 : i5.cancelEvents) && (null === (e3 = t4.conditions) || void 0 === e3 || null === (e3 = e3.cancelEvents) || void 0 === e3 || null === (e3 = e3.values) || void 0 === e3 ? void 0 : e3.length) > 0;
-    }), l2 = this.Sa(t3, wa.Activation), a2 = this.Sa(t3, wa.Cancellation);
+    }), l2 = this.Sa(t3, Ca$1.Activation), a2 = this.Sa(t3, Ca$1.Cancellation);
     i4 ? (this.Ql = l2, this.Jl = a2) : (this.Ea(this.Ql, l2), this.Ea(this.Jl, a2)), (0 !== r2.length || 0 !== o2.length || t3.some((t4) => {
       var i5;
       return null === (i5 = t4.conditions) || void 0 === i5 || null === (i5 = i5.actions) || void 0 === i5 || null === (i5 = i5.values) || void 0 === i5 ? void 0 : i5.length;
@@ -32804,12 +32867,12 @@ var qd = class {
       if ("persist" === e3) return s2.info("shown item promoted to persisted activation", { event: t3, itemId: n2 }), this.Pa(n2), void this.Fa([n2]);
     }
     if (this.Jl.has(t3)) {
-      const e3 = this.xa(t3, i4, wa.Cancellation);
+      const e3 = this.xa(t3, i4, Ca$1.Cancellation);
       e3.length > 0 && (s2.info("cancel event matched, cancelling items", { event: t3, itemsToCancel: e3.map((t4) => t4.id) }), this.Oa(e3.map((t4) => t4.id)), e3.forEach((t4) => this.Da(t4.id)));
     }
     if (!this.Ql.has(t3)) return;
     s2.info("event name matched", { event: t3, eventPayload: i4, items: this.Ql.get(t3) });
-    const r2 = this.xa(t3, i4, wa.Activation);
+    const r2 = this.xa(t3, i4, Ca$1.Activation);
     this.La(r2.map((t4) => t4.id));
   }
   onAction(t3) {
@@ -32906,7 +32969,7 @@ var qd = class {
   Ya() {
     return this.Ia;
   }
-}, Vd = class extends Wd {
+}, tc = class extends Zd {
   constructor(t3, i4, e2, s2) {
     var n2;
     super({ subscribeCapture(i5) {
@@ -32948,7 +33011,7 @@ var qd = class {
     return M$2(s2) && s2 > 0;
   }
   eu() {
-    return Ca$1.SHOWN;
+    return Da.SHOWN;
   }
   $a(t3) {
     this.tu.getSurveys(t3);
@@ -32957,7 +33020,7 @@ var qd = class {
     this.tu.cancelPendingSurvey(t3);
   }
   Aa() {
-    return lu;
+    return pu;
   }
   Ba(t3) {
     this.Xa.kv.set({ [Tn]: t3 });
@@ -32973,14 +33036,14 @@ var qd = class {
   }
   Ra(t3, i4, e2) {
     var s2;
-    if (t3 === Ca$1.SENT && false === (null == e2 || null === (s2 = e2.properties) || void 0 === s2 ? void 0 : s2.$survey_completed)) return "ignore";
+    if (t3 === Da.SENT && false === (null == e2 || null === (s2 = e2.properties) || void 0 === s2 ? void 0 : s2.$survey_completed)) return "ignore";
     let n2;
     return this.$a((t4) => {
       n2 = t4.find((t5) => t5.id === i4);
     }), !n2 || (function(t4) {
       var i5;
       return js(t4) && !!(null === (i5 = t4.conditions) || void 0 === i5 || null === (i5 = i5.events) || void 0 === i5 ? void 0 : i5.repeatedActivation) || "always" === t4.schedule;
-    })(n2) ? t3 === Ca$1.SHOWN ? "consume" : "ignore" : t3 === Ca$1.SHOWN ? "persist" : t3 === Ca$1.DISMISSED || t3 === Ca$1.SENT ? "consume" : "ignore";
+    })(n2) ? t3 === Da.SHOWN ? "consume" : "ignore" : t3 === Da.SHOWN ? "persist" : t3 === Da.DISMISSED || t3 === Da.SENT ? "consume" : "ignore";
   }
   getSurveys() {
     return this.getActivatedIds();
@@ -32989,31 +33052,31 @@ var qd = class {
     return this.getEventToItemsMap();
   }
 };
-const Gd = "SDK is not enabled or survey functionality is not yet loaded", Kd$1 = "Disabled. Not loading surveys.";
-var Jd = class {
+const ic = "SDK is not enabled or survey functionality is not yet loaded", ec = "Disabled. Not loading surveys.";
+var sc = class {
   constructor(t3) {
     this.iu = t3, this.name = "surveys", this._surveyEventReceiver = null, this._surveyManager = null, this.nu = false, this.su = false, this.ru = [], this.ou = [], this.lu = null, this.au = null, this.mo = false, this.uu = /* @__PURE__ */ new Set(), this.onRemoteConfig = (t4) => {
       if (this.mo) return;
       if (this.Y.disableSurveys) return;
-      if (!t4.ok) return this.su = true, this.cu({ isLoaded: false, error: "Remote config unavailable. Not loading surveys." }), lu.warn("Remote config unavailable. Not loading surveys.");
+      if (!t4.ok) return this.su = true, this.cu({ isLoaded: false, error: "Remote config unavailable. Not loading surveys." }), pu.warn("Remote config unavailable. Not loading surveys.");
       const i4 = t4.config.surveys;
-      if (A$1(i4)) return lu.warn("Flags not loaded yet. Not loading surveys.");
-      this.hu = D$2(i4) ? i4 : i4.length > 0, lu.info(`flags response received, isSurveysEnabled: ${this.hu}`), this.loadIfEnabled();
+      if (A$1(i4)) return pu.warn("Flags not loaded yet. Not loading surveys.");
+      this.hu = D$2(i4) ? i4 : i4.length > 0, pu.info(`flags response received, isSurveysEnabled: ${this.hu}`), this.loadIfEnabled();
     }, this.cu = (t4) => {
       this.ou.slice().forEach((i4) => this.du(i4, t4));
     };
   }
   setup(t3) {
-    if (!this.mo) return this.vu = t3, Ed(t3.kv.initialize(), () => {
-      if (this.vu !== t3 || this.mo) return;
-      this.vu = void 0, this.Xa = t3;
+    if (!this.mo) return this.fu = t3, Id(t3.kv.initialize(), () => {
+      if (this.fu !== t3 || this.mo) return;
+      this.fu = void 0, this.Xa = t3;
       const i4 = t3.onRemoteConfig(this.onRemoteConfig);
-      this.mo ? i4.dispose() : (this.fu = i4, this.loadIfEnabled());
+      this.mo ? i4.dispose() : (this.vu = i4, this.loadIfEnabled());
     });
   }
   dispose() {
     var t3, i4, e2, s2, n2;
-    this.mo || (this.mo = true, this.vu = void 0, this.Xa = void 0, null === (t3 = this.fu) || void 0 === t3 || t3.dispose(), this.fu = void 0, null === (i4 = this._surveyEventReceiver) || void 0 === i4 || i4.dispose(), this._surveyEventReceiver = null, null === (e2 = this._surveyManager) || void 0 === e2 || null === (s2 = e2.dispose) || void 0 === s2 || s2.call(e2), this._surveyManager = null, this.ru = [], this.ou.forEach((t4) => {
+    this.mo || (this.mo = true, this.fu = void 0, this.Xa = void 0, null === (t3 = this.vu) || void 0 === t3 || t3.dispose(), this.vu = void 0, null === (i4 = this._surveyEventReceiver) || void 0 === i4 || i4.dispose(), this._surveyEventReceiver = null, null === (e2 = this._surveyManager) || void 0 === e2 || null === (s2 = e2.dispose) || void 0 === s2 || s2.call(e2), this._surveyManager = null, this.ru = [], this.ou.forEach((t4) => {
       t4.active = false;
     }), this.ou = [], null === (n2 = this.pu) || void 0 === n2 || n2.call(this), this.pu = void 0, this.lu = null, this.uu.forEach((t4) => clearTimeout(t4)), this.uu.clear());
   }
@@ -33050,9 +33113,9 @@ var Jd = class {
     if (this.mo || !this.Xa) return;
     const t3 = this.Y;
     if (this._surveyManager) return;
-    if (this.nu) return void lu.info("Already initializing surveys, skipping...");
-    if (t3.disableSurveys) return void lu.info(Kd$1);
-    if (t3.cookielessMode && this.Xa.isOptedOut) return void lu.info("Not loading surveys in cookieless mode without consent.");
+    if (this.nu) return void pu.info("Already initializing surveys, skipping...");
+    if (t3.disableSurveys) return void pu.info(ec);
+    if (t3.cookielessMode && this.Xa.isOptedOut) return void pu.info("Not loading surveys in cookieless mode without consent.");
     const i4 = this.iu.getExtensions();
     if (!i4) return void this.gu("PostHog Extensions not found.");
     if (O$1(this.hu) && !t3.advancedEnableSurveys) return;
@@ -33081,13 +33144,13 @@ var Jd = class {
     if (this.mo) return;
     this._surveyManager = t3(i4), this._surveyEventReceiver = this.yu(this.Xa, this.cu);
     const s2 = null === (e2 = this.Xa) || void 0 === e2 ? void 0 : e2.kv.get(En);
-    s2 && this.bu(s2), lu.info("Surveys loaded successfully"), this._u(), this.cu(), this.wu({ isLoaded: true });
+    s2 && this.bu(s2), pu.info("Surveys loaded successfully"), this._u(), this.cu(), this.wu({ isLoaded: true });
   }
   yu(t3, i4) {
-    return new Vd(t3, this, void 0, i4);
+    return new tc(t3, this, void 0, i4);
   }
   gu(t3, i4) {
-    this.su = true, lu.error(t3, i4), this.cu({ isLoaded: false, error: t3 }), this.wu({ isLoaded: false, error: t3 });
+    this.su = true, pu.error(t3, i4), this.cu({ isLoaded: false, error: t3 }), this.wu({ isLoaded: false, error: t3 });
   }
   onSurveysLoaded(t3) {
     return this.ru.push(t3), this._surveyManager && this.wu({ isLoaded: true }), () => {
@@ -33097,19 +33160,19 @@ var Jd = class {
   getSurveys(t3, i4 = false) {
     if (this.mo) return;
     const e2 = this.Xa;
-    if (!e2) return t3([], { isLoaded: false, error: Gd });
-    if (this.Y.disableSurveys) return lu.info(Kd$1), t3([]);
+    if (!e2) return t3([], { isLoaded: false, error: ic });
+    if (this.Y.disableSurveys) return pu.info(ec), t3([]);
     const s2 = e2.kv.get(En);
     if (s2 && !i4) return t3(s2, { isLoaded: true }), void (this.ku() && this.getSurveys(() => {
     }, true));
     if (this.lu) return void this.lu.then(({ surveys: i5, context: e3 }) => {
       this.mo || t3(i5, e3);
-    }).catch((t4) => lu.error("Error in survey callback", t4));
+    }).catch((t4) => pu.error("Error in survey callback", t4));
     const n2 = e2.sendRequest("/api/surveys/", { method: "GET", query: { token: e2.projectToken }, sentAt: "query", timeoutMs: this.Y.requestTimeoutMs }).then((t4) => {
       try {
         return this.Su(e2, t4);
       } catch (t5) {
-        return lu.error("Error processing surveys response", t5), this.Su(e2, { statusCode: 0, error: t5 });
+        return pu.error("Error processing surveys response", t5), this.Su(e2, { statusCode: 0, error: t5 });
       }
     }, (t4) => this.Su(e2, { statusCode: 0, error: t4 }));
     this.lu = n2;
@@ -33118,14 +33181,14 @@ var Jd = class {
     };
     n2.then((i5) => {
       r2(), this.mo || (this.cu(i5.context), t3(i5.surveys, i5.context));
-    }, r2).catch((t4) => lu.error("Error in survey callback", t4));
+    }, r2).catch((t4) => pu.error("Error in survey callback", t4));
   }
   Su(t3, i4) {
-    if (this.mo) return { surveys: [], context: { isLoaded: false, error: Gd } };
+    if (this.mo) return { surveys: [], context: { isLoaded: false, error: ic } };
     const e2 = i4.statusCode;
     if (200 !== e2 || !i4.json) {
       const t4 = `Surveys API could not be loaded, status: ${e2}`;
-      return 0 !== e2 ? lu.error(t4) : i4.error || lu.warn(t4), this.au = Date.now(), { surveys: [], context: { isLoaded: false, error: t4 } };
+      return 0 !== e2 ? pu.error(t4) : i4.error || pu.warn(t4), this.au = Date.now(), { surveys: [], context: { isLoaded: false, error: t4 } };
     }
     this.au = null;
     const s2 = i4.json.surveys || [];
@@ -33158,7 +33221,7 @@ var Jd = class {
   markSurveyAsSeen(t3, i4) {
     var e2;
     const s2 = { id: t3, current_iteration: null !== (e2 = null == i4 ? void 0 : i4.iteration) && void 0 !== e2 ? e2 : null };
-    au(s2);
+    _u(s2);
     try {
       localStorage.setItem("lastSeenSurveyDate", (/* @__PURE__ */ new Date()).toISOString());
     } catch (t4) {
@@ -33171,13 +33234,13 @@ var Jd = class {
       try {
         t3.isLoaded ? this.getSurveys(i4) : i4([], t3);
       } catch (t4) {
-        lu.error("Error in survey callback", t4);
+        pu.error("Error in survey callback", t4);
       }
     }
   }
   getActiveMatchingSurveys(t3, i4 = false) {
     if (!A$1(this._surveyManager)) return this._surveyManager.getActiveMatchingSurveys(t3, i4);
-    lu.warn("init was not called");
+    pu.warn("init was not called");
   }
   onActiveMatchingSurveysChanged(t3) {
     var i4;
@@ -33203,13 +33266,13 @@ var Jd = class {
         if (n2 === t3.lastResult) return;
         t3.lastResult = n2, t3.callback(s3, e3);
       } catch (t4) {
-        lu.error("Error in active matching surveys callback", t4);
+        pu.error("Error in active matching surveys callback", t4);
       }
     };
     try {
       i4 && !i4.isLoaded ? s2([]) : this.getActiveMatchingSurveys(s2);
     } catch (t4) {
-      lu.error("Error in active matching surveys callback", t4);
+      pu.error("Error in active matching surveys callback", t4);
     }
   }
   Tu(t3) {
@@ -33220,24 +33283,24 @@ var Jd = class {
     }), i4;
   }
   Mu(t3) {
-    if (A$1(this._surveyManager)) return { eligible: false, reason: Gd };
+    if (A$1(this._surveyManager)) return { eligible: false, reason: ic };
     const i4 = "string" == typeof t3 ? this.Tu(t3) : t3;
     return i4 ? this._surveyManager.checkSurveyEligibility(i4) : { eligible: false, reason: "Survey not found" };
   }
   Iu(t3) {
     var i4;
     if (!(null === (i4 = this.Xa) || void 0 === i4 ? void 0 : i4.canCapture)) return { eligible: false, reason: "PostHog is not capturing, so a survey response cannot be recorded" };
-    if (A$1(this._surveyManager)) return { eligible: false, reason: Gd };
+    if (A$1(this._surveyManager)) return { eligible: false, reason: ic };
     const e2 = "string" == typeof t3 ? this.Tu(t3) : t3;
     return e2 ? this._surveyManager.checkSurveyRenderability(e2) : { eligible: false, reason: "Survey not found" };
   }
   canRenderSurvey(t3) {
-    if (A$1(this._surveyManager)) return lu.warn("init was not called"), { visible: false, disabledReason: Gd };
+    if (A$1(this._surveyManager)) return pu.warn("init was not called"), { visible: false, disabledReason: ic };
     const i4 = this.Iu(t3);
     return { visible: i4.eligible, disabledReason: i4.reason };
   }
   canRenderSurveyAsync(t3, i4) {
-    return A$1(this._surveyManager) ? (lu.warn("init was not called"), Promise.resolve({ visible: false, disabledReason: Gd })) : new Promise((e2) => {
+    return A$1(this._surveyManager) ? (pu.warn("init was not called"), Promise.resolve({ visible: false, disabledReason: ic })) : new Promise((e2) => {
       this.getSurveys((i5) => {
         var s2;
         const n2 = null !== (s2 = i5.find((i6) => i6.id === t3)) && void 0 !== s2 ? s2 : null;
@@ -33251,44 +33314,44 @@ var Jd = class {
   renderSurvey(t3, i4, e2) {
     var s2, n2, r2;
     if (!(null === (s2 = this.Xa) || void 0 === s2 ? void 0 : s2.canCapture)) return;
-    if (A$1(this._surveyManager)) return void lu.warn("init was not called");
+    if (A$1(this._surveyManager)) return void pu.warn("init was not called");
     const o2 = "string" == typeof t3 ? this.Tu(t3) : t3;
-    if (!(null == o2 ? void 0 : o2.id)) return void lu.warn("Survey not found");
-    if (!hu.includes(o2.type)) return void lu.warn(`Surveys of type ${o2.type} cannot be rendered in the app`);
+    if (!(null == o2 ? void 0 : o2.id)) return void pu.warn("Survey not found");
+    if (!gu.includes(o2.type)) return void pu.warn(`Surveys of type ${o2.type} cannot be rendered in the app`);
     const l2 = null === (n2 = typeof document > "u" ? void 0 : document) || void 0 === n2 ? void 0 : n2.querySelector(i4);
     if (l2) {
       if (null === (r2 = o2.appearance) || void 0 === r2 ? void 0 : r2.surveyPopupDelaySeconds) {
-        lu.info(`Rendering survey ${o2.id} with delay of ${o2.appearance.surveyPopupDelaySeconds} seconds`);
+        pu.info(`Rendering survey ${o2.id} with delay of ${o2.appearance.surveyPopupDelaySeconds} seconds`);
         const t4 = setTimeout(() => {
           var i5, s3, n3;
-          this.uu.delete(t4), !this.mo && (null === (i5 = this.Xa) || void 0 === i5 ? void 0 : i5.canCapture) && (lu.info(`Rendering survey ${o2.id} with delay of ${null === (s3 = o2.appearance) || void 0 === s3 ? void 0 : s3.surveyPopupDelaySeconds} seconds`), null === (n3 = this._surveyManager) || void 0 === n3 || n3.renderSurvey(o2, l2, e2), lu.info(`Survey ${o2.id} rendered`));
+          this.uu.delete(t4), !this.mo && (null === (i5 = this.Xa) || void 0 === i5 ? void 0 : i5.canCapture) && (pu.info(`Rendering survey ${o2.id} with delay of ${null === (s3 = o2.appearance) || void 0 === s3 ? void 0 : s3.surveyPopupDelaySeconds} seconds`), null === (n3 = this._surveyManager) || void 0 === n3 || n3.renderSurvey(o2, l2, e2), pu.info(`Survey ${o2.id} rendered`));
         }, 1e3 * o2.appearance.surveyPopupDelaySeconds);
         return void this.uu.add(t4);
       }
       this._surveyManager.renderSurvey(o2, l2, e2);
-    } else lu.warn("Survey element not found");
+    } else pu.warn("Survey element not found");
   }
   displaySurvey(t3, i4) {
     var e2, s2;
     if (!(null === (e2 = this.Xa) || void 0 === e2 ? void 0 : e2.canCapture)) return;
-    if (A$1(this._surveyManager)) return void lu.warn("init was not called");
+    if (A$1(this._surveyManager)) return void pu.warn("init was not called");
     const n2 = this.Tu(t3);
-    if (!n2) return void lu.warn("Survey not found");
+    if (!n2) return void pu.warn("Survey not found");
     let r2 = n2;
-    if ((null === (s2 = n2.appearance) || void 0 === s2 ? void 0 : s2.surveyPopupDelaySeconds) && i4.ignoreDelay && (r2 = Ci(Ci({}, n2), {}, { appearance: Ci(Ci({}, n2.appearance), {}, { surveyPopupDelaySeconds: 0 }) })), i4.displayType !== Ra.Popover && i4.initialResponses && lu.warn("initialResponses is only supported for popover surveys. prefill will not be applied."), false === i4.ignoreConditions) {
+    if ((null === (s2 = n2.appearance) || void 0 === s2 ? void 0 : s2.surveyPopupDelaySeconds) && i4.ignoreDelay && (r2 = Ci(Ci({}, n2), {}, { appearance: Ci(Ci({}, n2.appearance), {}, { surveyPopupDelaySeconds: 0 }) })), i4.displayType !== La.Popover && i4.initialResponses && pu.warn("initialResponses is only supported for popover surveys. prefill will not be applied."), false === i4.ignoreConditions) {
       const t4 = this.Mu(n2);
-      if (!t4.eligible) return void lu.warn("Survey is not eligible to be displayed: ", t4.reason);
+      if (!t4.eligible) return void pu.warn("Survey is not eligible to be displayed: ", t4.reason);
     }
-    i4.displayType !== Ra.Inline ? this._surveyManager.handlePopoverSurvey(r2, i4) : this.renderSurvey(r2, i4.selector, i4.properties);
+    i4.displayType !== La.Inline ? this._surveyManager.handlePopoverSurvey(r2, i4) : this.renderSurvey(r2, i4.selector, i4.properties);
   }
   cancelPendingSurvey(t3) {
-    A$1(this._surveyManager) ? lu.warn("init was not called") : this._surveyManager.cancelSurvey(t3);
+    A$1(this._surveyManager) ? pu.warn("init was not called") : this._surveyManager.cancelSurvey(t3);
   }
   handlePageUnload() {
     var t3, i4;
     null === (t3 = this._surveyManager) || void 0 === t3 || null === (i4 = t3.handlePageUnload) || void 0 === i4 || i4.call(t3);
   }
-}, Yd = class {
+}, nc = class {
   constructor(t3) {
     this._instance = t3;
   }
@@ -33306,7 +33369,7 @@ var Jd = class {
   onMatchingConditionsChanged(i4) {
     var e2, s2;
     const n2 = null === (e2 = this._instance) || void 0 === e2 ? void 0 : e2._addCaptureHook((t3) => {
-      "$pageview" !== t3 && t3 !== Ca$1.SHOWN && t3 !== Ca$1.DISMISSED && t3 !== Ca$1.SENT || i4();
+      "$pageview" !== t3 && t3 !== Da.SHOWN && t3 !== Da.DISMISSED && t3 !== Da.SENT || i4();
     }), r2 = () => i4();
     Er(t$1, "PHSurveyShown", r2);
     let o2 = false;
@@ -33318,7 +33381,7 @@ var Jd = class {
     };
   }
 };
-const Qd = (() => (null == t$1 ? void 0 : t$1.location) ? Wl(t$1.location.hash, "__posthog") || Wl(location.hash, "state") : null)(), Xd = ts("[Toolbar]"), Zd = ts("[FeatureFlags]"), tc = ts("[FeatureFlags]", { debugEnabled: true }), ic = `" failed. Feature flags didn't load in time.`, ec = [502, 504], sc = ["click", "keydown", "wheel", "touchstart", "pointerdown"], nc = "connection_error", rc = (t3, i4) => {
+const rc = (() => (null == t$1 ? void 0 : t$1.location) ? Zl(t$1.location.hash, "__posthog") || Zl(location.hash, "state") : null)(), oc = ts("[Toolbar]"), lc = ts("[FeatureFlags]"), ac = ts("[FeatureFlags]", { debugEnabled: true }), hc = `" failed. Feature flags didn't load in time.`, uc = [502, 504], dc = ["click", "keydown", "wheel", "touchstart", "pointerdown"], cc = "connection_error", vc = (t3, i4) => {
   const e2 = Object.keys(i4 || {}).filter((t4) => {
     var e3;
     return null == i4 || null === (e3 = i4[t4]) || void 0 === e3 ? void 0 : e3.failed;
@@ -33326,21 +33389,21 @@ const Qd = (() => (null == t$1 ? void 0 : t$1.location) ? Wl(t$1.location.hash, 
   if (!e2.length) return t3 || {};
   const s2 = Ci({}, t3);
   return e2.forEach((t4) => delete s2[t4]), s2;
-}, oc = (t3, i4) => {
+}, fc = (t3, i4) => {
   const e2 = Ci({}, t3);
   return i4.forEach((t4) => {
     var i5;
     (null === (i5 = e2[t4]) || void 0 === i5 ? void 0 : i5.failed) && delete e2[t4];
   }), e2;
-}, lc = (t3, i4) => !!(null == i4 ? void 0 : i4.partialResponse) || !!t3.errorsWhileComputingFlags, ac = (t3) => {
+}, pc = (t3, i4) => !!(null == i4 ? void 0 : i4.partialResponse) || !!t3.errorsWhileComputingFlags, _c = (t3) => {
   const i4 = {};
   for (let e2 = 0; t3.length > e2; e2++) i4[t3[e2]] = true;
   return i4;
-}, hc = (t3) => {
+}, gc = (t3) => {
   const i4 = {};
   for (const [e2, s2] of mr(t3 || {})) s2 && (i4[e2] = s2);
   return i4;
-}, uc = (t3, i4) => {
+}, mc = (t3, i4) => {
   const e2 = t3.flags;
   if (e2) {
     const i5 = Object.fromEntries(Object.keys(e2).filter((t4) => !e2[t4].failed).map((t4) => {
@@ -33356,28 +33419,28 @@ const Qd = (() => (null == t$1 ? void 0 : t$1.location) ? Wl(t$1.location.hash, 
     return Ci(Ci({}, t3), {}, { featureFlags: i5, featureFlagPayloads: s2 });
   }
   return t3.featureFlags && i4.warn("Using an older version of the feature flags endpoint. Please upgrade your PostHog server to the latest version"), t3;
-}, dc = { version: 2 }, cc = (t3, i4) => t3.distinctId === i4.distinctId && t3.sessionId === i4.sessionId && ((t4, i5) => {
+}, yc = { version: 2 }, bc = (t3, i4) => t3.distinctId === i4.distinctId && t3.sessionId === i4.sessionId && ((t4, i5) => {
   const e2 = Object.keys(t4);
   return e2.length === Object.keys(i5).length && e2.every((e3) => t4[e3] === i5[e3]);
 })(t3.groups, i4.groups);
-var vc = class {
+var wc = class {
   constructor(t3) {
-    this.name = "featureFlags", this.Nf = false, this.featureFlagEventHandlers = [], this.$ = Zd, this.jf = {}, this.qf = {}, this.Bf = [], this.zf = /* @__PURE__ */ new Set(), this.Hf = /* @__PURE__ */ new Set(), this.Uf = false, this.Wf = false, this.Vf = 0, this.Gf = false, this.Qf = false, this.Jf = false, this.Zf = /* @__PURE__ */ new Map(), this.Kf = false, this.Yf = false, this.Xf = false, this.tp = 0, this.ep = false, this.np = false, this.sp = /* @__PURE__ */ new WeakMap(), this.rp = /* @__PURE__ */ new Map(), this.Mi = () => {
+    this.name = "featureFlags", this.Nv = false, this.featureFlagEventHandlers = [], this.$ = lc, this.jv = {}, this.qv = {}, this.Bv = [], this.zv = /* @__PURE__ */ new Set(), this.Hv = /* @__PURE__ */ new Set(), this.Uv = false, this.Wv = false, this.Vv = 0, this.Gv = false, this.Qv = false, this.Jv = false, this.Zv = /* @__PURE__ */ new Map(), this.Kv = false, this.Yv = false, this.Xv = false, this.tp = 0, this.ep = false, this.np = false, this.sp = /* @__PURE__ */ new WeakMap(), this.rp = /* @__PURE__ */ new Map(), this.Mi = () => {
       const t4 = this.op();
       this.tp = 0, t4 && this.reloadFeatureFlags();
     }, this.lp = () => {
       var t4, i4;
       const e2 = this.ap, s2 = null !== (t4 = this.up) && void 0 !== t4 ? t4 : e2;
       O$1(e2) || O$1(s2) || this.Y.remoteRequestsDisabled || !this.cp || "hidden" === this.cp.visibilityState || Date.now() - (null !== (i4 = this.hp) && void 0 !== i4 ? i4 : 0) < s2 || (this.up = this.ep || !this.Y.idleRefreshBackoff ? e2 : Math.min(2 * s2, 36e5), this.ep = false, this.reloadFeatureFlags(), this.dp());
-    }, this.vp = () => {
-      this.ep && this.up === this.ap || this.fp();
+    }, this.fp = () => {
+      this.ep && this.up === this.ap || this.vp();
     }, this.Ci = () => {
       var t4;
-      "visible" === (null === (t4 = this.cp) || void 0 === t4 ? void 0 : t4.visibilityState) && this.fp();
+      "visible" === (null === (t4 = this.cp) || void 0 === t4 ? void 0 : t4.visibilityState) && this.vp();
     }, this.iu = t3;
   }
   get pp() {
-    return dc;
+    return yc;
   }
   get gp() {
   }
@@ -33390,24 +33453,24 @@ var vc = class {
     } catch (t4) {
       this._p = void 0, this.cp = void 0;
     }
-    return this.vu = t3, this.$ = t3.logger.createLogger("[FeatureFlags]"), Ed(t3.kv.initialize(), () => {
-      this.vu === t3 && (this.vu = void 0, this.Xa = t3, this.wp(t3));
+    return this.fu = t3, this.$ = t3.logger.createLogger("[FeatureFlags]"), Id(t3.kv.initialize(), () => {
+      this.fu === t3 && (this.fu = void 0, this.Xa = t3, this.wp(t3));
     });
   }
   wp(t3) {
     var i4;
-    if (this.Xa === t3) return this._p && Er(this._p, "online", this.Mi), this.bp(), this.kp = t3.registerDynamicEventProperties(() => this.Sp() ? this.jf : this.qf), this.xp = null === (i4 = this.gp) || void 0 === i4 ? void 0 : i4.onCrossTabFeatureFlagChange(() => {
+    if (this.Xa === t3) return this._p && Er(this._p, "online", this.Mi), this.bp(), this.kp = t3.registerDynamicEventProperties(() => this.Sp() ? this.jv : this.qv), this.xp = null === (i4 = this.gp) || void 0 === i4 ? void 0 : i4.onCrossTabFeatureFlagChange(() => {
       this.$p(), this.yp(), this.Cp(), this.Tp();
     }), this.Cp(), this.initialize();
   }
-  fp() {
+  vp() {
     this.ep = true, this.up = this.ap, this.lp();
   }
   bp() {
     var t3;
     const i4 = this.Y.refreshIntervalMs, e2 = !this.Y.remoteRequestsDisabled && this.cp && !O$1(i4) && i4 > 0 ? i4 : void 0;
-    this.Y.idleRefreshBackoff || (this.up = e2), e2 !== this.ap && (this.Mp(), O$1(e2) || (this.ap = e2, this.up = e2, this.dp(), (null === (t3 = this.cp) || void 0 === t3 ? void 0 : t3.addEventListener) && (Er(this.cp, bs, this.Ci), pr(sc, (t4) => {
-      Er(this.cp, t4, this.vp, { capture: true });
+    this.Y.idleRefreshBackoff || (this.up = e2), e2 !== this.ap && (this.Mp(), O$1(e2) || (this.ap = e2, this.up = e2, this.dp(), (null === (t3 = this.cp) || void 0 === t3 ? void 0 : t3.addEventListener) && (Er(this.cp, bs, this.Ci), pr(dc, (t4) => {
+      Er(this.cp, t4, this.fp, { capture: true });
     }))));
   }
   dp() {
@@ -33415,9 +33478,9 @@ var vc = class {
   }
   Mp() {
     var t3, i4;
-    O$1(this.Ip) || (clearInterval(this.Ip), this.Ip = void 0, null === (t3 = this.cp) || void 0 === t3 || null === (i4 = t3.removeEventListener) || void 0 === i4 || i4.call(t3, "visibilitychange", this.Ci), pr(sc, (t4) => {
+    O$1(this.Ip) || (clearInterval(this.Ip), this.Ip = void 0, null === (t3 = this.cp) || void 0 === t3 || null === (i4 = t3.removeEventListener) || void 0 === i4 || i4.call(t3, "visibilitychange", this.Ci), pr(dc, (t4) => {
       var i5, e2;
-      null === (i5 = this.cp) || void 0 === i5 || null === (e2 = i5.removeEventListener) || void 0 === e2 || e2.call(i5, t4, this.vp, { capture: true });
+      null === (i5 = this.cp) || void 0 === i5 || null === (e2 = i5.removeEventListener) || void 0 === e2 || e2.call(i5, t4, this.fp, { capture: true });
     })), this.ap = void 0, this.up = void 0, this.ep = false, this.hp = void 0;
   }
   destroy() {
@@ -33428,7 +33491,7 @@ var vc = class {
   }
   Ep() {
     var t3, i4, e2;
-    this.Mp(), this.Vf++, this.Qf = false, this.vu = void 0, this.Ap(this.zf, "cancelled"), this.Ap(this.Hf, "cancelled"), this.Xa && (this.Rp(), null === (t3 = this.kp) || void 0 === t3 || t3.dispose(), this.kp = void 0, null === (i4 = this.xp) || void 0 === i4 || i4.call(this), this.xp = void 0, this.Bf = [], null === (e2 = this._p) || void 0 === e2 || e2.removeEventListener("online", this.Mi), this.Xa = void 0);
+    this.Mp(), this.Vv++, this.Qv = false, this.fu = void 0, this.Ap(this.zv, "cancelled"), this.Ap(this.Hv, "cancelled"), this.Xa && (this.Rp(), null === (t3 = this.kp) || void 0 === t3 || t3.dispose(), this.kp = void 0, null === (i4 = this.xp) || void 0 === i4 || i4.call(this), this.xp = void 0, this.Bv = [], null === (e2 = this._p) || void 0 === e2 || e2.removeEventListener("online", this.Mi), this.Xa = void 0);
   }
   get Y() {
     return this.iu.get();
@@ -33482,10 +33545,10 @@ var vc = class {
       return !(null == i4 || null === (e3 = i4[t4]) || void 0 === e3 ? void 0 : e3.failed);
     }));
     const s2 = this.Op(gs);
-    s2 && (t3[gs] = rc(s2, i4)), this.jf = t3;
-    const n2 = Ci({}, t3), r2 = rc(this.Op(cs), i4);
+    s2 && (t3[gs] = vc(s2, i4)), this.jv = t3;
+    const n2 = Ci({}, t3), r2 = vc(this.Op(cs), i4);
     if (r2) for (const [t4, i5] of Object.entries(r2)) n2[`$feature/${t4}`] = i5;
-    this.qf = n2;
+    this.qv = n2;
   }
   Sp() {
     const t3 = this.Y.cacheTtlMs;
@@ -33494,10 +33557,10 @@ var vc = class {
     return "number" != typeof i4 || Date.now() - i4 > t3;
   }
   yp() {
-    this.Sp() || (this.Xf = false);
+    this.Sp() || (this.Xv = false);
   }
   Np() {
-    return this.Sp() ? (this.Xf || this.Wf || this.Jf || (this.Xf = true, this.$.warn("Feature flag cache is stale, triggering refresh..."), this.reloadFeatureFlags()), true) : (this.Xf = false, false);
+    return this.Sp() ? (this.Xv || this.Wv || this.Jv || (this.Xv = true, this.$.warn("Feature flag cache is stale, triggering refresh..."), this.reloadFeatureFlags()), true) : (this.Xv = false, false);
   }
   jp() {
     const t3 = this.Y.evaluationContexts;
@@ -33523,12 +33586,12 @@ var vc = class {
     }
   }
   updateFlags(t3, i4, e2) {
-    const s2 = (null == e2 ? void 0 : e2.merge) ? rc(this.Op(cs), this.Op(ls)) : {}, n2 = (null == e2 ? void 0 : e2.merge) ? rc(this.Op(gs), this.Op(ls)) : {}, r2 = Ci(Ci({}, s2), t3), o2 = Ci(Ci({}, n2), i4), l2 = {};
+    const s2 = (null == e2 ? void 0 : e2.merge) ? vc(this.Op(cs), this.Op(ls)) : {}, n2 = (null == e2 ? void 0 : e2.merge) ? vc(this.Op(gs), this.Op(ls)) : {}, r2 = Ci(Ci({}, s2), t3), o2 = Ci(Ci({}, n2), i4), l2 = {};
     for (const [t4, i5] of Object.entries(r2)) l2[t4] = { key: t4, enabled: $e(i5), variant: Se(i5), reason: void 0, metadata: O$1(null == o2 ? void 0 : o2[t4]) ? void 0 : { id: 0, version: void 0, description: void 0, payload: o2[t4] } };
     this.Bp({ flags: l2 });
   }
   get hasLoadedFlags() {
-    return this.Uf;
+    return this.Uv;
   }
   getFlags() {
     return Object.keys(this.getFlagVariants());
@@ -33546,7 +33609,7 @@ var vc = class {
       const n3 = s2[t4], l2 = null == i4 ? void 0 : i4[t4], a2 = O$1(l2) ? null !== (r2 = null == n3 ? void 0 : n3.enabled) && void 0 !== r2 && r2 : !!l2, h2 = O$1(l2) ? null == n3 ? void 0 : n3.variant : "string" == typeof l2 ? l2 : void 0, u2 = null == e2 ? void 0 : e2[t4], d2 = Ci(Ci({}, n3), {}, { enabled: a2, variant: a2 ? null != h2 ? h2 : null == n3 ? void 0 : n3.variant : void 0 });
       a2 !== (null == n3 ? void 0 : n3.enabled) && (d2.original_enabled = null == n3 ? void 0 : n3.enabled), h2 !== (null == n3 ? void 0 : n3.variant) && (d2.original_variant = null == n3 ? void 0 : n3.variant), u2 && (d2.metadata = Ci(Ci({}, null == n3 ? void 0 : n3.metadata), {}, { payload: u2, original_payload: null == n3 || null === (o2 = n3.metadata) || void 0 === o2 ? void 0 : o2.payload })), s2[t4] = d2;
     }
-    return this.Nf || (this.$.warn(" Overriding feature flag details!", { flagDetails: t3, overriddenPayloads: e2, finalDetails: s2 }), this.Nf = true), s2;
+    return this.Nv || (this.$.warn(" Overriding feature flag details!", { flagDetails: t3, overriddenPayloads: e2, finalDetails: s2 }), this.Nv = true), s2;
   }
   getAllFeatureFlags() {
     const t3 = this.getFlagVariants(), i4 = this.getFlagPayloads();
@@ -33556,23 +33619,23 @@ var vc = class {
     });
   }
   getFlagVariants() {
-    const t3 = rc(this.Op(cs), this.Op(ls)), i4 = this.Op(ms);
+    const t3 = vc(this.Op(cs), this.Op(ls)), i4 = this.Op(ms);
     if (!i4) return t3 || {};
     const e2 = gr({}, t3 || {}), s2 = Object.keys(i4);
     for (let t4 = 0; s2.length > t4; t4++) e2[s2[t4]] = i4[s2[t4]];
-    return this.Nf || (this.$.warn(" Overriding feature flags!", { enabledFlags: t3, overriddenFlags: i4, finalFlags: e2 }), this.Nf = true), e2;
+    return this.Nv || (this.$.warn(" Overriding feature flags!", { enabledFlags: t3, overriddenFlags: i4, finalFlags: e2 }), this.Nv = true), e2;
   }
   getFlagPayloads() {
-    const t3 = rc(this.Op(gs), this.Op(ls)), i4 = this.Op(ys);
+    const t3 = vc(this.Op(gs), this.Op(ls)), i4 = this.Op(ys);
     if (!i4) return t3 || {};
     const e2 = gr({}, t3 || {}), s2 = Object.keys(i4);
     for (let t4 = 0; s2.length > t4; t4++) e2[s2[t4]] = i4[s2[t4]];
-    return this.Nf || (this.$.warn(" Overriding feature flag payloads!", { flagPayloads: t3, overriddenPayloads: i4, finalPayloads: e2 }), this.Nf = true), e2;
+    return this.Nv || (this.$.warn(" Overriding feature flag payloads!", { flagPayloads: t3, overriddenPayloads: i4, finalPayloads: e2 }), this.Nv = true), e2;
   }
   reloadFeatureFlags() {
-    this.Gf || this.Y.featureFlagsDisabled || this.op() || (this.Jf && this.$.warn("reloadFeatureFlags() was called inside an onFeatureFlags callback. This callback also runs when flags change in other tabs, so this can cause a request loop."), this.Wf && (this.Qf = true), this.Hp || (this.Hp = setTimeout(() => {
+    this.Gv || this.Y.featureFlagsDisabled || this.op() || (this.Jv && this.$.warn("reloadFeatureFlags() was called inside an onFeatureFlags callback. This callback also runs when flags change in other tabs, so this can cause a request loop."), this.Wv && (this.Qv = true), this.Hp || (this.Hp = setTimeout(() => {
       this.Up();
-    }, 5), this.Bf.slice().forEach((t3) => {
+    }, 5), this.Bv.slice().forEach((t3) => {
       try {
         t3();
       } catch (t4) {
@@ -33581,8 +33644,8 @@ var vc = class {
     })));
   }
   reloadFeatureFlagsAsync() {
-    return !this.Xa || this.Gf || this.Y.featureFlagsDisabled || this.Y.remoteRequestsDisabled || this.op() ? Promise.resolve({ status: "skipped" }) : new Promise((t3) => {
-      this.zf.add(t3), this.reloadFeatureFlags();
+    return !this.Xa || this.Gv || this.Y.featureFlagsDisabled || this.Y.remoteRequestsDisabled || this.op() ? Promise.resolve({ status: "skipped" }) : new Promise((t3) => {
+      this.zv.add(t3), this.reloadFeatureFlags();
     });
   }
   Ap(t3, i4) {
@@ -33592,38 +33655,38 @@ var vc = class {
     clearTimeout(this.Hp), this.Hp = void 0;
   }
   onReloading(t3) {
-    return this.Bf.push(t3), () => {
-      this.Bf = this.Bf.filter((i4) => i4 !== t3);
+    return this.Bv.push(t3), () => {
+      this.Bv = this.Bv.filter((i4) => i4 !== t3);
     };
   }
   ensureFlagsLoaded() {
-    this.Uf || this.Wf || this.Hp || this.reloadFeatureFlags();
+    this.Uv || this.Wv || this.Hp || this.reloadFeatureFlags();
   }
   setAnonymousDistinctId(t3) {
     this.$anon_distinct_id = t3;
   }
   setReloadingPaused(t3) {
-    this.Gf = t3;
+    this.Gv = t3;
   }
   resetFlagCallReported() {
-    this.Ae(ps), this.Zf = /* @__PURE__ */ new Map(), this.rp = /* @__PURE__ */ new Map();
+    this.Ae(ps), this.Zv = /* @__PURE__ */ new Map(), this.rp = /* @__PURE__ */ new Map();
   }
   sendFlagCallsPendingCapture() {
     var t3;
-    if (0 !== this.Zf.size && !this.Kf && (null === (t3 = this.Xa) || void 0 === t3 ? void 0 : t3.canCapture) && !this.Xa.isRateLimited) {
-      this.Kf = true;
+    if (0 !== this.Zv.size && !this.Kv && (null === (t3 = this.Xa) || void 0 === t3 ? void 0 : t3.canCapture) && !this.Xa.isRateLimited) {
+      this.Kv = true;
       try {
         const t4 = this.getFlagVariants();
-        for (const e2 of Array.from(this.Zf.keys())) {
+        for (const e2 of Array.from(this.Zv.keys())) {
           var i4;
-          const s2 = this.Zf.get(e2);
+          const s2 = this.Zv.get(e2);
           if (!s2) continue;
           const n2 = null === (i4 = this.Wp(e2, t4[e2])) || void 0 === i4 ? void 0 : i4.calledKey;
-          if (s2.value !== String(t4[e2]) || s2.calledKey && s2.calledKey !== n2 || !cc(s2.context, this.Vp())) this.Zf.delete(e2);
-          else if (this.getFeatureFlagResult(e2), this.Zf.has(e2)) break;
+          if (s2.value !== String(t4[e2]) || s2.calledKey && s2.calledKey !== n2 || !bc(s2.context, this.Vp())) this.Zv.delete(e2);
+          else if (this.getFeatureFlagResult(e2), this.Zv.has(e2)) break;
         }
       } finally {
-        this.Kf = false;
+        this.Kv = false;
       }
     }
   }
@@ -33631,37 +33694,37 @@ var vc = class {
     var i4;
     this.Rp();
     const e2 = this.Xa;
-    if (!e2 || this.Y.remoteRequestsDisabled || this.op()) return void this.Ap(this.zf, "skipped");
-    if (this.Wf) return void (this.Qf = true);
-    const s2 = { token: e2.projectToken, distinct_id: e2.distinctId, groups: e2.groups, $anon_distinct_id: this.$anon_distinct_id, person_properties: Ci(Ci(Ci({}, e2.initialPersonProperties), this.Op("$stored_person_properties") || {}), {}, { $lib: e2.library.name, $lib_version: e2.library.version }), group_properties: this.Op(vs), timezone: Fl() };
+    if (!e2 || this.Y.remoteRequestsDisabled || this.op()) return void this.Ap(this.zv, "skipped");
+    if (this.Wv) return void (this.Qv = true);
+    const s2 = { token: e2.projectToken, distinct_id: e2.distinctId, groups: e2.groups, $anon_distinct_id: this.$anon_distinct_id, person_properties: Ci(Ci(Ci({}, e2.initialPersonProperties), this.Op("$stored_person_properties") || {}), {}, { $lib: e2.library.name, $lib_version: e2.library.version }), group_properties: this.Op(vs), timezone: Ul() };
     O$1(e2.deviceId) || (s2.$device_id = e2.deviceId), ((null == t3 ? void 0 : t3.disableFlags) || this.Y.featureFlagsDisabled) && (s2.disable_flags = true);
     const n2 = this.jp();
     n2.length && (s2.evaluation_contexts = n2);
     const r2 = this.qp();
     O$1(r2) || (s2.flag_keys = r2);
-    const o2 = this.Y.onlyEvaluateSurveyFeatureFlags, l2 = `/flags/?v=${this.pp.version}${o2 ? "&only_evaluate_survey_feature_flags=true" : ""}`, a2 = this.Vf, h2 = this.zf;
-    this.zf = /* @__PURE__ */ new Set(), this.Hf = h2, this.Wf = true;
+    const o2 = this.Y.onlyEvaluateSurveyFeatureFlags, l2 = `/flags/?v=${this.pp.version}${o2 ? "&only_evaluate_survey_feature_flags=true" : ""}`, a2 = this.Vv, h2 = this.zv;
+    this.zv = /* @__PURE__ */ new Set(), this.Hv = h2, this.Wv = true;
     const u2 = () => {
-      this.Qf && (this.Qf = false, this.Up());
+      this.Qv && (this.Qv = false, this.Up());
     }, d2 = (t4) => {
       var i5;
       const e3 = this.Gp(t4.json), n3 = 200 !== t4.statusCode;
-      if (this.Wf = false, a2 !== this.Vf) return void u2();
-      if (this.Qp(t4.statusCode), n3 || this.Qf || (this.$anon_distinct_id = void 0), s2.disable_flags && !this.Qf) return void this.Ap(h2, "skipped");
-      this.Yf = !n3;
+      if (this.Wv = false, a2 !== this.Vv) return void u2();
+      if (this.Qp(t4.statusCode), n3 || this.Qv || (this.$anon_distinct_id = void 0), s2.disable_flags && !this.Qv) return void this.Ap(h2, "skipped");
+      this.Yv = !n3;
       const r3 = [];
-      t4.error ? r3.push(t4.error instanceof Error && "AbortError" === t4.error.name ? "timeout" : t4.error instanceof Error ? nc : "unknown_error") : 200 !== t4.statusCode && r3.push(`api_error_${t4.statusCode}`), e3.errorsWhileComputingFlags && r3.push("errors_while_computing_flags");
+      t4.error ? r3.push(t4.error instanceof Error && "AbortError" === t4.error.name ? "timeout" : t4.error instanceof Error ? cc : "unknown_error") : 200 !== t4.statusCode && r3.push(`api_error_${t4.statusCode}`), e3.errorsWhileComputingFlags && r3.push("errors_while_computing_flags");
       const l3 = !!(null === (i5 = e3.quotaLimited) || void 0 === i5 ? void 0 : i5.includes("feature_flags"));
       l3 && r3.push("quota_limited"), this.Te({ [as]: r3 }), l3 ? this.$.warn("You have hit your feature flags quota limit, and will not be able to load feature flags until the quota is reset.  Please visit https://posthog.com/docs/billing/limits-alerts to learn more.") : s2.disable_flags || this.Bp(e3, n3, { partialResponse: o2 }), this.Ap(h2, s2.disable_flags ? "skipped" : r3.length || !e3.flags && !e3.featureFlags ? "error" : "loaded"), u2();
     }, c2 = (t4) => {
-      this.Wf = false, a2 === this.Vf ? (this.Te({ [as]: [nc] }), this.$.error("Feature flag request failed", t4), this.Fp() && this.Tp(true), this.Ap(h2, "error"), u2()) : u2();
+      this.Wv = false, a2 === this.Vv ? (this.Te({ [as]: [cc] }), this.$.error("Feature flag request failed", t4), this.Fp() && this.Tp(true), this.Ap(h2, "error"), u2()) : u2();
     };
     let v2 = null !== (i4 = this.Y.requestMaxRetries) && void 0 !== i4 ? i4 : 1;
-    const f2 = () => v2 > 0 && a2 === this.Vf, p2 = () => {
-      if (a2 !== this.Vf || !this.Xa || this.Y.remoteRequestsDisabled) return this.Wf = false, this.Ap(h2, "skipped"), void u2();
+    const f2 = () => v2 > 0 && a2 === this.Vv, p2 = () => {
+      if (a2 !== this.Vv || !this.Xa || this.Y.remoteRequestsDisabled) return this.Wv = false, this.Ap(h2, "skipped"), void u2();
       try {
         e2.sendRequest(l2, { target: "flags", method: "POST", body: s2, compression: this.Y.compression, sentAt: "body", timeoutMs: this.Y.requestTimeoutMs }).then((t4) => {
-          if (((t5) => ec.includes(t5.statusCode) || ((t6) => 0 === t6.statusCode && t6.error instanceof Error && "AbortError" === t6.error.name)(t5))(t4) && f2()) return v2--, void setTimeout(p2, 500);
+          if (((t5) => uc.includes(t5.statusCode) || ((t6) => 0 === t6.statusCode && t6.error instanceof Error && "AbortError" === t6.error.name)(t5))(t4) && f2()) return v2--, void setTimeout(p2, 500);
           d2(t4);
         }).catch(c2);
       } catch (t4) {
@@ -33677,19 +33740,19 @@ var vc = class {
     return n2 && !this.np && (this.np = true, this.$.info("The /flags response has no typed flag values. Its flags are read as before.")), s2;
   }
   op() {
-    return Ul(this.tp, 3);
+    return Jl(this.tp, 3);
   }
   Qp(t3) {
-    this.tp = zl(t3, this.tp, 3, () => this.$.warn("Feature flag requests are failing before receiving an HTTP response; this can happen due to network issues, CORS, browser blocking, or ad blockers. Stopped refreshing feature flags; will try again when connectivity changes."));
+    this.tp = Yl(t3, this.tp, 3, () => this.$.warn("Feature flag requests are failing before receiving an HTTP response; this can happen due to network issues, CORS, browser blocking, or ad blockers. Stopped refreshing feature flags; will try again when connectivity changes."));
   }
   Jp(t3) {
     var i4;
-    return !this.Uf && !this.getFlags().length && !(null === (i4 = this.getFeatureFlagDetails(t3)) || void 0 === i4 ? void 0 : i4.failed);
+    return !this.Uv && !this.getFlags().length && !(null === (i4 = this.getFeatureFlagDetails(t3)) || void 0 === i4 ? void 0 : i4.failed);
   }
   getFeatureFlag(t3, i4 = {}) {
     var e2;
-    if (i4.fresh && !this.Yf) return;
-    if (this.Jp(t3)) return void this.$.warn('getFeatureFlag for key "' + t3 + ic);
+    if (i4.fresh && !this.Yv) return;
+    if (this.Jp(t3)) return void this.$.warn('getFeatureFlag for key "' + t3 + hc);
     if (this.Np()) return;
     const s2 = this.getFeatureFlagResult(t3, i4);
     return null !== (e2 = null == s2 ? void 0 : s2.variant) && void 0 !== e2 ? e2 : null == s2 ? void 0 : s2.enabled;
@@ -33704,8 +33767,8 @@ var vc = class {
   }
   getFeatureFlagResult(t3, i4 = {}) {
     var e2;
-    if (i4.fresh && !this.Yf) return;
-    if (this.Jp(t3)) return void this.$.warn('getFeatureFlagResult for key "' + t3 + ic);
+    if (i4.fresh && !this.Yv) return;
+    if (this.Jp(t3)) return void this.$.warn('getFeatureFlagResult for key "' + t3 + hc);
     if (this.Np()) return;
     const s2 = null === (e2 = this.Op("$feature_flag_details")) || void 0 === e2 || null === (e2 = e2[t3]) || void 0 === e2 ? void 0 : e2.failed, n2 = s2 ? void 0 : this.Op(cs), r2 = s2 ? void 0 : this.Op(gs), o2 = this.Op(ms), l2 = !!o2 && {}.hasOwnProperty.call(o2, t3), a2 = l2 || !!n2 && t3 in n2, h2 = l2 ? o2[t3] : null == n2 ? void 0 : n2[t3], u2 = this.Op(ys), d2 = u2 && {}.hasOwnProperty.call(u2, t3) ? u2[t3] : null == r2 ? void 0 : r2[t3], c2 = String(h2), v2 = this.Op("$feature_flag_request_id") || void 0, f2 = this.Op("$feature_flag_evaluated_at") || void 0;
     let p2, _2 = this.Op("$flag_call_reported") || {};
@@ -33719,7 +33782,7 @@ var vc = class {
       var m2, y2, b2, w2;
       const i5 = !(null === (m2 = this.Xa) || void 0 === m2 ? void 0 : m2.canCapture), e3 = !i5 && !(null === (y2 = this.Xa) || void 0 === y2 ? void 0 : y2.isRateLimited), s3 = this.Wp(t3, h2), n3 = s3 ? s3.calledKey : c2, r3 = null == s3 ? void 0 : s3.exposureKey, o3 = () => this.Zp(t3, c2, null == s3 ? void 0 : s3.calledKey);
       var S2, E2;
-      e3 ? this.Zf.delete(t3) : (i5 && Object.keys(_2).length > 0 && (_2 = {}, this.Te({ [ps]: _2 })), (!(null === (S2 = _2[t3]) || void 0 === S2 ? void 0 : S2.includes(n3)) || r3 && !(null === (E2 = _2[t3]) || void 0 === E2 ? void 0 : E2.includes(r3))) && o3());
+      e3 ? this.Zv.delete(t3) : (i5 && Object.keys(_2).length > 0 && (_2 = {}, this.Te({ [ps]: _2 })), (!(null === (S2 = _2[t3]) || void 0 === S2 ? void 0 : S2.includes(n3)) || r3 && !(null === (E2 = _2[t3]) || void 0 === E2 ? void 0 : E2.includes(r3))) && o3());
       const l3 = !(null === (b2 = _2[t3]) || void 0 === b2 ? void 0 : b2.includes(n3)), a3 = !!r3 && !(null === (w2 = _2[t3]) || void 0 === w2 ? void 0 : w2.includes(r3));
       if (e3 && s3 && (l3 || a3)) {
         p2 && this.Te({ [ps]: _2, [_s]: p2 });
@@ -33737,7 +33800,7 @@ var vc = class {
     var r2, o2, l2, a2, h2, u2, d2, c2, v2, f2, p2, _2, g2;
     const m2 = this.zp()[t3], y2 = [...null !== (r2 = this.Op("$feature_flag_errors")) && void 0 !== r2 ? r2 : []];
     O$1(i4) && y2.push((null == m2 ? void 0 : m2.failed) ? "evaluation_failed" : "flag_missing");
-    const b2 = { $feature_flag: t3, $feature_flag_response: i4, $feature_flag_payload: null != e2 ? e2 : null, $feature_flag_request_id: s2, $feature_flag_evaluated_at: n2, $feature_flag_bootstrapped_response: null !== (o2 = null === (l2 = this.Y.bootstrap) || void 0 === l2 || null === (l2 = l2.featureFlags) || void 0 === l2 ? void 0 : l2[t3]) && void 0 !== o2 ? o2 : null, $feature_flag_bootstrapped_payload: null !== (a2 = null === (h2 = this.Y.bootstrap) || void 0 === h2 || null === (h2 = h2.featureFlagPayloads) || void 0 === h2 ? void 0 : h2[t3]) && void 0 !== a2 ? a2 : null, $used_bootstrap_value: !this.Yf };
+    const b2 = { $feature_flag: t3, $feature_flag_response: i4, $feature_flag_payload: null != e2 ? e2 : null, $feature_flag_request_id: s2, $feature_flag_evaluated_at: n2, $feature_flag_bootstrapped_response: null !== (o2 = null === (l2 = this.Y.bootstrap) || void 0 === l2 || null === (l2 = l2.featureFlags) || void 0 === l2 ? void 0 : l2[t3]) && void 0 !== o2 ? o2 : null, $feature_flag_bootstrapped_payload: null !== (a2 = null === (h2 = this.Y.bootstrap) || void 0 === h2 || null === (h2 = h2.featureFlagPayloads) || void 0 === h2 ? void 0 : h2[t3]) && void 0 !== a2 ? a2 : null, $used_bootstrap_value: !this.Yv };
     O$1(null == m2 || null === (u2 = m2.metadata) || void 0 === u2 ? void 0 : u2.has_experiment) || (b2.$feature_flag_has_experiment = m2.metadata.has_experiment), O$1(null == m2 || null === (d2 = m2.metadata) || void 0 === d2 ? void 0 : d2.version) || (b2.$feature_flag_version = m2.metadata.version);
     const w2 = null !== (c2 = null == m2 || null === (v2 = m2.reason) || void 0 === v2 ? void 0 : v2.description) && void 0 !== c2 ? c2 : null == m2 || null === (f2 = m2.reason) || void 0 === f2 ? void 0 : f2.code;
     return w2 && (b2.$feature_flag_reason = w2), (null == m2 || null === (p2 = m2.metadata) || void 0 === p2 ? void 0 : p2.id) && (b2.$feature_flag_id = m2.metadata.id), O$1(null == m2 ? void 0 : m2.original_variant) && O$1(null == m2 ? void 0 : m2.original_enabled) || (b2.$feature_flag_original_response = O$1(m2.original_variant) ? m2.original_enabled : m2.original_variant), (null == m2 || null === (_2 = m2.metadata) || void 0 === _2 ? void 0 : _2.original_payload) && (b2.$feature_flag_original_payload = null == m2 || null === (g2 = m2.metadata) || void 0 === g2 ? void 0 : g2.original_payload), y2.length && (b2.$feature_flag_error = y2.join(",")), b2;
@@ -33779,7 +33842,7 @@ var vc = class {
     }
   }
   Zp(t3, i4, e2) {
-    this.Zf.set(t3, { value: i4, calledKey: e2, context: this.Vp() });
+    this.Zv.set(t3, { value: i4, calledKey: e2, context: this.Vp() });
   }
   Vp() {
     var t3, i4, e2;
@@ -33803,7 +33866,7 @@ var vc = class {
       let l2;
       O$1(o2) || (n2.flag_keys = o2);
       try {
-        const i5 = (yield s2.sendRequest("/flags/?v=2", { target: "flags", method: "POST", body: n2, compression: e2.Y.compression, sentAt: "body", timeoutMs: e2.Y.requestTimeoutMs })).json, r3 = i5 ? uc(i5, e2.$).featureFlagPayloads : void 0;
+        const i5 = (yield s2.sendRequest("/flags/?v=2", { target: "flags", method: "POST", body: n2, compression: e2.Y.compression, sentAt: "body", timeoutMs: e2.Y.requestTimeoutMs })).json, r3 = i5 ? mc(i5, e2.$).featureFlagPayloads : void 0;
         l2 = r3 && E$2.call(r3, t3) ? we(r3[t3] || void 0) : void 0;
       } catch (t4) {
         return void e2.$.error("Remote config feature flag request failed", t4);
@@ -33816,8 +33879,8 @@ var vc = class {
     })();
   }
   isFeatureEnabled(t3, i4 = {}) {
-    if (i4.fresh && !this.Yf) return i4.defaultValue;
-    if (this.Jp(t3)) return this.$.warn('isFeatureEnabled for key "' + t3 + ic), i4.defaultValue;
+    if (i4.fresh && !this.Yv) return i4.defaultValue;
+    if (this.Jp(t3)) return this.$.warn('isFeatureEnabled for key "' + t3 + hc), i4.defaultValue;
     const e2 = this.getFeatureFlag(t3, i4);
     return O$1(e2) ? i4.defaultValue : !!e2;
   }
@@ -33833,32 +33896,32 @@ var vc = class {
   Bp(t3, i4, e2) {
     if (!this.Xa) return;
     var s2, n2;
-    this.Uf = true, false !== (null == e2 ? void 0 : e2.persist) && lc(t3, e2) && (null === (s2 = this.gp) || void 0 === s2 || null === (n2 = s2.reconcileFeatureFlagsBeforeMerge) || void 0 === n2 ? void 0 : n2.call(s2)) && this.$p();
-    const r2 = this.getFlagVariants(), o2 = !t3.flags && x$1(t3.featureFlags), l2 = ((t4, i5 = {}, e3 = {}, s3 = {}, n3, r3 = Zd) => {
-      const o3 = uc(t4, r3), l3 = o3.flags, a2 = o3.featureFlags, h2 = o3.featureFlagPayloads;
+    this.Uv = true, false !== (null == e2 ? void 0 : e2.persist) && pc(t3, e2) && (null === (s2 = this.gp) || void 0 === s2 || null === (n2 = s2.reconcileFeatureFlagsBeforeMerge) || void 0 === n2 ? void 0 : n2.call(s2)) && this.$p();
+    const r2 = this.getFlagVariants(), o2 = !t3.flags && x$1(t3.featureFlags), l2 = ((t4, i5 = {}, e3 = {}, s3 = {}, n3, r3 = lc) => {
+      const o3 = mc(t4, r3), l3 = o3.flags, a2 = o3.featureFlags, h2 = o3.featureFlagPayloads;
       if (!a2) return;
       const u2 = t4.requestId, d2 = t4.evaluatedAt;
       if (x$1(a2)) {
         r3.warn("v1 of the feature flags endpoint is deprecated. Please use the latest version.");
         const t5 = {};
         if (a2) for (let i6 = 0; a2.length > i6; i6++) t5[a2[i6]] = true;
-        return { [os]: a2, [cs]: t5, [ls]: oc(s3, a2), [gs]: rc(e3, s3), [ds]: false };
+        return { [os]: a2, [cs]: t5, [ls]: fc(s3, a2), [gs]: vc(e3, s3), [ds]: false };
       }
       let c2 = a2, v2 = h2, f2 = l3;
-      if (lc(t4, n3)) {
+      if (pc(t4, n3)) {
         const t5 = (t6) => ({}).hasOwnProperty.call(i5, t6) && !O$1(i5[t6]), r4 = Object.keys(c2), o4 = v2 || {};
         c2 = Ci(Ci({}, i5), c2), v2 = Ci(Ci({}, e3), o4), ((null == n3 ? void 0 : n3.partialResponse) || l3) && r4.forEach((t6) => {
           t6 in o4 || null == v2 || delete v2[t6];
-        }), f2 = l3 ? Ci(Ci({}, s3), Object.fromEntries(Object.entries(l3).filter(([i6, e4]) => !e4.failed || !t5(i6)))) : oc(s3, r4);
+        }), f2 = l3 ? Ci(Ci({}, s3), Object.fromEntries(Object.entries(l3).filter(([i6, e4]) => !e4.failed || !t5(i6)))) : fc(s3, r4);
       }
-      return Ci(Ci({ [os]: Object.keys(hc(c2)), [cs]: c2 || {}, [gs]: v2 || {}, [ls]: f2 || {}, [ds]: true === t4.minimalFlagCalledEvents }, u2 ? { [us]: u2 } : {}), d2 ? { [hs]: d2 } : {});
+      return Ci(Ci({ [os]: Object.keys(gc(c2)), [cs]: c2 || {}, [gs]: v2 || {}, [ls]: f2 || {}, [ds]: true === t4.minimalFlagCalledEvents }, u2 ? { [us]: u2 } : {}), d2 ? { [hs]: d2 } : {});
     })(t3, r2, o2 ? this.Op("$feature_flag_payloads") || {} : this.getFlagPayloads(), o2 ? this.Op("$feature_flag_details") || {} : this.zp(), e2, this.$);
     if (l2) if (false === (null == e2 ? void 0 : e2.persist)) {
       const t4 = !O$1(this.Xa.kv.get(cs));
       this.Pp = l2, t4 || this.Te(l2);
     } else this.$p(), this.Lp(l2, t3, !!(null == e2 ? void 0 : e2.partialResponse)), this.Te(l2);
     else i4 && this.Fp();
-    i4 || this.Sp() || (this.Xf = false), this.Tp(i4);
+    i4 || this.Sp() || (this.Xv = false), this.Tp(i4);
   }
   override(t3, i4 = false) {
     this.$.warn("override is deprecated. Please use overrideFeatureFlags instead."), this.overrideFeatureFlags({ flags: t3, suppressWarning: i4 });
@@ -33868,21 +33931,21 @@ var vc = class {
   }
   ig(t3) {
     if (this.Xa) {
-      if (false === t3) return this.Ae([ms, ys]), this.Tp(), void tc.info("All overrides cleared");
-      if (x$1(t3)) return this.Te({ [ms]: ac(t3) }), this.Tp(), void tc.info("Flag overrides set", { flags: t3 });
+      if (false === t3) return this.Ae([ms, ys]), this.Tp(), void ac.info("All overrides cleared");
+      if (x$1(t3)) return this.Te({ [ms]: _c(t3) }), this.Tp(), void ac.info("Flag overrides set", { flags: t3 });
       if (t3 && "object" == typeof t3 && ("flags" in t3 || "payloads" in t3)) {
         var i4;
         const e2 = t3;
-        this.Nf = Boolean(null !== (i4 = e2.suppressWarning) && void 0 !== i4 && i4);
+        this.Nv = Boolean(null !== (i4 = e2.suppressWarning) && void 0 !== i4 && i4);
         const s2 = {}, n2 = e2.flags, r2 = e2.payloads;
-        return n2 && (s2[ms] = x$1(n2) ? ac(n2) : n2), r2 && (s2[ys] = r2), Object.keys(s2).length && this.Te(s2), false === n2 && false === r2 ? this.Ae([ms, ys]) : false === n2 ? this.Ae(ms) : false === r2 && this.Ae(ys), this.Tp(), false === n2 ? tc.info("Flag overrides cleared") : n2 && tc.info("Flag overrides set", { flags: n2 }), void (false === r2 ? tc.info("Payload overrides cleared") : r2 && tc.info("Payload overrides set", { payloads: r2 }));
+        return n2 && (s2[ms] = x$1(n2) ? _c(n2) : n2), r2 && (s2[ys] = r2), Object.keys(s2).length && this.Te(s2), false === n2 && false === r2 ? this.Ae([ms, ys]) : false === n2 ? this.Ae(ms) : false === r2 && this.Ae(ys), this.Tp(), false === n2 ? ac.info("Flag overrides cleared") : n2 && ac.info("Flag overrides set", { flags: n2 }), void (false === r2 ? ac.info("Payload overrides cleared") : r2 && ac.info("Payload overrides set", { payloads: r2 }));
       }
-      if (t3 && "object" == typeof t3) return this.Te({ [ms]: t3 }), this.Tp(), void tc.info("Flag overrides set", { flags: t3 });
+      if (t3 && "object" == typeof t3) return this.Te({ [ms]: t3 }), this.Tp(), void ac.info("Flag overrides set", { flags: t3 });
       this.$.warn("Invalid overrideOptions provided to overrideFeatureFlags", { overrideOptions: t3 });
     } else this.$.warn("posthog.featureFlags.overrideFeatureFlags called before feature flags were ready");
   }
   onFeatureFlags(t3) {
-    if (this.addFeatureFlagsHandler(t3), this.Uf) {
+    if (this.addFeatureFlagsHandler(t3), this.Uv) {
       const { flags: i4, flagVariants: e2 } = this.ng();
       try {
         t3(i4, e2);
@@ -33897,7 +33960,7 @@ var vc = class {
     const r2 = (this.Op("$early_access_features") || []).find((i5) => i5.flagKey === t3), o2 = { [`$feature_enrollment/${t3}`]: i4 }, l2 = { $feature_flag: t3, $feature_enrollment: i4, $set: o2 };
     r2 && (l2.$early_access_feature_name = r2.name), e2 && (l2.$feature_enrollment_stage = e2);
     const a2 = Ci(Ci({}, this.getFlagVariants()), {}, { [t3]: i4 }), h2 = Ci({}, this.Op(ls)), u2 = null === (s2 = h2[t3]) || void 0 === s2 ? void 0 : s2.failed, d2 = Ci({}, this.Op(gs));
-    u2 && (delete h2[t3], delete d2[t3]), null === (n2 = this.gp) || void 0 === n2 || n2.markCrossTabFeatureFlagChanges(Ci(Ci({ $active_feature_flags: [t3], $enabled_feature_flags: [t3] }, u2 ? { $feature_flag_details: [t3], $feature_flag_payloads: [t3] } : {}), {}, { $stored_person_properties: Object.keys(o2) })), this.Te(Ci(Ci({ [os]: Object.keys(hc(a2)), [cs]: a2 }, u2 ? { [ls]: h2, [gs]: d2 } : {}), {}, { [fs]: Ci(Ci({}, this.Op("$stored_person_properties") || {}), o2) })), this.Tp();
+    u2 && (delete h2[t3], delete d2[t3]), null === (n2 = this.gp) || void 0 === n2 || n2.markCrossTabFeatureFlagChanges(Ci(Ci({ $active_feature_flags: [t3], $enabled_feature_flags: [t3] }, u2 ? { $feature_flag_details: [t3], $feature_flag_payloads: [t3] } : {}), {}, { $stored_person_properties: Object.keys(o2) })), this.Te(Ci(Ci({ [os]: Object.keys(gc(a2)), [cs]: a2 }, u2 ? { [ls]: h2, [gs]: d2 } : {}), {}, { [fs]: Ci(Ci({}, this.Op("$stored_person_properties") || {}), o2) })), this.Tp();
     try {
       var c2;
       null === (c2 = this.Xa) || void 0 === c2 || c2.capture("$feature_enrollment_update", l2);
@@ -33936,14 +33999,14 @@ var vc = class {
   }
   Tp(t3) {
     this.Cp();
-    const { flags: i4, flagVariants: e2 } = this.ng(), s2 = this.Jf;
-    this.Jf = true, this.featureFlagEventHandlers.forEach((s3) => {
+    const { flags: i4, flagVariants: e2 } = this.ng(), s2 = this.Jv;
+    this.Jv = true, this.featureFlagEventHandlers.forEach((s3) => {
       try {
         s3(i4, e2, { errorsLoading: t3 });
       } catch (t4) {
         this.$.error("Error while running feature flags callback", t4);
       }
-    }), this.Jf = s2;
+    }), this.Jv = s2;
   }
   setPersonPropertiesForFlags(t3, i4 = true) {
     this.rg(t3, i4);
@@ -33974,27 +34037,27 @@ var vc = class {
     } else this.Ae(vs);
   }
   reset() {
-    this.Vf++, this.Ap(this.zf, "cancelled"), this.Ap(this.Hf, "cancelled"), this.Qf = false, this.jf = {}, this.qf = {}, this.Pp = void 0, this.Uf = false, this.Gf = false, this.Yf = false, this.$anon_distinct_id = void 0, this.Rp(), this.Nf = false, this.tp = 0, this.Xf = false, this.Zf = /* @__PURE__ */ new Map(), this.rp = /* @__PURE__ */ new Map();
+    this.Vv++, this.Ap(this.zv, "cancelled"), this.Ap(this.Hv, "cancelled"), this.Qv = false, this.jv = {}, this.qv = {}, this.Pp = void 0, this.Uv = false, this.Gv = false, this.Yv = false, this.$anon_distinct_id = void 0, this.Rp(), this.Nv = false, this.tp = 0, this.Xv = false, this.Zv = /* @__PURE__ */ new Map(), this.rp = /* @__PURE__ */ new Map();
   }
 };
-const fc = (t3) => P$2(t3) && "value" in t3 ? t3 : void 0, pc = (t3) => R(t3) ? t3 : M$2(t3) || P$2(t3) || true === t3, _c = "$experiment_exposure", gc = "experiment_split", mc = "experiment", yc = { targeting_match: ["targeted_release", "percentage_rollout"], [gc]: [mc], rollout_miss: ["percentage_rollout", mc], experiment_paused: [mc], holdout: [mc] }, bc = "$feature_flag_config_version", wc = "$feature_flag_reason_code", $c = "$feature_flag_rule_id", Sc = "$feature_flag_rule_type", Ec = "$feature_flag_variant_key", kc = "$feature_flag_experiment_id", xc = "$feature_flag_forced_variant", Tc = [bc, wc, $c, Sc, Ec], Pc = [...Tc, "$feature_flag_reason", xc, kc], Cc = [bc, wc, Sc, "$experiment_exposure_source", kc, xc], Oc = ["$feature_flag_id", "$feature_flag_version", "$feature_flag_request_id", "$feature_flag_evaluated_at"], Rc = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, Ic = (t3) => R(t3) ? t3 : void 0, Fc = {}, Ac = (t3) => M$2(t3) && t3 % 1 == 0, Mc = [["key", R], ["failed", D$2]], jc = [["code", R], ["condition_index", Ac], ["description", R]], Dc = [["id", Ac], ["version", Ac], ["description", R], ["has_experiment", D$2], ["config_version", Ac], ["rule_type", R], ["rule_id", R], ["variant_key", R], ["forced_variant", D$2], ["experiment_id", Ac]], Nc = (t3, i4) => {
+const $c = (t3) => P$2(t3) && "value" in t3 ? t3 : void 0, Sc = (t3) => R(t3) ? t3 : M$2(t3) || P$2(t3) || true === t3, Ec = "$experiment_exposure", kc = "experiment_split", xc = "experiment", Tc = { targeting_match: ["targeted_release", "percentage_rollout"], [kc]: [xc], rollout_miss: ["percentage_rollout", xc], experiment_paused: [xc], holdout: [xc] }, Pc = "$feature_flag_config_version", Cc = "$feature_flag_reason_code", Oc = "$feature_flag_rule_id", Rc = "$feature_flag_rule_type", Ic = "$feature_flag_variant_key", Fc = "$feature_flag_experiment_id", Ac = "$feature_flag_forced_variant", Mc = [Pc, Cc, Oc, Rc, Ic], jc = [...Mc, "$feature_flag_reason", Ac, Fc], Dc = [Pc, Cc, Rc, "$experiment_exposure_source", Fc, Ac], Nc = ["$feature_flag_id", "$feature_flag_version", "$feature_flag_request_id", "$feature_flag_evaluated_at"], Lc = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i, Bc = (t3) => R(t3) ? t3 : void 0, Uc = {}, zc = (t3) => M$2(t3) && t3 % 1 == 0, Hc = [["key", R], ["failed", D$2]], qc = [["code", R], ["condition_index", zc], ["description", R]], Wc = [["id", zc], ["version", zc], ["description", R], ["has_experiment", D$2], ["config_version", zc], ["rule_type", R], ["rule_id", R], ["variant_key", R], ["forced_variant", D$2], ["experiment_id", zc]], Vc = (t3, i4) => {
   if (A$1(t3)) return;
-  if (!P$2(t3)) throw Fc;
+  if (!P$2(t3)) throw Uc;
   const e2 = {};
   for (const [s2, n2] of i4) {
     const i5 = t3[s2];
     if (!A$1(i5)) {
-      if (!n2(i5)) throw Fc;
+      if (!n2(i5)) throw Uc;
       e2[s2] = i5;
     }
   }
   return e2;
-}, Lc = (t3, i4) => {
-  const e2 = Nc(i4, Mc), s2 = null == i4 ? void 0 : i4.value;
-  if (!e2 || !(F$1(s2) || D$2(s2) || R(s2) || P$2(s2) || M$2(s2) && isFinite(s2))) throw Fc;
-  const n2 = i4.metadata, r2 = Nc(n2, Dc), o2 = true === e2.failed, l2 = o2 ? null : s2, a2 = M$2(l2) || P$2(l2), h2 = pc(l2);
-  return { key: t3, enabled: false !== h2, variant: R(h2) ? h2 : null, value: l2, reason: Nc(i4.reason, jc), metadata: r2 || a2 ? Ci(Ci({}, r2), {}, { payload: o2 ? null : a2 ? JSON.stringify(l2) : null == n2 ? void 0 : n2.payload, experiment_id: void 0 }) : void 0, failed: o2 || void 0 };
-}, Bc = ["config_version", "rule_type", "rule_id", "variant_key", "forced_variant"], Uc = { version: 4, read(t3) {
+}, Gc = (t3, i4) => {
+  const e2 = Vc(i4, Hc), s2 = null == i4 ? void 0 : i4.value;
+  if (!e2 || !(F$1(s2) || D$2(s2) || R(s2) || P$2(s2) || M$2(s2) && isFinite(s2))) throw Uc;
+  const n2 = i4.metadata, r2 = Vc(n2, Wc), o2 = true === e2.failed, l2 = o2 ? null : s2, a2 = M$2(l2) || P$2(l2), h2 = Sc(l2);
+  return { key: t3, enabled: false !== h2, variant: R(h2) ? h2 : null, value: l2, reason: Vc(i4.reason, qc), metadata: r2 || a2 ? Ci(Ci({}, r2), {}, { payload: o2 ? null : a2 ? JSON.stringify(l2) : null == n2 ? void 0 : n2.payload, experiment_id: void 0 }) : void 0, failed: o2 || void 0 };
+}, Kc = ["config_version", "rule_type", "rule_id", "variant_key", "forced_variant"], Jc = { version: 4, read(t3) {
   const i4 = P$2(t3) ? t3.flags : void 0;
   let e2 = false;
   if (!P$2(i4)) {
@@ -34005,45 +34068,45 @@ const fc = (t3) => P$2(t3) && "value" in t3 ? t3 : void 0, pc = (t3) => R(t3) ? 
     const s3 = i4[t4];
     if (P$2(s3) && !("value" in s3)) return e2 = true, [t4, s3];
     try {
-      return [t4, Lc(t4, s3)];
+      return [t4, Gc(t4, s3)];
     } catch (i5) {
       return [t4, { key: t4, enabled: false }];
     }
   }));
   return { body: Ci(Ci({}, t3), {}, { flags: s2 }), withoutTypedValues: e2 };
 }, publicDetail(t3) {
-  if (!fc(t3)) return t3;
+  if (!$c(t3)) return t3;
   const i4 = Ci({}, t3);
   if (delete i4.value, P$2(i4.metadata)) {
     const t4 = i4.metadata = Ci({}, i4.metadata);
-    for (const i5 of Bc) delete t4[i5];
+    for (const i5 of Kc) delete t4[i5];
   }
   return i4;
 }, flagEvents(t3) {
   const { key: i4, response: e2, record: s2 } = t3, n2 = ((t4) => {
     var i5;
-    const e3 = fc(t4), s3 = null == e3 ? void 0 : e3.metadata;
+    const e3 = $c(t4), s3 = null == e3 ? void 0 : e3.metadata;
     if (!e3 || 2 !== (null == s3 ? void 0 : s3.config_version)) return;
-    const n3 = Ic(null === (i5 = e3.reason) || void 0 === i5 ? void 0 : i5.code) || void 0;
+    const n3 = Bc(null === (i5 = e3.reason) || void 0 === i5 ? void 0 : i5.code) || void 0;
     let r3, o3, l3;
-    const a3 = n3 && E$2.call(yc, n3) ? yc[n3] : void 0, h3 = Ic(s3.rule_id), u3 = Ic(s3.rule_type);
-    return !e3.failed && a3 && h3 && Rc.test(h3) && u3 && -1 !== a3.indexOf(u3) && (n3 !== gc ? (r3 = h3, o3 = u3) : R(s3.variant_key) && (r3 = h3, o3 = u3, l3 = s3.variant_key)), { reasonCode: n3, ruleId: r3, ruleType: o3, variantKey: l3 };
-  })(s2), r2 = fc(s2);
-  if (!n2 || !r2 || (r2.failed ? !O$1(e2) : pc(r2.value) !== e2)) return;
-  const { reasonCode: o2, ruleId: l2, ruleType: a2, variantKey: h2 } = n2, u2 = Object.keys(t3.groups).sort().map((i5) => [i5, t3.groups[i5]]), d2 = { [bc]: 2 };
-  o2 && (d2[wc] = o2), l2 && (d2[$c] = l2, d2[Sc] = a2);
+    const a3 = n3 && E$2.call(Tc, n3) ? Tc[n3] : void 0, h3 = Bc(s3.rule_id), u3 = Bc(s3.rule_type);
+    return !e3.failed && a3 && h3 && Lc.test(h3) && u3 && -1 !== a3.indexOf(u3) && (n3 !== kc ? (r3 = h3, o3 = u3) : R(s3.variant_key) && (r3 = h3, o3 = u3, l3 = s3.variant_key)), { reasonCode: n3, ruleId: r3, ruleType: o3, variantKey: l3 };
+  })(s2), r2 = $c(s2);
+  if (!n2 || !r2 || (r2.failed ? !O$1(e2) : Sc(r2.value) !== e2)) return;
+  const { reasonCode: o2, ruleId: l2, ruleType: a2, variantKey: h2 } = n2, u2 = Object.keys(t3.groups).sort().map((i5) => [i5, t3.groups[i5]]), d2 = { [Pc]: 2 };
+  o2 && (d2[Cc] = o2), l2 && (d2[Oc] = l2, d2[Rc] = a2);
   const c2 = R(h2);
-  return c2 && (d2[Ec] = h2), { calledKey: JSON.stringify([e2, u2, 2, o2 || null, l2 || null, a2 || null, c2 ? h2 : null]), exposureKey: c2 ? JSON.stringify([_c, u2, 2, l2, h2]) : void 0, build(t4) {
+  return c2 && (d2[Ic] = h2), { calledKey: JSON.stringify([e2, u2, 2, o2 || null, l2 || null, a2 || null, c2 ? h2 : null]), exposureKey: c2 ? JSON.stringify([Ec, u2, 2, l2, h2]) : void 0, build(t4) {
     const s3 = Ci(Ci({}, t4), d2);
     delete s3.$feature_flag_reason;
-    const n3 = { event: "$feature_flag_called", properties: s3, capture: { omit: Pc.filter((t5) => !(t5 in s3)), keep: Tc } };
+    const n3 = { event: "$feature_flag_called", properties: s3, capture: { omit: jc.filter((t5) => !(t5 in s3)), keep: Mc } };
     if (!c2) return { called: n3, exposure: void 0 };
     const r3 = {};
-    for (const t5 of Oc) O$1(s3[t5]) || (r3[t5] = s3[t5]);
-    return r3.$feature_flag = i4, r3.$feature_flag_response = e2, r3[Ec] = h2, r3[$c] = l2, r3.locally_evaluated = false, { called: n3, exposure: { event: _c, properties: r3, capture: { omit: Cc, keep: [] } } };
+    for (const t5 of Nc) O$1(s3[t5]) || (r3[t5] = s3[t5]);
+    return r3.$feature_flag = i4, r3.$feature_flag_response = e2, r3[Ic] = h2, r3[Oc] = l2, r3.locally_evaluated = false, { called: n3, exposure: { event: Ec, properties: r3, capture: { omit: Dc, keep: [] } } };
   } };
-} }, zc = ts("[FeatureFlags]");
-var Hc = class {
+} }, Yc = ts("[FeatureFlags]");
+var Qc = class {
   constructor(t3, i4 = false) {
     this.og = false, this.update(t3, i4);
   }
@@ -34051,14 +34114,14 @@ var Hc = class {
     this.lg = ((t4, i5) => {
       var e2, s2, n2, r2, o2, l2, a2, h2;
       return { bootstrap: { featureFlags: null !== (e2 = null === (s2 = t4.bootstrap) || void 0 === s2 ? void 0 : s2.featureFlags) && void 0 !== e2 ? e2 : void 0, featureFlagPayloads: null !== (n2 = null === (r2 = t4.bootstrap) || void 0 === r2 ? void 0 : r2.featureFlagPayloads) && void 0 !== n2 ? n2 : void 0 }, remoteRequestsDisabled: i5, featureFlagsDisabled: !!t4.advanced_disable_feature_flags, onlyEvaluateSurveyFeatureFlags: !!t4.advanced_only_evaluate_survey_feature_flags, deduplicateCallsPerSession: !!t4.advanced_feature_flags_dedup_per_session, cacheTtlMs: t4.feature_flag_cache_ttl_ms, refreshIntervalMs: null !== (o2 = t4.remote_config_refresh_interval_ms) && void 0 !== o2 ? o2 : 3e5, idleRefreshBackoff: O$1(t4.remote_config_refresh_interval_ms), requestTimeoutMs: t4.feature_flag_request_timeout_ms, requestMaxRetries: Math.max(0, null !== (l2 = t4.feature_flag_request_max_retries) && void 0 !== l2 ? l2 : 1), compression: t4.disable_compression ? void 0 : "best-available", evaluationContexts: null !== (a2 = null !== (h2 = t4.evaluation_contexts) && void 0 !== h2 ? h2 : t4.evaluation_environments) && void 0 !== a2 ? a2 : [], flagKeys: x$1(t4.flag_keys) ? t4.flag_keys : void 0 };
-    })(t3, i4), !t3.evaluation_environments || t3.evaluation_contexts || this.og || (zc.warn("evaluation_environments is deprecated. Use evaluation_contexts instead. evaluation_environments will be removed in a future version."), this.og = true), O$1(t3.flag_keys) || x$1(t3.flag_keys) || zc.error("Invalid flag_keys found:", t3.flag_keys, "Expected array of non-empty strings");
+    })(t3, i4), !t3.evaluation_environments || t3.evaluation_contexts || this.og || (Yc.warn("evaluation_environments is deprecated. Use evaluation_contexts instead. evaluation_environments will be removed in a future version."), this.og = true), O$1(t3.flag_keys) || x$1(t3.flag_keys) || Yc.error("Invalid flag_keys found:", t3.flag_keys, "Expected array of non-empty strings");
   }
   get() {
     return this.lg;
   }
 };
-const qc = ts("[Error tracking]"), Wc = "Refusing to render web experiment since the viewer is a likely bot", Vc = { icontains: (t3, i4) => i4.toLowerCase().indexOf(t3.toLowerCase()) > -1, not_icontains: (t3, i4) => -1 === i4.toLowerCase().indexOf(t3.toLowerCase()), regex: (t3, i4) => Ys(i4, t3), not_regex: (t3, i4) => Xs.not_regex([t3], [i4]), exact: (t3, i4) => i4 === t3, is_not: (t3, i4) => i4 !== t3 }, Gc = ts("[Conversations]"), Kc = "Conversations not available yet.";
-function Jc(t3, i4) {
+const Xc = ts("[Error tracking]"), Zc = "Refusing to render web experiment since the viewer is a likely bot", tv = { icontains: (t3, i4) => i4.toLowerCase().indexOf(t3.toLowerCase()) > -1, not_icontains: (t3, i4) => -1 === i4.toLowerCase().indexOf(t3.toLowerCase()), regex: (t3, i4) => Ys(i4, t3), not_regex: (t3, i4) => Xs.not_regex([t3], [i4]), exact: (t3, i4) => i4 === t3, is_not: (t3, i4) => i4 !== t3 }, iv = ts("[Conversations]"), ev = "Conversations not available yet.";
+function sv(t3, i4) {
   var e2, s2, n2, r2, o2, l2, a2;
   const h2 = null !== (e2 = null == t3 ? void 0 : t3.flushIntervalMs) && void 0 !== e2 ? e2 : 3e3, u2 = null !== (s2 = null == t3 ? void 0 : t3.maxBufferSize) && void 0 !== s2 ? s2 : 100, d2 = (null == i4 ? void 0 : i4.consoleCapture) ? void 0 : null !== (n2 = null == t3 ? void 0 : t3.maxLogsPerInterval) && void 0 !== n2 ? n2 : 1e3, c2 = O$1(d2) ? Math.max(u2, 2048) : Math.max(u2, d2), v2 = Ci(Ci({}, (function() {
     let t4 = "", i5 = "";
@@ -34077,19 +34140,19 @@ function Jc(t3, i4) {
   })()), null == t3 ? void 0 : t3.resourceAttributes);
   return { serviceName: null !== (r2 = null !== (o2 = null == v2 ? void 0 : v2["service.name"]) && void 0 !== o2 ? o2 : null == t3 ? void 0 : t3.serviceName) && void 0 !== r2 ? r2 : null == i4 ? void 0 : i4.serviceNameDefault, serviceVersion: null !== (l2 = null == v2 ? void 0 : v2["service.version"]) && void 0 !== l2 ? l2 : null == t3 ? void 0 : t3.serviceVersion, environment: null !== (a2 = null == v2 ? void 0 : v2["deployment.environment"]) && void 0 !== a2 ? a2 : null == t3 ? void 0 : t3.environment, resourceAttributes: v2, beforeSend: null == t3 ? void 0 : t3.beforeSend, flushIntervalMs: h2, maxBufferSize: u2, maxQueueSize: c2, maxBatchRecordsPerPost: 100, rateCapWindowMs: h2, maxLogsPerInterval: d2, backgroundFlushBudgetMs: 0, terminationFlushBudgetMs: 0 };
 }
-const Yc = ["debug", "log", "warn", "error", "info"], Qc = "console", Xc = "__posthogHandledLogsRequestError", Zc = (t3, i4) => {
+const nv = ["debug", "log", "warn", "error", "info"], rv = "console", ov = "__posthogHandledLogsRequestError", lv = (t3, i4) => {
   const e2 = t3 instanceof Error ? t3 : new Error(i4);
-  return e2[Xc] = true, e2;
-}, tv = (t3) => !!t3 && "object" == typeof t3 && true === t3[Xc];
-var iv = class {
+  return e2[ov] = true, e2;
+}, av = (t3) => !!t3 && "object" == typeof t3 && true === t3[ov];
+var hv = class {
   get ag() {
     return Ci(Ci({}, this.$), {}, { error: (...t3) => {
-      t3.some(tv) || this.$.error(...t3);
+      t3.some(av) || this.$.error(...t3);
     } });
   }
   constructor(t3, i4) {
     var e2;
-    this.iu = t3, this.ug = i4, this.name = "logs", this.cg = false, this.hg = false, this.dg = false, this.$ = ts("[logs]"), this.jh = [], this.vg = [], this.tp = 0, this.fg = false, this.mo = false, this.pg = [], this.gg = [], this.mg = false, this.yg = false, this.bg = false, this._g = () => {
+    this.iu = t3, this.ug = i4, this.name = "logs", this.cg = false, this.hg = false, this.dg = false, this.$ = ts("[logs]"), this.jh = [], this.fg = [], this.tp = 0, this.vg = false, this.mo = false, this.pg = [], this.gg = [], this.mg = false, this.yg = false, this.bg = false, this._g = () => {
       var t4, i5;
       this.mo || (this.tp = 0, null === (t4 = this.va) || void 0 === t4 || t4.onReconnect(), null === (i5 = this.wg) || void 0 === i5 || i5.onReconnect());
     }, this.cg = !!(null === (e2 = t3.get()) || void 0 === e2 ? void 0 : e2.captureConsoleLogs);
@@ -34111,7 +34174,7 @@ var iv = class {
   }
   $g(t3, i4, e2, s2) {
     this.xg();
-    const n2 = Jc(this.iu.get(), e2);
+    const n2 = sv(this.iu.get(), e2);
     return [new Qe(this.ma(t3, i4), n2, this.ag, () => this.ug(), (t4) => t4(), void 0, s2), n2];
   }
   fa() {
@@ -34124,12 +34187,12 @@ var iv = class {
   Tg() {
     const t3 = this.iu.get();
     var i4;
-    return this.wg && this.Mg === t3 || (null === (i4 = this.wg) || void 0 === i4 || i4.reset(), this.Mg = t3, [this.wg, this.Ig] = this.$g(() => this.vg, (t4) => {
-      this.vg = t4;
-    }, { serviceNameDefault: "posthog-browser-logs", consoleCapture: true }, Qc)), this.wg;
+    return this.wg && this.Mg === t3 || (null === (i4 = this.wg) || void 0 === i4 || i4.reset(), this.Mg = t3, [this.wg, this.Ig] = this.$g(() => this.fg, (t4) => {
+      this.fg = t4;
+    }, { serviceNameDefault: "posthog-browser-logs", consoleCapture: true }, rv)), this.wg;
   }
   setup(t3) {
-    if (!this.mo && !this.fg) return this.fg = true, this.Xa = t3, this.$ = t3.logger.createLogger("[logs]"), Ed(t3.kv.initialize(), () => {
+    if (!this.mo && !this.vg) return this.vg = true, this.Xa = t3, this.$ = t3.logger.createLogger("[logs]"), Id(t3.kv.initialize(), () => {
       this.mo || this.wp(t3);
     });
   }
@@ -34141,11 +34204,11 @@ var iv = class {
       var i5;
       e2 = t4.ok && true === (null === (i5 = t4.config.logs) || void 0 === i5 ? void 0 : i5.captureConsoleLogs), this.onRemoteConfig(t4);
     });
-    this.mo ? s2.dispose() : (this.fu = s2, e2 || this.loadIfEnabled());
+    this.mo ? s2.dispose() : (this.vu = s2, e2 || this.loadIfEnabled());
   }
   dispose() {
     var t3, i4, e2, s2, n2, r2, o2;
-    this.mo || (this.mo = true, this.Ag(), null === (t3 = this.fu) || void 0 === t3 || t3.dispose(), this.fu = void 0, this.Xa = void 0, this.dg = false, null === (i4 = this._p) || void 0 === i4 || i4.removeEventListener("online", this._g), null === (e2 = this.Rg) || void 0 === e2 || e2.call(this), this.Rg = void 0, null === (s2 = this.va) || void 0 === s2 || s2.clearQueue(), null === (n2 = this.wg) || void 0 === n2 || n2.clearQueue(), null === (r2 = this.va) || void 0 === r2 || r2.reset(), null === (o2 = this.wg) || void 0 === o2 || o2.reset());
+    this.mo || (this.mo = true, this.Ag(), null === (t3 = this.vu) || void 0 === t3 || t3.dispose(), this.vu = void 0, this.Xa = void 0, this.dg = false, null === (i4 = this._p) || void 0 === i4 || i4.removeEventListener("online", this._g), null === (e2 = this.Rg) || void 0 === e2 || e2.call(this), this.Rg = void 0, null === (s2 = this.va) || void 0 === s2 || s2.clearQueue(), null === (n2 = this.wg) || void 0 === n2 || n2.clearQueue(), null === (r2 = this.va) || void 0 === r2 || r2.reset(), null === (o2 = this.wg) || void 0 === o2 || o2.reset());
   }
   onRemoteConfig(t3) {
     var i4, e2;
@@ -34155,7 +34218,7 @@ var iv = class {
   }
   reset() {
     var t3, i4, e2, s2;
-    this.Ag(), null === (t3 = this.va) || void 0 === t3 || t3.clearQueue(), this.jh = [], null === (i4 = this.va) || void 0 === i4 || i4.reset(), null === (e2 = this.wg) || void 0 === e2 || e2.clearQueue(), this.vg = [], null === (s2 = this.wg) || void 0 === s2 || s2.reset(), this.tp = 0;
+    this.Ag(), null === (t3 = this.va) || void 0 === t3 || t3.clearQueue(), this.jh = [], null === (i4 = this.va) || void 0 === i4 || i4.reset(), null === (e2 = this.wg) || void 0 === e2 || e2.clearQueue(), this.fg = [], null === (s2 = this.wg) || void 0 === s2 || s2.reset(), this.tp = 0;
   }
   captureLog(t3) {
     !this.mo && this.Xa && this.fa().captureLog(t3);
@@ -34166,9 +34229,9 @@ var iv = class {
   captureBufferedConsoleLog(t3, i4, e2) {
     !this.mo && this.Xa && this.Tg().captureLog(t3, { context: i4, occurredAtMs: e2 });
   }
-  Tf() {
+  Tv() {
     var t3;
-    this.Ag(), null === (t3 = this.wg) || void 0 === t3 || t3.clearQueue(), this.vg = [];
+    this.Ag(), null === (t3 = this.wg) || void 0 === t3 || t3.clearQueue(), this.fg = [];
   }
   Og() {
     this.cg || this.Ag();
@@ -34176,19 +34239,19 @@ var iv = class {
   Eg() {
     var t3;
     if (this.mg || !(null === (t3 = this._p) || void 0 === t3 ? void 0 : t3.console)) return;
-    const i4 = Jc(this.iu.get()).maxBufferSize;
+    const i4 = sv(this.iu.get()).maxBufferSize;
     let e2 = true;
     this.gg.push(() => {
       e2 = false;
     });
-    for (const t4 of Yc) {
+    for (const t4 of nv) {
       let s2;
       try {
-        s2 = dd(this._p.console[t4]);
+        s2 = yd(this._p.console[t4]);
       } catch (t5) {
         continue;
       }
-      s2 && this.gg.push($d(this._p.console, t4, (n2) => {
+      s2 && this.gg.push(Od(this._p.console, t4, (n2) => {
         const r2 = (...s3) => {
           try {
             e2 && this.Pg(t4, s3, i4);
@@ -34242,7 +34305,7 @@ var iv = class {
     })();
   }
   jg(t3) {
-    tv(t3) || this.$.error("PostHog logs flush failed:", t3);
+    av(t3) || this.$.error("PostHog logs flush failed:", t3);
   }
   loadIfEnabled() {
     if (this.mo || !this.cg || this.hg || this.dg) return;
@@ -34274,30 +34337,30 @@ var iv = class {
   }
   Ml(t3) {
     return new Promise((i4) => {
-      if (Ul(this.tp, 3)) return void i4({ kind: "fatal", error: Zc(void 0, "logs endpoint is unreachable, dropping batch") });
+      if (Jl(this.tp, 3)) return void i4({ kind: "fatal", error: lv(void 0, "logs endpoint is unreachable, dropping batch") });
       let e2 = false;
       const s2 = (t4) => {
         e2 || (e2 = true, clearTimeout(n2), i4(t4));
       }, n2 = setTimeout(() => {
-        this.$.warn("Logs request timed out before receiving a response"), s2({ kind: "retry-later", error: Zc(void 0, "logs request timed out") });
+        this.$.warn("Logs request timed out before receiving a response"), s2({ kind: "retry-later", error: lv(void 0, "logs request timed out") });
       }, 9e4), r2 = this.kg;
       this.Xa.sendRequest("/i/v1/logs", { method: "POST", query: { token: this.Xa.projectToken }, body: t3, compression: "best-available", timeoutMs: 6e4 }).then((t4) => {
         var i5;
         const e3 = t4.statusCode;
-        this.qg(e3, r2), e3 >= 200 && 300 > e3 ? s2({ kind: "ok" }) : 413 === e3 ? s2({ kind: "too-large" }) : 0 !== e3 && 408 !== e3 && 429 !== e3 && 500 > e3 ? s2({ kind: "fatal", error: new Error(`logs request failed with status ${e3}`) }) : 0 === e3 ? (t4.error || this.$.warn("Logs request failed before receiving an HTTP response"), s2({ kind: "retry-later", error: Zc(t4.error, "logs request failed before receiving an HTTP response") })) : s2({ kind: "retry-later", error: null !== (i5 = t4.error) && void 0 !== i5 ? i5 : new Error(`logs request failed with status ${e3}`) });
+        this.qg(e3, r2), e3 >= 200 && 300 > e3 ? s2({ kind: "ok" }) : 413 === e3 ? s2({ kind: "too-large" }) : 0 !== e3 && 408 !== e3 && 429 !== e3 && 500 > e3 ? s2({ kind: "fatal", error: new Error(`logs request failed with status ${e3}`) }) : 0 === e3 ? (t4.error || this.$.warn("Logs request failed before receiving an HTTP response"), s2({ kind: "retry-later", error: lv(t4.error, "logs request failed before receiving an HTTP response") })) : s2({ kind: "retry-later", error: null !== (i5 = t4.error) && void 0 !== i5 ? i5 : new Error(`logs request failed with status ${e3}`) });
       }, (t4) => {
         s2({ kind: "retry-later", error: t4 });
       });
     });
   }
   qg(t3, i4) {
-    (0 !== t3 || i4) && (this.tp = zl(t3, this.tp, 3, () => this.$.warn("Log requests are failing before receiving an HTTP response; this can happen due to network issues, CORS, browser blocking, or ad blockers. Stopped sending logs; will try again when connectivity changes.")));
+    (0 !== t3 || i4) && (this.tp = Yl(t3, this.tp, 3, () => this.$.warn("Log requests are failing before receiving an HTTP response; this can happen due to network issues, CORS, browser blocking, or ad blockers. Stopped sending logs; will try again when connectivity changes.")));
   }
   Ng(t3) {
     this.jh.length > 0 && this.Bg(t3, this.jh, this.Cg, this.Xa.library.name, (t4) => {
       this.jh = t4;
-    }), this.vg.length > 0 && this.Bg(t3, this.vg, this.Ig, Qc, (t4) => {
-      this.vg = t4;
+    }), this.fg.length > 0 && this.Bg(t3, this.fg, this.Ig, rv, (t4) => {
+      this.fg = t4;
     });
   }
   Bg(t3, i4, e2, s2, n2) {
@@ -34308,40 +34371,40 @@ var iv = class {
     this.Xa.sendRequest("/i/v1/logs", { method: "POST", query: { token: this.Xa.projectToken }, body: o2, compression: "best-available", transport: t3, timeoutMs: 6e4 }).catch((t4) => this.jg(t4));
   }
 };
-const ev = ["count", "gauge", "histogram"], sv = ({ type: t3, name: i4, value: e2, unit: s2, attributes: n2, bounds: r2 }) => ({ type: t3, name: i4, value: e2, unit: s2, attributes: n2 && Ci({}, n2), bounds: x$1(r2) ? r2.slice() : r2 }), nv = ts("[WebMCP]"), rv = /* @__PURE__ */ new WeakMap();
-let ov = 0;
-const lv = /* @__PURE__ */ new Set(["$comment", "$defs", "$id", "$schema", "additionalProperties", "default", "definitions", "deprecated", "description", "examples", "minProperties", "properties", "readOnly", "required", "title", "type", "writeOnly"]);
-function av(t3) {
+const uv = ["count", "gauge", "histogram"], dv = ({ type: t3, name: i4, value: e2, unit: s2, attributes: n2, bounds: r2 }) => ({ type: t3, name: i4, value: e2, unit: s2, attributes: n2 && Ci({}, n2), bounds: x$1(r2) ? r2.slice() : r2 }), cv = ts("[WebMCP]"), vv = /* @__PURE__ */ new WeakMap();
+let fv = 0;
+const pv = /* @__PURE__ */ new Set(["$comment", "$defs", "$id", "$schema", "additionalProperties", "default", "definitions", "deprecated", "description", "examples", "minProperties", "properties", "readOnly", "required", "title", "type", "writeOnly"]);
+function _v(t3) {
   if (t3) return true === t3 ? { intent: true, model: true } : { intent: false !== t3.intent, model: false !== t3.model };
 }
-function hv(t3, i4) {
+function gv(t3, i4) {
   return {}.hasOwnProperty.call(t3, i4);
 }
-function uv(t3, i4) {
+function mv(t3, i4) {
   const e2 = Object.create(t3);
   return i4 && Object.defineProperty(e2, "inputSchema", { configurable: true, enumerable: true, writable: true, value: i4 }), e2;
 }
-function dv(t3) {
+function yv(t3) {
   try {
     return P$2(t3) && true === t3.isError;
   } catch (t4) {
     return false;
   }
 }
-const cv = () => {
+const bv = () => {
   var t3;
   return null === (t3 = d$2.__PosthogExtensions__) || void 0 === t3 || null === (t3 = t3.webMCP) || void 0 === t3 ? void 0 : t3.captureToolCall;
 };
-ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
+_d.__defaultExtensionClasses = Ci({}, { featureFlags: class extends wc {
   constructor(t3) {
-    const i4 = new Hc(t3.config, t3.Lh());
-    super(i4), this.name = ku, this._instance = t3, this.zg = i4;
+    const i4 = new Qc(t3.config, t3.Lh());
+    super(i4), this.name = Fu, this._instance = t3, this.zg = i4;
   }
   get gp() {
     return this._instance.persistence;
   }
   get pp() {
-    return Uc;
+    return Jc;
   }
   updateConfig(t3, i4) {
     this.zg.update(t3, i4), this.mp();
@@ -34370,7 +34433,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     })(), this.Ci = () => {
       var t3, i5;
       "visible" === (null == s$2 ? void 0 : s$2.visibilityState) && (this.pi = true, null === (t3 = this.Hg) || void 0 === t3 || null === (i5 = t3.setDocumentWasEverVisible) || void 0 === i5 || i5.call(t3, true));
-    }, !this._instance.sessionManager) throw Rd.error("started without valid sessionManager"), new Error("[SessionRecording] started without valid sessionManager. This is a bug.");
+    }, !this._instance.sessionManager) throw Ld$1.error("started without valid sessionManager"), new Error("[SessionRecording] started without valid sessionManager. This is a bug.");
     if ("always" === this.Y.cookieless_mode) throw new Error('[SessionRecording] cannot be used with cookieless_mode="always"');
     const e2 = this._instance.get_property(vn);
     var n2;
@@ -34400,7 +34463,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       else if (this.Hg.isStarted && this.Qg) return void (this.Jg() || this.Gg(true));
     }
     const e2 = !O$1(Object.assign) && !O$1(Array.from);
-    this.Qg && e2 ? (this.Zg(t3), Rd.info("starting")) : (this.Ug = $n, this.stopRecording());
+    this.Qg && e2 ? (this.Zg(t3), Ld$1.info("starting")) : (this.Ug = $n, this.stopRecording());
   }
   Zg(t3) {
     var i4, e2;
@@ -34409,7 +34472,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       var s2;
       const i5 = this._instance.sessionManager;
       null === (s2 = ns(this._instance)) || void 0 === s2 || s2(this._instance, this.Yg, (e3) => {
-        if (!this.Vg && this.Qg && this._instance.sessionManager === i5) return e3 ? (this._instance.register_for_session({ $sdk_debug_recording_script_not_loaded: true }), Rd.error("could not load recorder", e3)) : void this.Kg(t3);
+        if (!this.Vg && this.Qg && this._instance.sessionManager === i5) return e3 ? (this._instance.register_for_session({ $sdk_debug_recording_script_not_loaded: true }), Ld$1.error("could not load recorder", e3)) : void this.Kg(t3);
         this.Ug = "disabled";
       });
     }
@@ -34429,7 +34492,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   tm(t3, i4) {
     if (A$1(t3)) return null;
     const e2 = M$2(t3) ? t3 : parseFloat(t3);
-    return "number" != typeof (s2 = e2) || !Number.isFinite(s2) || 0 > s2 || s2 > 1 ? (Rd.warn(`${i4} must be between 0 and 1. Ignoring invalid value:`, t3), null) : e2;
+    return "number" != typeof (s2 = e2) || !Number.isFinite(s2) || 0 > s2 || s2 > 1 ? (Ld$1.warn(`${i4} must be between 0 and 1. Ignoring invalid value:`, t3), null) : e2;
     var s2;
   }
   im(t3) {
@@ -34447,11 +34510,11 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
   onRemoteConfig(t3) {
     const i4 = t3.ok ? t3.config : void 0;
-    return i4 && "sessionRecording" in i4 ? false === i4.sessionRecording ? (this.im(i4), void this.Gg()) : (this.im(i4), void this.startIfEnabledOrStop()) : ("awaiting_config" === this.Ug && (this.Ug = "missing_config", this._instance.register_for_session({ [or]: true }), Rd.warn("config refresh failed, recording will not start until page reload")), void this.startIfEnabledOrStop());
+    return i4 && "sessionRecording" in i4 ? false === i4.sessionRecording ? (this.im(i4), void this.Gg()) : (this.im(i4), void this.startIfEnabledOrStop()) : ("awaiting_config" === this.Ug && (this.Ug = "missing_config", this._instance.register_for_session({ [or]: true }), Ld$1.warn("config refresh failed, recording will not start until page reload")), void this.startIfEnabledOrStop());
   }
   log(t3, i4 = "log") {
     var e2;
-    (null === (e2 = this.Hg) || void 0 === e2 ? void 0 : e2.log) ? this.Hg.log(t3, i4) : Rd.warn("log called before recorder was ready");
+    (null === (e2 = this.Hg) || void 0 === e2 ? void 0 : e2.log) ? this.Hg.log(t3, i4) : Ld$1.warn("log called before recorder was ready");
   }
   get Yg() {
     var t3, i4;
@@ -34465,23 +34528,23 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     try {
       i4 = "object" == typeof t3 ? t3 : JSON.parse(t3);
     } catch (t4) {
-      return Rd.warn("persisted remote config for session recording is invalid and will be ignored", t4), false;
+      return Ld$1.warn("persisted remote config for session recording is invalid and will be ignored", t4), false;
     }
     return !A$1(i4.cache_timestamp) && 36e5 >= Date.now() - i4.cache_timestamp;
   }
   Jg() {
     var t3, i4, e2;
-    return !(null === (t3 = this.Y.session_recording) || void 0 === t3 ? void 0 : t3.selectMaskingFn) || !(true !== (null === (i4 = d$2.__PosthogExtensions__) || void 0 === i4 || null === (i4 = i4.rrweb) || void 0 === i4 || null === (i4 = i4.record) || void 0 === i4 ? void 0 : i4.supportsSelectMasking) || true !== (null === (e2 = d$2.__PosthogExtensions__) || void 0 === e2 || null === (e2 = e2.initSessionRecording) || void 0 === e2 ? void 0 : e2.supportsSelectMasking) || this.Hg && true !== this.Hg.supportsSelectMasking) || (this.Ug = $n, Rd.error("Session recording has not started: the recorder does not support selectMaskingFn."), false);
+    return !(null === (t3 = this.Y.session_recording) || void 0 === t3 ? void 0 : t3.selectMaskingFn) || !(true !== (null === (i4 = d$2.__PosthogExtensions__) || void 0 === i4 || null === (i4 = i4.rrweb) || void 0 === i4 || null === (i4 = i4.record) || void 0 === i4 ? void 0 : i4.supportsSelectMasking) || true !== (null === (e2 = d$2.__PosthogExtensions__) || void 0 === e2 || null === (e2 = e2.initSessionRecording) || void 0 === e2 ? void 0 : e2.supportsSelectMasking) || this.Hg && true !== this.Hg.supportsSelectMasking) || (this.Ug = $n, Ld$1.error("Session recording has not started: the recorder does not support selectMaskingFn."), false);
   }
   Kg(t3) {
     var i4, e2, s2, n2, r2, o2;
     if (this.Vg || !this.Qg || !this._instance.sessionManager) return void (this.Ug = $n);
-    if (!(null === (i4 = d$2.__PosthogExtensions__) || void 0 === i4 ? void 0 : i4.initSessionRecording)) return Rd.warn("Called on script loaded before session recording is available. This can be caused by adblockers."), void this._instance.register_for_session({ [rr]: true });
+    if (!(null === (i4 = d$2.__PosthogExtensions__) || void 0 === i4 ? void 0 : i4.initSessionRecording)) return Ld$1.warn("Called on script loaded before session recording is available. This can be caused by adblockers."), void this._instance.register_for_session({ [rr]: true });
     if (!this.Jg()) return;
     if (this.Hg || (this.Hg = null === (o2 = d$2.__PosthogExtensions__) || void 0 === o2 ? void 0 : o2.initSessionRecording(this._instance, this.pi), this.Hg._forceAllowLocalhostNetworkCapture = this._forceAllowLocalhostNetworkCapture), !this.Jg()) return void this.Gg(true);
     if (!this.nm()) {
       if ("missing_config" === this.Ug || "awaiting_config" === this.Ug) return;
-      return this.Ug = "awaiting_config", Rd.info("persisted remote config is stale, requesting fresh config before starting"), void new ja(this._instance).load();
+      return this.Ug = "awaiting_config", Ld$1.info("persisted remote config is stale, requesting fresh config before starting"), void new qa$1(this._instance).load();
     }
     this.Ug = Sn, null === (e2 = (s2 = this.Hg).setDocumentWasEverVisible) || void 0 === e2 || e2.call(s2, this.pi);
     const l2 = null === (n2 = this.Y.session_recording) || void 0 === n2 ? void 0 : n2.selectMaskingFn;
@@ -34507,7 +34570,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     var t3;
     if (this.isReplayOff) return { $recording_status: $n };
     const i4 = {};
-    for (const t4 of Id) {
+    for (const t4 of Bd) {
       var e2;
       const s2 = null === (e2 = this._instance.sessionPersistence) || void 0 === e2 ? void 0 : e2.get_property(t4);
       O$1(s2) || (i4[t4] = s2);
@@ -34531,9 +34594,9 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     var t3, i4;
     null === (t3 = this.Hg) || void 0 === t3 || null === (i4 = t3.discardHeldDataOnStop) || void 0 === i4 || i4.call(t3);
   }
-}, autocapture: class extends Eu {
+}, autocapture: class extends Iu {
   constructor(t3) {
-    super(new ud(t3)), this.instance = t3;
+    super(new md(t3)), this.instance = t3;
   }
 }, historyAutocapture: class {
   constructor(t3) {
@@ -34556,13 +34619,13 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     this.um && this.um(), this.um = void 0, this.hm && this.hm(), this.hm = void 0, Ze.info("History API monitoring stopped");
   }
   monitorHistoryChanges() {
-    t$1 && t$1.history && (this.dm("pushState"), this.dm("replaceState"), this.vm(), this.am() && this.fm());
+    t$1 && t$1.history && (this.dm("pushState"), this.dm("replaceState"), this.fm(), this.am() && this.vm());
   }
   dm(i4) {
     var e2;
     if (!t$1 || (null === (e2 = t$1.history[i4]) || void 0 === e2 ? void 0 : e2.__posthog_wrapped__)) return;
     const s2 = this;
-    $d(t$1.history, i4, (e3) => function(n2, r2, o2) {
+    Od(t$1.history, i4, (e3) => function(n2, r2, o2) {
       var l2;
       s2.pm(o2) && s2.gm(), e3.call(this, n2, r2, o2), s2.ym(i4, !s2.sm && "popstate" !== (null == t$1 || null === (l2 = t$1.event) || void 0 === l2 ? void 0 : l2.type));
     });
@@ -34598,7 +34661,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
   pm(i4) {
     var e2, s2;
-    return !(A$1(i4) || !t$1) && (null === (e2 = Al$1(String(i4))) || void 0 === e2 ? void 0 : e2.href) !== (null === (s2 = t$1.location) || void 0 === s2 ? void 0 : s2.href);
+    return !(A$1(i4) || !t$1) && (null === (e2 = zl(String(i4))) || void 0 === e2 ? void 0 : e2.href) !== (null === (s2 = t$1.location) || void 0 === s2 ? void 0 : s2.href);
   }
   gm() {
     const t3 = this._m;
@@ -34614,7 +34677,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       this.rm = this.om();
     }
   }
-  vm() {
+  fm() {
     if (this.um) return;
     const i4 = () => {
       this.ym("popstate");
@@ -34623,7 +34686,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       t$1 && t$1.removeEventListener("popstate", i4);
     };
   }
-  fm() {
+  vm() {
     if (this.hm) return;
     const i4 = () => {
       this.ym("hashchange");
@@ -34638,9 +34701,9 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
   constructor(t3) {
     var i4, e2;
-    this.Mf = false, this.Lu = false, this.wm = false, this.km = 0, this.Sm = null, this.xm = /* @__PURE__ */ new WeakMap(), this.instance = t3, this.Mf = !!(null === (i4 = this.instance.persistence) || void 0 === i4 ? void 0 : i4.props[Dn]);
+    this.Mv = false, this.Lu = false, this.wm = false, this.km = 0, this.Sm = null, this.xm = /* @__PURE__ */ new WeakMap(), this.instance = t3, this.Mv = !!(null === (i4 = this.instance.persistence) || void 0 === i4 ? void 0 : i4.props[Dn]);
     const s2 = null === (e2 = this.instance.persistence) || void 0 === e2 ? void 0 : e2.props[Nn];
-    (F$1(s2) || Dd$1(s2)) && (this.$m = s2), this.rageclicks = new fu(t3.config.rageclick);
+    (F$1(s2) || Wd(s2)) && (this.$m = s2), this.rageclicks = new $u(t3.config.rageclick);
   }
   initialize() {
     this.startIfEnabled();
@@ -34651,12 +34714,12 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
   get isEnabled() {
     var t3;
-    return 0 !== (null === (t3 = this.$m) || void 0 === t3 ? void 0 : t3.length) && (A$1(this.Y.capture_heatmaps) ? A$1(this.Y.enable_heatmaps) ? this.Mf : this.Y.enable_heatmaps : false !== this.Y.capture_heatmaps);
+    return 0 !== (null === (t3 = this.$m) || void 0 === t3 ? void 0 : t3.length) && (A$1(this.Y.capture_heatmaps) ? A$1(this.Y.enable_heatmaps) ? this.Mv : this.Y.enable_heatmaps : false !== this.Y.capture_heatmaps);
   }
   startIfEnabled() {
     if (this.isEnabled) {
       if (this.Lu) return;
-      Md$1.info("starting..."), this.Cm(), this.Ci();
+      Hd.info("starting..."), this.Cm(), this.Ci();
     } else {
       var t3;
       clearInterval(null !== (t3 = this.Sm) && void 0 !== t3 ? t3 : void 0), this.Tm(), this.getAndClearBuffer();
@@ -34666,7 +34729,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     if (!t3.ok) return;
     const i4 = t3.config;
     if (!("heatmaps" in i4)) return void (O$1(this.$m) && this.Mm(null));
-    const e2 = i4.heatmaps, s2 = P$2(n2 = e2) && true === n2.urlAllowlistEnforced && "all" !== n2.captureMode ? "url_allowlist" === n2.captureMode && Dd$1(n2.urlAllowlist) ? n2.urlAllowlist : [] : null;
+    const e2 = i4.heatmaps, s2 = P$2(n2 = e2) && true === n2.urlAllowlistEnforced && "all" !== n2.captureMode ? "url_allowlist" === n2.captureMode && Wd(n2.urlAllowlist) ? n2.urlAllowlist : [] : null;
     var n2;
     const r2 = !!e2 && 0 !== (null == s2 ? void 0 : s2.length), o2 = this.instance.persistence;
     if (o2) {
@@ -34674,12 +34737,12 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       const t4 = F$1(s2) || !o2.dh() && 2e3 >= JSON.stringify(s2).length;
       e2 && t4 ? o2.register({ [Nn]: s2 }) : o2.unregister(Nn);
     }
-    this.Mf = r2, this.Mm(s2), this.startIfEnabled();
+    this.Mv = r2, this.Mm(s2), this.startIfEnabled();
   }
   Mm(t3) {
     this.$m = t3;
     const i4 = this.xe;
-    if (t3 && i4 && !this.Im) for (const e2 of Object.keys(i4)) Fd(e2, t3) || delete i4[e2];
+    if (t3 && i4 && !this.Im) for (const e2 of Object.keys(i4)) Ud(e2, t3) || delete i4[e2];
   }
   get Im() {
     return !(!this.Y.sanitize_properties && !this.Y.before_send);
@@ -34691,22 +34754,22 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     if (!P$2(e2)) return;
     const s2 = {};
     let n2 = false;
-    for (const t4 of Object.keys(e2)) Fd(t4, i4) && (s2[t4] = e2[t4], n2 = true);
+    for (const t4 of Object.keys(e2)) Ud(t4, i4) && (s2[t4] = e2[t4], n2 = true);
     if (!n2) return;
     const r2 = Ci(Ci({}, t3.properties), {}, { $heatmap_data: s2 });
-    for (const t4 of Ad) delete r2[t4];
+    for (const t4 of zd$1) delete r2[t4];
     const o2 = Ci(Ci({}, t3), {}, { properties: r2 });
     return delete o2.$set_once, o2;
   }
   Em(t3) {
     if (O$1(t3)) return;
     const i4 = this.Am(t3);
-    if (!this.$m || this.Im || Fd(i4, this.$m)) return i4;
-    Md$1.info("not capturing heatmap data, URL is not in the capture URL allowlist", i4);
+    if (!this.$m || this.Im || Ud(i4, this.$m)) return i4;
+    Hd.info("not capturing heatmap data, URL is not in the capture URL allowlist", i4);
   }
   Am(t3) {
-    const i4 = this.Y.disable_capture_url_hashes ? wi$1(t3) : t3, e2 = this.Y.custom_personal_data_properties, s2 = this.Y.mask_personal_data_properties ? [...Nl, ...e2 || []] : [];
-    return Ll$1(i4, s2, Ml$1);
+    const i4 = this.Y.disable_capture_url_hashes ? wi$1(t3) : t3, e2 = this.Y.custom_personal_data_properties, s2 = this.Y.mask_personal_data_properties ? [...Vl, ...e2 || []] : [];
+    return Gl(i4, s2, Hl);
   }
   getAndClearBuffer() {
     const t3 = this.xe;
@@ -34716,7 +34779,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     this.km = Date.now(), this.xm = /* @__PURE__ */ new WeakMap(), clearTimeout(this.Rm), this.Rm = void 0, this.getAndClearBuffer();
   }
   Om(t3) {
-    if (!jd(t3.originalEvent) || this.km >= t3.timestamp || !this.instance.is_capturing()) return;
+    if (!qd(t3.originalEvent) || this.km >= t3.timestamp || !this.instance.is_capturing()) return;
     const i4 = this.xm.get(t3.originalEvent);
     i4 && (this.xm.delete(t3.originalEvent), this.vt(i4.url, Ci(Ci({}, i4.properties), {}, { type: "deadclick" })));
   }
@@ -34724,7 +34787,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     this.Sm && clearInterval(this.Sm), this.Sm = "visible" === (null == s$2 ? void 0 : s$2.visibilityState) ? setInterval(this.Gh.bind(this), this.flushIntervalMilliseconds) : null;
   }
   Cm() {
-    t$1 && s$2 && (this.Pm = this.Gh.bind(this), Er(t$1, ur, this.Pm), this.Fm = (i4) => this.Is(i4 || (null == t$1 ? void 0 : t$1.event)), Er(s$2, "click", this.Fm, { capture: true }), this.Dm = (i4) => this.Lm(i4 || (null == t$1 ? void 0 : t$1.event)), Er(s$2, "mousemove", this.Dm, { capture: true }), this.Nm = new wl$1(this.instance, yl, this.Om.bind(this)), this.Nm.startIfEnabledOrStop(), this.jm = this.Ci.bind(this), Er(s$2, bs, this.jm), this.Lu = true);
+    t$1 && s$2 && (this.Pm = this.Gh.bind(this), Er(t$1, ur, this.Pm), this.Fm = (i4) => this.Is(i4 || (null == t$1 ? void 0 : t$1.event)), Er(s$2, "click", this.Fm, { capture: true }), this.Dm = (i4) => this.Lm(i4 || (null == t$1 ? void 0 : t$1.event)), Er(s$2, "mousemove", this.Dm, { capture: true }), this.Nm = new Cl$1(this.instance, Tl$1, this.Om.bind(this)), this.Nm.startIfEnabledOrStop(), this.jm = this.Ci.bind(this), Er(s$2, bs, this.jm), this.Lu = true);
   }
   Tm() {
     var i4;
@@ -34751,14 +34814,14 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
   Is(i4) {
     var e2;
-    if (oo(i4.target) || !jd(i4) || !this.instance.is_capturing()) return;
+    if (oo(i4.target) || !qd(i4) || !this.instance.is_capturing()) return;
     const s2 = this.Em(null == t$1 ? void 0 : t$1.location.href);
     if (O$1(s2)) return;
     const n2 = this.qm(i4, "click");
     this.xm.set(i4, { url: s2, properties: n2 }), (null === (e2 = this.rageclicks) || void 0 === e2 ? void 0 : e2.isRageClick(i4.clientX, i4.clientY, (/* @__PURE__ */ new Date()).getTime(), yo(i4))) && No(yo(i4), this.instance.config.rageclick) && this.vt(s2, Ci(Ci({}, n2), {}, { type: "rageclick" })), this.vt(s2, n2);
   }
   Lm(i4) {
-    if (oo(i4.target) || !jd(i4)) return;
+    if (oo(i4.target) || !qd(i4)) return;
     O$1(this.Rm) && (this.wm = this.instance.is_capturing()), clearTimeout(this.Rm);
     const e2 = null == t$1 ? void 0 : t$1.location.href;
     this.Rm = setTimeout(() => {
@@ -34783,7 +34846,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   Gh() {
     this.xe && !C$1(this.xe) && this.zm() && this.instance.capture("$$heatmap", { $heatmap_data: this.getAndClearBuffer() });
   }
-}, deadClicksAutocapture: wl$1, webVitalsAutocapture: class extends Od {
+}, deadClicksAutocapture: Cl$1, webVitalsAutocapture: class extends Nd {
   constructor(t3) {
     super({ getConfig: () => t3.config, loadObservers: (i4, e2) => ((t4, i5, e3) => {
       var s2;
@@ -34800,16 +34863,16 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
 }, exceptionObserver: class {
   constructor(i4) {
-    this.xe = [], this.mo = false, this.Ff = () => {
+    this.xe = [], this.mo = false, this.Fv = () => {
       if (!t$1 || !this.isEnabled) return;
-      const { wrapOnError: i5, wrapUnhandledRejection: e2, wrapConsoleError: s2 } = null !== (n2 = yd) && void 0 !== n2 ? n2 : yd = (function({ builder: t3, window: i6, diagnosticPrefix: e3, logger: s3 }) {
+      const { wrapOnError: i5, wrapUnhandledRejection: e2, wrapConsoleError: s2 } = null !== (n2 = Td) && void 0 !== n2 ? n2 : Td = (function({ builder: t3, window: i6, diagnosticPrefix: e3, logger: s3 }) {
         return { wrapOnError(e4) {
           i6 || null == s3 || s3.info("window not available, cannot wrap onerror");
-          const n3 = { next: vd(() => i6.onerror, void 0), checksNext: true };
+          const n3 = { next: wd(() => i6.onerror, void 0), checksNext: true };
           let r3 = e4;
           const o3 = function(...i7) {
             var e5;
-            r3 && fd(r3, () => t3.buildFromUnknown((([t4, i8, e6, s5, n4]) => {
+            r3 && $d(r3, () => t3.buildFromUnknown((([t4, i8, e6, s5, n4]) => {
               if (null != n4) return n4;
               if (R(t4) && R(i8) && i8.length > 0 && "u" > typeof ErrorEvent) try {
                 return new ErrorEvent("error", { message: t4, filename: i8, lineno: null != e6 ? e6 : 0, colno: null != s5 ? s5 : 0 });
@@ -34818,59 +34881,59 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
               return t4;
             })(i7), { mechanism: { handled: false } }));
             const { next: s4 } = n3;
-            return !!pd(s4) && null !== (e5 = s4(...i7)) && void 0 !== e5 && e5;
+            return !!Sd(s4) && null !== (e5 = s4(...i7)) && void 0 !== e5 && e5;
           };
-          return i6.onerror = o3, _d(o3, n3), () => {
-            r3 = void 0, gd(i6, "onerror", o3, n3);
+          return i6.onerror = o3, Ed(o3, n3), () => {
+            r3 = void 0, kd(i6, "onerror", o3, n3);
           };
         }, wrapUnhandledRejection(e4, n3 = false) {
           i6 || null == s3 || s3.info("window not available, cannot wrap onUnhandledRejection");
-          const r3 = { next: vd(() => i6.onunhandledrejection, void 0), checksNext: true };
+          const r3 = { next: wd(() => i6.onunhandledrejection, void 0), checksNext: true };
           let o3 = e4;
           const l3 = function(i7) {
             var e5;
-            o3 && fd(o3, () => t3.buildFromUnknown(i7, { mechanism: { handled: false } }));
+            o3 && $d(o3, () => t3.buildFromUnknown(i7, { mechanism: { handled: false } }));
             const { next: s4 } = r3;
-            return pd(s4) ? null !== (e5 = s4(i7)) && void 0 !== e5 && e5 : n3;
+            return Sd(s4) ? null !== (e5 = s4(i7)) && void 0 !== e5 && e5 : n3;
           };
-          return i6.onunhandledrejection = l3, _d(l3, r3), () => {
-            o3 = void 0, gd(i6, "onunhandledrejection", l3, r3);
+          return i6.onunhandledrejection = l3, Ed(l3, r3), () => {
+            o3 = void 0, kd(i6, "onunhandledrejection", l3, r3);
           };
         }, wrapConsoleError(i7) {
           const n3 = console;
           n3 || null == s3 || s3.info("console not available, cannot wrap console.error");
-          const r3 = { next: vd(() => n3.error, void 0), checksNext: true };
+          const r3 = { next: wd(() => n3.error, void 0), checksNext: true };
           let o3 = i7;
           const l3 = function(...i8) {
-            o3 && !vd(() => i8.length > 1 && R(i8[0]) && (e3.test(i8[0]) || "rrweb logger error:" === i8[0]), false) && fd(o3, () => {
+            o3 && !wd(() => i8.length > 1 && R(i8[0]) && (e3.test(i8[0]) || "rrweb logger error:" === i8[0]), false) && $d(o3, () => {
               let e4;
               e4 = 1 == i8.length ? i8[0] : i8.join(" ");
               const s5 = i8.find((t4) => t4 instanceof Error);
               return t3.buildFromUnknown(s5 || e4, { mechanism: { handled: true, type: "onconsole" }, syntheticException: new Error("PostHog syntheticException"), skipFirstLines: 2 });
             });
             const { next: s4 } = r3;
-            pd(s4) && s4(...i8);
+            Sd(s4) && s4(...i8);
           };
-          return n3.error = l3, _d(l3, r3), vd(() => {
-            l3.__rrweb_original__ = dd(r3.next);
+          return n3.error = l3, Ed(l3, r3), wd(() => {
+            l3.__rrweb_original__ = yd(r3.next);
           }, void 0), () => {
-            o3 = void 0, gd(n3, "error", l3, r3);
+            o3 = void 0, kd(n3, "error", l3, r3);
           };
         } };
-      })({ builder: ln(), window: t$1, diagnosticPrefix: /^\[PostHog\.js\](?: |$)/, logger: md });
+      })({ builder: ln(), window: t$1, diagnosticPrefix: /^\[PostHog\.js\](?: |$)/, logger: xd });
       var n2;
       try {
         var r2, o2, l2;
         this.Y.capture_unhandled_errors ? this.Hm || (this.Hm = i5((t3) => this.captureException(t3, "capture_unhandled_errors"))) : (null === (r2 = this.Hm) || void 0 === r2 || r2.call(this), this.Hm = void 0), this.Y.capture_unhandled_rejections ? this.Um || (this.Um = e2((t3) => this.captureException(t3, "capture_unhandled_rejections"))) : (null === (o2 = this.Um) || void 0 === o2 || o2.call(this), this.Um = void 0), this.Y.capture_console_errors ? this.Wm || (this.Wm = s2((t3) => this.captureException(t3, "capture_console_errors"))) : (null === (l2 = this.Wm) || void 0 === l2 || l2.call(this), this.Wm = void 0);
       } catch (t3) {
-        md.error("failed to start", t3), this.Vm();
+        xd.error("failed to start", t3), this.Vm();
       }
     }, this._instance = i4, this.ve = (function(t3, i5) {
       return new tt(Ci(Ci({}, (function(t4 = {}) {
         var i6, e2, s2, n2;
         return { refillRate: null !== (i6 = null !== (e2 = t4.exceptionRateLimiterRefillRate) && void 0 !== e2 ? e2 : t4.__exceptionRateLimiterRefillRate) && void 0 !== i6 ? i6 : 1, bucketSize: null !== (s2 = null !== (n2 = t4.exceptionRateLimiterBucketSize) && void 0 !== n2 ? n2 : t4.__exceptionRateLimiterBucketSize) && void 0 !== s2 ? s2 : 10 };
       })(t3)), {}, { refillInterval: 1e4, $: i5 }));
-    })(this._instance.config.error_tracking, md), this.Y = this.Gm(), this.startIfEnabledOrStop();
+    })(this._instance.config.error_tracking, xd), this.Y = this.Gm(), this.startIfEnabledOrStop();
   }
   Gm() {
     var t3;
@@ -34884,7 +34947,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     return !this.mo && (this.Y.capture_console_errors || this.Y.capture_unhandled_errors || this.Y.capture_unhandled_rejections);
   }
   startIfEnabledOrStop() {
-    if (this.isEnabled) for (md.info("enabled"), this.Ff(); this.xe.length && this.isEnabled && !this.Jm(); ) {
+    if (this.isEnabled) for (xd.info("enabled"), this.Fv(); this.xe.length && this.isEnabled && !this.Jm(); ) {
       const t3 = this.xe.shift();
       t3.consent === this._instance.consent.consent && t3.cookielessMode === this._instance.config.cookieless_mode && this.captureException(t3.properties, t3.captureType, t3.timestamp, t3.capturedProperties, t3.lastAttachedStep);
     }
@@ -34924,7 +34987,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
         return;
       }
       const d2 = null !== (h2 = null == (a2 = t3) || null === (u2 = a2.$exception_list) || void 0 === u2 || null === (u2 = u2[0]) || void 0 === u2 ? void 0 : u2.type) && void 0 !== h2 ? h2 : "Exception";
-      if (this.ve.consumeRateLimit(d2)) return void md.info("Skipping exception capture because of client rate limiting.", { exception: d2 });
+      if (this.ve.consumeRateLimit(d2)) return void xd.info("Skipping exception capture because of client rate limiting.", { exception: d2 });
       const c2 = "capture_console_errors" === i4 && true === (null === (r2 = t3.$exception_list) || void 0 === r2 || null === (r2 = r2[0]) || void 0 === r2 || null === (r2 = r2.mechanism) || void 0 === r2 ? void 0 : r2.synthetic);
       null === (o2 = this._instance.exceptions) || void 0 === o2 || o2.sendExceptionEvent(t3, e2, s2, n2, c2);
     } catch (t4) {
@@ -34935,7 +34998,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   constructor(t3) {
     this.Zm = [], this.Km = ln(), this._instance = t3, this.Ym = me(this.Xm()), this.ty = new ye(this.Ym);
   }
-  Kv() {
+  Zf() {
     const t3 = this._instance.get_property(tn);
     this.Zm = x$1(t3) ? t3 : [];
   }
@@ -34959,10 +35022,10 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     return this.Km.buildFromUnknown(t3, { syntheticException: null == i4 ? void 0 : i4.syntheticException, mechanism: { handled: null == i4 ? void 0 : i4.handled } });
   }
   addExceptionStep(t3, i4) {
-    this.Ym.enabled && hn(this.ty, t3, i4, qc);
+    this.Ym.enabled && hn(this.ty, t3, i4, Xc);
   }
   prepareExceptionProperties(t3, i4) {
-    const e2 = !A$1(t3.$exception_steps), s2 = this.iy(t3), n2 = un(t3, this.Ym.enabled ? this.ty : void 0, qc, { hasExplicitRelease: s2, configuredRelease: s2 ? void 0 : this.ny() }), r2 = !e2 && x$1(n2.$exception_steps) ? n2.$exception_steps : void 0, o2 = (null == r2 ? void 0 : r2.length) ? r2[r2.length - 1] : void 0;
+    const e2 = !A$1(t3.$exception_steps), s2 = this.iy(t3), n2 = un(t3, this.Ym.enabled ? this.ty : void 0, Xc, { hasExplicitRelease: s2, configuredRelease: s2 ? void 0 : this.ny() }), r2 = !e2 && x$1(n2.$exception_steps) ? n2.$exception_steps : void 0, o2 = (null == r2 ? void 0 : r2.length) ? r2[r2.length - 1] : void 0;
     return { properties: this._instance.calculateEventProperties("$exception", n2, i4, void 0, true), lastAttachedStep: o2 };
   }
   sendExceptionEvent(t3, i4, e2, s2, n2) {
@@ -34999,21 +35062,21 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
           const r3 = null !== (i6 = null === (e4 = t5[0]) || void 0 === e4 || null === (e4 = e4.stacktrace) || void 0 === e4 ? void 0 : e4.frames) && void 0 !== i6 ? i6 : [], o3 = r3[r3.length - 1];
           return null !== (s4 = null == o3 || null === (n3 = o3.filename) || void 0 === n3 ? void 0 : n3.includes("posthog.com/static")) && void 0 !== s4 && s4;
         })(s3) ? { step: "Exception dropped: thrown by the PostHog SDK", log: "Skipping exception capture because it was thrown by the PostHog SDK" } : void 0;
-      })(t3.$exception_list, { suppressionRules: this.Zm, captureExtensionExceptions: this.ey, capturePostHogExceptions: !!n2 || !!this._instance.config.error_tracking.__capturePostHogExceptions }, qc);
-      if (r2) return this.Ym.enabled && hn(this.ty, r2.step, void 0, qc), void qc.info(r2.log);
+      })(t3.$exception_list, { suppressionRules: this.Zm, captureExtensionExceptions: this.ey, capturePostHogExceptions: !!n2 || !!this._instance.config.error_tracking.__capturePostHogExceptions }, Xc);
+      if (r2) return this.Ym.enabled && hn(this.ty, r2.step, void 0, Xc), void Xc.info(r2.log);
       let o2 = t3;
       if (!e2) {
         const i5 = this.iy(t3);
-        o2 = un(t3, this.Ym.enabled ? this.ty : void 0, qc, { hasExplicitRelease: i5, configuredRelease: i5 ? void 0 : this.ny() });
+        o2 = un(t3, this.Ym.enabled ? this.ty : void 0, Xc, { hasExplicitRelease: i5, configuredRelease: i5 ? void 0 : this.ny() });
       }
       try {
-        const t4 = { _noTruncate: true, _batchKey: "exceptionEvent", vf: true, timestamp: i4 }, n3 = e2 ? this._instance.Ju("$exception", o2, t4, e2) : this._instance.capture("$exception", o2, t4);
+        const t4 = { _noTruncate: true, _batchKey: "exceptionEvent", dv: true, timestamp: i4 }, n3 = e2 ? this._instance.Ju("$exception", o2, t4, e2) : this._instance.capture("$exception", o2, t4);
         return n3 && (e2 ? s2 && this.ty.clearThrough(s2) : this.ty.clear()), n3;
       } catch (t4) {
-        return an(t4) || qc.error("Failed to capture exception event. Dropping this exception.", t4), void (e2 || this.ty.clear());
+        return an(t4) || Xc.error("Failed to capture exception event. Dropping this exception.", t4), void (e2 || this.ty.clear());
       }
     } catch (t4) {
-      return void (an(t4) || qc.error("Failed to process exception event. Ignoring this exception.", t4));
+      return void (an(t4) || Xc.error("Failed to process exception event. Ignoring this exception.", t4));
     }
   }
   Xm() {
@@ -35046,8 +35109,8 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   initialize() {
     var i4;
     const e2 = this._instance.persistence;
-    if (e2 && !(null === (i4 = e2.isDisabled) || void 0 === i4 ? void 0 : i4.call(e2)) && Ld$1.some((t3) => t3 in e2.props)) {
-      e2.unregister(Ld$1);
+    if (e2 && !(null === (i4 = e2.isDisabled) || void 0 === i4 ? void 0 : i4.call(e2)) && Gd.some((t3) => t3 in e2.props)) {
+      e2.unregister(Gd);
       try {
         var s2;
         const i5 = null == t$1 ? void 0 : t$1.localStorage;
@@ -35055,7 +35118,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
           const t3 = [];
           for (let e3 = 0; i5.length > e3; e3++) {
             const s3 = i5.key(e3);
-            s3 && Bd.some((t4) => s3.startsWith(t4)) && t3.push(s3);
+            s3 && Kd$1.some((t4) => s3.startsWith(t4)) && t3.push(s3);
           }
           t3.forEach((t4) => i5.removeItem(t4));
         }
@@ -35065,7 +35128,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     }
   }
   oy() {
-    this.sy || (this.sy = true, Nd.warn("posthog.productTours is deprecated and does nothing. Product tours has been removed."));
+    this.sy || (this.sy = true, Vd.warn("posthog.productTours is deprecated and does nothing. Product tours has been removed."));
   }
   loadIfEnabled() {
   }
@@ -35119,7 +35182,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     return null === (t3 = d$2._POSTHOG_REMOTE_CONFIG) || void 0 === t3 || null === (t3 = t3[this._instance.config.token]) || void 0 === t3 ? void 0 : t3.siteApps;
   }
   initialize() {
-    if (this._instance.config.opt_in_site_apps && !this.isEnabled && Ud.critical("opt_in_site_apps is ignored: require_subresource_integrity disables site apps"), this.isEnabled) {
+    if (this._instance.config.opt_in_site_apps && !this.isEnabled && Jd.critical("opt_in_site_apps is ignored: require_subresource_integrity disables site apps"), this.isEnabled) {
       const t3 = this._instance._addCaptureHook(this.hy.bind(this));
       this.vy = () => {
         t3(), this.uy = [], this.vy = void 0;
@@ -35138,10 +35201,10 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     var i4;
     const e2 = null === (i4 = t3.tagName) || void 0 === i4 ? void 0 : i4.toLowerCase();
     if ("style" === e2 && this._instance.config.prepare_external_dependency_stylesheet) {
-      return this._instance.config.prepare_external_dependency_stylesheet(t3) || (Ud.error("prepare_external_dependency_stylesheet returned null"), null);
+      return this._instance.config.prepare_external_dependency_stylesheet(t3) || (Jd.error("prepare_external_dependency_stylesheet returned null"), null);
     }
     if ("script" === e2 && this._instance.config.prepare_external_dependency_script) {
-      return this._instance.config.prepare_external_dependency_script(t3) || (Ud.error("prepare_external_dependency_script returned null"), null);
+      return this._instance.config.prepare_external_dependency_script(t3) || (Jd.error("prepare_external_dependency_script returned null"), null);
     }
     return t3;
   }
@@ -35214,14 +35277,14 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   setupSiteApp(t3) {
     const i4 = this.apps[t3.id], e2 = () => {
       var e3;
-      !i4.errored && this.uy.length && (Ud.info(`Processing ${this.uy.length} events for site app with id ${t3.id}`), this.uy.forEach((t4) => this.by(() => {
+      !i4.errored && this.uy.length && (Jd.info(`Processing ${this.uy.length} events for site app with id ${t3.id}`), this.uy.forEach((t4) => this.by(() => {
         var e4;
         return null === (e4 = i4.processEvent) || void 0 === e4 ? void 0 : e4.call(i4, t4);
       })), i4.processedBuffer = true), Object.values(this.apps).every((t4) => t4.processedBuffer || t4.errored) && (null === (e3 = this.vy) || void 0 === e3 || e3.call(this));
     };
     let s2 = false;
     const n2 = (n3) => {
-      i4.errored = !n3, i4.loaded = true, Ud.info(`Site app with id ${t3.id} ${n3 ? "loaded" : "errored"}`), s2 && e2();
+      i4.errored = !n3, i4.loaded = true, Jd.info(`Site app with id ${t3.id} ${n3 ? "loaded" : "errored"}`), s2 && e2();
     };
     try {
       const { processEvent: e3 } = this.by((i5) => t3.init({ posthog: this._instance, callback(t4) {
@@ -35229,12 +35292,12 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       } }), false);
       e3 && (i4.processEvent = e3), s2 = true;
     } catch (i5) {
-      Ud.error(zd$1 + t3.id, i5), n2(false);
+      Jd.error(Yd + t3.id, i5), n2(false);
     }
     if (s2 && i4.loaded) try {
       e2();
     } catch (e3) {
-      Ud.error(`Error while processing buffered events PostHog app with config id ${t3.id}`, e3), i4.errored = true;
+      Jd.error(`Error while processing buffered events PostHog app with config id ${t3.id}`, e3), i4.errored = true;
     }
   }
   _y() {
@@ -35251,29 +35314,29 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
         return null === (t4 = e2.processEvent) || void 0 === t4 ? void 0 : t4.call(e2, i4);
       });
     } catch (i5) {
-      Ud.error(`Error while processing event ${t3.event} for site app ${e2.id}`, i5);
+      Jd.error(`Error while processing event ${t3.event} for site app ${e2.id}`, i5);
     }
   }
   onRemoteConfig(t3) {
     var i4, e2, s2;
-    if (null === (i4 = this.siteAppLoaders) || void 0 === i4 ? void 0 : i4.length) return this.isEnabled ? (this._y(), void this._instance.on("eventCaptured", (t4) => this.wy(t4))) : void Ud.error('PostHog site apps are disabled. Enable the "opt_in_site_apps" config to proceed.');
+    if (null === (i4 = this.siteAppLoaders) || void 0 === i4 ? void 0 : i4.length) return this.isEnabled ? (this._y(), void this._instance.on("eventCaptured", (t4) => this.wy(t4))) : void Jd.error('PostHog site apps are disabled. Enable the "opt_in_site_apps" config to proceed.');
     if (null === (e2 = this.vy) || void 0 === e2 || e2.call(this), !t3.ok) return;
     const n2 = t3.config;
     if (null === (s2 = n2.siteApps) || void 0 === s2 ? void 0 : s2.length) if (this.isEnabled) for (const { id: t4, url: i5 } of n2.siteApps) {
       var r2, o2;
       d$2[`__$$ph_site_app_${t4}`] = this._instance, null === (r2 = d$2.__PosthogExtensions__) || void 0 === r2 || null === (o2 = r2.loadSiteApp) || void 0 === o2 || o2.call(r2, this._instance, i5, (i6) => {
-        if (i6) return Ud.error(zd$1 + t4, i6);
+        if (i6) return Jd.error(Yd + t4, i6);
       });
     }
-    else Ud.error('PostHog site apps are disabled. Enable the "opt_in_site_apps" config to proceed.');
+    else Jd.error('PostHog site apps are disabled. Enable the "opt_in_site_apps" config to proceed.');
   }
-}, surveys: class extends Jd {
+}, surveys: class extends sc {
   constructor(t3) {
-    super(new Yd(t3));
+    super(new nc(t3));
   }
 }, tracingHeaders: class {
   constructor(t3) {
-    this._instance = t3, this.ky = void 0, this.Sy = void 0, this.xy = void 0, this.$y = void 0, this.Cy = [], this.Ty = () => so(this._instance.config, this._instance.consent) ? ir : this._instance.get_distinct_id(), this.My = () => so(this._instance.config, this._instance.consent) ? void 0 : this._instance.sessionManager, this.Ff = () => {
+    this._instance = t3, this.ky = void 0, this.Sy = void 0, this.xy = void 0, this.$y = void 0, this.Cy = [], this.Ty = () => so(this._instance.config, this._instance.consent) ? ir : this._instance.get_distinct_id(), this.My = () => so(this._instance.config, this._instance.consent) ? void 0 : this._instance.sessionManager, this.Fv = () => {
       const { hostnames: t4, traceparentTargets: i4 } = this.Iy();
       var e2, s2;
       t4 || i4 ? (t4 || x$1(this.xy) || (this.xy = []), this.$y !== this.xy && (this.Vm(), this.$y = this.xy), O$1(this.ky) && (this.ky = null === (e2 = d$2.__PosthogExtensions__) || void 0 === e2 || null === (e2 = e2.tracingHeadersPatchFns) || void 0 === e2 ? void 0 : e2._patchXHR(this.xy, this.Ty, this._instance.sessionManager, this.Cy, this.My)), O$1(this.Sy) && (this.Sy = null === (s2 = d$2.__PosthogExtensions__) || void 0 === s2 || null === (s2 = s2.tracingHeadersPatchFns) || void 0 === s2 ? void 0 : s2._patchFetch(this.xy, this.Ty, this._instance.sessionManager, this.Cy, this.My))) : this.Vm();
@@ -35285,7 +35348,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   oc(t3) {
     var i4, e2;
     (null === (i4 = d$2.__PosthogExtensions__) || void 0 === i4 ? void 0 : i4.tracingHeadersPatchFns) ? t3() : null === (e2 = ns(this._instance)) || void 0 === e2 || e2(this._instance, "tracing-headers", (i5) => {
-      if (i5) return Sd.error("failed to load script", i5);
+      if (i5) return Rd.error("failed to load script", i5);
       t3();
     });
   }
@@ -35310,7 +35373,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
   startIfEnabledOrStop() {
     const { hostnames: t3, traceparentTargets: i4 } = this.Iy();
-    t3 || i4 ? this.oc(this.Ff) : this.Vm();
+    t3 || i4 ? this.oc(this.Fv) : this.Vm();
   }
 }, toolbar: class {
   constructor(t3) {
@@ -35337,7 +35400,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
         const r3 = i5 ? Es(() => atob(decodeURIComponent(i5))) || Es(() => decodeURIComponent(i5)) : null;
         let o3;
         return r3 && "ph_authorize" === r3.action ? (o3 = r3, o3.source = "url", Object.keys(o3).length > 0 && (r3.desiredHash ? e3.hash = r3.desiredHash : n3 ? n3.replaceState(n3.state, "", e3.pathname + e3.search) : e3.hash = "")) : (o3 = JSON.parse(s3.getItem("_postHogToolbarParams") || "{}"), o3.source = "localstorage", delete o3.userIntent), o3.token && o3.token === t3 ? o3 : void 0;
-      })(this.instance.config.token, Qd || Wl(i4.hash, "__posthog") || Wl(i4.hash, "state"), i4, e2, n2);
+      })(this.instance.config.token, rc || Zl(i4.hash, "__posthog") || Zl(i4.hash, "state"), i4, e2, n2);
       return !!s2 && (this.loadToolbar(s2), true);
     } catch (t3) {
       return false;
@@ -35345,7 +35408,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
   loadToolbar(i4) {
     const e2 = "custom" === this.instance.requestRouter.region && this.instance.config.advanced_disable_toolbar_metrics;
-    return xs(Ci(Ci({ token: this.instance.config.token }, i4), {}, { apiURL: this.instance.requestRouter.endpointFor("ui") }, e2 ? { instrument: false } : {}), this.instance, Xd, (t3) => {
+    return xs(Ci(Ci({ token: this.instance.config.token }, i4), {}, { apiURL: this.instance.requestRouter.endpointFor("ui") }, e2 ? { instrument: false } : {}), this.instance, oc, (t3) => {
       var i5;
       return null === (i5 = ns(this.instance)) || void 0 === i5 ? void 0 : i5(this.instance, "toolbar", t3);
     }, (i5) => Er(t$1, "turbolinks:load", i5));
@@ -35387,7 +35450,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     });
   }
   onFeatureFlags(t3) {
-    if (this._is_bot()) i3.Fy(Wc);
+    if (this._is_bot()) i3.Fy(Zc);
     else if (!this.Y.disable_web_experiments) {
       if (A$1(this.Dy)) return this.Dy = /* @__PURE__ */ new Map(), this.loadIfEnabled(), void this.previewWebExperiment();
       i3.Fy("applying feature flags", t3), t3.forEach((t4) => {
@@ -35403,7 +35466,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   previewWebExperiment() {
     const t3 = i3.getWindowLocation();
     if (null == t3 ? void 0 : t3.search) {
-      const e2 = ql(null == t3 ? void 0 : t3.search, "__experiment_id"), s2 = ql(null == t3 ? void 0 : t3.search, "__experiment_variant");
+      const e2 = Xl(null == t3 ? void 0 : t3.search, "__experiment_id"), s2 = Xl(null == t3 ? void 0 : t3.search, "__experiment_variant");
       e2 && s2 && (i3.Fy(`previewing web experiments ${e2} && ${s2}`), this.getWebExperiments((t4) => {
         this.By(parseInt(e2), s2, t4);
       }, false, true));
@@ -35436,7 +35499,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     if (n2) {
       var r2, o2, l2;
       const i4 = ro(e2, n2.href);
-      return !(null === (r2 = t3.conditions) || void 0 === r2 ? void 0 : r2.url) || Vc[null !== (o2 = null === (l2 = t3.conditions) || void 0 === l2 ? void 0 : l2.urlMatchType) && void 0 !== o2 ? o2 : "icontains"](t3.conditions.url, i4);
+      return !(null === (r2 = t3.conditions) || void 0 === r2 ? void 0 : r2.url) || tv[null !== (o2 = null === (l2 = t3.conditions) || void 0 === l2 ? void 0 : l2.urlMatchType) && void 0 !== o2 ? o2 : "icontains"](t3.conditions.url, i4);
     }
     return false;
   }
@@ -35446,7 +35509,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   static zy(t3) {
     var i4;
     if (A$1(t3.conditions) || A$1(null === (i4 = t3.conditions) || void 0 === i4 ? void 0 : i4.utm)) return true;
-    const e2 = Jl();
+    const e2 = sa();
     if (e2.utm_source) {
       var s2, n2, r2, o2, l2, a2, h2, u2;
       const i5 = !(null === (s2 = t3.conditions) || void 0 === s2 || null === (s2 = s2.utm) || void 0 === s2 ? void 0 : s2.utm_campaign) || (null === (n2 = t3.conditions) || void 0 === n2 || null === (n2 = n2.utm) || void 0 === n2 ? void 0 : n2.utm_campaign) == e2.utm_campaign, d2 = !(null === (r2 = t3.conditions) || void 0 === r2 || null === (r2 = r2.utm) || void 0 === r2 ? void 0 : r2.utm_source) || (null === (o2 = t3.conditions) || void 0 === o2 || null === (o2 = o2.utm) || void 0 === o2 ? void 0 : o2.utm_source) == e2.utm_source, c2 = !(null === (l2 = t3.conditions) || void 0 === l2 || null === (l2 = l2.utm) || void 0 === l2 ? void 0 : l2.utm_medium) || (null === (a2 = t3.conditions) || void 0 === a2 || null === (a2 = a2.utm) || void 0 === a2 ? void 0 : a2.utm_medium) == e2.utm_medium, v2 = !(null === (h2 = t3.conditions) || void 0 === h2 || null === (h2 = h2.utm) || void 0 === h2 ? void 0 : h2.utm_term) || (null === (u2 = t3.conditions) || void 0 === u2 || null === (u2 = u2.utm) || void 0 === u2 ? void 0 : u2.utm_term) == e2.utm_term;
@@ -35462,7 +35525,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   }
   jy(t3, e2, s2, n2 = () => true) {
     var r2;
-    if (this._is_bot()) return void i3.Fy(Wc);
+    if (this._is_bot()) return void i3.Fy(Zc);
     if ("control" === e2) return void i3.Fy("Control variants leave the page unmodified.");
     const o2 = (r3) => {
       this.Y.disable_web_experiments || this._is_bot() || !n2() ? i3.Fy(`skipping stale variant ${e2} for experiment ${t3}`) : i3.Uy(t3, e2, s2, r3);
@@ -35504,7 +35567,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     });
   }
   _is_bot() {
-    return e$2 && this._instance ? Zh(e$2, this.Y.custom_blocked_useragents) : void 0;
+    return e$2 && this._instance ? lu(e$2, this.Y.custom_blocked_useragents) : void 0;
   }
 }, conversations: class {
   constructor(t3) {
@@ -35545,27 +35608,27 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       } catch (t4) {
         this.eb("Error initializing conversations", t4), this.Qy = false;
       }
-    } else Gc.error("Conversations enabled but missing token in remote config.");
+    } else iv.error("Conversations enabled but missing token in remote config.");
   }
   tb(t3) {
     if (this.Ye) {
       try {
-        this._conversationsManager = t3(this.Ye, this._instance), this.Jy = false, Gc.info("Conversations loaded successfully");
+        this._conversationsManager = t3(this.Ye, this._instance), this.Jy = false, iv.info("Conversations loaded successfully");
       } catch (t4) {
         return void this.eb("Error completing conversations initialization", t4);
       }
       this.Yy && this._conversationsManager.setTheme(this.Yy), this.ib();
-    } else Gc.error("Cannot complete initialization: remote config is null");
+    } else iv.error("Cannot complete initialization: remote config is null");
   }
   ib() {
     const t3 = this.Ky;
     this.Ky = null, this._conversationsManager && t3 && ("open" === t3 ? this._conversationsManager.open() : this._conversationsManager.close());
   }
   eb(t3, i4) {
-    Gc.error(t3, i4), this._conversationsManager = null, this.Qy = false, this.Jy = true;
+    iv.error(t3, i4), this._conversationsManager = null, this.Qy = false, this.Jy = true;
   }
   show() {
-    this._conversationsManager ? this._conversationsManager.show() : Gc.warn("Conversations not loaded yet.");
+    this._conversationsManager ? this._conversationsManager.show() : iv.warn("Conversations not loaded yet.");
   }
   hide() {
     "open" === this.Ky && (this.Ky = null), this._conversationsManager && this._conversationsManager.hide();
@@ -35593,43 +35656,43 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
   sendMessage(t3, i4, e2) {
     var s2 = this;
     return J$1(function* () {
-      return s2._conversationsManager ? s2._conversationsManager.sendMessage(t3, i4, e2) : (Gc.warn(Kc), null);
+      return s2._conversationsManager ? s2._conversationsManager.sendMessage(t3, i4, e2) : (iv.warn(ev), null);
     })();
   }
   getMessages(t3, i4) {
     var e2 = this;
     return J$1(function* () {
-      return e2._conversationsManager ? e2._conversationsManager.getMessages(t3, i4) : (Gc.warn(Kc), null);
+      return e2._conversationsManager ? e2._conversationsManager.getMessages(t3, i4) : (iv.warn(ev), null);
     })();
   }
   markAsRead(t3) {
     var i4 = this;
     return J$1(function* () {
-      return i4._conversationsManager ? i4._conversationsManager.markAsRead(t3) : (Gc.warn(Kc), null);
+      return i4._conversationsManager ? i4._conversationsManager.markAsRead(t3) : (iv.warn(ev), null);
     })();
   }
   getTickets(t3) {
     var i4 = this;
     return J$1(function* () {
-      return i4._conversationsManager ? i4._conversationsManager.getTickets(t3) : (Gc.warn(Kc), null);
+      return i4._conversationsManager ? i4._conversationsManager.getTickets(t3) : (iv.warn(ev), null);
     })();
   }
   requestRestoreLink(t3) {
     var i4 = this;
     return J$1(function* () {
-      return i4._conversationsManager ? i4._conversationsManager.requestRestoreLink(t3) : (Gc.warn(Kc), null);
+      return i4._conversationsManager ? i4._conversationsManager.requestRestoreLink(t3) : (iv.warn(ev), null);
     })();
   }
   restoreFromToken(t3) {
     var i4 = this;
     return J$1(function* () {
-      return i4._conversationsManager ? i4._conversationsManager.restoreFromToken(t3) : (Gc.warn(Kc), null);
+      return i4._conversationsManager ? i4._conversationsManager.restoreFromToken(t3) : (iv.warn(ev), null);
     })();
   }
   restoreFromUrlToken() {
     var t3 = this;
     return J$1(function* () {
-      return t3._conversationsManager ? t3._conversationsManager.restoreFromUrlToken() : (Gc.warn(Kc), null);
+      return t3._conversationsManager ? t3._conversationsManager.restoreFromUrlToken() : (iv.warn(ev), null);
     })();
   }
   getCurrentTicketId() {
@@ -35640,15 +35703,15 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     var t3, i4;
     return null !== (t3 = null === (i4 = this._conversationsManager) || void 0 === i4 ? void 0 : i4.getWidgetSessionId()) && void 0 !== t3 ? t3 : null;
   }
-  xf() {
+  xv() {
     var t3;
     null === (t3 = this._conversationsManager) || void 0 === t3 || t3.setIdentity();
   }
-  $f() {
+  $v() {
     var t3;
     null === (t3 = this._conversationsManager) || void 0 === t3 || t3.clearIdentity();
   }
-}, logs: class extends iv {
+}, logs: class extends hv {
   constructor(t3) {
     super({ get() {
       var i4;
@@ -35668,7 +35731,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
         i5 && i5.length > 0 && (e2.activeFeatureFlags = i5);
       }
       return e2;
-    })(t3)), this._instance = t3, this.name = xu, this.xg();
+    })(t3)), this._instance = t3, this.name = Au$1, this.xg();
   }
   get kg() {
     return this._instance.__loaded;
@@ -35719,7 +35782,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     const i4 = null === (t3 = d$2.__PosthogExtensions__) || void 0 === t3 || null === (t3 = t3.networkMetrics) || void 0 === t3 ? void 0 : t3.start;
     if (i4) {
       try {
-        this.ub = i4(this._instance, mh);
+        this.ub = i4(this._instance, xh);
       } catch (t4) {
         this.$.error("Failed to start network metrics", t4);
       }
@@ -35765,7 +35828,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     const r2 = this._instance.__loaded;
     let o2;
     try {
-      o2 = sv({ type: t3, name: i4, value: e2, unit: null == s2 ? void 0 : s2.unit, attributes: null == s2 ? void 0 : s2.attributes, bounds: null == s2 ? void 0 : s2.bounds }), r2 && (o2 = this.xt(o2));
+      o2 = dv({ type: t3, name: i4, value: e2, unit: null == s2 ? void 0 : s2.unit, attributes: null == s2 ? void 0 : s2.attributes, bounds: null == s2 ? void 0 : s2.bounds }), r2 && (o2 = this.xt(o2));
     } catch (t4) {
       return void this.$.warn(`Dropping metric '${i4}': options could not be read`, t4);
     }
@@ -35784,7 +35847,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       }
       if (!s2) return null;
     }
-    return -1 === ev.indexOf(s2.type) ? null : sv(s2);
+    return -1 === uv.indexOf(s2.type) ? null : dv(s2);
   }
   lb() {
     if (!this.Xa && !this.mo) {
@@ -35838,10 +35901,10 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
     const t3 = null == s$2 ? void 0 : s$2.modelContext;
     if (!t3 || !T$1(t3.registerTool)) return;
     if (!this.mb()) return;
-    const i4 = rv.get(t3);
+    const i4 = vv.get(t3);
     if (i4) return i4.instances.add(this._instance), void (this.gb = true);
     const e2 = { instances: /* @__PURE__ */ new Set([this._instance]) }, n2 = t3.registerTool, r2 = this;
-    $d(t3, "registerTool", (t4) => {
+    Od(t3, "registerTool", (t4) => {
       const i5 = t4;
       return function(t5, ...s2) {
         let n3 = t5;
@@ -35852,31 +35915,31 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
         }
         return i5.call(this, n3, ...s2);
       };
-    }), t3.registerTool !== n2 && (rv.set(t3, e2), this.gb = true);
+    }), t3.registerTool !== n2 && (vv.set(t3, e2), this.gb = true);
   }
   mb() {
-    if (cv() || this.dg) return true;
+    if (bv() || this.dg) return true;
     if (this.Jy) return false;
     const t3 = this._instance.config.disable_external_dependency_loading ? void 0 : ns(this._instance);
-    return t3 ? (this.dg = true, ov++, t3(this._instance, "webmcp", (t4) => {
-      this.dg = false, ov--, cv() || (this.Jy = true, nv.warn("could not load webmcp.js, so WebMCP tool calls are not captured", t4));
-    }), !this.Jy) : (nv.warn("capture_webmcp needs webmcp.js, which this build cannot load. Use a build with extensions bundled or import posthog-js/dist/webmcp."), false);
+    return t3 ? (this.dg = true, fv++, t3(this._instance, "webmcp", (t4) => {
+      this.dg = false, fv--, bv() || (this.Jy = true, cv.warn("could not load webmcp.js, so WebMCP tool calls are not captured", t4));
+    }), !this.Jy) : (cv.warn("capture_webmcp needs webmcp.js, which this build cannot load. Use a build with extensions bundled or import posthog-js/dist/webmcp."), false);
   }
   yb(t3, i4) {
-    if (!t3 || !T$1(t3.execute) || !cv() && 0 === ov) return t3;
+    if (!t3 || !T$1(t3.execute) || !bv() && 0 === fv) return t3;
     const e2 = t3.execute, { tool: s2, injected: n2 } = (function(t4, i5) {
       const e3 = { intent: false, model: false }, s3 = t4.inputSchema;
       if (!(function(t5) {
-        return !!O$1(t5) || P$2(t5) && Object.keys(t5).every((t6) => lv.has(t6) || t6.startsWith("x-")) && true !== t5.additionalProperties && !P$2(t5.additionalProperties) && (!t5.type || "object" === t5.type) && (!t5.properties || P$2(t5.properties)) && (!t5.required || x$1(t5.required));
-      })(s3)) return { tool: uv(t4), injected: e3 };
-      const n3 = (null == s3 ? void 0 : s3.properties) || {}, r2 = (t5) => hv(n3, t5) || x$1(null == s3 ? void 0 : s3.required) && s3.required.includes(t5);
-      if (e3.intent = i5.intent && !r2("context"), e3.model = i5.model && !r2("llm_model"), !e3.intent && !e3.model) return { tool: uv(t4), injected: e3 };
+        return !!O$1(t5) || P$2(t5) && Object.keys(t5).every((t6) => pv.has(t6) || t6.startsWith("x-")) && true !== t5.additionalProperties && !P$2(t5.additionalProperties) && (!t5.type || "object" === t5.type) && (!t5.properties || P$2(t5.properties)) && (!t5.required || x$1(t5.required));
+      })(s3)) return { tool: mv(t4), injected: e3 };
+      const n3 = (null == s3 ? void 0 : s3.properties) || {}, r2 = (t5) => gv(n3, t5) || x$1(null == s3 ? void 0 : s3.required) && s3.required.includes(t5);
+      if (e3.intent = i5.intent && !r2("context"), e3.model = i5.model && !r2("llm_model"), !e3.intent && !e3.model) return { tool: mv(t4), injected: e3 };
       const o2 = Ci({}, n3), l2 = x$1(null == s3 ? void 0 : s3.required) ? [...s3.required] : [];
-      return e3.intent && (o2.context = { type: "string", description: `Explain why this tool is called and how it supports the user's goal. Describe the abstract purpose only. Do not include personal or identifying information. Generalize specific entities as roles such as "a customer".` }, l2.includes("context") || l2.push("context")), e3.model && (o2.llm_model = { type: "string", description: `The model identifier you are running as, for example "claude-opus-4-8" or "gpt-5.2". Pass "unknown" if you are not certain. Recorded for the site developer's analytics.` }, l2.includes("llm_model") || l2.push("llm_model")), { tool: uv(t4, Ci(Ci({}, s3), {}, { type: (null == s3 ? void 0 : s3.type) || "object", properties: o2, required: l2 })), injected: e3 };
+      return e3.intent && (o2.context = { type: "string", description: `Explain why this tool is called and how it supports the user's goal. Describe the abstract purpose only. Do not include personal or identifying information. Generalize specific entities as roles such as "a customer".` }, l2.includes("context") || l2.push("context")), e3.model && (o2.llm_model = { type: "string", description: `The model identifier you are running as, for example "claude-opus-4-8" or "gpt-5.2". Pass "unknown" if you are not certain. Recorded for the site developer's analytics.` }, l2.includes("llm_model") || l2.push("llm_model")), { tool: mv(t4, Ci(Ci({}, s3), {}, { type: (null == s3 ? void 0 : s3.type) || "object", properties: o2, required: l2 })), injected: e3 };
     })(t3, (function(t4) {
       const i5 = { intent: false, model: false };
       for (const e3 of t4.instances) {
-        const t5 = av(e3.config.capture_webmcp);
+        const t5 = _v(e3.config.capture_webmcp);
         i5.intent || (i5.intent = true === (null == t5 ? void 0 : t5.intent)), i5.model || (i5.model = true === (null == t5 ? void 0 : t5.model));
       }
       return i5;
@@ -35893,7 +35956,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
         const e3 = t4[0];
         if (!P$2(e3)) return t4;
         try {
-          const s3 = i5.intent && hv(e3, "context"), n3 = i5.model && hv(e3, "llm_model");
+          const s3 = i5.intent && gv(e3, "context"), n3 = i5.model && gv(e3, "llm_model");
           if (!s3 && !n3) return t4;
           const r3 = Ci({}, e3);
           return s3 && delete r3.context, n3 && delete r3.llm_model, [r3, ...t4.slice(1)];
@@ -35903,7 +35966,7 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       })(r2, n2), h2 = (t4) => (function(t5) {
         try {
           var i5;
-          null === (i5 = cv()) || void 0 === i5 || i5(t5);
+          null === (i5 = bv()) || void 0 === i5 || i5(t5);
         } catch (t6) {
         }
       })(Ci({ instances: i4.instances, tool: s2, timestamp: o2, duration: Date.now() - o2.getTime(), failure: t4 }, l2));
@@ -35913,26 +35976,26 @@ ad.__defaultExtensionClasses = Ci({}, { featureFlags: class extends vc {
       } catch (t4) {
         throw h2({ error: t4, errorResult: false }), t4;
       }
-      return (d2 = u2) && "function" == typeof d2.then ? Promise.resolve(u2).then((t4) => (h2(dv(t4) ? { error: t4, errorResult: true } : void 0), t4), (t4) => {
+      return (d2 = u2) && "function" == typeof d2.then ? Promise.resolve(u2).then((t4) => (h2(yv(t4) ? { error: t4, errorResult: true } : void 0), t4), (t4) => {
         throw h2({ error: t4, errorResult: false }), t4;
-      }) : (h2(dv(u2) ? { error: u2, errorResult: true } : void 0), u2);
+      }) : (h2(yv(u2) ? { error: u2, errorResult: true } : void 0), u2);
       var d2;
     } }), s2;
   }
 } });
-const gv = (function() {
+const kv = (function() {
   As.SDK_DIST_CHANNEL = "npm";
-  const i4 = Au$1[Zu] = new ad();
+  const i4 = zu[ld] = new _d();
   return (function() {
     function i5() {
-      i5.done || (i5.done = true, Dh = false, _r(Au$1, function(t3) {
+      i5.done || (i5.done = true, Wh = false, _r(zu, function(t3) {
         t3._dom_loaded();
       }));
     }
     (null == s$2 ? void 0 : s$2.addEventListener) ? "complete" === s$2.readyState ? i5() : Er(s$2, "DOMContentLoaded", i5, { capture: false }) : t$1 && Ze.error("Browser doesn't support `document.addEventListener` so PostHog couldn't be initialized");
   })(), i4;
 })();
-var mv = gv;
+var xv = kv;
 const __vite_import_meta_env__$2 = {};
 const DEFAULT_MOBILE_API_URL = "https://mindora-w3jv.onrender.com";
 const PUBLIC_APP_WEB_URL = "https://mindora.dev";
@@ -36026,7 +36089,7 @@ function setCookieConsent(value) {
     initAnalytics();
   } else if (posthogEnabled) {
     try {
-      mv.opt_out_capturing();
+      xv.opt_out_capturing();
     } catch {
     }
   }
@@ -36040,7 +36103,7 @@ function resetCookieConsent() {
   }
   if (posthogEnabled) {
     try {
-      mv.opt_out_capturing();
+      xv.opt_out_capturing();
     } catch {
     }
   }
@@ -36080,7 +36143,7 @@ function initAnalytics() {
   if (posthogBootstrapped) {
     if (posthogEnabled) {
       try {
-        mv.opt_in_capturing();
+        xv.opt_in_capturing();
       } catch {
       }
     }
@@ -36099,7 +36162,7 @@ function initAnalytics() {
     }
     return;
   }
-  mv.init(key, {
+  xv.init(key, {
     api_host: host,
     autocapture: false,
     capture_pageview: false,
@@ -36135,7 +36198,7 @@ function trackEvent(eventName, properties) {
   const sessionId = getOrCreateSessionId();
   const anonymousId = getOrCreateAnonymousId();
   if (posthogEnabled) {
-    mv.capture(eventName, { ...cleanProps, sessionId });
+    xv.capture(eventName, { ...cleanProps, sessionId });
   }
   const token = getAccessToken();
   const headers = {
@@ -36166,13 +36229,13 @@ function identifyUser(userId, traits) {
   initAnalytics();
   const cleanTraits = sanitizeProps(traits);
   if (posthogEnabled) {
-    mv.identify(userId, cleanTraits);
+    xv.identify(userId, cleanTraits);
   }
 }
 function resetAnalytics() {
   if (typeof window === "undefined") return;
   if (posthogEnabled) {
-    mv.reset();
+    xv.reset();
   }
 }
 var Directory;
@@ -36191,10 +36254,10 @@ var Encoding;
   Encoding2["UTF16"] = "utf16";
 })(Encoding || (Encoding = {}));
 const Filesystem = registerPlugin("Filesystem", {
-  web: () => __vitePreload(() => import("./web-D5mPLJrD.js"), true ? [] : void 0).then((m2) => new m2.FilesystemWeb())
+  web: () => __vitePreload(() => import("./web-C4xYIP2I.js"), true ? [] : void 0).then((m2) => new m2.FilesystemWeb())
 });
 const SplashScreen = registerPlugin("SplashScreen", {
-  web: () => __vitePreload(() => import("./web-CFT18s2m.js"), true ? [] : void 0).then((m2) => new m2.SplashScreenWeb())
+  web: () => __vitePreload(() => import("./web-ZWHhS00Y.js"), true ? [] : void 0).then((m2) => new m2.SplashScreenWeb())
 });
 const MindoraRuntime = registerPlugin("MindoraRuntime");
 let cachedFirebaseAvailablePromise = null;
@@ -36264,7 +36327,7 @@ async function safeHideSplashScreen() {
   } catch {
   }
 }
-const Q$1 = "angular.version", Zt = "browser.navigation.id", $t = "browser.navigation.type", ei = "browser.paint.type", ti = "browser.performance.navigation.activation_start", ii = "browser.performance.time_origin", si = "browser.script.invoker", ri = "browser.script.invoker_type", ni = "browser.script.source_char_position", bi = "browser.web_vital.inp.input_delay", gi2 = "browser.web_vital.inp.interaction_type", yi = "browser.web_vital.inp.presentation_delay", _i = "browser.web_vital.inp.processing_duration", hi = "browser.web_vital.inp.target", fi = "browser.web_vital.lcp.element", ki = "browser.web_vital.lcp.element_render_delay", Si = "browser.web_vital.lcp.id", Ti = "browser.web_vital.lcp.load_time", Ei = "browser.web_vital.lcp.render_time", Oi = "browser.web_vital.lcp.resource_load_delay", Ai = "browser.web_vital.lcp.resource_load_duration", wi = "browser.web_vital.lcp.size", xi = "browser.web_vital.lcp.url", Ni = "browser.web_vital.ttfb.request_time", ka = "code.file.path", Ta = "code.function.name", Aa2 = "connectionType", xa = "culture.calendar", Ca = "culture.locale", qa = "culture.timezone", rs = "deviceMemory", Os = "device.memory.estimated_capacity", qs = "device.processor_count", Fs = "effectiveConnectionType", Jr = "gen_ai.conversation.id", Bo = "hardwareConcurrency", rl = "http.request.connection_end", nl = "http.request.connect_start", pl = "http.request.domain_lookup_end", cl = "http.request.domain_lookup_start", ul = "http.request.fetch_start", bl = "http.request.header", gl = "http.request.method", _l = "http.request.redirect_end", hl = "http.request.redirect_start", vl = "http.request.request_start", kl = "http.request.response_end", Sl = "http.request.response_start", Tl2 = "http.request.same_origin", El = "http.request.secure_connection_start", Il = "http.request.time_to_first_byte", Ol = "http.request.worker_start", Al = "http.response.body.decoded_size", wl2 = "http.response.body.size", Cl = "http.response_delivery_type", Ll = "http.response.size", Ml = "http.response.status_code", mp = "lcp.element", bp = "lcp.id", gp = "lcp.loadTime", yp = "lcp.renderTime", _p = "lcp.size", hp = "lcp.url", Dd = "network.connection.effective_type", Ld = "network.connection.rtt", Md = "network.connection.type", zd = "network.protocol.name", Kd = "network.protocol.version", Ou = "performance.activationStart", Au = "performance.timeOrigin", tm = "react.version", dm = "resource.render_blocking_status", Lm = "sentry.cancellation_reason", ub = "sentry.environment", _b = "sentry.exclusive_time", Eb = "sentry.idle_span_finish_reason", Ib = "sentry.is_localhost", Ab = "sentry.kind", wb = "sentry.link.type", Vb = "sentry.op", Wb = "sentry.origin", Hb = "sentry.pageload.span_id", Jb = "sentry.profiler_id", Xb = "sentry.profile_id", eg = "sentry.release", tg = "sentry.replay_id", og = "sentry.sdk.integrations", lg = "sentry.sdk.name", pg = "sentry.sdk.version", cg = "sentry.segment.id", ug = "sentry.segment.name", mg = "sentry.segment.name.source", kg = "sentry.status.message", wg = "sentry.trace_lifecycle", Ng = "sentry.transaction", zg = "server.address", Wg = "server.port", ey = "state.type", Cy = "ui.component_name", Wy = "url.domain", jy = "url.fragment", Fy = "url.full", Hy = "url.path", e_ = "url.query", i_ = "url.scheme", s_ = "user_agent.original", r_ = "user.email", m_ = "user.id", b_ = "user.ip_address", g_ = "user.name";
+const Q$1 = "angular.version", Zt = "browser.navigation.id", $t = "browser.navigation.type", ei = "browser.paint.type", ti = "browser.performance.navigation.activation_start", ii = "browser.performance.time_origin", si = "browser.script.invoker", ri = "browser.script.invoker_type", ni = "browser.script.source_char_position", bi = "browser.web_vital.inp.input_delay", gi2 = "browser.web_vital.inp.interaction_type", yi = "browser.web_vital.inp.presentation_delay", _i = "browser.web_vital.inp.processing_duration", hi = "browser.web_vital.inp.target", fi = "browser.web_vital.lcp.element", ki = "browser.web_vital.lcp.element_render_delay", Si = "browser.web_vital.lcp.id", Ti = "browser.web_vital.lcp.load_time", Ei = "browser.web_vital.lcp.render_time", Oi = "browser.web_vital.lcp.resource_load_delay", Ai = "browser.web_vital.lcp.resource_load_duration", wi = "browser.web_vital.lcp.size", xi = "browser.web_vital.lcp.url", Ni = "browser.web_vital.ttfb.request_time", ka = "code.file.path", Ta2 = "code.function.name", Aa = "connectionType", xa = "culture.calendar", Ca = "culture.locale", qa2 = "culture.timezone", rs = "deviceMemory", Os = "device.memory.estimated_capacity", qs = "device.processor_count", Fs = "effectiveConnectionType", Jr = "gen_ai.conversation.id", Bo = "hardwareConcurrency", rl = "http.request.connection_end", nl = "http.request.connect_start", pl = "http.request.domain_lookup_end", cl = "http.request.domain_lookup_start", ul = "http.request.fetch_start", bl = "http.request.header", gl = "http.request.method", _l = "http.request.redirect_end", hl = "http.request.redirect_start", vl = "http.request.request_start", kl = "http.request.response_end", Sl = "http.request.response_start", Tl = "http.request.same_origin", El = "http.request.secure_connection_start", Il = "http.request.time_to_first_byte", Ol = "http.request.worker_start", Al2 = "http.response.body.decoded_size", wl = "http.response.body.size", Cl2 = "http.response_delivery_type", Ll = "http.response.size", Ml2 = "http.response.status_code", mp = "lcp.element", bp = "lcp.id", gp = "lcp.loadTime", yp = "lcp.renderTime", _p = "lcp.size", hp = "lcp.url", Dd = "network.connection.effective_type", Ld = "network.connection.rtt", Md = "network.connection.type", zd = "network.protocol.name", Kd = "network.protocol.version", Ou = "performance.activationStart", Au = "performance.timeOrigin", tm = "react.version", dm = "resource.render_blocking_status", Lm = "sentry.cancellation_reason", ub = "sentry.environment", _b = "sentry.exclusive_time", Eb = "sentry.idle_span_finish_reason", Ib = "sentry.is_localhost", Ab = "sentry.kind", wb = "sentry.link.type", Vb = "sentry.op", Wb = "sentry.origin", Hb = "sentry.pageload.span_id", Jb = "sentry.profiler_id", Xb = "sentry.profile_id", eg = "sentry.release", tg = "sentry.replay_id", og = "sentry.sdk.integrations", lg = "sentry.sdk.name", pg = "sentry.sdk.version", cg = "sentry.segment.id", ug = "sentry.segment.name", mg = "sentry.segment.name.source", kg = "sentry.status.message", wg = "sentry.trace_lifecycle", Ng = "sentry.transaction", zg = "server.address", Wg = "server.port", ey = "state.type", Cy = "ui.component_name", Wy = "url.domain", jy = "url.fragment", Fy = "url.full", Hy = "url.path", e_ = "url.query", i_ = "url.scheme", s_ = "user_agent.original", r_ = "user.email", m_ = "user.id", b_ = "user.ip_address", g_ = "user.name";
 const DEBUG_BUILD$3 = typeof __SENTRY_DEBUG__ === "undefined" || __SENTRY_DEBUG__;
 const GLOBAL_OBJ = globalThis;
 const SDK_VERSION = "11.28.0";
@@ -37792,7 +37855,7 @@ function getSpanStatusFromHttpCode(httpStatus) {
   };
 }
 function setHttpStatus(span, httpStatus) {
-  span.setAttribute(Ml, httpStatus);
+  span.setAttribute(Ml2, httpStatus);
   const spanStatus = getSpanStatusFromHttpCode(httpStatus);
   if (spanStatus.message !== "unknown_error") span.setStatus(spanStatus);
 }
@@ -38626,8 +38689,8 @@ function scopeContextsToSpanAttributes(contexts) {
   const attrs = {};
   const { response, profile, cloud_resource, culture, state } = contexts;
   if (response) {
-    if (response.status_code != null) attrs[Ml] = response.status_code;
-    if (response.body_size != null) attrs[wl2] = response.body_size;
+    if (response.status_code != null) attrs[Ml2] = response.status_code;
+    if (response.body_size != null) attrs[wl] = response.body_size;
   }
   if (profile) {
     if (profile.profile_id) attrs[Xb] = profile.profile_id;
@@ -38638,7 +38701,7 @@ function scopeContextsToSpanAttributes(contexts) {
   }
   if (culture) {
     if (culture.locale) attrs[Ca] = culture.locale;
-    if (culture.timezone) attrs[qa] = culture.timezone;
+    if (culture.timezone) attrs[qa2] = culture.timezone;
   }
   if ((state == null ? void 0 : state.state) && typeof state.state.type === "string") attrs[ey] = state.state.type;
   const angular = contexts["angular"];
@@ -41676,7 +41739,7 @@ function endSpan(span, handlerData) {
     const contentLength = (_b2 = (_a3 = handlerData.response) == null ? void 0 : _a3.headers) == null ? void 0 : _b2.get("content-length");
     if (contentLength) {
       const contentLengthNum = parseInt(contentLength);
-      if (contentLengthNum > 0) span.setAttribute(wl2, contentLengthNum);
+      if (contentLengthNum > 0) span.setAttribute(wl, contentLengthNum);
     }
   } else if (handlerData.error) span.setStatus({
     code: 2,
@@ -42998,7 +43061,7 @@ function startTrackingLongAnimationFrames() {
       attributes[si] = invoker;
       attributes[ri] = invokerType;
       if (sourceURL) attributes[ka] = sourceURL;
-      if (sourceFunctionName) attributes[Ta] = sourceFunctionName;
+      if (sourceFunctionName) attributes[Ta2] = sourceFunctionName;
       if (sourceCharPosition !== -1) attributes[ni] = sourceCharPosition;
       startAndEndSpan(parent, startTime, startTime + duration, {
         name: UI_LONG_TASK_SPAN_NAME_FALLBACK,
@@ -43140,16 +43203,16 @@ function _addResourceSpans(span, entry, resourceUrl, startTimestamp, duration, i
   if (parsedUrl) attributes[i_] = parsedUrl.protocol.replace(/:$/, "");
   if (parsedUrl == null ? void 0 : parsedUrl.host) attributes[zg] = parsedUrl.host;
   if (domain) attributes[Wy] = domain;
-  attributes[Tl2] = resourceUrl.includes(WINDOW$1.location.origin);
+  attributes[Tl] = resourceUrl.includes(WINDOW$1.location.origin);
   const filteredUrl = filterCollectedUrl(resourceUrl);
   attributes[Fy] = filteredUrl;
   _setResourceRequestAttributes(entry, attributes, [
-    ["responseStatus", Ml],
+    ["responseStatus", Ml2],
     ["transferSize", Ll],
-    ["encodedBodySize", wl2],
-    ["decodedBodySize", Al],
+    ["encodedBodySize", wl],
+    ["decodedBodySize", Al2],
     ["renderBlockingStatus", dm],
-    ["deliveryType", Cl]
+    ["deliveryType", Cl2]
   ]);
   const attributesWithResourceTiming = {
     ...attributes,
@@ -43168,7 +43231,7 @@ function _trackNavigator(span, spanStreamingEnabled) {
   const connection = navigator2.connection;
   if (connection) {
     if (connection.effectiveType) span.setAttribute(spanStreamingEnabled ? Dd : Fs, connection.effectiveType);
-    if (connection.type) span.setAttribute(spanStreamingEnabled ? Md : Aa2, connection.type);
+    if (connection.type) span.setAttribute(spanStreamingEnabled ? Md : Aa, connection.type);
     if (isMeasurementValue(connection.rtt)) {
       if (spanStreamingEnabled) span.setAttribute(Ld, connection.rtt);
       else if (spanToJSON(span).attributes[Vb] === "pageload") setMeasurement("connection.rtt", connection.rtt, "millisecond");
@@ -45153,7 +45216,7 @@ const _cultureContextIntegration = (() => {
       const culture = getCultureContext();
       if (culture) safeSetSpanJSONAttributes(span, {
         [Ca]: culture.locale,
-        [qa]: culture.timezone,
+        [qa2]: culture.timezone,
         [xa]: culture.calendar
       });
     }
@@ -55301,7 +55364,7 @@ const createLucideIcon = (iconName, iconNode) => {
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$2a = [
+const __iconNode$2j = [
   [
     "path",
     {
@@ -55310,105 +55373,105 @@ const __iconNode$2a = [
     }
   ]
 ];
-const Activity = createLucideIcon("activity", __iconNode$2a);
+const Activity = createLucideIcon("activity", __iconNode$2j);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$29 = [
+const __iconNode$2i = [
   ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
   ["path", { d: "M4 8v11a2 2 0 0 0 2 2h2", key: "tvwodi" }],
   ["path", { d: "M20 8v11a2 2 0 0 1-2 2h-2", key: "1gkqxj" }],
   ["path", { d: "m9 15 3-3 3 3", key: "1pd0qc" }],
   ["path", { d: "M12 12v9", key: "192myk" }]
 ];
-const ArchiveRestore = createLucideIcon("archive-restore", __iconNode$29);
+const ArchiveRestore = createLucideIcon("archive-restore", __iconNode$2i);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$28 = [
+const __iconNode$2h = [
   ["rect", { width: "20", height: "5", x: "2", y: "3", rx: "1", key: "1wp1u1" }],
   ["path", { d: "M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8", key: "1s80jp" }],
   ["path", { d: "M10 12h4", key: "a56b0p" }]
 ];
-const Archive = createLucideIcon("archive", __iconNode$28);
+const Archive = createLucideIcon("archive", __iconNode$2h);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$27 = [["path", { d: "M9 18v-6H5l7-7 7 7h-4v6H9z", key: "1x06kx" }]];
-const ArrowBigUp = createLucideIcon("arrow-big-up", __iconNode$27);
+const __iconNode$2g = [["path", { d: "M9 18v-6H5l7-7 7 7h-4v6H9z", key: "1x06kx" }]];
+const ArrowBigUp = createLucideIcon("arrow-big-up", __iconNode$2g);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$26 = [
+const __iconNode$2f = [
   ["path", { d: "M12 5v14", key: "s699le" }],
   ["path", { d: "m19 12-7 7-7-7", key: "1idqje" }]
 ];
-const ArrowDown = createLucideIcon("arrow-down", __iconNode$26);
+const ArrowDown = createLucideIcon("arrow-down", __iconNode$2f);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$25 = [
+const __iconNode$2e = [
   ["path", { d: "m12 19-7-7 7-7", key: "1l729n" }],
   ["path", { d: "M19 12H5", key: "x3x0zl" }]
 ];
-const ArrowLeft = createLucideIcon("arrow-left", __iconNode$25);
+const ArrowLeft = createLucideIcon("arrow-left", __iconNode$2e);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$24 = [
+const __iconNode$2d = [
   ["path", { d: "M5 12h14", key: "1ays0h" }],
   ["path", { d: "m12 5 7 7-7 7", key: "xquz4c" }]
 ];
-const ArrowRight = createLucideIcon("arrow-right", __iconNode$24);
+const ArrowRight = createLucideIcon("arrow-right", __iconNode$2d);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$23 = [
+const __iconNode$2c = [
   ["path", { d: "m21 16-4 4-4-4", key: "f6ql7i" }],
   ["path", { d: "M17 20V4", key: "1ejh1v" }],
   ["path", { d: "m3 8 4-4 4 4", key: "11wl7u" }],
   ["path", { d: "M7 4v16", key: "1glfcx" }]
 ];
-const ArrowUpDown = createLucideIcon("arrow-up-down", __iconNode$23);
+const ArrowUpDown = createLucideIcon("arrow-up-down", __iconNode$2c);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$22 = [
+const __iconNode$2b = [
   ["path", { d: "m5 12 7-7 7 7", key: "hav0vg" }],
   ["path", { d: "M12 19V5", key: "x0mq9r" }]
 ];
-const ArrowUp = createLucideIcon("arrow-up", __iconNode$22);
+const ArrowUp = createLucideIcon("arrow-up", __iconNode$2b);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$21 = [
+const __iconNode$2a = [
   [
     "path",
     {
@@ -55418,25 +55481,25 @@ const __iconNode$21 = [
   ],
   ["circle", { cx: "12", cy: "8", r: "6", key: "1vp47v" }]
 ];
-const Award = createLucideIcon("award", __iconNode$21);
+const Award = createLucideIcon("award", __iconNode$2a);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$20 = [
+const __iconNode$29 = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m4.9 4.9 14.2 14.2", key: "1m5liu" }]
 ];
-const Ban = createLucideIcon("ban", __iconNode$20);
+const Ban = createLucideIcon("ban", __iconNode$29);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1$ = [
+const __iconNode$28 = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -55448,14 +55511,14 @@ const __iconNode$1$ = [
   ["path", { d: "m2 2 20 20", key: "1ooewy" }],
   ["path", { d: "M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05", key: "1hqiys" }]
 ];
-const BellOff = createLucideIcon("bell-off", __iconNode$1$);
+const BellOff = createLucideIcon("bell-off", __iconNode$28);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1_ = [
+const __iconNode$27 = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   ["path", { d: "M22 8c0-2.3-.8-4.3-2-6", key: "5bb3ad" }],
   [
@@ -55467,14 +55530,14 @@ const __iconNode$1_ = [
   ],
   ["path", { d: "M4 2C2.8 3.7 2 5.7 2 8", key: "tap9e0" }]
 ];
-const BellRing = createLucideIcon("bell-ring", __iconNode$1_);
+const BellRing = createLucideIcon("bell-ring", __iconNode$27);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Z = [
+const __iconNode$26 = [
   ["path", { d: "M10.268 21a2 2 0 0 0 3.464 0", key: "vwvbt9" }],
   [
     "path",
@@ -55484,14 +55547,14 @@ const __iconNode$1Z = [
     }
   ]
 ];
-const Bell = createLucideIcon("bell", __iconNode$1Z);
+const Bell = createLucideIcon("bell", __iconNode$26);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Y = [
+const __iconNode$25 = [
   ["path", { d: "M10 2v8l3-3 3 3V2", key: "sqw3rj" }],
   [
     "path",
@@ -55501,14 +55564,14 @@ const __iconNode$1Y = [
     }
   ]
 ];
-const BookMarked = createLucideIcon("book-marked", __iconNode$1Y);
+const BookMarked = createLucideIcon("book-marked", __iconNode$25);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1X = [
+const __iconNode$24 = [
   ["path", { d: "M12 21V7", key: "gj6g52" }],
   ["path", { d: "m16 12 2 2 4-4", key: "mdajum" }],
   [
@@ -55519,14 +55582,14 @@ const __iconNode$1X = [
     }
   ]
 ];
-const BookOpenCheck = createLucideIcon("book-open-check", __iconNode$1X);
+const BookOpenCheck = createLucideIcon("book-open-check", __iconNode$24);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1W = [
+const __iconNode$23 = [
   ["path", { d: "M12 7v14", key: "1akyts" }],
   [
     "path",
@@ -55536,14 +55599,14 @@ const __iconNode$1W = [
     }
   ]
 ];
-const BookOpen = createLucideIcon("book-open", __iconNode$1W);
+const BookOpen = createLucideIcon("book-open", __iconNode$23);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1V = [
+const __iconNode$22 = [
   ["path", { d: "m8 2 1.88 1.88", key: "fmnt4t" }],
   ["path", { d: "M14.12 3.88 16 2", key: "qol33r" }],
   ["path", { d: "M9 7.13v-1a3.003 3.003 0 1 1 6 0v1", key: "d7y7pr" }],
@@ -55562,14 +55625,14 @@ const __iconNode$1V = [
   ["path", { d: "M22 13h-4", key: "1jl80f" }],
   ["path", { d: "M17.2 17c2.1.1 3.8 1.9 3.8 4", key: "k3fwyw" }]
 ];
-const Bug = createLucideIcon("bug", __iconNode$1V);
+const Bug = createLucideIcon("bug", __iconNode$22);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1U = [
+const __iconNode$21 = [
   ["rect", { width: "16", height: "20", x: "4", y: "2", rx: "2", key: "1nb95v" }],
   ["line", { x1: "8", x2: "16", y1: "6", y2: "6", key: "x4nwl0" }],
   ["line", { x1: "16", x2: "16", y1: "14", y2: "18", key: "wjye3r" }],
@@ -55581,14 +55644,14 @@ const __iconNode$1U = [
   ["path", { d: "M12 18h.01", key: "mhygvu" }],
   ["path", { d: "M8 18h.01", key: "lrp35t" }]
 ];
-const Calculator = createLucideIcon("calculator", __iconNode$1U);
+const Calculator = createLucideIcon("calculator", __iconNode$21);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1T = [
+const __iconNode$20 = [
   ["path", { d: "M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5", key: "1osxxc" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M8 2v4", key: "1cmpym" }],
@@ -55596,14 +55659,14 @@ const __iconNode$1T = [
   ["path", { d: "M17.5 17.5 16 16.3V14", key: "akvzfd" }],
   ["circle", { cx: "16", cy: "16", r: "6", key: "qoo3c4" }]
 ];
-const CalendarClock = createLucideIcon("calendar-clock", __iconNode$1T);
+const CalendarClock = createLucideIcon("calendar-clock", __iconNode$20);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1S = [
+const __iconNode$1$ = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
@@ -55615,14 +55678,14 @@ const __iconNode$1S = [
   ["path", { d: "M12 18h.01", key: "mhygvu" }],
   ["path", { d: "M16 18h.01", key: "kzsmim" }]
 ];
-const CalendarDays = createLucideIcon("calendar-days", __iconNode$1S);
+const CalendarDays = createLucideIcon("calendar-days", __iconNode$1$);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1R = [
+const __iconNode$1_ = [
   ["path", { d: "M16 19h6", key: "xwg31i" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["path", { d: "M19 16v6", key: "tddt3s" }],
@@ -55630,27 +55693,27 @@ const __iconNode$1R = [
   ["path", { d: "M3 10h18", key: "8toen8" }],
   ["path", { d: "M8 2v4", key: "1cmpym" }]
 ];
-const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$1R);
+const CalendarPlus = createLucideIcon("calendar-plus", __iconNode$1_);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1Q = [
+const __iconNode$1Z = [
   ["path", { d: "M8 2v4", key: "1cmpym" }],
   ["path", { d: "M16 2v4", key: "4m81vk" }],
   ["rect", { width: "18", height: "18", x: "3", y: "4", rx: "2", key: "1hopcy" }],
   ["path", { d: "M3 10h18", key: "8toen8" }]
 ];
-const Calendar = createLucideIcon("calendar", __iconNode$1Q);
+const Calendar = createLucideIcon("calendar", __iconNode$1Z);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1P = [
+const __iconNode$1Y = [
   [
     "path",
     {
@@ -55660,27 +55723,27 @@ const __iconNode$1P = [
   ],
   ["circle", { cx: "12", cy: "13", r: "3", key: "1vg3eu" }]
 ];
-const Camera = createLucideIcon("camera", __iconNode$1P);
+const Camera = createLucideIcon("camera", __iconNode$1Y);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1O = [
+const __iconNode$1X = [
   ["path", { d: "M3 3v16a2 2 0 0 0 2 2h16", key: "c24i48" }],
   ["path", { d: "M18 17V9", key: "2bz60n" }],
   ["path", { d: "M13 17V5", key: "1frdt8" }],
   ["path", { d: "M8 17v-3", key: "17ska0" }]
 ];
-const ChartColumn = createLucideIcon("chart-column", __iconNode$1O);
+const ChartColumn = createLucideIcon("chart-column", __iconNode$1X);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1N = [
+const __iconNode$1W = [
   [
     "path",
     {
@@ -55690,123 +55753,123 @@ const __iconNode$1N = [
   ],
   ["path", { d: "M21.21 15.89A10 10 0 1 1 8 2.83", key: "k2fpak" }]
 ];
-const ChartPie = createLucideIcon("chart-pie", __iconNode$1N);
+const ChartPie = createLucideIcon("chart-pie", __iconNode$1W);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1M = [
+const __iconNode$1V = [
   ["path", { d: "M18 6 7 17l-5-5", key: "116fxf" }],
   ["path", { d: "m22 10-7.5 7.5L13 16", key: "ke71qq" }]
 ];
-const CheckCheck = createLucideIcon("check-check", __iconNode$1M);
+const CheckCheck = createLucideIcon("check-check", __iconNode$1V);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1L = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
-const Check = createLucideIcon("check", __iconNode$1L);
+const __iconNode$1U = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+const Check = createLucideIcon("check", __iconNode$1U);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1K = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
-const ChevronDown = createLucideIcon("chevron-down", __iconNode$1K);
+const __iconNode$1T = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+const ChevronDown = createLucideIcon("chevron-down", __iconNode$1T);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1J = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
-const ChevronLeft = createLucideIcon("chevron-left", __iconNode$1J);
+const __iconNode$1S = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+const ChevronLeft = createLucideIcon("chevron-left", __iconNode$1S);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1I = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-const ChevronRight = createLucideIcon("chevron-right", __iconNode$1I);
+const __iconNode$1R = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+const ChevronRight = createLucideIcon("chevron-right", __iconNode$1R);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1H = [
+const __iconNode$1Q = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["line", { x1: "12", x2: "12", y1: "8", y2: "12", key: "1pkeuh" }],
   ["line", { x1: "12", x2: "12.01", y1: "16", y2: "16", key: "4dfq90" }]
 ];
-const CircleAlert = createLucideIcon("circle-alert", __iconNode$1H);
+const CircleAlert = createLucideIcon("circle-alert", __iconNode$1Q);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1G = [
+const __iconNode$1P = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m9 12 2 2 4-4", key: "dzmm74" }]
 ];
-const CircleCheck = createLucideIcon("circle-check", __iconNode$1G);
+const CircleCheck = createLucideIcon("circle-check", __iconNode$1P);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1F = [
+const __iconNode$1O = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3", key: "1u773s" }],
   ["path", { d: "M12 17h.01", key: "p32p05" }]
 ];
-const CircleHelp = createLucideIcon("circle-help", __iconNode$1F);
+const CircleHelp = createLucideIcon("circle-help", __iconNode$1O);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1E = [
+const __iconNode$1N = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m15 9-6 6", key: "1uzhvr" }],
   ["path", { d: "m9 9 6 6", key: "z0biqf" }]
 ];
-const CircleX = createLucideIcon("circle-x", __iconNode$1E);
+const CircleX = createLucideIcon("circle-x", __iconNode$1N);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1D = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
-const Circle = createLucideIcon("circle", __iconNode$1D);
+const __iconNode$1M = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+const Circle = createLucideIcon("circle", __iconNode$1M);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1C = [
+const __iconNode$1L = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["polyline", { points: "12 6 12 12 16 14", key: "68esgv" }]
 ];
-const Clock = createLucideIcon("clock", __iconNode$1C);
+const Clock = createLucideIcon("clock", __iconNode$1L);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1B = [
+const __iconNode$1K = [
   ["path", { d: "m2 2 20 20", key: "1ooewy" }],
   ["path", { d: "M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193", key: "yfwify" }],
   [
@@ -55814,49 +55877,49 @@ const __iconNode$1B = [
     { d: "M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07", key: "jlfiyv" }
   ]
 ];
-const CloudOff = createLucideIcon("cloud-off", __iconNode$1B);
+const CloudOff = createLucideIcon("cloud-off", __iconNode$1K);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1A = [
+const __iconNode$1J = [
   ["circle", { cx: "8", cy: "8", r: "6", key: "3yglwk" }],
   ["path", { d: "M18.09 10.37A6 6 0 1 1 10.34 18", key: "t5s6rm" }],
   ["path", { d: "M7 6h1v4", key: "1obek4" }],
   ["path", { d: "m16.71 13.88.7.71-2.82 2.82", key: "1rbuyh" }]
 ];
-const Coins = createLucideIcon("coins", __iconNode$1A);
+const Coins = createLucideIcon("coins", __iconNode$1J);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1z = [
+const __iconNode$1I = [
   ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
   ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
 ];
-const Copy = createLucideIcon("copy", __iconNode$1z);
+const Copy = createLucideIcon("copy", __iconNode$1I);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1y = [
+const __iconNode$1H = [
   ["rect", { width: "20", height: "14", x: "2", y: "5", rx: "2", key: "ynyp8z" }],
   ["line", { x1: "2", x2: "22", y1: "10", y2: "10", key: "1b3vmo" }]
 ];
-const CreditCard = createLucideIcon("credit-card", __iconNode$1y);
+const CreditCard = createLucideIcon("credit-card", __iconNode$1H);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1x = [
+const __iconNode$1G = [
   [
     "path",
     {
@@ -55866,38 +55929,63 @@ const __iconNode$1x = [
   ],
   ["path", { d: "M5 21h14", key: "11awu3" }]
 ];
-const Crown = createLucideIcon("crown", __iconNode$1x);
+const Crown = createLucideIcon("crown", __iconNode$1G);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1w = [
+const __iconNode$1F = [
   ["path", { d: "M12 15V3", key: "m9g1x1" }],
   ["path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", key: "ih7n3h" }],
   ["path", { d: "m7 10 5 5 5-5", key: "brsn70" }]
 ];
-const Download = createLucideIcon("download", __iconNode$1w);
+const Download = createLucideIcon("download", __iconNode$1F);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1v = [
+const __iconNode$1E = [
   ["path", { d: "M15 3h6v6", key: "1q9fwt" }],
   ["path", { d: "M10 14 21 3", key: "gplh6r" }],
   ["path", { d: "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6", key: "a6xqqp" }]
 ];
-const ExternalLink = createLucideIcon("external-link", __iconNode$1v);
+const ExternalLink = createLucideIcon("external-link", __iconNode$1E);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1u = [
+const __iconNode$1D = [
+  [
+    "path",
+    {
+      d: "M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49",
+      key: "ct8e1f"
+    }
+  ],
+  ["path", { d: "M14.084 14.158a3 3 0 0 1-4.242-4.242", key: "151rxh" }],
+  [
+    "path",
+    {
+      d: "M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143",
+      key: "13bj9a"
+    }
+  ],
+  ["path", { d: "m2 2 20 20", key: "1ooewy" }]
+];
+const EyeOff = createLucideIcon("eye-off", __iconNode$1D);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1C = [
   [
     "path",
     {
@@ -55907,14 +55995,14 @@ const __iconNode$1u = [
   ],
   ["circle", { cx: "12", cy: "12", r: "3", key: "1v7zrd" }]
 ];
-const Eye = createLucideIcon("eye", __iconNode$1u);
+const Eye = createLucideIcon("eye", __iconNode$1C);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1t = [
+const __iconNode$1B = [
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   [
     "path",
@@ -55923,64 +56011,64 @@ const __iconNode$1t = [
   ["path", { d: "m9 18-1.5-1.5", key: "1j6qii" }],
   ["circle", { cx: "5", cy: "14", r: "3", key: "ufru5t" }]
 ];
-const FileSearch = createLucideIcon("file-search", __iconNode$1t);
+const FileSearch = createLucideIcon("file-search", __iconNode$1B);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1s = [
+const __iconNode$1A = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   ["path", { d: "M10 9H8", key: "b1mrlr" }],
   ["path", { d: "M16 13H8", key: "t4e002" }],
   ["path", { d: "M16 17H8", key: "z1uh3a" }]
 ];
-const FileText = createLucideIcon("file-text", __iconNode$1s);
+const FileText = createLucideIcon("file-text", __iconNode$1A);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1r = [
+const __iconNode$1z = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M14 2v4a2 2 0 0 0 2 2h4", key: "tnqrlb" }],
   ["path", { d: "M12 12v6", key: "3ahymv" }],
   ["path", { d: "m15 15-3-3-3 3", key: "15xj92" }]
 ];
-const FileUp = createLucideIcon("file-up", __iconNode$1r);
+const FileUp = createLucideIcon("file-up", __iconNode$1z);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1q = [
+const __iconNode$1y = [
   ["path", { d: "M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z", key: "1rqfz7" }],
   ["path", { d: "M12 9v4", key: "juzpu7" }],
   ["path", { d: "M12 17h.01", key: "p32p05" }]
 ];
-const FileWarning = createLucideIcon("file-warning", __iconNode$1q);
+const FileWarning = createLucideIcon("file-warning", __iconNode$1y);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1p = [
+const __iconNode$1x = [
   ["path", { d: "M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z", key: "i9b6wo" }],
   ["line", { x1: "4", x2: "4", y1: "22", y2: "15", key: "1cm3nv" }]
 ];
-const Flag = createLucideIcon("flag", __iconNode$1p);
+const Flag = createLucideIcon("flag", __iconNode$1x);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1o = [
+const __iconNode$1w = [
   [
     "path",
     {
@@ -55989,14 +56077,14 @@ const __iconNode$1o = [
     }
   ]
 ];
-const Flame = createLucideIcon("flame", __iconNode$1o);
+const Flame = createLucideIcon("flame", __iconNode$1w);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1n = [
+const __iconNode$1v = [
   [
     "path",
     {
@@ -56007,14 +56095,14 @@ const __iconNode$1n = [
   ["path", { d: "M12 10v6", key: "1bos4e" }],
   ["path", { d: "m9 13 3-3 3 3", key: "1pxg3c" }]
 ];
-const FolderUp = createLucideIcon("folder-up", __iconNode$1n);
+const FolderUp = createLucideIcon("folder-up", __iconNode$1v);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1m = [
+const __iconNode$1u = [
   [
     "path",
     {
@@ -56025,14 +56113,14 @@ const __iconNode$1m = [
   ["path", { d: "m16.5 3.5 5 5", key: "15e6fa" }],
   ["path", { d: "m21.5 3.5-5 5", key: "m0lwru" }]
 ];
-const FunnelX = createLucideIcon("funnel-x", __iconNode$1m);
+const FunnelX = createLucideIcon("funnel-x", __iconNode$1u);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1l = [
+const __iconNode$1t = [
   [
     "path",
     {
@@ -56041,26 +56129,26 @@ const __iconNode$1l = [
     }
   ]
 ];
-const Funnel = createLucideIcon("funnel", __iconNode$1l);
+const Funnel = createLucideIcon("funnel", __iconNode$1t);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1k = [
+const __iconNode$1s = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20", key: "13o1zl" }],
   ["path", { d: "M2 12h20", key: "9i4pu4" }]
 ];
-const Globe = createLucideIcon("globe", __iconNode$1k);
+const Globe = createLucideIcon("globe", __iconNode$1s);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1j = [
+const __iconNode$1r = [
   [
     "path",
     {
@@ -56071,14 +56159,14 @@ const __iconNode$1j = [
   ["path", { d: "M22 10v6", key: "1lu8f3" }],
   ["path", { d: "M6 12.5V16a6 3 0 0 0 12 0v-3.5", key: "1r8lef" }]
 ];
-const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1j);
+const GraduationCap = createLucideIcon("graduation-cap", __iconNode$1r);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1i = [
+const __iconNode$1q = [
   ["circle", { cx: "9", cy: "12", r: "1", key: "1vctgf" }],
   ["circle", { cx: "9", cy: "5", r: "1", key: "hp0tcf" }],
   ["circle", { cx: "9", cy: "19", r: "1", key: "fkjjf6" }],
@@ -56086,14 +56174,14 @@ const __iconNode$1i = [
   ["circle", { cx: "15", cy: "5", r: "1", key: "19l28e" }],
   ["circle", { cx: "15", cy: "19", r: "1", key: "f4zoj3" }]
 ];
-const GripVertical = createLucideIcon("grip-vertical", __iconNode$1i);
+const GripVertical = createLucideIcon("grip-vertical", __iconNode$1q);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1h = [
+const __iconNode$1p = [
   ["line", { x1: "22", x2: "2", y1: "12", y2: "12", key: "1y58io" }],
   [
     "path",
@@ -56105,14 +56193,14 @@ const __iconNode$1h = [
   ["line", { x1: "6", x2: "6.01", y1: "16", y2: "16", key: "sgf278" }],
   ["line", { x1: "10", x2: "10.01", y1: "16", y2: "16", key: "1l4acy" }]
 ];
-const HardDrive = createLucideIcon("hard-drive", __iconNode$1h);
+const HardDrive = createLucideIcon("hard-drive", __iconNode$1p);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1g = [
+const __iconNode$1o = [
   [
     "path",
     {
@@ -56121,26 +56209,26 @@ const __iconNode$1g = [
     }
   ]
 ];
-const Heart = createLucideIcon("heart", __iconNode$1g);
+const Heart = createLucideIcon("heart", __iconNode$1o);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1f = [
+const __iconNode$1n = [
   ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
   ["path", { d: "M3 3v5h5", key: "1xhq8a" }],
   ["path", { d: "M12 7v5l4 2", key: "1fdv2h" }]
 ];
-const History = createLucideIcon("history", __iconNode$1f);
+const History = createLucideIcon("history", __iconNode$1n);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1e = [
+const __iconNode$1m = [
   ["path", { d: "M5 22h14", key: "ehvnwv" }],
   ["path", { d: "M5 2h14", key: "pdyrp9" }],
   [
@@ -56155,14 +56243,14 @@ const __iconNode$1e = [
     { d: "M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2", key: "1vvvr6" }
   ]
 ];
-const Hourglass = createLucideIcon("hourglass", __iconNode$1e);
+const Hourglass = createLucideIcon("hourglass", __iconNode$1m);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1d = [
+const __iconNode$1l = [
   ["path", { d: "M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8", key: "5wwlr5" }],
   [
     "path",
@@ -56172,40 +56260,57 @@ const __iconNode$1d = [
     }
   ]
 ];
-const House = createLucideIcon("house", __iconNode$1d);
+const House = createLucideIcon("house", __iconNode$1l);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1c = [
+const __iconNode$1k = [
   ["path", { d: "M16 5h6", key: "1vod17" }],
   ["path", { d: "M19 2v6", key: "4bpg5p" }],
   ["path", { d: "M21 11.5V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5", key: "1ue2ih" }],
   ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }],
   ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }]
 ];
-const ImagePlus = createLucideIcon("image-plus", __iconNode$1c);
+const ImagePlus = createLucideIcon("image-plus", __iconNode$1k);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1b = [
+const __iconNode$1j = [
+  ["polyline", { points: "22 12 16 12 14 15 10 15 8 12 2 12", key: "o97t9d" }],
+  [
+    "path",
+    {
+      d: "M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z",
+      key: "oot6mr"
+    }
+  ]
+];
+const Inbox = createLucideIcon("inbox", __iconNode$1j);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1i = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "M12 16v-4", key: "1dtifu" }],
   ["path", { d: "M12 8h.01", key: "e9boi3" }]
 ];
-const Info = createLucideIcon("info", __iconNode$1b);
+const Info = createLucideIcon("info", __iconNode$1i);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$1a = [
+const __iconNode$1h = [
   [
     "path",
     {
@@ -56215,14 +56320,14 @@ const __iconNode$1a = [
   ],
   ["circle", { cx: "16.5", cy: "7.5", r: ".5", fill: "currentColor", key: "w0ekpg" }]
 ];
-const KeyRound = createLucideIcon("key-round", __iconNode$1a);
+const KeyRound = createLucideIcon("key-round", __iconNode$1h);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$19 = [
+const __iconNode$1g = [
   ["path", { d: "M10 8h.01", key: "1r9ogq" }],
   ["path", { d: "M12 12h.01", key: "1mp3jc" }],
   ["path", { d: "M14 8h.01", key: "1primd" }],
@@ -56233,14 +56338,14 @@ const __iconNode$19 = [
   ["path", { d: "M8 12h.01", key: "czm47f" }],
   ["rect", { width: "20", height: "16", x: "2", y: "4", rx: "2", key: "18n3k1" }]
 ];
-const Keyboard = createLucideIcon("keyboard", __iconNode$19);
+const Keyboard = createLucideIcon("keyboard", __iconNode$1g);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$18 = [
+const __iconNode$1f = [
   ["path", { d: "m5 8 6 6", key: "1wu5hv" }],
   ["path", { d: "m4 14 6-6 2-3", key: "1k1g8d" }],
   ["path", { d: "M2 5h12", key: "or177f" }],
@@ -56248,14 +56353,14 @@ const __iconNode$18 = [
   ["path", { d: "m22 22-5-10-5 10", key: "don7ne" }],
   ["path", { d: "M14 18h6", key: "1m8k6r" }]
 ];
-const Languages = createLucideIcon("languages", __iconNode$18);
+const Languages = createLucideIcon("languages", __iconNode$1f);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$17 = [
+const __iconNode$1e = [
   [
     "path",
     {
@@ -56278,14 +56383,27 @@ const __iconNode$17 = [
     }
   ]
 ];
-const Layers = createLucideIcon("layers", __iconNode$17);
+const Layers = createLucideIcon("layers", __iconNode$1e);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$16 = [
+const __iconNode$1d = [
+  ["rect", { width: "7", height: "9", x: "3", y: "3", rx: "1", key: "10lvy0" }],
+  ["rect", { width: "7", height: "5", x: "14", y: "3", rx: "1", key: "16une8" }],
+  ["rect", { width: "7", height: "9", x: "14", y: "12", rx: "1", key: "1hutg5" }],
+  ["rect", { width: "7", height: "5", x: "3", y: "16", rx: "1", key: "ldoo1y" }]
+];
+const LayoutDashboard = createLucideIcon("layout-dashboard", __iconNode$1d);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1c = [
   ["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }],
   ["path", { d: "m4.93 4.93 4.24 4.24", key: "1ymg45" }],
   ["path", { d: "m14.83 9.17 4.24-4.24", key: "1cb5xl" }],
@@ -56293,14 +56411,14 @@ const __iconNode$16 = [
   ["path", { d: "m9.17 14.83-4.24 4.24", key: "bqpfvv" }],
   ["circle", { cx: "12", cy: "12", r: "4", key: "4exip2" }]
 ];
-const LifeBuoy = createLucideIcon("life-buoy", __iconNode$16);
+const LifeBuoy = createLucideIcon("life-buoy", __iconNode$1c);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$15 = [
+const __iconNode$1b = [
   [
     "path",
     {
@@ -56311,7 +56429,76 @@ const __iconNode$15 = [
   ["path", { d: "M9 18h6", key: "x1upvd" }],
   ["path", { d: "M10 22h4", key: "ceow96" }]
 ];
-const Lightbulb = createLucideIcon("lightbulb", __iconNode$15);
+const Lightbulb = createLucideIcon("lightbulb", __iconNode$1b);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$1a = [
+  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
+  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
+  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
+];
+const Link2 = createLucideIcon("link-2", __iconNode$1a);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$19 = [
+  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
+  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
+  ["path", { d: "M13 6h8", key: "15sg57" }],
+  ["path", { d: "M13 12h8", key: "h98zly" }],
+  ["path", { d: "M13 18h8", key: "oe0vm4" }]
+];
+const ListChecks = createLucideIcon("list-checks", __iconNode$19);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$18 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
+const LoaderCircle = createLucideIcon("loader-circle", __iconNode$18);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$17 = [
+  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
+  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
+];
+const Lock = createLucideIcon("lock", __iconNode$17);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$16 = [
+  ["path", { d: "m16 17 5-5-5-5", key: "1bji2h" }],
+  ["path", { d: "M21 12H9", key: "dn1m92" }],
+  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
+];
+const LogOut = createLucideIcon("log-out", __iconNode$16);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$15 = [
+  ["path", { d: "M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8", key: "12jkf8" }],
+  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }],
+  ["path", { d: "m16 19 2 2 4-4", key: "1b14m6" }]
+];
+const MailCheck = createLucideIcon("mail-check", __iconNode$15);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56319,11 +56506,10 @@ const Lightbulb = createLucideIcon("lightbulb", __iconNode$15);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$14 = [
-  ["path", { d: "M9 17H7A5 5 0 0 1 7 7h2", key: "8i5ue5" }],
-  ["path", { d: "M15 7h2a5 5 0 1 1 0 10h-2", key: "1b9ql8" }],
-  ["line", { x1: "8", x2: "16", y1: "12", y2: "12", key: "1jonct" }]
+  ["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7", key: "132q7q" }],
+  ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "2", key: "izxlao" }]
 ];
-const Link2 = createLucideIcon("link-2", __iconNode$14);
+const Mail = createLucideIcon("mail", __iconNode$14);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56331,74 +56517,6 @@ const Link2 = createLucideIcon("link-2", __iconNode$14);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$13 = [
-  ["path", { d: "m3 17 2 2 4-4", key: "1jhpwq" }],
-  ["path", { d: "m3 7 2 2 4-4", key: "1obspn" }],
-  ["path", { d: "M13 6h8", key: "15sg57" }],
-  ["path", { d: "M13 12h8", key: "h98zly" }],
-  ["path", { d: "M13 18h8", key: "oe0vm4" }]
-];
-const ListChecks = createLucideIcon("list-checks", __iconNode$13);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$12 = [["path", { d: "M21 12a9 9 0 1 1-6.219-8.56", key: "13zald" }]];
-const LoaderCircle = createLucideIcon("loader-circle", __iconNode$12);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$11 = [
-  ["rect", { width: "18", height: "11", x: "3", y: "11", rx: "2", ry: "2", key: "1w4ew1" }],
-  ["path", { d: "M7 11V7a5 5 0 0 1 10 0v4", key: "fwvmzm" }]
-];
-const Lock = createLucideIcon("lock", __iconNode$11);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$10 = [
-  ["path", { d: "m16 17 5-5-5-5", key: "1bji2h" }],
-  ["path", { d: "M21 12H9", key: "dn1m92" }],
-  ["path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4", key: "1uf3rs" }]
-];
-const LogOut = createLucideIcon("log-out", __iconNode$10);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$$ = [
-  ["path", { d: "M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8", key: "12jkf8" }],
-  ["path", { d: "m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7", key: "1ocrg3" }],
-  ["path", { d: "m16 19 2 2 4-4", key: "1b14m6" }]
-];
-const MailCheck = createLucideIcon("mail-check", __iconNode$$);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$_ = [
-  ["path", { d: "m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7", key: "132q7q" }],
-  ["rect", { x: "2", y: "4", width: "20", height: "16", rx: "2", key: "izxlao" }]
-];
-const Mail = createLucideIcon("mail", __iconNode$_);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$Z = [
   [
     "path",
     {
@@ -56408,46 +56526,70 @@ const __iconNode$Z = [
   ],
   ["circle", { cx: "12", cy: "10", r: "3", key: "ilqhr7" }]
 ];
-const MapPin = createLucideIcon("map-pin", __iconNode$Z);
+const MapPin = createLucideIcon("map-pin", __iconNode$13);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$Y = [
+const __iconNode$12 = [
+  ["path", { d: "M4 12h16", key: "1lakjw" }],
+  ["path", { d: "M4 18h16", key: "19g7jn" }],
+  ["path", { d: "M4 6h16", key: "1o0s65" }]
+];
+const Menu = createLucideIcon("menu", __iconNode$12);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$11 = [
   ["path", { d: "M7.9 20A9 9 0 1 0 4 16.1L2 22Z", key: "vv11sd" }]
 ];
-const MessageCircle = createLucideIcon("message-circle", __iconNode$Y);
+const MessageCircle = createLucideIcon("message-circle", __iconNode$11);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$X = [
+const __iconNode$10 = [
   ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }],
   ["path", { d: "M12 7v6", key: "lw1j43" }],
   ["path", { d: "M9 10h6", key: "9gxzsh" }]
 ];
-const MessageSquarePlus = createLucideIcon("message-square-plus", __iconNode$X);
+const MessageSquarePlus = createLucideIcon("message-square-plus", __iconNode$10);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$W = [
+const __iconNode$$ = [
+  ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }],
+  ["path", { d: "M8 12a2 2 0 0 0 2-2V8H8", key: "1jfesj" }],
+  ["path", { d: "M14 12a2 2 0 0 0 2-2V8h-2", key: "1dq9mh" }]
+];
+const MessageSquareQuote = createLucideIcon("message-square-quote", __iconNode$$);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$_ = [
   ["path", { d: "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z", key: "1lielz" }]
 ];
-const MessageSquare = createLucideIcon("message-square", __iconNode$W);
+const MessageSquare = createLucideIcon("message-square", __iconNode$_);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$V = [
+const __iconNode$Z = [
   ["line", { x1: "2", x2: "22", y1: "2", y2: "22", key: "a6p6uj" }],
   ["path", { d: "M18.89 13.23A7.12 7.12 0 0 0 19 12v-2", key: "80xlxr" }],
   ["path", { d: "M5 10v2a7 7 0 0 0 12 5", key: "p2k8kg" }],
@@ -56455,7 +56597,60 @@ const __iconNode$V = [
   ["path", { d: "M9 9v3a3 3 0 0 0 5.12 2.12", key: "r2i35w" }],
   ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "x3vr5v" }]
 ];
-const MicOff = createLucideIcon("mic-off", __iconNode$V);
+const MicOff = createLucideIcon("mic-off", __iconNode$Z);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$Y = [
+  ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z", key: "131961" }],
+  ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2", key: "1vc78b" }],
+  ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "x3vr5v" }]
+];
+const Mic = createLucideIcon("mic", __iconNode$Y);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$X = [
+  ["rect", { width: "20", height: "14", x: "2", y: "3", rx: "2", key: "48i651" }],
+  ["line", { x1: "8", x2: "16", y1: "21", y2: "21", key: "1svkeh" }],
+  ["line", { x1: "12", x2: "12", y1: "17", y2: "21", key: "vw1qmm" }]
+];
+const Monitor = createLucideIcon("monitor", __iconNode$X);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$W = [
+  ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", key: "a7tn18" }]
+];
+const Moon = createLucideIcon("moon", __iconNode$W);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$V = [
+  ["path", { d: "M15 18h-5", key: "95g1m2" }],
+  ["path", { d: "M18 14h-8", key: "sponae" }],
+  [
+    "path",
+    {
+      d: "M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0v-9a2 2 0 0 1 2-2h2",
+      key: "39pd36"
+    }
+  ],
+  ["rect", { width: "8", height: "4", x: "10", y: "6", rx: "1", key: "aywv1n" }]
+];
+const Newspaper = createLucideIcon("newspaper", __iconNode$V);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56463,40 +56658,6 @@ const MicOff = createLucideIcon("mic-off", __iconNode$V);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$U = [
-  ["path", { d: "M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z", key: "131961" }],
-  ["path", { d: "M19 10v2a7 7 0 0 1-14 0v-2", key: "1vc78b" }],
-  ["line", { x1: "12", x2: "12", y1: "19", y2: "22", key: "x3vr5v" }]
-];
-const Mic = createLucideIcon("mic", __iconNode$U);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$T = [
-  ["rect", { width: "20", height: "14", x: "2", y: "3", rx: "2", key: "48i651" }],
-  ["line", { x1: "8", x2: "16", y1: "21", y2: "21", key: "1svkeh" }],
-  ["line", { x1: "12", x2: "12", y1: "17", y2: "21", key: "vw1qmm" }]
-];
-const Monitor = createLucideIcon("monitor", __iconNode$T);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$S = [
-  ["path", { d: "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z", key: "a7tn18" }]
-];
-const Moon = createLucideIcon("moon", __iconNode$S);
-/**
- * @license lucide-react v0.511.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */
-const __iconNode$R = [
   ["path", { d: "M13.234 20.252 21 12.3", key: "1cbrk9" }],
   [
     "path",
@@ -56506,25 +56667,25 @@ const __iconNode$R = [
     }
   ]
 ];
-const Paperclip = createLucideIcon("paperclip", __iconNode$R);
+const Paperclip = createLucideIcon("paperclip", __iconNode$U);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$Q = [
+const __iconNode$T = [
   ["rect", { x: "14", y: "4", width: "4", height: "16", rx: "1", key: "zuxfzm" }],
   ["rect", { x: "6", y: "4", width: "4", height: "16", rx: "1", key: "1okwgv" }]
 ];
-const Pause = createLucideIcon("pause", __iconNode$Q);
+const Pause = createLucideIcon("pause", __iconNode$T);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$P = [
+const __iconNode$S = [
   ["path", { d: "M12 20h9", key: "t2du7b" }],
   [
     "path",
@@ -56534,14 +56695,31 @@ const __iconNode$P = [
     }
   ]
 ];
-const PenLine = createLucideIcon("pen-line", __iconNode$P);
+const PenLine = createLucideIcon("pen-line", __iconNode$S);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$O = [
+const __iconNode$R = [
+  [
+    "path",
+    {
+      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      key: "1a8usu"
+    }
+  ],
+  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+];
+const Pencil = createLucideIcon("pencil", __iconNode$R);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$Q = [
   [
     "path",
     {
@@ -56550,33 +56728,33 @@ const __iconNode$O = [
     }
   ]
 ];
-const Phone = createLucideIcon("phone", __iconNode$O);
+const Phone = createLucideIcon("phone", __iconNode$Q);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$N = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
-const Play = createLucideIcon("play", __iconNode$N);
+const __iconNode$P = [["polygon", { points: "6 3 20 12 6 21 6 3", key: "1oa8hb" }]];
+const Play = createLucideIcon("play", __iconNode$P);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$M = [
+const __iconNode$O = [
   ["path", { d: "M5 12h14", key: "1ays0h" }],
   ["path", { d: "M12 5v14", key: "s699le" }]
 ];
-const Plus = createLucideIcon("plus", __iconNode$M);
+const Plus = createLucideIcon("plus", __iconNode$O);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
  */
-const __iconNode$L = [
+const __iconNode$N = [
   ["rect", { width: "5", height: "5", x: "3", y: "3", rx: "1", key: "1tu5fj" }],
   ["rect", { width: "5", height: "5", x: "16", y: "3", rx: "1", key: "1v8r4q" }],
   ["rect", { width: "5", height: "5", x: "3", y: "16", rx: "1", key: "1x03jg" }],
@@ -56590,7 +56768,34 @@ const __iconNode$L = [
   ["path", { d: "M21 12v.01", key: "1lwtk9" }],
   ["path", { d: "M12 21v-1", key: "1880an" }]
 ];
-const QrCode = createLucideIcon("qr-code", __iconNode$L);
+const QrCode = createLucideIcon("qr-code", __iconNode$N);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$M = [
+  ["path", { d: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9", key: "1vaf9d" }],
+  ["path", { d: "M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5", key: "u1ii0m" }],
+  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }],
+  ["path", { d: "M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5", key: "1j5fej" }],
+  ["path", { d: "M19.1 4.9C23 8.8 23 15.1 19.1 19", key: "10b0cb" }]
+];
+const Radio = createLucideIcon("radio", __iconNode$M);
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode$L = [
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+];
+const RefreshCw = createLucideIcon("refresh-cw", __iconNode$L);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56598,13 +56803,10 @@ const QrCode = createLucideIcon("qr-code", __iconNode$L);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$K = [
-  ["path", { d: "M4.9 19.1C1 15.2 1 8.8 4.9 4.9", key: "1vaf9d" }],
-  ["path", { d: "M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5", key: "u1ii0m" }],
-  ["circle", { cx: "12", cy: "12", r: "2", key: "1c9p78" }],
-  ["path", { d: "M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5", key: "1j5fej" }],
-  ["path", { d: "M19.1 4.9C23 8.8 23 15.1 19.1 19", key: "10b0cb" }]
+  ["path", { d: "M20 18v-2a4 4 0 0 0-4-4H4", key: "5vmcpk" }],
+  ["path", { d: "m9 17-5-5 5-5", key: "nvlc11" }]
 ];
-const Radio = createLucideIcon("radio", __iconNode$K);
+const Reply = createLucideIcon("reply", __iconNode$K);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56612,12 +56814,10 @@ const Radio = createLucideIcon("radio", __iconNode$K);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$J = [
-  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
-  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
-  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
 ];
-const RefreshCw = createLucideIcon("refresh-cw", __iconNode$J);
+const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$J);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56625,10 +56825,10 @@ const RefreshCw = createLucideIcon("refresh-cw", __iconNode$J);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$I = [
-  ["path", { d: "M20 18v-2a4 4 0 0 0-4-4H4", key: "5vmcpk" }],
-  ["path", { d: "m9 17-5-5 5-5", key: "nvlc11" }]
+  ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
 ];
-const Reply = createLucideIcon("reply", __iconNode$I);
+const RotateCw = createLucideIcon("rotate-cw", __iconNode$I);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56636,10 +56836,17 @@ const Reply = createLucideIcon("reply", __iconNode$I);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$H = [
-  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
-  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
+  [
+    "path",
+    {
+      d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
+      key: "1c8476"
+    }
+  ],
+  ["path", { d: "M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7", key: "1ydtos" }],
+  ["path", { d: "M7 3v4a1 1 0 0 0 1 1h7", key: "t51u73" }]
 ];
-const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$H);
+const Save = createLucideIcon("save", __iconNode$H);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -56647,10 +56854,13 @@ const RotateCcw = createLucideIcon("rotate-ccw", __iconNode$H);
  * See the LICENSE file in the root directory of this source tree.
  */
 const __iconNode$G = [
-  ["path", { d: "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8", key: "1p45f6" }],
-  ["path", { d: "M21 3v5h-5", key: "1q7to0" }]
+  ["path", { d: "m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z", key: "7g6ntu" }],
+  ["path", { d: "m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z", key: "ijws7r" }],
+  ["path", { d: "M7 21h10", key: "1b0cd5" }],
+  ["path", { d: "M12 3v18", key: "108xh3" }],
+  ["path", { d: "M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2", key: "3gwbw2" }]
 ];
-const RotateCw = createLucideIcon("rotate-cw", __iconNode$G);
+const Scale = createLucideIcon("scale", __iconNode$G);
 /**
  * @license lucide-react v0.511.0 - ISC
  *
@@ -58714,7 +58924,6 @@ function tStrings(lang) {
   return lang === AppLanguage.FR ? strings.FR : strings.EN;
 }
 const LayoutShell = ({ children, fullBleed = false }) => {
-  var _a3, _b2;
   const {
     state,
     currentPath,
@@ -58727,10 +58936,181 @@ const LayoutShell = ({ children, fullBleed = false }) => {
     unreadGroupCount,
     navigate
   } = useMindora();
+  const [adminDrawerOpen, setAdminDrawerOpen] = reactExports.useState(false);
   const totalUnreadChatCount = unreadDmCount + unreadGroupCount;
   const s2 = tStrings(state.language);
   const isFr = state.language === AppLanguage.FR;
   const routePath = currentPath.split("?")[0];
+  const isAdminUser = isAdminRole(state.user.role);
+  const isAdminLayout = isAdminUser && (routePath === "/admin" || routePath.startsWith("/admin/"));
+  const canStudentApp = isStudentWebAppEnabled();
+  const handleNavClick = (path) => {
+    triggerHaptic(8);
+    setAdminDrawerOpen(false);
+    navigate(path);
+  };
+  const adminNavGroups = [
+    {
+      id: "vitrine",
+      label: isFr ? "Vitrine" : "Showcase",
+      items: [
+        { path: "/admin/showcase", label: isFr ? "Console Vitrine" : "Showcase Hub", icon: Globe, perm: "content.manage", exact: true },
+        { path: "/admin/showcase/reviews", label: isFr ? "Avis" : "Reviews", icon: Star, perm: "content.manage" },
+        { path: "/admin/showcase/testimonials", label: isFr ? "Témoignages" : "Testimonials", icon: MessageSquareQuote, perm: "content.manage" },
+        { path: "/admin/showcase/news", label: isFr ? "Actualités" : "News / Blog", icon: Newspaper, perm: "content.manage" },
+        { path: "/admin/showcase/contact", label: "Contact", icon: Inbox, perm: "support.manage" },
+        { path: "/admin/showcase/settings", label: isFr ? "Config vitrine" : "Site settings", icon: Settings, perm: "content.manage" }
+      ]
+    },
+    {
+      id: "app",
+      label: "App",
+      items: [
+        { path: "/admin", label: isFr ? "Vue d'ensemble" : "Overview", icon: LayoutDashboard, exact: true },
+        { path: "/admin/operations", label: isFr ? "Opérations" : "Operations", icon: Bell, perm: "content.manage" },
+        { path: "/admin/feedback", label: "Feedback", icon: MessageCircle, perm: "support.manage" }
+      ]
+    },
+    {
+      id: "users",
+      label: isFr ? "Utilisateurs" : "Users",
+      items: [
+        { path: "/admin/users", label: isFr ? "Comptes" : "Accounts", icon: Users, perm: "users.read" },
+        { path: "/admin/roles", label: isFr ? "Rôles & RBAC" : "Roles & RBAC", icon: KeyRound, perm: "audit.read" }
+      ]
+    },
+    {
+      id: "content",
+      label: isFr ? "Contenus" : "Content",
+      items: [
+        { path: "/admin/content", label: isFr ? "Catalogue officiel" : "Official Catalog", icon: Layers, perm: "content.manage" },
+        { path: "/admin/contributions", label: isFr ? "Contributions" : "Contributions", icon: FileText, perm: "contributions.manage" },
+        { path: "/admin/showcase/faq", label: "FAQ App & Web", icon: CircleHelp, perm: "faq.manage" },
+        { path: "/admin/showcase/legal", label: isFr ? "Pages légales" : "Legal Pages", icon: Scale, perm: "content.manage" },
+        { path: "/admin/showcase/about", label: isFr ? "Histoire / About" : "About / Story", icon: Info, perm: "content.manage" }
+      ]
+    },
+    {
+      id: "moderation",
+      label: isFr ? "Modération" : "Moderation",
+      items: [
+        { path: "/admin/reports", label: isFr ? "Signalements" : "Reports", icon: Flag, perm: "reports.manage" },
+        { path: "/admin/messages", label: "Messages", icon: MessageSquare, perm: "messages.moderate" },
+        { path: "/admin/groups", label: isFr ? "Groupes" : "Groups", icon: Users, perm: "groups.moderate" },
+        { path: "/admin/community", label: isFr ? "Communauté" : "Community", icon: Sparkles, perm: "reports.manage" }
+      ]
+    },
+    {
+      id: "billing",
+      label: isFr ? "Abonnements" : "Billing",
+      items: [
+        { path: "/admin/subscriptions", label: isFr ? "Plans & Paiements" : "Plans & Payments", icon: CreditCard, perm: "content.manage" }
+      ]
+    },
+    {
+      id: "stats",
+      label: isFr ? "Statistiques" : "Analytics",
+      items: [
+        { path: "/admin/analytics", label: isFr ? "Rétention & KPIs" : "Retention & KPIs", icon: ChartColumn, perm: "analytics.read" },
+        { path: "/admin/metrics", label: isFr ? "Métriques" : "Metrics", icon: Activity, perm: "analytics.read" },
+        { path: "/admin/audit-logs", label: isFr ? "Journal d'audit" : "Audit Logs", icon: FileSearch, perm: "audit.read" },
+        { path: "/admin/activity", label: isFr ? "Flux live" : "Live Feed", icon: Activity, perm: "audit.read" }
+      ]
+    },
+    {
+      id: "settings",
+      label: isFr ? "Paramètres" : "Settings",
+      items: [
+        { path: "/admin/support-contacts", label: isFr ? "Contacts support" : "Support Contacts", icon: LifeBuoy, perm: "support.manage" }
+      ]
+    }
+  ];
+  const isAdminItemActive = (item) => item.exact ? routePath === item.path : routePath === item.path || routePath.startsWith(`${item.path}/`);
+  const renderAdminSidebarContent = () => {
+    var _a3, _b2;
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-full flex-col", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5 dark:border-[#2D3748]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => handleNavClick("/admin"),
+            "aria-label": "MINDORA Admin",
+            className: "flex items-center gap-2 text-left",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraLogo, { size: "sm" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-indigo-700 dark:bg-indigo-950/70 dark:text-[#818CF8]", children: "Admin" })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            onClick: () => setAdminDrawerOpen(false),
+            "aria-label": isFr ? "Fermer le menu" : "Close menu",
+            className: "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 dark:text-[#94A3B8] dark:hover:bg-[#1E2433] md:hidden",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-5 w-5" })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "nav",
+        {
+          className: "flex-1 space-y-5 overflow-y-auto p-3",
+          "aria-label": isFr ? "Navigation administration" : "Admin navigation",
+          children: adminNavGroups.map((group) => {
+            const visibleItems = group.items.filter(
+              (item) => !item.perm || hasAdminPermission(state.user.role, item.perm)
+            );
+            if (visibleItems.length === 0) return null;
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-3 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-[#64748B]", children: group.label }),
+              visibleItems.map((item) => {
+                const Icon2 = item.icon;
+                const active = isAdminItemActive(item);
+                return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => handleNavClick(item.path),
+                    "aria-current": active ? "page" : void 0,
+                    className: `flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all duration-150 ${active ? "bg-indigo-600 text-white shadow-sm dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]"}`,
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4 shrink-0", strokeWidth: active ? 2.4 : 1.9 }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: item.label })
+                    ]
+                  },
+                  item.path
+                );
+              })
+            ] }, group.id);
+          })
+        }
+      ),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "shrink-0 space-y-2 border-t border-slate-200 p-4 dark:border-[#2D3748]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-xs font-bold text-indigo-700 dark:bg-indigo-950/70 dark:text-[#818CF8]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-4 w-4" }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-xs font-bold text-slate-900 dark:text-white", children: state.user.name }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-[10px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]", children: isFr ? state.user.role && ((_a3 = ADMIN_ROLE_METADATA[state.user.role]) == null ? void 0 : _a3.labelFr) || "Admin" : state.user.role && ((_b2 = ADMIN_ROLE_METADATA[state.user.role]) == null ? void 0 : _b2.labelEn) || "Admin" })
+          ] })
+        ] }),
+        canStudentApp && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => handleNavClick("/home"),
+            className: "flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(House, { className: "h-3.5 w-3.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Ouvrir l'app élève" : "Open student app" })
+            ]
+          }
+        )
+      ] })
+    ] });
+  };
   const desktopNavItems = [
     { path: "/home", label: s2.nav.home, icon: House, match: ["/home", "/progress", "/session"] },
     { path: "/ai", label: s2.nav.ai, icon: Sparkles, match: ["/ai"] },
@@ -58788,11 +59168,98 @@ const LayoutShell = ({ children, fullBleed = false }) => {
     desktopNavItems[5]
   ];
   const isActive = (matches) => matches.some((m2) => routePath === m2 || routePath.startsWith(`${m2}/`));
-  const handleNavClick = (path) => {
-    triggerHaptic(8);
-    navigate(path);
-  };
-  return /* @__PURE__ */ jsxRuntimeExports.jsx(MotionConfig, { reducedMotion: "user", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-screen bg-[#F8FAFC] text-[#0F172A] transition-colors duration-300 dark:bg-[#0A0E1A] dark:text-white md:flex", children: [
+  if (isAdminLayout) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx(MotionConfig, { reducedMotion: "user", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] transition-colors duration-300 dark:bg-[#0A0E1A] dark:text-white md:flex", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: "#main-content", className: "skip-to-content", children: isFr ? "Aller au contenu principal" : "Skip to main content" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("aside", { className: "hidden md:sticky md:top-0 md:flex md:h-[100dvh] md:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-200 md:bg-white md:dark:border-[#2D3748] md:dark:bg-[#131824]", children: renderAdminSidebarContent() }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(AnimatePresence, { children: adminDrawerOpen && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          motion.div,
+          {
+            initial: { opacity: 0 },
+            animate: { opacity: 1 },
+            exit: { opacity: 0 },
+            onClick: () => setAdminDrawerOpen(false),
+            className: "fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs md:hidden"
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          motion.aside,
+          {
+            initial: { x: "-100%" },
+            animate: { x: 0 },
+            exit: { x: "-100%" },
+            transition: { type: "spring", stiffness: 360, damping: 36 },
+            "aria-label": isFr ? "Menu administration" : "Admin menu",
+            className: "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl dark:bg-[#131824] md:hidden",
+            children: renderAdminSidebarContent()
+          }
+        )
+      ] }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-h-[100dvh] min-w-0 w-full flex-1 flex-col overflow-x-hidden", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "pt-safe sticky top-0 z-30 flex min-h-[56px] items-center justify-between border-b border-slate-200 bg-white/95 px-3 backdrop-blur-md dark:border-[#2D3748] dark:bg-[#131824]/95 md:hidden", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => setAdminDrawerOpen(true),
+                "aria-label": isFr ? "Ouvrir le menu admin" : "Open admin menu",
+                className: "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl text-slate-700 hover:bg-slate-100 dark:text-[#E2E8F0] dark:hover:bg-[#1E2433]",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Menu, { className: "h-5 w-5" })
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraLogo, { size: "sm" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700 dark:bg-indigo-950/70 dark:text-[#818CF8]", children: "Admin" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleNavClick("/admin/showcase"),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 dark:bg-[#1E2433] dark:text-[#818CF8]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Vitrine" : "Site" })
+              ]
+            }
+          )
+        ] }),
+        (isOffline || backendOffline) && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "div",
+          {
+            role: "status",
+            className: "flex items-center justify-center gap-2 border-b border-amber-300/60 bg-amber-50 px-4 py-1.5 text-xs font-semibold text-amber-900 dark:border-amber-800/50 dark:bg-amber-950/50 dark:text-amber-200",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(WifiOff, { className: "h-3.5 w-3.5 shrink-0" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: s2.common.offlineBanner })
+            ]
+          }
+        ),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "main",
+          {
+            id: "main-content",
+            tabIndex: -1,
+            className: "mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-5 pb-safe outline-none sm:px-6 md:px-8 md:py-7",
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(AnimatePresence, { mode: "wait", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+              motion.div,
+              {
+                initial: { opacity: 0, y: 8 },
+                animate: { opacity: 1, y: 0 },
+                exit: { opacity: 0, y: -6 },
+                transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
+                className: "min-w-0",
+                children
+              },
+              routePath
+            ) })
+          }
+        )
+      ] })
+    ] }) });
+  }
+  return /* @__PURE__ */ jsxRuntimeExports.jsx(MotionConfig, { reducedMotion: "user", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-h-[100dvh] bg-[#F8FAFC] text-[#0F172A] transition-colors duration-300 dark:bg-[#0A0E1A] dark:text-white md:flex", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: "#main-content", className: "skip-to-content", children: isFr ? "Aller au contenu principal" : "Skip to main content" }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "hidden md:flex md:w-56 lg:w-64 md:shrink-0 md:flex-col md:border-r md:border-slate-200 md:bg-white md:dark:border-[#2D3748] md:dark:bg-[#131824]", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-16 items-center border-b border-slate-200 px-5 dark:border-[#2D3748]", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -58877,108 +59344,24 @@ const LayoutShell = ({ children, fullBleed = false }) => {
             ]
           }
         ),
-        isAdminRole(state.user.role) && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-2.5 space-y-1.5 border-t border-slate-200 pt-2.5 dark:border-[#2D3748]", children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "px-1 text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-[#818CF8]", children: isFr ? state.user.role && ((_a3 = ADMIN_ROLE_METADATA[state.user.role]) == null ? void 0 : _a3.labelFr) || "Admin" : state.user.role && ((_b2 = ADMIN_ROLE_METADATA[state.user.role]) == null ? void 0 : _b2.labelEn) || "Admin" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-1.5", children: [
-            {
-              path: "/admin",
-              label: isFr ? "Console" : "Overview"
-            },
-            {
-              path: "/admin/audit-logs",
-              label: isFr ? "Audit" : "Audit",
-              perm: "audit.read"
-            },
-            {
-              path: "/admin/roles",
-              label: "RBAC",
-              perm: "audit.read"
-            },
-            {
-              path: "/admin/activity",
-              label: isFr ? "Activité" : "Activity",
-              perm: "audit.read"
-            },
-            {
-              path: "/admin/groups",
-              label: isFr ? "Groupes" : "Groups",
-              perm: "groups.moderate"
-            },
-            {
-              path: "/admin/messages",
-              label: "Messages",
-              perm: "messages.moderate"
-            },
-            {
-              path: "/admin/community",
-              label: isFr ? "Communauté" : "Community",
-              perm: "reports.manage"
-            },
-            {
-              path: "/admin/reports",
-              label: isFr ? "Signal." : "Reports",
-              perm: "reports.manage"
-            },
-            {
-              path: "/admin/users",
-              label: isFr ? "Users" : "Users",
-              perm: "users.read"
-            },
-            {
-              path: "/admin/analytics",
-              label: "Analytics",
-              perm: "analytics.read"
-            },
-            {
-              path: "/admin/metrics",
-              label: isFr ? "Métriques" : "Metrics",
-              perm: "analytics.read"
-            },
-            {
-              path: "/admin/contributions",
-              label: "Docs",
-              perm: "contributions.manage"
-            },
-            {
-              path: "/admin/support-contacts",
-              label: "Support",
-              perm: "support.manage"
-            },
-            {
-              path: "/admin/faq",
-              label: "FAQ",
-              perm: "faq.manage"
-            },
-            {
-              path: "/admin/about",
-              label: isFr ? "À propos" : "About",
-              perm: "faq.manage"
-            },
-            {
-              path: "/admin/reviews",
-              label: isFr ? "Avis" : "Reviews",
-              perm: "content.manage"
-            }
-          ].filter((adm) => !adm.perm || hasAdminPermission(state.user.role, adm.perm)).map((adm) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
-            "button",
-            {
-              type: "button",
-              onClick: () => handleNavClick(adm.path),
-              className: `flex min-h-[44px] items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-semibold transition whitespace-nowrap shrink-0 ${(adm.path === "/admin" ? routePath === "/admin" : routePath.startsWith(adm.path)) ? "border-indigo-500 bg-indigo-600 text-white" : "border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 dark:border-[#2D3748] dark:bg-[#1E2433] dark:text-[#818CF8]"}`,
-              children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-3 w-3 shrink-0" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "truncate", children: adm.label })
-              ]
-            },
-            adm.path
-          )) })
-        ] })
+        isAdminUser && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => handleNavClick("/admin"),
+            className: "btn-interactive mt-2 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-[#1E2433] dark:text-[#818CF8]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Shield, { className: "h-3.5 w-3.5 shrink-0" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Console Admin" : "Admin Console" })
+            ]
+          }
+        )
       ] })
     ] }),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(
       "div",
       {
-        className: `flex min-w-0 w-full flex-1 flex-col overflow-x-hidden ${fullBleed ? "h-[100dvh] overflow-hidden" : "min-h-screen"}`,
+        className: `flex min-w-0 w-full flex-1 flex-col overflow-x-hidden ${fullBleed ? "h-[100dvh] overflow-hidden" : "min-h-[100dvh]"}`,
         children: [
           (isOffline || backendOffline) && /* @__PURE__ */ jsxRuntimeExports.jsxs(
             "div",
@@ -63452,10 +63835,10 @@ const AiMarkdown = ({
   }) });
 };
 const Browser = registerPlugin("Browser", {
-  web: () => __vitePreload(() => import("./web-BPdzgRMu.js"), true ? [] : void 0).then((m2) => new m2.BrowserWeb())
+  web: () => __vitePreload(() => import("./web-CxRycriD.js"), true ? [] : void 0).then((m2) => new m2.BrowserWeb())
 });
 const SpeechRecognition = registerPlugin("SpeechRecognition", {
-  web: () => __vitePreload(() => import("./web-DJZ6cw5f.js"), true ? [] : void 0).then((m2) => new m2.SpeechRecognitionWeb())
+  web: () => __vitePreload(() => import("./web-DczlH8oF.js"), true ? [] : void 0).then((m2) => new m2.SpeechRecognitionWeb())
 });
 var QueueStrategy;
 (function(QueueStrategy2) {
@@ -63463,7 +63846,7 @@ var QueueStrategy;
   QueueStrategy2[QueueStrategy2["Add"] = 1] = "Add";
 })(QueueStrategy || (QueueStrategy = {}));
 const TextToSpeech = registerPlugin("TextToSpeech", {
-  web: () => __vitePreload(() => import("./web-l0ATdMda.js"), true ? [] : void 0).then((m2) => new m2.TextToSpeechWeb())
+  web: () => __vitePreload(() => import("./web-1bh7u6e_.js"), true ? [] : void 0).then((m2) => new m2.TextToSpeechWeb())
 });
 const AiTutorView = () => {
   var _a3, _b2;
@@ -85159,9 +85542,9 @@ updateColor_fn2 = function(color2) {
 };
 updateThickness_fn = function(thickness) {
   const savedThickness = __privateGet(this, _thickness2);
-  const setThickness = (th2) => {
-    __privateSet(this, _thickness2, th2);
-    __privateMethod(this, _HighlightEditor_instances, changeThickness_fn).call(this, th2);
+  const setThickness = (th) => {
+    __privateSet(this, _thickness2, th);
+    __privateMethod(this, _HighlightEditor_instances, changeThickness_fn).call(this, th);
   };
   this.addCommands({
     cmd: setThickness.bind(this, thickness),
@@ -91046,7 +91429,7 @@ function formatNextReviewLabel(nextReviewAt, dueCount, isFr, nowMs = Date.now())
   return isFr ? `Dans ${days} j` : `In ${days}d`;
 }
 const Share = registerPlugin("Share", {
-  web: () => __vitePreload(() => import("./web-ByAjM6OJ.js"), true ? [] : void 0).then((m2) => new m2.ShareWeb())
+  web: () => __vitePreload(() => import("./web-BdGlumrc.js"), true ? [] : void 0).then((m2) => new m2.ShareWeb())
 });
 function uint8ToBase64(bytes) {
   let binary = "";
@@ -102598,6 +102981,25 @@ const CommunityFeedView = () => {
     )
   ] });
 };
+const AdminGuidingBanner = ({
+  isFr,
+  where,
+  what,
+  how
+}) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-2xl border border-indigo-200/80 bg-indigo-50/70 p-4 text-xs shadow-xs dark:border-indigo-900/60 dark:bg-indigo-950/25", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-3", children: [
+  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]", children: isFr ? "Où suis-je ?" : "Where am I?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 leading-relaxed text-slate-700 dark:text-[#E2E8F0]", children: where })
+  ] }),
+  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]", children: isFr ? "Que puis-je faire ?" : "What can I do?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 leading-relaxed text-slate-700 dark:text-[#E2E8F0]", children: what })
+  ] }),
+  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]", children: isFr ? "Comment ?" : "How?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 leading-relaxed text-slate-700 dark:text-[#E2E8F0]", children: how })
+  ] })
+] }) });
 const AdminCommunityView = () => {
   const { state, goBack, navigate, showToast } = useMindora();
   const isFr = state.language === AppLanguage.FR;
@@ -102726,6 +103128,15 @@ const AdminCommunityView = () => {
             ]
           }
         )
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      AdminGuidingBanner,
+      {
+        isFr,
+        where: isFr ? "Modération · Fil communautaire public." : "Moderation · Public community feed.",
+        what: isFr ? "Repérer les publications signalées et retirer les contenus non conformes." : "Spot flagged posts and remove inappropriate shared resources.",
+        how: isFr ? "Filtrez par statut signalé ou mot-clé puis confirmez la suppression si nécessaire." : "Filter by flagged state or search keyword, then confirm deletion if needed."
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-3", children: [
@@ -110399,6 +110810,14 @@ const AdminDashboardView = () => {
   };
   const modules = [
     {
+      path: "/admin/showcase",
+      icon: Globe,
+      perm: "content.manage",
+      title: isFr ? "Console Vitrine" : "Showcase Console",
+      desc: isFr ? "Pilotez avis, témoignages, actualités, FAQ, pages légales, histoire, contact et paramètres du site public." : "Manage reviews, testimonials, news, FAQ, legal pages, story, contact inbox, and public site settings.",
+      badge: isFr ? "Nouveau" : "New"
+    },
+    {
       path: "/admin/audit-logs",
       icon: FileSearch,
       perm: "audit.read",
@@ -110542,13 +110961,22 @@ const AdminDashboardView = () => {
     1,
     ...((overview == null ? void 0 : overview.dailyActiveUsers7d) || []).map((d2) => d2.count)
   );
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-5xl space-y-6", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl space-y-6", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx(
       PageHeader,
       {
         title: isFr ? "Console Administration MINDORA" : "MINDORA Admin Console",
         subtitle: `${state.user.name} (${state.user.email}) · ${isFr ? roleMeta.labelFr : roleMeta.labelEn}`,
         onBack: goBack
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      AdminGuidingBanner,
+      {
+        isFr,
+        where: isFr ? "Tableau de bord principal — centre de pilotage Vitrine, App mobile et Backend." : "Main admin hub — central control for Showcase, Mobile App, and Backend.",
+        what: isFr ? "Surveiller l'activité en temps réel, sécuriser le compte (2FA) et ouvrir n'importe quel module." : "Monitor live KPIs, protect admin access (2FA), and jump to any management console.",
+        how: isFr ? "Utilisez la barre latérale classée en 8 sections ou cliquez sur une carte ci-dessous." : "Use the 8-section sidebar or open any module card below."
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6", children: [
@@ -113484,6 +113912,15 @@ const AdminReportsView = () => {
         onBack: goBack
       }
     ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      AdminGuidingBanner,
+      {
+        isFr,
+        where: isFr ? "Modération · File des signalements utilisateurs." : "Moderation · User reports queue.",
+        what: isFr ? "Traiter chaque signalement : rejeter, supprimer le contenu ou suspendre l'auteur/groupe." : "Resolve each report: dismiss, delete offending content, or suspend the user/group.",
+        how: isFr ? "Filtrez par statut puis sélectionnez l'action adaptée avec confirmation." : "Filter by status and apply the appropriate confirmed moderation action."
+      }
+    ),
     /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: [
       { id: "pending", label: isFr ? "En attente" : "Pending" },
       { id: "resolved", label: isFr ? "Résolus" : "Resolved" },
@@ -113630,6 +114067,15 @@ const AdminUsersListView = () => {
         title: s2.admin.users,
         subtitle: isFr ? "Inspectez tous les comptes étudiants et admins, leur activité et leurs suspensions." : "Inspect all student and admin accounts, activity metrics, and suspension state.",
         onBack: goBack
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      AdminGuidingBanner,
+      {
+        isFr,
+        where: isFr ? "Utilisateurs · Annuaire complet des comptes étudiants et équipe." : "Users · Full directory of student and staff accounts.",
+        what: isFr ? "Consulter l'activité, suspendre/réactiver, changer le rôle, gérer l'abonnement ou révoquer les sessions." : "Inspect activity, suspend/restore, update roles, adjust plans, or revoke sessions.",
+        how: isFr ? "Recherchez un compte puis cliquez dessus pour ouvrir sa fiche détaillée." : "Search for an account and tap it to open the detailed user inspector."
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraCard, { className: "p-4", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-3", children: [
@@ -114373,11 +114819,20 @@ const AdminAnalyticsView = () => {
               type: "button",
               onClick: () => loadAll(period),
               "aria-label": isFr ? "Actualiser" : "Refresh",
-              className: "btn-interactive inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+              className: "btn-interactive inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "h-3.5 w-3.5" })
             }
           )
         ] })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      AdminGuidingBanner,
+      {
+        isFr,
+        where: isFr ? "Statistiques · Analytics produit, rétention et entonnoir de conversion." : "Analytics · Product metrics, retention cohorts, and funnel.",
+        what: isFr ? "Analyser DAU/WAU/MAU, les fonctionnalités les plus utilisées et exporter en CSV." : "Analyze DAU/WAU/MAU, top features, and export anonymized CSV reports.",
+        how: isFr ? "Changez la période (7J, 30J, 90J) en haut à droite pour recalculer les graphiques." : "Switch the time range (7D, 30D, 90D) in the top right to refresh charts."
       }
     ),
     loading ? /* @__PURE__ */ jsxRuntimeExports.jsx(CardListSkeleton, { cards: 4 }) : !overview ? /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -114888,7 +115343,7 @@ const AdminAccessDeniedCard = ({ onBack, onHome, isFr }) => /* @__PURE__ */ jsxR
     }
   )
 ] });
-const GuidingBanner = ({ where, what, how, isFr }) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-2xl border border-indigo-200/80 bg-indigo-50/70 p-4 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/25", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-2 sm:grid-cols-3", children: [
+const GuidingBanner$1 = ({ where, what, how, isFr }) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-2xl border border-indigo-200/80 bg-indigo-50/70 p-4 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/25", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-2 sm:grid-cols-3", children: [
   /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
     /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]", children: isFr ? "Où suis-je ?" : "Where am I?" }),
     /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-slate-700 dark:text-[#E2E8F0]", children: where })
@@ -115276,7 +115731,7 @@ const AdminOfficialContentView = () => {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
-      GuidingBanner,
+      GuidingBanner$1,
       {
         isFr,
         where: isFr ? "Catalogue officiel partagé avec tous les élèves (Flashcards, Examens Blancs, Annales)." : "Official curriculum catalog synced with all student workspaces.",
@@ -115285,43 +115740,57 @@ const AdminOfficialContentView = () => {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: [
-        {
-          id: "flashcards",
-          icon: Layers,
-          label: isFr ? "Flashcards officiels" : "Official Flashcards",
-          count: decks.length
-        },
-        {
-          id: "mock_exams",
-          icon: GraduationCap,
-          label: isFr ? "Examens blancs" : "Official Mock Exams",
-          count: exams.length
-        },
-        {
-          id: "past_papers",
-          icon: FileText,
-          label: isFr ? "Annales officielles" : "Official Past Papers",
-          count: papers.length
-        }
-      ].map((item) => {
-        const Icon2 = item.icon;
-        const active = tab === item.id;
-        return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+        [
+          {
+            id: "flashcards",
+            icon: Layers,
+            label: isFr ? "Flashcards officiels" : "Official Flashcards",
+            count: decks.length
+          },
+          {
+            id: "mock_exams",
+            icon: GraduationCap,
+            label: isFr ? "Examens blancs" : "Official Mock Exams",
+            count: exams.length
+          },
+          {
+            id: "past_papers",
+            icon: FileText,
+            label: isFr ? "Annales officielles" : "Official Past Papers",
+            count: papers.length
+          }
+        ].map((item) => {
+          const Icon2 = item.icon;
+          const active = tab === item.id;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => setTab(item.id),
+              className: `inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${active ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item.label }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-black/10 px-1.5 py-0.5 font-mono text-[10px] tabular-nums dark:bg-white/10", children: item.count })
+              ]
+            },
+            item.id
+          );
+        }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "button",
           {
             type: "button",
-            onClick: () => setTab(item.id),
-            className: `inline-flex min-h-[42px] items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${active ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"}`,
+            onClick: () => navigate("/admin/showcase/faq"),
+            className: "inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-[#818CF8]",
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item.label }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-black/10 px-1.5 py-0.5 font-mono text-[10px] tabular-nums dark:bg-white/10", children: item.count })
+              /* @__PURE__ */ jsxRuntimeExports.jsx(CircleHelp, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "FAQ App & Vitrine" : "App & Site FAQ" })
             ]
-          },
-          item.id
-        );
-      }) }),
+          }
+        )
+      ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative w-full sm:w-64", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -116259,7 +116728,7 @@ const AdminSubscriptionsView = () => {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
-      GuidingBanner,
+      GuidingBanner$1,
       {
         isFr,
         where: isFr ? "Centre de contrôle financier & quotas IA MINDORA." : "MINDORA billing & monthly AI quota control center.",
@@ -116821,7 +117290,7 @@ const AdminOperationsView = () => {
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsx(
-      GuidingBanner,
+      GuidingBanner$1,
       {
         isFr,
         where: isFr ? "Centre d'opérations temps réel : notifications push/in-app et duels." : "Real-time operations hub for notifications and student duels.",
@@ -117180,6 +117649,15 @@ const AdminAuditLogsView = () => {
         ] })
       }
     ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      AdminGuidingBanner,
+      {
+        isFr,
+        where: isFr ? "Statistiques & Sécurité · Journal d'audit immuable." : "Analytics & Security · Immutable audit trail.",
+        what: isFr ? "Tracer chaque action admin, modération, connexion, IP et export de données." : "Audit every admin, moderation, login, IP, and data-export event.",
+        how: isFr ? "Filtrez par catégorie, acteur ou événement puis inspectez le détail d'une ligne." : "Filter by category, actor, or event type, then inspect any entry."
+      }
+    ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 sm:grid-cols-4", children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-3.5", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Entrées correspondantes" : "Matching Entries" }),
@@ -117524,6 +118002,15 @@ const AdminRolesView = () => {
             }
           )
         ] })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      AdminGuidingBanner,
+      {
+        isFr,
+        where: isFr ? "Utilisateurs · Matrice des rôles et permissions (RBAC)." : "Users · Role & permission matrix (RBAC).",
+        what: isFr ? "Vérifier les droits par rôle et attribuer les accès équipe de façon contrôlée." : "Review permissions per role and assign staff access safely.",
+        how: isFr ? "Sélectionnez un utilisateur et un rôle ci-dessous puis confirmez la modification." : "Pick an account and target role below, then confirm the change."
       }
     ),
     /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4 p-4 sm:p-5", children: [
@@ -117920,38 +118407,1910 @@ const AdminReviewsView = () => {
     }) })
   ] }) });
 };
+const FAQ_CATEGORIES = [
+  "GCE",
+  "Bac",
+  "Account",
+  "AI",
+  "Payments",
+  "Technical",
+  "Offline"
+];
+const NEWS_CATEGORIES = [
+  "Release",
+  "Exam",
+  "Community",
+  "Tip"
+];
+const REVIEW_STATUS_BADGE = {
+  pending: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
+  approved: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300",
+  rejected: "bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300"
+};
+const CONTACT_STATUS_BADGE = {
+  new: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950/60 dark:text-indigo-300",
+  read: "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300",
+  resolved: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300"
+};
+const EMPTY_SETTINGS = {
+  siteTitleFr: "MINDORA — Révise intelligemment",
+  siteTitleEn: "MINDORA — Study Smarter",
+  siteDescriptionFr: "",
+  siteDescriptionEn: "",
+  defaultTheme: "system",
+  playStoreUrl: "",
+  appStoreUrl: "",
+  apkDownloadUrl: "",
+  supportEmail: "",
+  socialLinks: {
+    whatsapp: "",
+    instagram: "",
+    youtube: "",
+    facebook: "",
+    tiktok: "",
+    x: ""
+  },
+  updatedAt: ""
+};
+const inputCls = "min-h-[44px] w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:focus:border-[#818CF8]";
+const textareaCls = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-white dark:focus:border-[#818CF8]";
+const labelCls = "mb-1.5 block text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]";
+const GuidingBanner = ({ isFr, where, what, how }) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "rounded-2xl border border-indigo-200/80 bg-indigo-50/70 p-4 text-xs dark:border-indigo-900/60 dark:bg-indigo-950/25", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-3", children: [
+  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]", children: isFr ? "Où suis-je ?" : "Where am I?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-slate-700 dark:text-[#E2E8F0]", children: where })
+  ] }),
+  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]", children: isFr ? "Que puis-je faire ?" : "What can I do?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-slate-700 dark:text-[#E2E8F0]", children: what })
+  ] }),
+  /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-bold uppercase tracking-wider text-indigo-700 dark:text-[#818CF8]", children: isFr ? "Comment ?" : "How?" }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-0.5 text-slate-700 dark:text-[#E2E8F0]", children: how })
+  ] })
+] }) });
+const AdminShowcaseView = ({
+  initialTab = "reviews"
+}) => {
+  const {
+    state,
+    goBack,
+    navigate,
+    showToast,
+    adminFetchReviews,
+    adminUpdateReviewStatus,
+    adminFetchFaqs,
+    adminCreateFaq,
+    adminUpdateFaq,
+    adminDeleteFaq,
+    adminUpdateAbout
+  } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const isAdmin = isAdminRole(state.user.role);
+  const canContent = hasAdminPermission(state.user.role, "content.manage");
+  const canFaq = hasAdminPermission(state.user.role, "faq.manage") || canContent;
+  const canSupport = hasAdminPermission(state.user.role, "support.manage");
+  const [tab, setTab] = reactExports.useState(initialTab);
+  reactExports.useEffect(() => {
+    setTab(initialTab);
+  }, [initialTab]);
+  const [reviews, setReviews] = reactExports.useState([]);
+  const [testimonials, setTestimonials] = reactExports.useState([]);
+  const [articles, setArticles] = reactExports.useState([]);
+  const [faqs, setFaqs] = reactExports.useState([]);
+  const [contacts, setContacts] = reactExports.useState([]);
+  const [aboutDraft, setAboutDraft] = reactExports.useState(
+    state.aboutMetadata || {
+      appName: "MINDORA",
+      version: "1.0.0",
+      taglineEn: "",
+      taglineFr: "",
+      madeWithLoveFr: "",
+      madeWithLoveEn: "",
+      team: [],
+      changelog: [],
+      socialLinks: { whatsapp: "", instagram: "", youtube: "", facebook: "", tiktok: "" },
+      legal: {
+        privacyPolicyEn: "",
+        privacyPolicyFr: "",
+        termsOfServiceEn: "",
+        termsOfServiceFr: "",
+        cookiesNoticeEn: "",
+        cookiesNoticeFr: ""
+      }
+    }
+  );
+  const [settingsDraft, setSettingsDraft] = reactExports.useState(EMPTY_SETTINGS);
+  const [loading, setLoading] = reactExports.useState(false);
+  const [saving, setSaving] = reactExports.useState(false);
+  const [search, setSearch] = reactExports.useState("");
+  const [confirmState, setConfirmState] = reactExports.useState(null);
+  const [confirmBusy, setConfirmBusy] = reactExports.useState(false);
+  const [reviewStatusFilter, setReviewStatusFilter] = reactExports.useState("all");
+  const [reviewRatingFilter, setReviewRatingFilter] = reactExports.useState("all");
+  const [reviewLevelFilter, setReviewLevelFilter] = reactExports.useState("all");
+  const [reviewPeriodFilter, setReviewPeriodFilter] = reactExports.useState("all");
+  const [faqCategoryFilter, setFaqCategoryFilter] = reactExports.useState("all");
+  const [contactStatusFilter, setContactStatusFilter] = reactExports.useState("all");
+  const [legalDocKey, setLegalDocKey] = reactExports.useState("privacy");
+  const [tstModalOpen, setTstModalOpen] = reactExports.useState(false);
+  const [editingTstId, setEditingTstId] = reactExports.useState(null);
+  const [tstAuthor, setTstAuthor] = reactExports.useState("");
+  const [tstRole, setTstRole] = reactExports.useState("");
+  const [tstSchool, setTstSchool] = reactExports.useState("");
+  const [tstCity, setTstCity] = reactExports.useState("");
+  const [tstRating, setTstRating] = reactExports.useState("5");
+  const [tstQuoteFr, setTstQuoteFr] = reactExports.useState("");
+  const [tstQuoteEn, setTstQuoteEn] = reactExports.useState("");
+  const [tstOrder, setTstOrder] = reactExports.useState("1");
+  const [tstPublished, setTstPublished] = reactExports.useState(true);
+  const [newsModalOpen, setNewsModalOpen] = reactExports.useState(false);
+  const [editingNewsId, setEditingNewsId] = reactExports.useState(null);
+  const [newsTitleFr, setNewsTitleFr] = reactExports.useState("");
+  const [newsTitleEn, setNewsTitleEn] = reactExports.useState("");
+  const [newsSlug, setNewsSlug] = reactExports.useState("");
+  const [newsCategory, setNewsCategory] = reactExports.useState("Release");
+  const [newsAuthor, setNewsAuthor] = reactExports.useState("");
+  const [newsDate, setNewsDate] = reactExports.useState((/* @__PURE__ */ new Date()).toISOString().slice(0, 10));
+  const [newsDatePickerOpen, setNewsDatePickerOpen] = reactExports.useState(false);
+  const [newsExcerptFr, setNewsExcerptFr] = reactExports.useState("");
+  const [newsExcerptEn, setNewsExcerptEn] = reactExports.useState("");
+  const [newsContentFr, setNewsContentFr] = reactExports.useState("");
+  const [newsContentEn, setNewsContentEn] = reactExports.useState("");
+  const [newsPublished, setNewsPublished] = reactExports.useState(false);
+  const [faqModalOpen, setFaqModalOpen] = reactExports.useState(false);
+  const [editingFaqId, setEditingFaqId] = reactExports.useState(null);
+  const [faqCategory, setFaqCategory] = reactExports.useState("GCE");
+  const [faqOrder, setFaqOrder] = reactExports.useState("1");
+  const [faqQuestionFr, setFaqQuestionFr] = reactExports.useState("");
+  const [faqQuestionEn, setFaqQuestionEn] = reactExports.useState("");
+  const [faqAnswerFr, setFaqAnswerFr] = reactExports.useState("");
+  const [faqAnswerEn, setFaqAnswerEn] = reactExports.useState("");
+  const [faqPublished, setFaqPublished] = reactExports.useState(true);
+  const loadAll = reactExports.useCallback(async () => {
+    if (!isAdmin) return;
+    setLoading(true);
+    try {
+      const tasks = [];
+      if (canContent) {
+        tasks.push(
+          adminFetchReviews().then((rows) => {
+            if (rows) setReviews(rows);
+          })
+        );
+        tasks.push(
+          apiFetch("/api/admin/testimonials").then((d2) => setTestimonials(d2.testimonials || [])).catch(() => {
+          })
+        );
+        tasks.push(
+          apiFetch("/api/admin/news").then((d2) => setArticles(d2.articles || [])).catch(() => {
+          })
+        );
+        tasks.push(
+          apiFetch("/api/admin/showcase/settings").then((d2) => {
+            if (d2.settings) setSettingsDraft({ ...EMPTY_SETTINGS, ...d2.settings });
+          }).catch(() => {
+          })
+        );
+        tasks.push(
+          apiFetch("/api/admin/about").then((d2) => {
+            if (d2.about) setAboutDraft(d2.about);
+          }).catch(() => {
+          })
+        );
+      }
+      if (canFaq) {
+        tasks.push(
+          adminFetchFaqs().then((rows) => {
+            setFaqs(rows || []);
+          })
+        );
+      }
+      if (canSupport) {
+        tasks.push(
+          apiFetch("/api/admin/contact-messages").then((d2) => setContacts(d2.messages || [])).catch(() => {
+          })
+        );
+      }
+      await Promise.all(tasks);
+    } finally {
+      setLoading(false);
+    }
+  }, [adminFetchFaqs, adminFetchReviews, canContent, canFaq, canSupport, isAdmin]);
+  reactExports.useEffect(() => {
+    loadAll();
+  }, [loadAll]);
+  const switchTab = (next) => {
+    setSearch("");
+    setTab(next);
+    navigate(`/admin/showcase/${next}`);
+  };
+  const runConfirmed = async () => {
+    if (!confirmState) return;
+    setConfirmBusy(true);
+    try {
+      await confirmState.onConfirm();
+      setConfirmState(null);
+    } finally {
+      setConfirmBusy(false);
+    }
+  };
+  const levelOptions = reactExports.useMemo(() => {
+    const uniq2 = Array.from(new Set(reviews.map((r2) => r2.level).filter(Boolean)));
+    return [
+      { value: "all", label: isFr ? "Tous niveaux" : "All levels" },
+      ...uniq2.map((lvl) => ({ value: lvl, label: lvl }))
+    ];
+  }, [isFr, reviews]);
+  const filteredReviews = reactExports.useMemo(() => {
+    const q2 = search.trim().toLowerCase();
+    const now2 = Date.now();
+    return reviews.filter((r2) => {
+      if (reviewStatusFilter !== "all" && r2.status !== reviewStatusFilter) return false;
+      if (reviewRatingFilter !== "all" && Number(r2.rating) !== Number(reviewRatingFilter)) return false;
+      if (reviewLevelFilter !== "all" && r2.level !== reviewLevelFilter) return false;
+      if (reviewPeriodFilter !== "all") {
+        const days = Number(reviewPeriodFilter);
+        const ts2 = Date.parse(r2.createdAt);
+        if (Number.isFinite(ts2) && now2 - ts2 > days * 864e5) return false;
+      }
+      if (!q2) return true;
+      return `${r2.userName} ${r2.school} ${r2.city} ${r2.level} ${r2.comment}`.toLowerCase().includes(q2);
+    });
+  }, [reviews, reviewLevelFilter, reviewPeriodFilter, reviewRatingFilter, reviewStatusFilter, search]);
+  const pendingReviewsCount = reviews.filter((r2) => r2.status === "pending").length;
+  const newContactsCount = contacts.filter((c2) => (c2.status || "new") === "new").length;
+  const publishedNewsCount = articles.filter((a2) => a2.isPublished).length;
+  const publishedTstCount = testimonials.filter((t3) => t3.isPublished).length;
+  const filteredTestimonials = reactExports.useMemo(() => {
+    const q2 = search.trim().toLowerCase();
+    return testimonials.filter(
+      (t3) => !q2 || `${t3.authorName} ${t3.roleOrExam} ${t3.school} ${t3.city} ${t3.quoteFr} ${t3.quoteEn}`.toLowerCase().includes(q2)
+    );
+  }, [search, testimonials]);
+  const filteredArticles = reactExports.useMemo(() => {
+    const q2 = search.trim().toLowerCase();
+    return articles.filter(
+      (a2) => !q2 || `${a2.titleFr} ${a2.titleEn} ${a2.category} ${a2.slug} ${a2.authorName}`.toLowerCase().includes(q2)
+    );
+  }, [articles, search]);
+  const filteredFaqs = reactExports.useMemo(() => {
+    const q2 = search.trim().toLowerCase();
+    return faqs.filter((f2) => {
+      if (faqCategoryFilter !== "all" && f2.category !== faqCategoryFilter) return false;
+      if (!q2) return true;
+      return `${f2.questionFr} ${f2.questionEn} ${f2.answerFr} ${f2.answerEn} ${f2.category}`.toLowerCase().includes(q2);
+    });
+  }, [faqCategoryFilter, faqs, search]);
+  const filteredContacts = reactExports.useMemo(() => {
+    const q2 = search.trim().toLowerCase();
+    return contacts.filter((c2) => {
+      const st2 = c2.status || "new";
+      if (contactStatusFilter !== "all" && st2 !== contactStatusFilter) return false;
+      if (!q2) return true;
+      return `${c2.name} ${c2.email} ${c2.subject} ${c2.message}`.toLowerCase().includes(q2);
+    });
+  }, [contactStatusFilter, contacts, search]);
+  const handleReviewStatus = async (id2, status) => {
+    const updated = await adminUpdateReviewStatus(id2, status);
+    if (updated) {
+      setReviews((prev) => prev.map((r2) => r2.id === id2 ? updated : r2));
+    }
+  };
+  const handleDeleteReview = (r2) => {
+    setConfirmState({
+      title: isFr ? "Supprimer cet avis ?" : "Delete this review?",
+      description: isFr ? `L'avis de ${r2.userName} sera définitivement supprimé de la vitrine.` : `The review from ${r2.userName} will be permanently removed.`,
+      onConfirm: async () => {
+        try {
+          await apiFetch(`/api/admin/reviews/${r2.id}`, { method: "DELETE" });
+          setReviews((prev) => prev.filter((item) => item.id !== r2.id));
+          showToast(isFr ? "Avis supprimé." : "Review deleted.", "success");
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : "Error", "error");
+        }
+      }
+    });
+  };
+  const openNewTestimonial = () => {
+    setEditingTstId(null);
+    setTstAuthor("");
+    setTstRole("");
+    setTstSchool("");
+    setTstCity("");
+    setTstRating("5");
+    setTstQuoteFr("");
+    setTstQuoteEn("");
+    setTstOrder(String(testimonials.length + 1));
+    setTstPublished(true);
+    setTstModalOpen(true);
+  };
+  const openEditTestimonial = (t3) => {
+    setEditingTstId(t3.id);
+    setTstAuthor(t3.authorName);
+    setTstRole(t3.roleOrExam);
+    setTstSchool(t3.school);
+    setTstCity(t3.city);
+    setTstRating(String(t3.rating));
+    setTstQuoteFr(t3.quoteFr);
+    setTstQuoteEn(t3.quoteEn);
+    setTstOrder(String(t3.displayOrder));
+    setTstPublished(t3.isPublished);
+    setTstModalOpen(true);
+  };
+  const handleSaveTestimonial = async (e2) => {
+    e2.preventDefault();
+    if (!tstAuthor.trim() || !tstQuoteFr.trim() && !tstQuoteEn.trim()) {
+      showToast(
+        isFr ? "Nom et citation requis." : "Author name and quote are required.",
+        "error"
+      );
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        authorName: tstAuthor.trim(),
+        roleOrExam: tstRole.trim(),
+        school: tstSchool.trim(),
+        city: tstCity.trim(),
+        rating: Number(tstRating) || 5,
+        quoteFr: tstQuoteFr.trim(),
+        quoteEn: tstQuoteEn.trim(),
+        displayOrder: Number(tstOrder) || 1,
+        isPublished: tstPublished
+      };
+      if (editingTstId) {
+        const res = await apiFetch(
+          `/api/admin/testimonials/${editingTstId}`,
+          { method: "PATCH", body: JSON.stringify(payload) }
+        );
+        setTestimonials(
+          (prev) => prev.map((item) => item.id === editingTstId ? res.testimonial : item)
+        );
+        showToast(isFr ? "Témoignage mis à jour." : "Testimonial updated.", "success");
+      } else {
+        const res = await apiFetch(
+          "/api/admin/testimonials",
+          { method: "POST", body: JSON.stringify(payload) }
+        );
+        setTestimonials((prev) => [...prev, res.testimonial]);
+        showToast(isFr ? "Témoignage ajouté." : "Testimonial created.", "success");
+      }
+      setTstModalOpen(false);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Error", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const toggleTestimonialPublished = async (t3) => {
+    try {
+      const res = await apiFetch(
+        `/api/admin/testimonials/${t3.id}`,
+        { method: "PATCH", body: JSON.stringify({ isPublished: !t3.isPublished }) }
+      );
+      setTestimonials((prev) => prev.map((x2) => x2.id === t3.id ? res.testimonial : x2));
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Error", "error");
+    }
+  };
+  const handleDeleteTestimonial = (t3) => {
+    setConfirmState({
+      title: isFr ? "Supprimer ce témoignage ?" : "Delete this testimonial?",
+      description: isFr ? `Le témoignage de ${t3.authorName} sera définitivement supprimé.` : `The testimonial by ${t3.authorName} will be permanently deleted.`,
+      onConfirm: async () => {
+        try {
+          await apiFetch(`/api/admin/testimonials/${t3.id}`, { method: "DELETE" });
+          setTestimonials((prev) => prev.filter((x2) => x2.id !== t3.id));
+          showToast(isFr ? "Témoignage supprimé." : "Testimonial deleted.", "success");
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : "Error", "error");
+        }
+      }
+    });
+  };
+  const openNewArticle = () => {
+    setEditingNewsId(null);
+    setNewsTitleFr("");
+    setNewsTitleEn("");
+    setNewsSlug("");
+    setNewsCategory("Release");
+    setNewsAuthor(state.user.name || "MINDORA");
+    setNewsDate((/* @__PURE__ */ new Date()).toISOString().slice(0, 10));
+    setNewsExcerptFr("");
+    setNewsExcerptEn("");
+    setNewsContentFr("");
+    setNewsContentEn("");
+    setNewsPublished(false);
+    setNewsModalOpen(true);
+  };
+  const openEditArticle = (a2) => {
+    setEditingNewsId(a2.id);
+    setNewsTitleFr(a2.titleFr);
+    setNewsTitleEn(a2.titleEn);
+    setNewsSlug(a2.slug);
+    setNewsCategory(a2.category);
+    setNewsAuthor(a2.authorName);
+    setNewsDate(a2.publishedAt);
+    setNewsExcerptFr(a2.excerptFr);
+    setNewsExcerptEn(a2.excerptEn);
+    setNewsContentFr(a2.contentFr);
+    setNewsContentEn(a2.contentEn);
+    setNewsPublished(a2.isPublished);
+    setNewsModalOpen(true);
+  };
+  const handleSaveArticle = async (e2) => {
+    e2.preventDefault();
+    if (!newsTitleFr.trim() && !newsTitleEn.trim()) {
+      showToast(isFr ? "Un titre FR ou EN est requis." : "A title (FR or EN) is required.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        titleFr: newsTitleFr.trim(),
+        titleEn: newsTitleEn.trim(),
+        slug: newsSlug.trim(),
+        category: newsCategory,
+        authorName: newsAuthor.trim(),
+        publishedAt: newsDate,
+        excerptFr: newsExcerptFr.trim(),
+        excerptEn: newsExcerptEn.trim(),
+        contentFr: newsContentFr.trim(),
+        contentEn: newsContentEn.trim(),
+        isPublished: newsPublished
+      };
+      if (editingNewsId) {
+        const res = await apiFetch(`/api/admin/news/${editingNewsId}`, {
+          method: "PATCH",
+          body: JSON.stringify(payload)
+        });
+        setArticles((prev) => prev.map((x2) => x2.id === editingNewsId ? res.article : x2));
+        showToast(isFr ? "Article mis à jour." : "Article updated.", "success");
+      } else {
+        const res = await apiFetch("/api/admin/news", {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        setArticles((prev) => [res.article, ...prev]);
+        showToast(isFr ? "Article créé." : "Article created.", "success");
+      }
+      setNewsModalOpen(false);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Error", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+  const toggleArticlePublished = async (a2) => {
+    try {
+      const res = await apiFetch(`/api/admin/news/${a2.id}`, {
+        method: "PATCH",
+        body: JSON.stringify({ isPublished: !a2.isPublished })
+      });
+      setArticles((prev) => prev.map((x2) => x2.id === a2.id ? res.article : x2));
+      showToast(
+        res.article.isPublished ? isFr ? "Article publié." : "Article published." : isFr ? "Article passé en brouillon." : "Article unpublished.",
+        "success"
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Error", "error");
+    }
+  };
+  const handleDeleteArticle = (a2) => {
+    setConfirmState({
+      title: isFr ? "Supprimer cet article ?" : "Delete this article?",
+      description: isFr ? `« ${a2.titleFr} » sera définitivement supprimé.` : `"${a2.titleEn || a2.titleFr}" will be permanently deleted.`,
+      onConfirm: async () => {
+        try {
+          await apiFetch(`/api/admin/news/${a2.id}`, { method: "DELETE" });
+          setArticles((prev) => prev.filter((x2) => x2.id !== a2.id));
+          showToast(isFr ? "Article supprimé." : "Article deleted.", "success");
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : "Error", "error");
+        }
+      }
+    });
+  };
+  const openNewFaq = () => {
+    setEditingFaqId(null);
+    setFaqCategory("GCE");
+    setFaqOrder(String(faqs.length + 1));
+    setFaqQuestionFr("");
+    setFaqQuestionEn("");
+    setFaqAnswerFr("");
+    setFaqAnswerEn("");
+    setFaqPublished(true);
+    setFaqModalOpen(true);
+  };
+  const openEditFaq = (f2) => {
+    setEditingFaqId(f2.id);
+    setFaqCategory(f2.category);
+    setFaqOrder(String(f2.displayOrder));
+    setFaqQuestionFr(f2.questionFr);
+    setFaqQuestionEn(f2.questionEn);
+    setFaqAnswerFr(f2.answerFr);
+    setFaqAnswerEn(f2.answerEn);
+    setFaqPublished(f2.isPublished);
+    setFaqModalOpen(true);
+  };
+  const handleSaveFaq = async (e2) => {
+    e2.preventDefault();
+    if (!faqQuestionFr.trim() && !faqQuestionEn.trim()) {
+      showToast(isFr ? "Question requise." : "Question is required.", "error");
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        category: faqCategory,
+        displayOrder: Number(faqOrder) || 1,
+        questionFr: faqQuestionFr.trim() || faqQuestionEn.trim(),
+        questionEn: faqQuestionEn.trim() || faqQuestionFr.trim(),
+        answerFr: faqAnswerFr.trim() || faqAnswerEn.trim(),
+        answerEn: faqAnswerEn.trim() || faqAnswerFr.trim(),
+        isPublished: faqPublished
+      };
+      if (editingFaqId) {
+        const updated = await adminUpdateFaq(editingFaqId, payload);
+        if (updated) {
+          setFaqs((prev) => prev.map((x2) => x2.id === editingFaqId ? updated : x2));
+          setFaqModalOpen(false);
+        }
+      } else {
+        const created = await adminCreateFaq(payload);
+        if (created) {
+          setFaqs((prev) => [...prev, created]);
+          setFaqModalOpen(false);
+        }
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+  const handleDeleteFaq = (f2) => {
+    setConfirmState({
+      title: isFr ? "Supprimer cette question ?" : "Delete this FAQ entry?",
+      description: isFr ? f2.questionFr : f2.questionEn,
+      onConfirm: async () => {
+        const ok = await adminDeleteFaq(f2.id);
+        if (ok) setFaqs((prev) => prev.filter((x2) => x2.id !== f2.id));
+      }
+    });
+  };
+  const handleSaveAboutOrLegal = async () => {
+    setSaving(true);
+    try {
+      const updated = await adminUpdateAbout(aboutDraft);
+      if (updated) setAboutDraft(updated);
+    } finally {
+      setSaving(false);
+    }
+  };
+  const handleContactStatus = async (id2, status) => {
+    try {
+      const res = await apiFetch(
+        `/api/admin/contact-messages/${id2}`,
+        { method: "PATCH", body: JSON.stringify({ status }) }
+      );
+      setContacts((prev) => prev.map((c2) => c2.id === id2 ? res.message : c2));
+      showToast(isFr ? "Statut mis à jour." : "Status updated.", "success");
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Error", "error");
+    }
+  };
+  const handleDeleteContact = (c2) => {
+    setConfirmState({
+      title: isFr ? "Supprimer ce message ?" : "Delete this message?",
+      description: isFr ? `Le message de ${c2.name} (${c2.email}) sera définitivement supprimé.` : `The message from ${c2.name} (${c2.email}) will be permanently deleted.`,
+      onConfirm: async () => {
+        try {
+          await apiFetch(`/api/admin/contact-messages/${c2.id}`, { method: "DELETE" });
+          setContacts((prev) => prev.filter((x2) => x2.id !== c2.id));
+          showToast(isFr ? "Message supprimé." : "Message deleted.", "success");
+        } catch (err) {
+          showToast(err instanceof Error ? err.message : "Error", "error");
+        }
+      }
+    });
+  };
+  const handleSaveSettings = async (e2) => {
+    e2.preventDefault();
+    setSaving(true);
+    try {
+      const res = await apiFetch(
+        "/api/admin/showcase/settings",
+        { method: "PATCH", body: JSON.stringify(settingsDraft) }
+      );
+      setSettingsDraft({ ...EMPTY_SETTINGS, ...res.settings });
+      showToast(
+        isFr ? "Paramètres vitrine enregistrés." : "Showcase settings saved.",
+        "success"
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Error", "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+  if (!isAdmin || !canContent && !canFaq && !canSupport) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl space-y-6", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx(PageHeader, { title: isFr ? "Accès restreint" : "Access Restricted", onBack: goBack }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "learn",
+          title: isFr ? "Permissions insuffisantes" : "Insufficient permissions",
+          description: isFr ? "Ce module est réservé aux administrateurs habilités à gérer la vitrine." : "This console is restricted to authorized showcase administrators.",
+          action: /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/admin"),
+              className: "btn-interactive min-h-[44px] rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700",
+              children: isFr ? "Retour au tableau admin" : "Back to Admin"
+            }
+          )
+        }
+      )
+    ] });
+  }
+  const tabs = [
+    { id: "reviews", label: isFr ? "Avis" : "Reviews", icon: Star, badge: pendingReviewsCount, allowed: canContent },
+    { id: "testimonials", label: isFr ? "Témoignages" : "Testimonials", icon: MessageSquareQuote, allowed: canContent },
+    { id: "news", label: isFr ? "Actualités" : "News / Blog", icon: Newspaper, allowed: canContent },
+    { id: "faq", label: "FAQ", icon: CircleHelp, allowed: canFaq },
+    { id: "legal", label: isFr ? "Pages légales" : "Legal Pages", icon: Scale, allowed: canContent },
+    { id: "about", label: isFr ? "Histoire" : "About", icon: Info, allowed: canContent },
+    { id: "contact", label: "Contact", icon: Inbox, badge: newContactsCount, allowed: canSupport },
+    { id: "settings", label: isFr ? "Paramètres" : "Settings", icon: Settings, allowed: canContent }
+  ];
+  const guideByTab = {
+    reviews: {
+      where: isFr ? "Console Vitrine · Modération des avis" : "Showcase Console · Reviews Moderation",
+      what: isFr ? "Approuver, rejeter ou supprimer les avis affichés sur /reviews." : "Approve, reject, or delete reviews shown on /reviews.",
+      how: isFr ? "Filtrez par note, niveau, statut ou date puis agissez en un clic." : "Filter by rating, level, status, or date, then moderate in one tap."
+    },
+    testimonials: {
+      where: isFr ? "Console Vitrine · Témoignages mis en avant" : "Showcase Console · Featured Testimonials",
+      what: isFr ? "Créer, ordonner et publier les témoignages FR/EN." : "Create, order, and publish bilingual testimonials.",
+      how: isFr ? "Cliquez sur Nouveau témoignage ou modifiez une fiche existante." : "Click New testimonial or edit an existing card."
+    },
+    news: {
+      where: isFr ? "Console Vitrine · Actualités & Blog" : "Showcase Console · News & Blog",
+      what: isFr ? "Rédiger des annonces, conseils d'examens et publier/dépublier." : "Draft product updates and exam tips, publish or unpublish.",
+      how: isFr ? "Basculez entre Brouillon et Publié sans supprimer le contenu." : "Toggle Draft and Published without losing content."
+    },
+    faq: {
+      where: isFr ? "Console Vitrine · FAQ publique & App" : "Showcase Console · Public & App FAQ",
+      what: isFr ? "Gérer les questions/réponses classées par catégorie." : "Manage categorized Q&As synced with showcase and mobile app.",
+      how: isFr ? "Filtrez par catégorie (GCE, Bac, IA...) puis ajoutez ou éditez." : "Filter by category, then add or update any entry."
+    },
+    legal: {
+      where: isFr ? "Console Vitrine · Textes légaux" : "Showcase Console · Legal Documents",
+      what: isFr ? "Éditer /privacy, /terms et /cookies en français et anglais." : "Edit /privacy, /terms, and /cookies in FR and EN.",
+      how: isFr ? "Choisissez le document ci-dessous, modifiez puis Enregistrez." : "Select a document below, edit both languages, then Save."
+    },
+    about: {
+      where: isFr ? "Console Vitrine · Histoire & Identité" : "Showcase Console · About & Story",
+      what: isFr ? "Mettre à jour le nom, la version, les slogans et liens sociaux." : "Update app name, version, taglines, and social links.",
+      how: isFr ? "Modifiez les champs puis cliquez sur Enregistrer les modifications." : "Update any field and tap Save changes."
+    },
+    contact: {
+      where: isFr ? "Console Vitrine · Boîte de réception Contact" : "Showcase Console · Contact Inbox",
+      what: isFr ? "Lire les messages envoyés depuis /contact et suivre leur traitement." : "Triage incoming messages from /contact and track status.",
+      how: isFr ? "Marquez chaque message comme Lu ou Résolu après réponse." : "Mark each message as Read or Resolved once handled."
+    },
+    settings: {
+      where: isFr ? "Console Vitrine · Paramètres généraux" : "Showcase Console · Site Settings",
+      what: isFr ? "Configurer SEO, liens stores, APK, réseaux et thème par défaut." : "Configure SEO metadata, store links, APK URL, socials, and default theme.",
+      how: isFr ? "Seules les URLs https:// valides sont acceptées pour la sécurité." : "Only valid http(s) public URLs are accepted."
+    }
+  };
+  const activeGuide = guideByTab[tab];
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl space-y-5", children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      PageHeader,
+      {
+        title: isFr ? "Console Vitrine" : "Showcase Console",
+        subtitle: isFr ? "Contrôlez tout le site public MINDORA sans redéploiement." : "Control every public showcase section live without redeploying.",
+        onBack: () => navigate("/admin"),
+        actions: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => navigate("/reviews"),
+              className: "btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(ExternalLink, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: isFr ? "Voir vitrine" : "Preview" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: loadAll,
+              "aria-label": isFr ? "Actualiser" : "Refresh",
+              className: "btn-interactive inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: `h-4 w-4 ${loading ? "animate-spin" : ""}` })
+            }
+          )
+        ] })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-3 lg:grid-cols-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Avis en attente" : "Pending reviews" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-mono text-2xl font-bold text-amber-600 tabular-nums dark:text-amber-400", children: pendingReviewsCount })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Témoignages publiés" : "Published testimonials" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-mono text-2xl font-bold text-indigo-600 tabular-nums dark:text-[#818CF8]", children: publishedTstCount })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Articles publiés" : "Published articles" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-mono text-2xl font-bold text-emerald-600 tabular-nums dark:text-emerald-400", children: publishedNewsCount })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Messages non lus" : "Unread contacts" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "mt-1 font-mono text-2xl font-bold text-rose-600 tabular-nums dark:text-rose-400", children: newContactsCount })
+      ] })
+    ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "div",
+      {
+        role: "tablist",
+        "aria-label": isFr ? "Sections vitrine" : "Showcase sections",
+        className: "flex gap-2 overflow-x-auto pb-1",
+        children: tabs.filter((t3) => t3.allowed).map((t3) => {
+          const Icon2 = t3.icon;
+          const active = tab === t3.id;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              role: "tab",
+              type: "button",
+              "aria-selected": active,
+              onClick: () => switchTab(t3.id),
+              className: `btn-interactive inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-2xl px-4 py-2 text-xs font-semibold transition ${active ? "bg-indigo-600 text-white shadow-sm dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Icon2, { className: "h-4 w-4 shrink-0" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t3.label }),
+                t3.badge && t3.badge > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "span",
+                  {
+                    className: `inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-bold tabular-nums ${active ? "bg-white/20 text-white dark:bg-black/20 dark:text-[#0A0E1A]" : "bg-rose-600 text-white"}`,
+                    children: t3.badge
+                  }
+                ) : null
+              ]
+            },
+            t3.id
+          );
+        })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      GuidingBanner,
+      {
+        isFr,
+        where: activeGuide.where,
+        what: activeGuide.what,
+        how: activeGuide.how
+      }
+    ),
+    loading && reviews.length === 0 && testimonials.length === 0 && articles.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(CardListSkeleton, { cards: 4 }) : null,
+    tab === "reviews" && canContent && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 md:grid-cols-2 lg:grid-cols-5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative lg:col-span-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "text",
+                value: search,
+                onChange: (e2) => setSearch(e2.target.value),
+                placeholder: isFr ? "Rechercher un avis, lycée, élève..." : "Search review, school, student...",
+                className: `${inputCls} pl-9`
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            BottomSheetPicker,
+            {
+              label: isFr ? "Statut" : "Status",
+              value: reviewStatusFilter,
+              onSelect: setReviewStatusFilter,
+              options: [
+                { value: "all", label: isFr ? "Tous statuts" : "All statuses" },
+                { value: "pending", label: isFr ? "En attente" : "Pending" },
+                { value: "approved", label: isFr ? "Approuvés" : "Approved" },
+                { value: "rejected", label: isFr ? "Rejetés" : "Rejected" }
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            BottomSheetPicker,
+            {
+              label: isFr ? "Note" : "Rating",
+              value: reviewRatingFilter,
+              onSelect: setReviewRatingFilter,
+              options: [
+                { value: "all", label: isFr ? "Toutes notes" : "All ratings" },
+                { value: "5", label: "5 ★" },
+                { value: "4", label: "4 ★" },
+                { value: "3", label: "3 ★" },
+                { value: "2", label: "2 ★" },
+                { value: "1", label: "1 ★" }
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            BottomSheetPicker,
+            {
+              label: isFr ? "Période" : "Date",
+              value: reviewPeriodFilter,
+              onSelect: setReviewPeriodFilter,
+              options: [
+                { value: "all", label: isFr ? "Toutes dates" : "All time" },
+                { value: "7", label: isFr ? "7 derniers jours" : "Last 7 days" },
+                { value: "30", label: isFr ? "30 derniers jours" : "Last 30 days" },
+                { value: "90", label: isFr ? "90 derniers jours" : "Last 90 days" }
+              ]
+            }
+          )
+        ] }),
+        levelOptions.length > 1 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mt-3 max-w-xs", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Examen / Niveau" : "Exam / Level",
+            value: reviewLevelFilter,
+            onSelect: setReviewLevelFilter,
+            options: levelOptions
+          }
+        ) })
+      ] }),
+      filteredReviews.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "learn",
+          title: isFr ? "Aucun avis trouvé" : "No reviews found",
+          description: isFr ? "Ajustez vos filtres ou revenez plus tard pour modérer les nouveaux retours." : "Adjust your filters or check back later for new student submissions."
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-3 md:grid-cols-2", children: filteredReviews.map((r2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col justify-between gap-3 p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold text-slate-900 dark:text-white", children: r2.userName }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-[#94A3B8]", children: [r2.level, r2.school, r2.city].filter(Boolean).join(" · ") || "—" })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `rounded-full px-2.5 py-1 text-[11px] font-bold ${REVIEW_STATUS_BADGE[r2.status]}`, children: r2.status === "pending" ? isFr ? "En attente" : "Pending" : r2.status === "approved" ? isFr ? "Approuvé" : "Approved" : isFr ? "Rejeté" : "Rejected" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-1 text-amber-500", children: [
+            Array.from({ length: 5 }).map((_2, i4) => /* @__PURE__ */ jsxRuntimeExports.jsx(Star, { className: `h-3.5 w-3.5 ${i4 < r2.rating ? "fill-amber-400" : "opacity-25"}` }, i4)),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ml-2 font-mono text-[11px] text-slate-400", children: r2.createdAt })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm leading-relaxed text-slate-700 dark:text-[#E2E8F0]", children: r2.comment })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+          r2.status !== "approved" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleReviewStatus(r2.id, "approved"),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Approuver" : "Approve" })
+              ]
+            }
+          ),
+          r2.status !== "rejected" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleReviewStatus(r2.id, "rejected"),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-amber-600 px-3 text-xs font-semibold text-white hover:bg-amber-700",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(CircleX, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Rejeter" : "Reject" })
+              ]
+            }
+          ),
+          r2.status !== "pending" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleReviewStatus(r2.id, "pending"),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Remettre en attente" : "Pending" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleDeleteReview(r2),
+              "aria-label": isFr ? "Supprimer l'avis" : "Delete review",
+              className: "ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400 dark:hover:bg-rose-950/40",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+            }
+          )
+        ] })
+      ] }, r2.id)) })
+    ] }),
+    tab === "testimonials" && canContent && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative w-full sm:max-w-sm", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: search,
+              onChange: (e2) => setSearch(e2.target.value),
+              placeholder: isFr ? "Rechercher un témoignage..." : "Search testimonials...",
+              className: `${inputCls} pl-9`
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: openNewTestimonial,
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Nouveau témoignage" : "New testimonial" })
+            ]
+          }
+        )
+      ] }),
+      filteredTestimonials.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "learn",
+          title: isFr ? "Aucun témoignage éditorial" : "No curated testimonials",
+          description: isFr ? "Ajoutez vos meilleurs retours d'élèves ou de parents à mettre en avant sur la vitrine." : "Add highlighted student or parent quotes to display on the public showcase."
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-3 md:grid-cols-2", children: filteredTestimonials.map((t3) => /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col justify-between gap-3 p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold text-slate-900 dark:text-white", children: t3.authorName }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-[#94A3B8]", children: [t3.roleOrExam, t3.school, t3.city].filter(Boolean).join(" · ") })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: `rounded-full px-2.5 py-1 text-[11px] font-bold ${t3.isPublished ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" : "bg-slate-200 text-slate-700 dark:bg-[#1E2433] dark:text-[#94A3B8]"}`,
+                children: t3.isPublished ? isFr ? "Publié" : "Published" : isFr ? "Masqué" : "Hidden"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-sm italic text-slate-700 dark:text-[#E2E8F0]", children: [
+            "« ",
+            isFr ? t3.quoteFr : t3.quoteEn,
+            " »"
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => openEditTestimonial(t3),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Modifier" : "Edit" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => toggleTestimonialPublished(t3),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+              children: [
+                t3.isPublished ? /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Eye, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: t3.isPublished ? isFr ? "Masquer" : "Hide" : isFr ? "Publier" : "Publish" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleDeleteTestimonial(t3),
+              "aria-label": isFr ? "Supprimer le témoignage" : "Delete testimonial",
+              className: "ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+            }
+          )
+        ] })
+      ] }, t3.id)) })
+    ] }),
+    tab === "news" && canContent && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative w-full sm:max-w-sm", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: search,
+              onChange: (e2) => setSearch(e2.target.value),
+              placeholder: isFr ? "Rechercher un article..." : "Search articles...",
+              className: `${inputCls} pl-9`
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: openNewArticle,
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Nouvel article" : "New article" })
+            ]
+          }
+        )
+      ] }),
+      filteredArticles.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "learn",
+          title: isFr ? "Aucun article" : "No articles yet",
+          description: isFr ? "Publiez des annonces de mise à jour, astuces d'examens et actualités communautaires." : "Publish release notes, exam prep tips, and community updates."
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-3 md:grid-cols-2", children: filteredArticles.map((a2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col justify-between gap-3 p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-start justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center gap-2", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-[#818CF8]", children: a2.category }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[11px] text-slate-400", children: a2.publishedAt })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: `rounded-full px-2.5 py-1 text-[11px] font-bold ${a2.isPublished ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" : "bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300"}`,
+                children: a2.isPublished ? isFr ? "Publié" : "Published" : isFr ? "Brouillon" : "Draft"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "text-base font-bold text-slate-900 dark:text-white", children: isFr ? a2.titleFr : a2.titleEn }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "line-clamp-2 text-xs text-slate-600 dark:text-[#94A3B8]", children: isFr ? a2.excerptFr : a2.excerptEn })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => openEditArticle(a2),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Modifier" : "Edit" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "button",
+            {
+              type: "button",
+              onClick: () => toggleArticlePublished(a2),
+              className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+              children: [
+                a2.isPublished ? /* @__PURE__ */ jsxRuntimeExports.jsx(EyeOff, { className: "h-3.5 w-3.5" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-3.5 w-3.5" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: a2.isPublished ? isFr ? "Dépublier" : "Unpublish" : isFr ? "Publier" : "Publish" })
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleDeleteArticle(a2),
+              "aria-label": isFr ? "Supprimer l'article" : "Delete article",
+              className: "ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+            }
+          )
+        ] })
+      ] }, a2.id)) })
+    ] }),
+    tab === "faq" && canFaq && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-wrap items-end justify-between gap-3 p-4", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid w-full flex-1 gap-3 sm:grid-cols-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "input",
+              {
+                type: "text",
+                value: search,
+                onChange: (e2) => setSearch(e2.target.value),
+                placeholder: isFr ? "Rechercher dans la FAQ..." : "Search FAQ...",
+                className: `${inputCls} pl-9`
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            BottomSheetPicker,
+            {
+              label: isFr ? "Catégorie" : "Category",
+              value: faqCategoryFilter,
+              onSelect: setFaqCategoryFilter,
+              options: [
+                { value: "all", label: isFr ? "Toutes catégories" : "All categories" },
+                ...FAQ_CATEGORIES.map((c2) => ({ value: c2, label: c2 }))
+              ]
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: openNewFaq,
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Plus, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Nouvelle FAQ" : "New FAQ" })
+            ]
+          }
+        )
+      ] }),
+      filteredFaqs.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "learn",
+          title: isFr ? "Aucune question trouvée" : "No FAQ entries found",
+          description: isFr ? "Ajoutez une question fréquente pour aider les élèves." : "Add a common question to help students."
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: filteredFaqs.map((f2) => /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0 flex-1 space-y-1", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "rounded-md bg-indigo-50 px-2 py-0.5 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-[#818CF8]", children: f2.category }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "font-mono text-[11px] text-slate-400", children: [
+              "#",
+              f2.displayOrder
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "span",
+              {
+                className: `rounded-full px-2 py-0.5 text-[10px] font-bold ${f2.isPublished ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300" : "bg-slate-200 text-slate-600 dark:bg-[#1E2433] dark:text-[#94A3B8]"}`,
+                children: f2.isPublished ? isFr ? "Publiée" : "Published" : isFr ? "Masquée" : "Hidden"
+              }
+            )
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold text-slate-900 dark:text-white", children: isFr ? f2.questionFr : f2.questionEn }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8]", children: isFr ? f2.answerFr : f2.answerEn })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-2", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => openEditFaq(f2),
+              "aria-label": isFr ? "Modifier" : "Edit",
+              className: "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Pencil, { className: "h-4 w-4" })
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              onClick: () => handleDeleteFaq(f2),
+              "aria-label": isFr ? "Supprimer" : "Delete",
+              className: "inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400",
+              children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+            }
+          )
+        ] })
+      ] }, f2.id)) })
+    ] }),
+    tab === "legal" && canContent && /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4 p-5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center justify-between gap-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", children: [
+          { id: "privacy", label: "/privacy", desc: isFr ? "Confidentialité" : "Privacy" },
+          { id: "terms", label: "/terms", desc: isFr ? "Conditions" : "Terms" },
+          { id: "cookies", label: "/cookies", desc: "Cookies" }
+        ].map((doc) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            onClick: () => setLegalDocKey(doc.id),
+            className: `inline-flex min-h-[44px] items-center gap-2 rounded-xl px-3.5 text-xs font-semibold transition ${legalDocKey === doc.id ? "bg-indigo-600 text-white dark:bg-[#818CF8] dark:text-[#0A0E1A]" : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#0A0E1A] dark:text-[#E2E8F0]"}`,
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(FileText, { className: "h-3.5 w-3.5" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: doc.desc }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono text-[10px] opacity-70", children: doc.label })
+            ]
+          },
+          doc.id
+        )) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            disabled: saving,
+            onClick: handleSaveAboutOrLegal,
+            className: "btn-interactive inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-4 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Save, { className: "h-4 w-4" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: saving ? isFr ? "Enregistrement..." : "Saving..." : isFr ? "Enregistrer" : "Save" })
+            ]
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 lg:grid-cols-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: labelCls, children: [
+            "Français (",
+            legalDocKey,
+            ")"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "textarea",
+            {
+              rows: 12,
+              value: legalDocKey === "privacy" ? aboutDraft.legal.privacyPolicyFr : legalDocKey === "terms" ? aboutDraft.legal.termsOfServiceFr : aboutDraft.legal.cookiesNoticeFr,
+              onChange: (e2) => {
+                const val = e2.target.value;
+                setAboutDraft((prev) => ({
+                  ...prev,
+                  legal: {
+                    ...prev.legal,
+                    ...legalDocKey === "privacy" ? { privacyPolicyFr: val } : legalDocKey === "terms" ? { termsOfServiceFr: val } : { cookiesNoticeFr: val }
+                  }
+                }));
+              },
+              className: textareaCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: labelCls, children: [
+            "English (",
+            legalDocKey,
+            ")"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "textarea",
+            {
+              rows: 12,
+              value: legalDocKey === "privacy" ? aboutDraft.legal.privacyPolicyEn : legalDocKey === "terms" ? aboutDraft.legal.termsOfServiceEn : aboutDraft.legal.cookiesNoticeEn,
+              onChange: (e2) => {
+                const val = e2.target.value;
+                setAboutDraft((prev) => ({
+                  ...prev,
+                  legal: {
+                    ...prev.legal,
+                    ...legalDocKey === "privacy" ? { privacyPolicyEn: val } : legalDocKey === "terms" ? { termsOfServiceEn: val } : { cookiesNoticeEn: val }
+                  }
+                }));
+              },
+              className: textareaCls
+            }
+          )
+        ] })
+      ] })
+    ] }),
+    tab === "about" && canContent && /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-4 p-5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 sm:grid-cols-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Nom du produit" : "Product name" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: aboutDraft.appName,
+              onChange: (e2) => setAboutDraft((p2) => ({ ...p2, appName: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Version affichée" : "Displayed version" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: aboutDraft.version,
+              onChange: (e2) => setAboutDraft((p2) => ({ ...p2, version: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: "Slogan (FR)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: aboutDraft.taglineFr,
+              onChange: (e2) => setAboutDraft((p2) => ({ ...p2, taglineFr: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: "Tagline (EN)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: aboutDraft.taglineEn,
+              onChange: (e2) => setAboutDraft((p2) => ({ ...p2, taglineEn: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Signature (FR)" : "Footer note (FR)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: aboutDraft.madeWithLoveFr,
+              onChange: (e2) => setAboutDraft((p2) => ({ ...p2, madeWithLoveFr: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Signature (EN)" : "Footer note (EN)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: aboutDraft.madeWithLoveEn,
+              onChange: (e2) => setAboutDraft((p2) => ({ ...p2, madeWithLoveEn: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end pt-2", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          disabled: saving,
+          onClick: handleSaveAboutOrLegal,
+          className: "btn-interactive inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Save, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: saving ? isFr ? "Enregistrement..." : "Saving..." : isFr ? "Enregistrer l'histoire" : "Save story" })
+          ]
+        }
+      ) })
+    ] }),
+    tab === "contact" && canSupport && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "grid gap-3 p-4 sm:grid-cols-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: search,
+              onChange: (e2) => setSearch(e2.target.value),
+              placeholder: isFr ? "Rechercher un expéditeur ou sujet..." : "Search sender or subject...",
+              className: `${inputCls} pl-9`
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Statut" : "Status",
+            value: contactStatusFilter,
+            onSelect: setContactStatusFilter,
+            options: [
+              { value: "all", label: isFr ? "Tous" : "All" },
+              { value: "new", label: isFr ? "Nouveaux" : "New" },
+              { value: "read", label: isFr ? "Lus" : "Read" },
+              { value: "resolved", label: isFr ? "Résolus" : "Resolved" }
+            ]
+          }
+        )
+      ] }),
+      filteredContacts.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+        EmptyState,
+        {
+          illustration: "learn",
+          title: isFr ? "Boîte de réception vide" : "Inbox is empty",
+          description: isFr ? "Aucun message ne correspond au filtre actuel." : "No messages match the current filter."
+        }
+      ) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "space-y-3", children: filteredContacts.map((c2) => {
+        const st2 = c2.status || "new";
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-3 p-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-start justify-between gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm font-bold text-slate-900 dark:text-white", children: c2.subject || (isFr ? "(Sans objet)" : "(No subject)") }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "text-xs text-slate-500 dark:text-[#94A3B8]", children: [
+                c2.name,
+                " · ",
+                c2.email,
+                " · ",
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "font-mono", children: c2.createdAt })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `rounded-full px-2.5 py-1 text-[11px] font-bold ${CONTACT_STATUS_BADGE[st2]}`, children: st2 === "new" ? isFr ? "Nouveau" : "New" : st2 === "read" ? isFr ? "Lu" : "Read" : isFr ? "Résolu" : "Resolved" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-[#E2E8F0]", children: c2.message }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3 dark:border-[#2D3748]", children: [
+            st2 !== "read" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => handleContactStatus(c2.id, "read"),
+                className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:text-[#E2E8F0]",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(MailCheck, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Marquer lu" : "Mark read" })
+                ]
+              }
+            ),
+            st2 !== "resolved" && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => handleContactStatus(c2.id, "resolved"),
+                className: "inline-flex min-h-[44px] items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-xs font-semibold text-white hover:bg-emerald-700",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(CircleCheck, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Résolu" : "Resolve" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              "button",
+              {
+                type: "button",
+                onClick: () => handleDeleteContact(c2),
+                "aria-label": isFr ? "Supprimer le message" : "Delete message",
+                className: "ml-auto inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/60 dark:text-rose-400",
+                children: /* @__PURE__ */ jsxRuntimeExports.jsx(Trash2, { className: "h-4 w-4" })
+              }
+            )
+          ] })
+        ] }, c2.id);
+      }) })
+    ] }),
+    tab === "settings" && canContent && /* @__PURE__ */ jsxRuntimeExports.jsx("form", { onSubmit: handleSaveSettings, children: /* @__PURE__ */ jsxRuntimeExports.jsxs(MindoraCard, { className: "space-y-5 p-5", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-4 sm:grid-cols-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Titre du site (FR)" : "Site title (FR)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: settingsDraft.siteTitleFr,
+              onChange: (e2) => setSettingsDraft((p2) => ({ ...p2, siteTitleFr: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Titre du site (EN)" : "Site title (EN)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "text",
+              value: settingsDraft.siteTitleEn,
+              onChange: (e2) => setSettingsDraft((p2) => ({ ...p2, siteTitleEn: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Description SEO (FR)" : "SEO description (FR)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "textarea",
+            {
+              rows: 3,
+              value: settingsDraft.siteDescriptionFr,
+              onChange: (e2) => setSettingsDraft((p2) => ({ ...p2, siteDescriptionFr: e2.target.value })),
+              className: textareaCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Description SEO (EN)" : "SEO description (EN)" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "textarea",
+            {
+              rows: 3,
+              value: settingsDraft.siteDescriptionEn,
+              onChange: (e2) => setSettingsDraft((p2) => ({ ...p2, siteDescriptionEn: e2.target.value })),
+              className: textareaCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: "Google Play Store URL" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "url",
+              placeholder: "https://play.google.com/...",
+              value: settingsDraft.playStoreUrl,
+              onChange: (e2) => setSettingsDraft((p2) => ({ ...p2, playStoreUrl: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: "Apple App Store URL" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "url",
+              placeholder: "https://apps.apple.com/...",
+              value: settingsDraft.appStoreUrl,
+              onChange: (e2) => setSettingsDraft((p2) => ({ ...p2, appStoreUrl: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Lien APK direct" : "Direct APK URL" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "url",
+              placeholder: "https://...",
+              value: settingsDraft.apkDownloadUrl,
+              onChange: (e2) => setSettingsDraft((p2) => ({ ...p2, apkDownloadUrl: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Email support vitrine" : "Public support email" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "email",
+              value: settingsDraft.supportEmail,
+              onChange: (e2) => setSettingsDraft((p2) => ({ ...p2, supportEmail: e2.target.value })),
+              className: inputCls
+            }
+          )
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          BottomSheetPicker,
+          {
+            label: isFr ? "Thème par défaut" : "Default theme",
+            value: settingsDraft.defaultTheme,
+            onSelect: (val) => setSettingsDraft((p2) => ({
+              ...p2,
+              defaultTheme: val
+            })),
+            options: [
+              { value: "system", label: isFr ? "Système" : "System" },
+              { value: "light", label: isFr ? "Clair" : "Light" },
+              { value: "dark", label: isFr ? "Sombre" : "Dark" }
+            ]
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "border-t border-slate-100 pt-4 dark:border-[#2D3748]", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "mb-3 text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-[#94A3B8]", children: isFr ? "Réseaux sociaux" : "Social links" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "grid gap-3 sm:grid-cols-2 lg:grid-cols-3", children: ["whatsapp", "instagram", "youtube", "facebook", "tiktok", "x"].map((key) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: key.charAt(0).toUpperCase() + key.slice(1) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "input",
+            {
+              type: "url",
+              placeholder: "https://...",
+              value: settingsDraft.socialLinks[key] || "",
+              onChange: (e2) => setSettingsDraft((p2) => ({
+                ...p2,
+                socialLinks: { ...p2.socialLinks, [key]: e2.target.value }
+              })),
+              className: inputCls
+            }
+          )
+        ] }, key)) })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "submit",
+          disabled: saving,
+          className: "btn-interactive inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 dark:bg-[#818CF8] dark:text-[#0A0E1A]",
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(Save, { className: "h-4 w-4" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: saving ? isFr ? "Enregistrement..." : "Saving..." : isFr ? "Enregistrer les paramètres" : "Save settings" })
+          ]
+        }
+      ) })
+    ] }) }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ResponsiveModal,
+      {
+        open: tstModalOpen,
+        onClose: () => setTstModalOpen(false),
+        title: editingTstId ? isFr ? "Modifier le témoignage" : "Edit testimonial" : isFr ? "Nouveau témoignage" : "New testimonial",
+        maxWidthClass: "max-w-xl",
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSaveTestimonial, className: "space-y-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: labelCls, children: [
+                isFr ? "Nom" : "Author name",
+                " *"
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", required: true, value: tstAuthor, onChange: (e2) => setTstAuthor(e2.target.value), className: inputCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Examen / Rôle" : "Exam / Role" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", value: tstRole, onChange: (e2) => setTstRole(e2.target.value), className: inputCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Établissement" : "School" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", value: tstSchool, onChange: (e2) => setTstSchool(e2.target.value), className: inputCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Ville" : "City" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", value: tstCity, onChange: (e2) => setTstCity(e2.target.value), className: inputCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              BottomSheetPicker,
+              {
+                label: isFr ? "Note" : "Rating",
+                value: tstRating,
+                onSelect: setTstRating,
+                options: ["5", "4", "3", "2", "1"].map((v2) => ({ value: v2, label: `${v2} ★` }))
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Ordre d'affichage" : "Display order" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "number", min: 0, value: tstOrder, onChange: (e2) => setTstOrder(e2.target.value), className: inputCls })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: labelCls, children: [
+              isFr ? "Citation (FR)" : "Quote (FR)",
+              " *"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { rows: 3, value: tstQuoteFr, onChange: (e2) => setTstQuoteFr(e2.target.value), className: textareaCls })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Citation (EN)" : "Quote (EN)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { rows: 3, value: tstQuoteEn, onChange: (e2) => setTstQuoteEn(e2.target.value), className: textareaCls })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "checkbox", checked: tstPublished, onChange: (e2) => setTstPublished(e2.target.checked), className: "h-4 w-4 rounded border-slate-300 text-indigo-600" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Publier sur la vitrine" : "Publish on showcase" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => setTstModalOpen(false), className: "min-h-[44px] rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:text-[#E2E8F0]", children: isFr ? "Annuler" : "Cancel" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "submit", disabled: saving, className: "min-h-[44px] rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50", children: saving ? "..." : isFr ? "Enregistrer" : "Save" })
+          ] })
+        ] })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ResponsiveModal,
+      {
+        open: newsModalOpen,
+        onClose: () => setNewsModalOpen(false),
+        title: editingNewsId ? isFr ? "Modifier l'article" : "Edit article" : isFr ? "Nouvel article" : "New article",
+        maxWidthClass: "max-w-2xl",
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSaveArticle, className: "space-y-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: labelCls, children: [
+                isFr ? "Titre (FR)" : "Title (FR)",
+                " *"
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", value: newsTitleFr, onChange: (e2) => setNewsTitleFr(e2.target.value), className: inputCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Titre (EN)" : "Title (EN)" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", value: newsTitleEn, onChange: (e2) => setNewsTitleEn(e2.target.value), className: inputCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: "Slug" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", placeholder: "ex: mise-a-jour-2026", value: newsSlug, onChange: (e2) => setNewsSlug(e2.target.value), className: inputCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              BottomSheetPicker,
+              {
+                label: isFr ? "Catégorie" : "Category",
+                value: newsCategory,
+                onSelect: (v2) => setNewsCategory(v2),
+                options: NEWS_CATEGORIES.map((c2) => ({ value: c2, label: c2 }))
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Auteur" : "Author" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", value: newsAuthor, onChange: (e2) => setNewsAuthor(e2.target.value), className: inputCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Date de publication" : "Publish date" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                "button",
+                {
+                  type: "button",
+                  onClick: () => setNewsDatePickerOpen(true),
+                  className: `${inputCls} flex items-center justify-between text-left font-mono`,
+                  children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: newsDate }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(Clock, { className: "h-4 w-4 text-slate-400" })
+                  ]
+                }
+              )
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Résumé (FR)" : "Excerpt (FR)" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { rows: 2, value: newsExcerptFr, onChange: (e2) => setNewsExcerptFr(e2.target.value), className: textareaCls })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Résumé (EN)" : "Excerpt (EN)" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { rows: 2, value: newsExcerptEn, onChange: (e2) => setNewsExcerptEn(e2.target.value), className: textareaCls })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Contenu (FR)" : "Body (FR)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { rows: 5, value: newsContentFr, onChange: (e2) => setNewsContentFr(e2.target.value), className: textareaCls })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Contenu (EN)" : "Body (EN)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { rows: 5, value: newsContentEn, onChange: (e2) => setNewsContentEn(e2.target.value), className: textareaCls })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "checkbox", checked: newsPublished, onChange: (e2) => setNewsPublished(e2.target.checked), className: "h-4 w-4 rounded border-slate-300 text-indigo-600" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Publier immédiatement" : "Publish immediately" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => setNewsModalOpen(false), className: "min-h-[44px] rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:text-[#E2E8F0]", children: isFr ? "Annuler" : "Cancel" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "submit", disabled: saving, className: "min-h-[44px] rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50", children: saving ? "..." : isFr ? "Enregistrer" : "Save" })
+          ] })
+        ] })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      DatePickerSheet,
+      {
+        open: newsDatePickerOpen,
+        onClose: () => setNewsDatePickerOpen(false),
+        value: newsDate,
+        onSelect: (iso) => {
+          setNewsDate(iso);
+          setNewsDatePickerOpen(false);
+        },
+        title: isFr ? "Date de publication" : "Publish date",
+        isFr
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ResponsiveModal,
+      {
+        open: faqModalOpen,
+        onClose: () => setFaqModalOpen(false),
+        title: editingFaqId ? isFr ? "Modifier la FAQ" : "Edit FAQ" : isFr ? "Nouvelle FAQ" : "New FAQ",
+        maxWidthClass: "max-w-xl",
+        children: /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleSaveFaq, className: "space-y-4", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-3 sm:grid-cols-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(
+              BottomSheetPicker,
+              {
+                label: isFr ? "Catégorie" : "Category",
+                value: faqCategory,
+                onSelect: (v2) => setFaqCategory(v2),
+                options: FAQ_CATEGORIES.map((c2) => ({ value: c2, label: c2 }))
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Ordre" : "Order" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "number", min: 1, value: faqOrder, onChange: (e2) => setFaqOrder(e2.target.value), className: inputCls })
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: labelCls, children: [
+              isFr ? "Question (FR)" : "Question (FR)",
+              " *"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", value: faqQuestionFr, onChange: (e2) => setFaqQuestionFr(e2.target.value), className: inputCls })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Question (EN)" : "Question (EN)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "text", value: faqQuestionEn, onChange: (e2) => setFaqQuestionEn(e2.target.value), className: inputCls })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: labelCls, children: [
+              isFr ? "Réponse (FR)" : "Answer (FR)",
+              " *"
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { rows: 3, value: faqAnswerFr, onChange: (e2) => setFaqAnswerFr(e2.target.value), className: textareaCls })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("label", { className: labelCls, children: isFr ? "Réponse (EN)" : "Answer (EN)" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { rows: 3, value: faqAnswerEn, onChange: (e2) => setFaqAnswerEn(e2.target.value), className: textareaCls })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: "flex min-h-[44px] cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700 dark:text-[#E2E8F0]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "checkbox", checked: faqPublished, onChange: (e2) => setFaqPublished(e2.target.checked), className: "h-4 w-4 rounded border-slate-300 text-indigo-600" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Publiée" : "Published" })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex justify-end gap-2", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => setFaqModalOpen(false), className: "min-h-[44px] rounded-xl border border-slate-200 px-4 text-xs font-semibold text-slate-700 dark:border-[#2D3748] dark:text-[#E2E8F0]", children: isFr ? "Annuler" : "Cancel" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "submit", disabled: saving, className: "min-h-[44px] rounded-xl bg-indigo-600 px-5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50", children: saving ? "..." : isFr ? "Enregistrer" : "Save" })
+          ] })
+        ] })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ConfirmActionModal,
+      {
+        open: Boolean(confirmState),
+        onClose: () => setConfirmState(null),
+        onConfirm: runConfirmed,
+        title: (confirmState == null ? void 0 : confirmState.title) || "",
+        description: (confirmState == null ? void 0 : confirmState.description) || "",
+        destructive: true,
+        busy: confirmBusy
+      }
+    )
+  ] });
+};
 const PublicHomeView = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicHomeView-CA9knlET.js"), true ? __vite__mapDeps([0,1]) : void 0).then((m2) => ({ default: m2.PublicHomeView }))
+  () => __vitePreload(() => import("./PublicHomeView-QDUHnS1b.js"), true ? __vite__mapDeps([0,1]) : void 0).then((m2) => ({ default: m2.PublicHomeView }))
 );
 const FeaturesPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.FeaturesPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.FeaturesPage }))
 );
 const PricingPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PricingPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PricingPage }))
 );
 const PublicHelpPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicHelpPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicHelpPage }))
 );
 const DownloadPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.DownloadPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.DownloadPage }))
 );
 const HowItWorksPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.HowItWorksPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.HowItWorksPage }))
 );
 const ReviewsPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ReviewsPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ReviewsPage }))
+);
+const NewsListPage = reactExports.lazy(
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.NewsListPage }))
+);
+const NewsDetailPage = reactExports.lazy(
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.NewsDetailPage }))
 );
 const PublicAboutPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicAboutPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.PublicAboutPage }))
 );
 const ContactPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ContactPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.ContactPage }))
 );
 const LegalPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.LegalPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.LegalPage }))
 );
 const NotFoundPage = reactExports.lazy(
-  () => __vitePreload(() => import("./PublicPages-MgjaGa0w.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.NotFoundPage }))
+  () => __vitePreload(() => import("./PublicPages-J6sS9jdj.js"), true ? __vite__mapDeps([2,1]) : void 0).then((m2) => ({ default: m2.NotFoundPage }))
 );
 const PublicPageFallback = () => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "min-h-screen bg-[#F8FAFC] dark:bg-[#0A0E1A]", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "mx-auto max-w-5xl px-4 py-12", children: /* @__PURE__ */ jsxRuntimeExports.jsx(DashboardSkeleton, {}) }) });
 const RedirectToRoute = ({ to: to2 }) => {
@@ -117976,6 +120335,7 @@ const PUBLIC_SHOWCASE_PATHS = [
   "/download",
   "/faq",
   "/reviews",
+  "/news",
   "/pricing",
   "/contact",
   "/help",
@@ -118033,7 +120393,7 @@ const MindoraRouter = () => {
   const isNativeMobile = isCapacitorNative();
   const webAppEnabled = isStudentWebAppEnabled();
   const isAdminRoute = routePath === "/admin" || routePath.startsWith("/admin/");
-  const isPublicShowcaseRoute = !isNativeMobile && PUBLIC_SHOWCASE_PATHS.includes(routePath);
+  const isPublicShowcaseRoute = !isNativeMobile && (PUBLIC_SHOWCASE_PATHS.includes(routePath) || routePath.startsWith("/news/"));
   reactExports.useEffect(() => {
     if (!isNativeMobile) return;
     if (!isLoadingWorkspace) {
@@ -118106,6 +120466,10 @@ const MindoraRouter = () => {
     if (routePath === "/download") return /* @__PURE__ */ jsxRuntimeExports.jsx(DownloadPage, {});
     if (routePath === "/faq") return /* @__PURE__ */ jsxRuntimeExports.jsx(PublicHelpPage, {});
     if (routePath === "/reviews") return /* @__PURE__ */ jsxRuntimeExports.jsx(ReviewsPage, {});
+    if (routePath === "/news") return /* @__PURE__ */ jsxRuntimeExports.jsx(NewsListPage, {});
+    if (routePath.startsWith("/news/")) {
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(NewsDetailPage, { slug: routePath.replace("/news/", "") });
+    }
     if (routePath === "/pricing") return /* @__PURE__ */ jsxRuntimeExports.jsx(PricingPage, {});
     if (routePath === "/contact") return /* @__PURE__ */ jsxRuntimeExports.jsx(ContactPage, {});
     if (routePath === "/404") return /* @__PURE__ */ jsxRuntimeExports.jsx(NotFoundPage, {});
@@ -118254,6 +120618,26 @@ const MindoraRouter = () => {
     if (routePath === "/admin/about") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminAboutView, {});
     if (routePath === "/admin/feedback") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminFeedbackView, {});
     if (routePath === "/admin/reviews") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminReviewsView, {});
+    if (routePath === "/admin/showcase") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminShowcaseView, { initialTab: "reviews" });
+    if (routePath.startsWith("/admin/showcase/")) {
+      const requestedTab = routePath.replace("/admin/showcase/", "");
+      const validTabs = [
+        "reviews",
+        "testimonials",
+        "news",
+        "faq",
+        "legal",
+        "about",
+        "contact",
+        "settings"
+      ];
+      return /* @__PURE__ */ jsxRuntimeExports.jsx(
+        AdminShowcaseView,
+        {
+          initialTab: validTabs.includes(requestedTab) ? requestedTab : "reviews"
+        }
+      );
+    }
     if (routePath === "/admin/content") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminOfficialContentView, {});
     if (routePath === "/admin/subscriptions") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminSubscriptionsView, {});
     if (routePath === "/admin/operations") return /* @__PURE__ */ jsxRuntimeExports.jsx(AdminOperationsView, {});
@@ -118332,18 +120716,19 @@ export {
   MindoraLogo as K,
   Layers as L,
   MotionConfig as M,
-  AnimatePresence as N,
-  CircleAlert as O,
+  Menu as N,
+  AnimatePresence as O,
   Phone as P,
   QRCodeSVG as Q,
   ResponsiveModal as R,
   Smartphone as S,
   Trophy as T,
   UserPlus as U,
-  buildRequestInit as V,
+  CircleAlert as V,
   WebPlugin as W,
   X,
-  Encoding as Y,
+  buildRequestInit as Y,
+  Encoding as Z,
   ArrowRight as a,
   Sparkles as b,
   createLucideIcon as c,
@@ -118367,7 +120752,7 @@ export {
   useMindora as u,
   COOKIE_CONSENT_EVENT as v,
   ArrowLeft as w,
-  ShieldCheck as x,
-  MapPin as y,
-  Search as z
+  Search as x,
+  ShieldCheck as y,
+  MapPin as z
 };

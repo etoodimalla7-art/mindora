@@ -10,6 +10,7 @@ import {
   PullToRefresh,
 } from "../components/MindoraComponents";
 import { CardListSkeleton } from "../components/Skeletons";
+import { AdminGuidingBanner } from "../components/AdminGuidingBanner";
 import { resolveApiUrl } from "../utils/apiBase";
 import { getAccessToken } from "../utils/authStorage";
 
@@ -150,6 +151,25 @@ export const AdminCommunityView: React.FC = () => {
             <Shield className="h-3.5 w-3.5 text-indigo-600 dark:text-[#818CF8]" />
             <span>{isFr ? "Voir le fil public" : "Open Feed"}</span>
           </button>
+        }
+      />
+
+      <AdminGuidingBanner
+        isFr={isFr}
+        where={
+          isFr
+            ? "Modération · Fil communautaire public."
+            : "Moderation · Public community feed."
+        }
+        what={
+          isFr
+            ? "Repérer les publications signalées et retirer les contenus non conformes."
+            : "Spot flagged posts and remove inappropriate shared resources."
+        }
+        how={
+          isFr
+            ? "Filtrez par statut signalé ou mot-clé puis confirmez la suppression si nécessaire."
+            : "Filter by flagged state or search keyword, then confirm deletion if needed."
         }
       />
 

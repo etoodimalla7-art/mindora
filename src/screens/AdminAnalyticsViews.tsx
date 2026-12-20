@@ -28,6 +28,7 @@ import {
 import { BottomSheetPicker } from "../components/BottomSheetPicker";
 import { EmptyState, MindoraCard, PageHeader } from "../components/MindoraComponents";
 import { CardListSkeleton } from "../components/Skeletons";
+import { AdminGuidingBanner } from "../components/AdminGuidingBanner";
 
 const AdminAnalyticsGuard: React.FC<{
   onBack: () => void;
@@ -247,11 +248,30 @@ export const AdminAnalyticsView: React.FC = () => {
               type="button"
               onClick={() => loadAll(period)}
               aria-label={isFr ? "Actualiser" : "Refresh"}
-              className="btn-interactive inline-flex min-h-[40px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
+              className="btn-interactive inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
             </button>
           </div>
+        }
+      />
+
+      <AdminGuidingBanner
+        isFr={isFr}
+        where={
+          isFr
+            ? "Statistiques · Analytics produit, rétention et entonnoir de conversion."
+            : "Analytics · Product metrics, retention cohorts, and funnel."
+        }
+        what={
+          isFr
+            ? "Analyser DAU/WAU/MAU, les fonctionnalités les plus utilisées et exporter en CSV."
+            : "Analyze DAU/WAU/MAU, top features, and export anonymized CSV reports."
+        }
+        how={
+          isFr
+            ? "Changez la période (7J, 30J, 90J) en haut à droite pour recalculer les graphiques."
+            : "Switch the time range (7D, 30D, 90D) in the top right to refresh charts."
         }
       />
 
