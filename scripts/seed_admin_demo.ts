@@ -2,8 +2,10 @@ import {
   createNewUserRecord,
   getDb,
   hashPassword,
+  hydrateDbFromPostgres,
   saveDb,
 } from "../server/db";
+import { closePgPool, flushPendingPgSave } from "../server/pgStore";
 import { buildOtpAuthUri, generateBase32Secret } from "../server/totp";
 import { AppLanguage, AppTheme } from "../src/types/mindora";
 
@@ -107,4 +109,15 @@ function upsertSeedUsers() {
   console.log("════════════════════════════════════════════════════");
 }
 
-upsertSeedUsers();
+async function main() {
+  await hydrateDbFromPostgres();
+  upsertSeedUsers();
+  await flushPendingPgSave();
+  await closePgPool();
+}
+
+main().catch(async (err) => {
+  console.error("Failed to seed admin/demo accounts:", err);
+  await closePgPool();
+  process.exit(1);
+});

@@ -7,6 +7,7 @@
     "dev": "tsx server.ts",
     "build": "vite build",
     "start": "node --import tsx server.ts",
+    "migrate": "tsx server/migrate.ts",
     "lint": "tsc --noEmit",
     "capacitor:sync": "npx cap sync android",
     "capacitor:open": "npx cap open android",

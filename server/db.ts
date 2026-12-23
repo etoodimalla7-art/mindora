@@ -107,7 +107,12 @@ import {
   sendFcmPush,
   shouldDeliverNotification,
 } from "./push";
-import { initPgAndLoadState, schedulePgSave } from "./pgStore";
+import {
+  initPgAndLoadState,
+  isPgActive,
+  saveSnapshotNowToPg,
+  schedulePgSave,
+} from "./pgStore";
 
 const DATA_DIR = path.resolve(process.cwd(), ".data");
 const DB_FILE = path.join(DATA_DIR, "mindora-db.json");
@@ -500,21 +505,13 @@ const DEFAULT_DB: MindoraDatabase = {
   aiFeedbacks: [],
 };
 
-function readDb(): MindoraDatabase {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
-  if (!fs.existsSync(DB_FILE)) {
-    return structuredClone(DEFAULT_DB);
-  }
-  try {
-    const raw = fs.readFileSync(DB_FILE, "utf8");
-    const parsed = JSON.parse(raw) as Partial<MindoraDatabase>;
-    const merged: MindoraDatabase = {
-      ...structuredClone(DEFAULT_DB),
-      ...parsed,
-    };
-    // Migrate older users/groups/Phase R schemas gracefully
-    if (!Array.isArray(merged.followers)) merged.followers = [];
+function normalizeDb(parsed: Partial<MindoraDatabase>): MindoraDatabase {
+  const merged: MindoraDatabase = {
+    ...structuredClone(DEFAULT_DB),
+    ...parsed,
+  };
+  // Migrate older users/groups/Phase R schemas gracefully
+  if (!Array.isArray(merged.followers)) merged.followers = [];
     if (!Array.isArray(merged.supportContacts) || merged.supportContacts.length === 0) {
       merged.supportContacts = structuredClone(DEFAULT_SUPPORT_CONTACTS);
     }
@@ -642,7 +639,19 @@ function readDb(): MindoraDatabase {
         if (!Array.isArray(m.readBy)) m.readBy = m.senderId ? [m.senderId] : [];
       }
     }
-    return merged;
+  return merged;
+}
+
+function readDb(): MindoraDatabase {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  if (!fs.existsSync(DB_FILE)) {
+    return structuredClone(DEFAULT_DB);
+  }
+  try {
+    const raw = fs.readFileSync(DB_FILE, "utf8");
+    const parsed = JSON.parse(raw) as Partial<MindoraDatabase>;
+    return normalizeDb(parsed);
   } catch {
     return structuredClone(DEFAULT_DB);
   }
@@ -687,11 +696,14 @@ export function reloadDbFromDisk(): MindoraDatabase {
 
 export async function hydrateDbFromPostgres(): Promise<void> {
   const pgPayload = await initPgAndLoadState();
-  if (!pgPayload) return;
-  dbCache = {
-    ...structuredClone(DEFAULT_DB),
-    ...(pgPayload as Partial<MindoraDatabase>),
-  };
+  if (!pgPayload) {
+    // Brand-new empty PostgreSQL DB: persist initial/local seed state immediately
+    if (isPgActive()) {
+      await saveSnapshotNowToPg(dbCache);
+    }
+    return;
+  }
+  dbCache = normalizeDb(pgPayload as Partial<MindoraDatabase>);
   if (!Array.isArray(dbCache.showcaseQaEntries) || dbCache.showcaseQaEntries.length === 0) {
     dbCache.showcaseQaEntries = structuredClone(DEFAULT_SHOWCASE_QA_ENTRIES);
   }

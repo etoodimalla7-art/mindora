@@ -98,8 +98,10 @@ import {
 import { sendEmail } from "./server/mailer";
 import { DEFAULT_NOTIFICATION_PREFS, isFcmV1Configured, sendFcmPush } from "./server/push";
 import {
+  closePgPool,
   deleteOtpChallenge,
   fetchFromR2IfConfigured,
+  flushPendingPgSave,
   getOtpChallenge,
   getStorageStatusSummary,
   initRedis,
@@ -11099,6 +11101,26 @@ async function startServer() {
     }
   }, 60_000);
   schedulerInterval.unref();
+
+  let shuttingDown = false;
+  const gracefulShutdown = async (signal: NodeJS.Signals) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[SERVER] Received ${signal}, flushing pending PostgreSQL writes...`);
+    clearInterval(schedulerInterval);
+    try {
+      await flushPendingPgSave();
+      await closePgPool();
+    } catch {
+      // Best-effort shutdown flush
+    }
+    httpServer.close(() => {
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(0), 5_000).unref();
+  };
+  process.once("SIGTERM", () => void gracefulShutdown("SIGTERM"));
+  process.once("SIGINT", () => void gracefulShutdown("SIGINT"));
 
   httpServer.listen(PORT, "0.0.0.0", () => {
     console.log(`MINDORA server running on http://0.0.0.0:${PORT}`);

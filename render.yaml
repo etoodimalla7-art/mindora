@@ -1,0 +1,64 @@
+# Render Blueprint — MINDORA Backend API + PostgreSQL
+# Docs: https://render.com/docs/blueprint-spec
+# Note: Free PostgreSQL databases on Render expire after 30 days.
+# For long-term production persistence, upgrade the Render plan or set DATABASE_URL
+# to an external managed PostgreSQL instance (e.g. Neon or Supabase).
+
+services:
+  - type: web
+    name: mindora-w3jv
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: mindora-db
+          property: connectionString
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      - key: FCM_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: PLAY_STORE_URL
+        sync: false
+      - key: APP_STORE_URL
+        sync: false
+      - key: VITE_API_BASE_URL
+        sync: false
+      - key: VITE_PUBLIC_WEB_URL
+        sync: false
+      - key: VITE_ENABLE_WEB_APP
+        value: "false"
+
+databases:
+  - name: mindora-db
+    databaseName: mindora
+    user: mindora
+    plan: free

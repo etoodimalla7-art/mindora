@@ -44,3 +44,55 @@ Variables d'environnement à définir dans **Render → Dashboard → Environmen
 2. Vérifier `GET https://mindora-w3jv.onrender.com/api/health` → doit répondre `200 OK`.
 3. Dans l'app mobile, vérifier que l'étudiant a accepté la modale de consentement IA (`AiConsentModal`) et n'est pas hors-ligne.
 4. En mode hors-ligne, la calculatrice mathématique locale (`src/utils/mathEvaluator.ts`) reste active dans le chat IA.
+
+## 5. Activer Postgres sur Render
+
+Sans PostgreSQL actif, Render utilise un système de fichiers éphémère (`.data/mindora-db.json`) : **tous les comptes créés via `/api/auth/register` disparaissent à chaque redéploiement**.
+
+### Option A — Blueprint automatique (`render.yaml`)
+
+1. Dans le Dashboard Render, choisir **New → Blueprint** et sélectionner le dépôt GitHub contenant `render.yaml`.
+2. Render crée automatiquement :
+   - la base PostgreSQL **`mindora-db`** (`plan: free`),
+   - le service web **`mindora-w3jv`**,
+   - la variable **`DATABASE_URL`** liée automatiquement via `fromDatabase`.
+3. Renseigner manuellement les variables marquées `sync: false` (`GEMINI_API_KEY`, `ALLOWED_ORIGINS`, `APP_BASE_URL`, etc.).
+
+### Option B — Étapes manuelles (service `mindora-w3jv` existant)
+
+1. Dans **Render → Dashboard → New → PostgreSQL** :
+   - Nom : `mindora-db`
+   - Region : **la même région** que `mindora-w3jv`
+   - Plan : `Free` (pour démarrer) ou `Basic` (production durable)
+2. Ouvrir la base `mindora-db` créée, puis copier **Internal Database URL** (format `postgresql://...@dpg-.../mindora`).
+3. Ouvrir le service web `mindora-w3jv` → **Environment** → ajouter/mettre à jour :
+   - Clé : `DATABASE_URL`
+   - Valeur : coller l'**Internal Database URL**
+4. Cliquer sur **Save Changes** (Render redéploie automatiquement le service).
+5. *(Optionnel / CI)* Les migrations SQL s'exécutent **automatiquement au démarrage du serveur** (`server/migrate.ts`). Pour les lancer manuellement depuis le Shell Render :
+   ```bash
+   npm run migrate
+   ```
+6. Vérifier le statut sur `GET https://mindora-w3jv.onrender.com/api/health` :
+   - `postgresConfigured: true`
+   - `postgresActive: true`
+   - `postgresLastError: null`
+   - `postgresMigrationsTotal: 2`
+
+### Si `postgresConfigured: true` mais `postgresActive: false`
+
+- Consulter le champ `postgresLastError` retourné par `/api/health` (les identifiants sont automatiquement masqués) et les logs Render (`[PG] ...`).
+- Vérifier que `DATABASE_URL` pointe bien vers l'**Internal Database URL** (même région) ou vers une **External Database URL** complète avec SSL (le serveur négocie automatiquement SSL / sans SSL et réessaie avec backoff 3 fois au démarrage).
+- Une fois Postgres actif, ré-exécuter si besoin le seed des comptes initiaux depuis le Shell Render :
+  ```bash
+  npx tsx scripts/seed_admin_demo.ts
+  ```
+
+### Expiration du plan gratuit Render (important)
+
+> **La base PostgreSQL gratuite (`plan: free`) sur Render expire après 30 jours.**
+> Passé ce délai, les données deviennent inaccessibles puis sont supprimées.
+> Pour une persistance long terme en production, prévoir **avant J-30** :
+> - soit un passage sur un plan PostgreSQL payant Render (`Basic`+),
+> - soit une migration vers **Neon** ou **Supabase** (il suffit alors de remplacer `DATABASE_URL` dans Render par la nouvelle chaîne de connexion et de relancer `npm run migrate` / redéployer).
+
