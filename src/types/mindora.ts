@@ -1098,6 +1098,50 @@ export interface ShowcaseSettings {
   updatedAt: string;
 }
 
+export type ShowcaseQaCategory =
+  | "Gratuité"
+  | "Examens"
+  | "Téléchargement"
+  | "Fonctionnalités"
+  | "Compte"
+  | "Support"
+  | "Hors-ligne"
+  | "Confidentialité";
+
+export interface ShowcaseQaEntry {
+  id: string;
+  questionFr: string;
+  questionEn: string;
+  answerFr: string;
+  answerEn: string;
+  category: ShowcaseQaCategory;
+  nextQuestionIds: string[];
+  order: number;
+  isRoot: boolean;
+  isActive: boolean;
+  viewCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ShowcaseQaGraphDiagnostics {
+  totalCount: number;
+  activeCount: number;
+  rootCount: number;
+  totalViews: number;
+  orphanIds: string[];
+  deadEndIds: string[];
+  brokenRefs: Array<{ fromId: string; missingId: string; reason: "missing" | "inactive" }>;
+  cyclePaths: string[][];
+}
+
+export interface ShowcaseAssistantPublicPayload {
+  rootIds: string[];
+  entries: Array<Omit<ShowcaseQaEntry, "viewCount" | "isActive" | "createdAt">>;
+  categories: ShowcaseQaCategory[];
+  updatedAt: string;
+}
+
 export interface NewsletterSubscriber {
   id: string;
   email: string;
@@ -1367,6 +1411,8 @@ export const ANALYTICS_EVENT_NAMES = [
   "apk_download_click",
   "newsletter_signup",
   "contact_form_submit",
+  "assistant_widget_open",
+  "assistant_question_click",
 ] as const;
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENT_NAMES)[number];

@@ -1,4 +1,15 @@
-import { r as reactExports, A as AppLanguage, j as jsxRuntimeExports, n as resolveApiUrl, u as useMindora, s as siteStrings, K as MindoraLogo, G as Globe, D as Download, X, N as Menu, O as AnimatePresence, m as motion, k as MessageCircle, B as CircleCheck, R as ResponsiveModal, i as Star, S as Smartphone, V as CircleAlert, t as trackEvent, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, J as setCookieConsent } from "./index-RU-5t2Nq.js";
+import { c as createLucideIcon, r as reactExports, A as AppLanguage, j as jsxRuntimeExports, n as resolveApiUrl, u as useMindora, K as isCapacitorNative, q as getCookieConsent, v as COOKIE_CONSENT_EVENT, X, N as MessageCircleQuestion, O as AnimatePresence, m as motion, R as RotateCcw, V as RefreshCw, x as Search, H as Send, D as Download, l as Mail, W as hasAnalyticsConsent, t as trackEvent, s as siteStrings, Y as MindoraLogo, G as Globe, Z as Menu, k as MessageCircle, B as CircleCheck, _ as ResponsiveModal, i as Star, S as Smartphone, $ as CircleAlert, J as setCookieConsent } from "./index-C-KhVX2a.js";
+/**
+ * @license lucide-react v0.511.0 - ISC
+ *
+ * This source code is licensed under the ISC license.
+ * See the LICENSE file in the root directory of this source tree.
+ */
+const __iconNode = [
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
+];
+const ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode);
 function upsertMeta(attr, key, content) {
   let el = document.head.querySelector(`meta[${attr}="${key}"]`);
   if (!el) {
@@ -176,21 +187,33 @@ const FEATURE_SCREENSHOT_MAP = {
     altEn: "Real MINDORA community help and support screenshot"
   }
 };
-const AppScreenshot = ({ src, alt, priority = false, className = "", caption }) => /* @__PURE__ */ jsxRuntimeExports.jsxs("figure", { className: `mx-auto flex max-w-[300px] flex-col items-center ${className}`, children: [
-  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "overflow-hidden rounded-[28px] border border-slate-200/80 bg-slate-950 shadow-2xl ring-1 ring-white/15 dark:border-slate-800", children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-    "img",
+const AppScreenshot = ({ src, alt, priority = false, className = "", caption, variant = "default" }) => /* @__PURE__ */ jsxRuntimeExports.jsxs("figure", { className: `mx-auto flex w-full max-w-[300px] flex-col items-center ${className}`, children: [
+  /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "div",
     {
-      src,
-      alt,
-      width: 540,
-      height: 960,
-      loading: priority ? "eager" : "lazy",
-      decoding: priority ? "sync" : "async",
-      fetchPriority: priority ? "high" : void 0,
-      className: "block h-auto w-full object-cover"
+      className: `w-full overflow-hidden rounded-[30px] p-[5px] ${variant === "dark" ? "border border-white/15 bg-slate-900/90 shadow-[0_32px_72px_-20px_rgba(0,0,0,0.75)] ring-1 ring-inset ring-white/10" : "border border-slate-900/10 bg-slate-950 shadow-[0_28px_64px_-20px_rgba(15,23,42,0.28)] ring-1 ring-inset ring-white/10 dark:border-white/10 dark:shadow-[0_28px_64px_-18px_rgba(0,0,0,0.72)]"}`,
+      children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+        "img",
+        {
+          src,
+          alt,
+          width: 540,
+          height: 960,
+          loading: priority ? "eager" : "lazy",
+          decoding: priority ? "sync" : "async",
+          fetchPriority: priority ? "high" : void 0,
+          className: "block aspect-[9/16] w-full rounded-[25px] object-cover object-top"
+        }
+      )
     }
-  ) }),
-  caption && /* @__PURE__ */ jsxRuntimeExports.jsx("figcaption", { className: "mt-3 text-center text-xs font-medium text-slate-600 dark:text-slate-400", children: caption })
+  ),
+  caption && /* @__PURE__ */ jsxRuntimeExports.jsx(
+    "figcaption",
+    {
+      className: `mt-3 text-center text-xs font-medium tracking-tight ${variant === "dark" ? "text-slate-300" : "text-slate-600 dark:text-slate-400"}`,
+      children: caption
+    }
+  )
 ] });
 const EMPTY_PAYLOAD = {
   settings: null,
@@ -272,6 +295,479 @@ function usePublicShowcase(language, applySiteMeta = false) {
   }, [applySiteMeta, data.settings, language]);
   return { ...data, loaded };
 }
+function normalizeLocal(raw) {
+  return String(raw || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9\s'-]+/g, " ").replace(/\s+/g, " ").trim();
+}
+const ShowcaseAssistantWidget = () => {
+  const { state, navigate, currentPath } = useMindora();
+  const isFr = state.language === AppLanguage.FR;
+  const routePath = (currentPath || "/").split("?")[0];
+  const hidden = isCapacitorNative() || routePath === "/admin" || routePath.startsWith("/admin/") || routePath === "/login" || routePath === "/register" || routePath === "/verify-otp";
+  const [open, setOpen] = reactExports.useState(false);
+  const [cookieBannerVisible, setCookieBannerVisible] = reactExports.useState(
+    () => typeof window !== "undefined" && !getCookieConsent()
+  );
+  const [catalog, setCatalog] = reactExports.useState([]);
+  const [rootIds, setRootIds] = reactExports.useState([]);
+  const [loading, setLoading] = reactExports.useState(false);
+  const [loadError, setLoadError] = reactExports.useState(false);
+  const [turns, setTurns] = reactExports.useState([]);
+  const [searchQuery, setSearchQuery] = reactExports.useState("");
+  const [searching, setSearching] = reactExports.useState(false);
+  const triggerRef = reactExports.useRef(null);
+  const dialogRef = reactExports.useRef(null);
+  const closeBtnRef = reactExports.useRef(null);
+  const scrollEndRef = reactExports.useRef(null);
+  const fetchedRef = reactExports.useRef(false);
+  reactExports.useEffect(() => {
+    const syncConsent = () => setCookieBannerVisible(!getCookieConsent());
+    window.addEventListener(COOKIE_CONSENT_EVENT, syncConsent);
+    return () => window.removeEventListener(COOKIE_CONSENT_EVENT, syncConsent);
+  }, []);
+  const entryMap = reactExports.useMemo(() => {
+    const map = /* @__PURE__ */ new Map();
+    for (const item of catalog) map.set(item.id, item);
+    return map;
+  }, [catalog]);
+  const rootItems = reactExports.useMemo(() => {
+    const explicit = rootIds.map((id) => entryMap.get(id)).filter((x) => Boolean(x));
+    if (explicit.length > 0) return explicit.slice(0, 6);
+    return catalog.filter((e) => e.isRoot).slice(0, 6);
+  }, [catalog, entryMap, rootIds]);
+  const fetchCatalog = reactExports.useCallback(async () => {
+    setLoading(true);
+    setLoadError(false);
+    try {
+      const res = await fetch(resolveApiUrl("/api/showcase/assistant"), {
+        headers: { Accept: "application/json" }
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const items = Array.isArray(data.entries) ? data.entries : [];
+      const roots = Array.isArray(data.rootIds) ? data.rootIds : [];
+      setCatalog(items);
+      setRootIds(roots);
+      fetchedRef.current = true;
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+  reactExports.useEffect(() => {
+    if (hidden) return;
+    if (open && !fetchedRef.current && !loading) {
+      void fetchCatalog();
+    }
+  }, [fetchCatalog, hidden, loading, open]);
+  reactExports.useEffect(() => {
+    if (turns.length === 0) {
+      setTurns([{ id: "welcome-0", role: "welcome" }]);
+    }
+  }, [turns.length]);
+  reactExports.useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => {
+      var _a;
+      (_a = scrollEndRef.current) == null ? void 0 : _a.scrollIntoView({ behavior: "smooth", block: "end" });
+    }, 60);
+    return () => window.clearTimeout(timer);
+  }, [open, turns]);
+  reactExports.useEffect(() => {
+    if (!open) return;
+    const focusTimer = window.setTimeout(() => {
+      var _a;
+      (_a = closeBtnRef.current) == null ? void 0 : _a.focus();
+    }, 30);
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        window.setTimeout(() => {
+          var _a;
+          return (_a = triggerRef.current) == null ? void 0 : _a.focus();
+        }, 20);
+        return;
+      }
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusable = Array.from(
+        dialogRef.current.querySelectorAll(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        )
+      ).filter((el) => el.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey) {
+        if (document.activeElement === first || !dialogRef.current.contains(document.activeElement)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (document.activeElement === last || !dialogRef.current.contains(document.activeElement)) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
+  if (hidden) return null;
+  const trackAssistantQuestion = (item) => {
+    if (!hasAnalyticsConsent()) return;
+    trackEvent("assistant_question_click", {
+      qaId: item.id,
+      category: item.category,
+      lang: state.language
+    });
+    fetch(resolveApiUrl("/api/showcase/assistant/track"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      keepalive: true,
+      body: JSON.stringify({ id: item.id, consent: true })
+    }).catch(() => {
+    });
+  };
+  const handleToggleOpen = () => {
+    if (!open) {
+      setOpen(true);
+      if (hasAnalyticsConsent()) {
+        trackEvent("assistant_widget_open", { path: routePath, lang: state.language });
+      }
+    } else {
+      setOpen(false);
+      window.setTimeout(() => {
+        var _a;
+        return (_a = triggerRef.current) == null ? void 0 : _a.focus();
+      }, 20);
+    }
+  };
+  const handleClose = () => {
+    setOpen(false);
+    window.setTimeout(() => {
+      var _a;
+      return (_a = triggerRef.current) == null ? void 0 : _a.focus();
+    }, 20);
+  };
+  const handleSelectQuestion = (item) => {
+    const qText = isFr ? item.questionFr : item.questionEn;
+    const aText = isFr ? item.answerFr : item.answerEn;
+    const nextSuggestions = (item.nextQuestionIds || []).map((id) => entryMap.get(id)).filter((x) => Boolean(x)).slice(0, 4);
+    setTurns((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, role: "user", text: qText },
+      {
+        id: `a-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        role: "assistant",
+        text: aText,
+        category: item.category,
+        suggestions: nextSuggestions.length > 0 ? nextSuggestions : rootItems.slice(0, 3)
+      }
+    ]);
+    trackAssistantQuestion(item);
+  };
+  const handleReset = () => {
+    setSearchQuery("");
+    setTurns([{ id: `welcome-${Date.now()}`, role: "welcome" }]);
+  };
+  const handleSearchSubmit = async (e) => {
+    e.preventDefault();
+    const trimmed = searchQuery.trim();
+    if (!trimmed) return;
+    setSearchQuery("");
+    setSearching(true);
+    const pushFallback = () => {
+      setTurns((prev) => [
+        ...prev,
+        { id: `u-${Date.now()}`, role: "user", text: trimmed },
+        {
+          id: `a-${Date.now()}-fb`,
+          role: "assistant",
+          text: isFr ? "Je n'ai pas trouvé cette question. Voici les questions fréquentes :" : "I couldn't find an exact match for that question. Here are the most common questions:",
+          suggestions: rootItems.slice(0, 4),
+          isFallback: true
+        }
+      ]);
+    };
+    try {
+      const res = await fetch(
+        resolveApiUrl(`/api/showcase/assistant/search?q=${encodeURIComponent(trimmed)}`),
+        { headers: { Accept: "application/json" } }
+      );
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      const matches = Array.isArray(data.matches) ? data.matches : [];
+      if (matches.length === 0) {
+        pushFallback();
+      } else if (matches.length === 1) {
+        const best = matches[0];
+        const nextSuggestions = (best.nextQuestionIds || []).map((id) => entryMap.get(id)).filter((x) => Boolean(x)).slice(0, 4);
+        setTurns((prev) => [
+          ...prev,
+          { id: `u-${Date.now()}`, role: "user", text: trimmed },
+          {
+            id: `a-${Date.now()}-hit`,
+            role: "assistant",
+            text: isFr ? best.answerFr : best.answerEn,
+            category: best.category,
+            suggestions: nextSuggestions.length > 0 ? nextSuggestions : rootItems.slice(0, 3)
+          }
+        ]);
+        trackAssistantQuestion(best);
+      } else {
+        setTurns((prev) => [
+          ...prev,
+          { id: `u-${Date.now()}`, role: "user", text: trimmed },
+          {
+            id: `a-${Date.now()}-multi`,
+            role: "assistant",
+            text: isFr ? "Voici les questions les plus proches de votre recherche :" : "Here are the closest predefined questions matching your search:",
+            suggestions: matches.slice(0, 4)
+          }
+        ]);
+      }
+    } catch {
+      const q = normalizeLocal(trimmed);
+      const localMatches = catalog.filter(
+        (item) => normalizeLocal(item.questionFr).includes(q) || normalizeLocal(item.questionEn).includes(q) || normalizeLocal(item.answerFr).includes(q) || normalizeLocal(item.answerEn).includes(q)
+      );
+      if (localMatches.length > 0) {
+        const best = localMatches[0];
+        setTurns((prev) => [
+          ...prev,
+          { id: `u-${Date.now()}`, role: "user", text: trimmed },
+          {
+            id: `a-${Date.now()}-loc`,
+            role: "assistant",
+            text: isFr ? best.answerFr : best.answerEn,
+            category: best.category,
+            suggestions: localMatches.slice(1, 4).length > 0 ? localMatches.slice(1, 4) : rootItems.slice(0, 3)
+          }
+        ]);
+      } else {
+        pushFallback();
+      }
+    } finally {
+      setSearching(false);
+    }
+  };
+  const bottomOffsetClass = cookieBannerVisible ? "bottom-[calc(max(1rem,env(safe-area-inset-bottom))+8.5rem)] sm:bottom-[calc(max(1rem,env(safe-area-inset-bottom))+5.5rem)]" : "bottom-[max(1rem,env(safe-area-inset-bottom))]";
+  const renderLines = (text) => text.split("\n").map((line, idx) => /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: idx > 0 ? "mt-1.5" : "", children: line }, idx));
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+    /* @__PURE__ */ jsxRuntimeExports.jsx(
+      "button",
+      {
+        ref: triggerRef,
+        type: "button",
+        onClick: handleToggleOpen,
+        "aria-label": open ? isFr ? "Fermer l'assistant MINDORA" : "Close MINDORA Assistant" : isFr ? "Ouvrir l'assistant MINDORA (questions fréquentes)" : "Open MINDORA Assistant (FAQ guide)",
+        "aria-expanded": open,
+        "aria-controls": "mindora-showcase-assistant-dialog",
+        className: `fixed right-[max(1rem,env(safe-area-inset-right))] z-40 inline-flex h-14 items-center gap-2 rounded-full bg-indigo-600 px-4 text-sm font-semibold text-white shadow-[0_12px_32px_-8px_rgba(79,70,229,0.55)] ring-1 ring-white/20 transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 dark:bg-indigo-500 dark:hover:bg-indigo-400 dark:focus-visible:ring-offset-slate-950 ${bottomOffsetClass}`,
+        children: open ? /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-5 w-5 shrink-0" }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(MessageCircleQuestion, { className: "h-5 w-5 shrink-0" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "hidden sm:inline", children: isFr ? "Aide" : "Help" })
+        ] })
+      }
+    ),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(AnimatePresence, { children: open && /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      motion.div,
+      {
+        ref: dialogRef,
+        id: "mindora-showcase-assistant-dialog",
+        role: "dialog",
+        "aria-modal": "true",
+        "aria-labelledby": "mindora-assistant-title",
+        initial: { opacity: 0, y: 16, scale: 0.98 },
+        animate: { opacity: 1, y: 0, scale: 1 },
+        exit: { opacity: 0, y: 12, scale: 0.98 },
+        transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] },
+        className: "fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 flex max-h-[min(620px,calc(100dvh-1.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-2xl sm:inset-x-auto sm:right-[max(1rem,env(safe-area-inset-right))] sm:bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.25rem)] sm:w-[390px] dark:border-slate-800 dark:bg-[#0F1629] dark:text-slate-100",
+        children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between gap-2 border-b border-slate-200 bg-[#0B1020] px-4 py-3.5 text-white dark:border-slate-800", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex min-w-0 items-center gap-2.5", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/20 text-indigo-300 ring-1 ring-indigo-400/30", children: /* @__PURE__ */ jsxRuntimeExports.jsx(MessageCircleQuestion, { className: "h-5 w-5" }) }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "min-w-0", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("h2", { id: "mindora-assistant-title", className: "truncate font-display text-sm font-bold text-white", children: isFr ? "Assistant MINDORA" : "MINDORA Assistant" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "truncate text-[11px] text-slate-300", children: isFr ? "Guide Q/R officiel · Sans IA" : "Official Q&A guide · Deterministic" })
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-1", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  type: "button",
+                  onClick: handleReset,
+                  "aria-label": isFr ? "Réinitialiser la conversation" : "Reset conversation",
+                  title: isFr ? "Réinitialiser" : "Reset",
+                  className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(RotateCcw, { className: "h-4 w-4" })
+                }
+              ),
+              /* @__PURE__ */ jsxRuntimeExports.jsx(
+                "button",
+                {
+                  ref: closeBtnRef,
+                  type: "button",
+                  onClick: handleClose,
+                  "aria-label": isFr ? "Fermer l'assistant" : "Close assistant",
+                  className: "inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-300 transition hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400",
+                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-4 w-4" })
+                }
+              )
+            ] })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex-1 space-y-4 overflow-y-auto px-4 py-4", children: [
+            loading && catalog.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 py-6 text-center", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "mx-auto h-5 w-5 animate-spin text-indigo-600 dark:text-indigo-400" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-slate-500 dark:text-slate-400", children: isFr ? "Chargement des questions fréquentes..." : "Loading predefined Q&As..." })
+            ] }) : loadError && catalog.length === 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200", children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "font-semibold", children: isFr ? "Impossible de charger le guide pour l'instant." : "Unable to load the Q&A guide right now." }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "leading-relaxed opacity-90", children: isFr ? "Le serveur est peut-être en démarrage. Réessayez ou consultez la page FAQ." : "The server may be waking up. Please retry or browse our FAQ page." }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-wrap gap-2", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => void fetchCatalog(),
+                    className: "inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-amber-600 px-3 text-xs font-semibold text-white hover:bg-amber-700",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(RefreshCw, { className: "h-3.5 w-3.5" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Réessayer" : "Retry" })
+                    ]
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    onClick: () => {
+                      handleClose();
+                      navigate("/faq");
+                    },
+                    className: "inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-amber-300 bg-white px-3 text-xs font-semibold text-amber-900 dark:border-amber-800 dark:bg-slate-900 dark:text-amber-200",
+                    children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Voir la FAQ" : "Open FAQ" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(ArrowUpRight, { className: "h-3.5 w-3.5" })
+                    ]
+                  }
+                )
+              ] })
+            ] }) : turns.map((turn, idx) => {
+              if (turn.role === "welcome") {
+                return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-[92%] rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100", children: isFr ? "Bonjour ! Pose-moi une question sur MINDORA." : "Hi! Ask me a question about MINDORA." }),
+                  idx === turns.length - 1 && rootItems.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-2", "aria-label": isFr ? "Questions fréquentes" : "Frequent questions", children: rootItems.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => handleSelectQuestion(item),
+                      className: "min-h-[38px] rounded-xl border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-left text-xs font-semibold text-indigo-800 transition hover:border-indigo-400 hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-indigo-800/80 dark:bg-indigo-950/50 dark:text-indigo-200 dark:hover:bg-indigo-900/60",
+                      children: isFr ? item.questionFr : item.questionEn
+                    },
+                    item.id
+                  )) })
+                ] }, turn.id);
+              }
+              if (turn.role === "user") {
+                return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex justify-end", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "max-w-[85%] rounded-2xl rounded-tr-sm bg-indigo-600 px-3.5 py-2.5 text-xs font-medium leading-relaxed text-white sm:text-[13px]", children: turn.text }) }, turn.id);
+              }
+              const isLatest = idx === turns.length - 1;
+              return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-2.5", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-[94%] rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 px-3.5 py-3 text-xs leading-relaxed text-slate-800 sm:text-[13px] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100", children: [
+                  turn.category && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400", children: turn.category }),
+                  renderLines(turn.text)
+                ] }),
+                isLatest && turn.suggestions.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-1.5", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-[11px] font-medium text-slate-500 dark:text-slate-400", children: turn.isFallback ? isFr ? "Choisissez une question fréquente :" : "Choose a frequent question:" : isFr ? "Questions suivantes :" : "Follow-up questions:" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "flex flex-wrap gap-1.5", children: turn.suggestions.map((sug) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      onClick: () => handleSelectQuestion(sug),
+                      className: "min-h-[36px] rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-left text-xs font-medium text-slate-800 transition hover:border-indigo-400 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-slate-700 dark:bg-slate-800/80 dark:text-slate-100 dark:hover:border-indigo-500 dark:hover:bg-indigo-950/60",
+                      children: isFr ? sug.questionFr : sug.questionEn
+                    },
+                    sug.id
+                  )) })
+                ] })
+              ] }, turn.id);
+            }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: scrollEndRef })
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "form",
+            {
+              onSubmit: handleSearchSubmit,
+              className: "flex items-center gap-2 border-t border-slate-200 bg-slate-50/70 px-3 py-2.5 dark:border-slate-800 dark:bg-slate-950/60",
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "relative flex-1", children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Search, { className: "pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "input",
+                    {
+                      type: "search",
+                      enterKeyHint: "search",
+                      value: searchQuery,
+                      onChange: (e) => setSearchQuery(e.target.value),
+                      placeholder: isFr ? "Rechercher par mot-clé..." : "Search by keyword...",
+                      "aria-label": isFr ? "Rechercher une question par mot-clé" : "Search a question by keyword",
+                      className: "h-10 w-full rounded-xl border border-slate-200 bg-white pl-8 pr-3 text-xs text-slate-900 placeholder-slate-400 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-white"
+                    }
+                  )
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "submit",
+                    disabled: searching || !searchQuery.trim(),
+                    "aria-label": isFr ? "Rechercher" : "Search",
+                    className: "inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white transition hover:bg-indigo-700 disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
+                    children: /* @__PURE__ */ jsxRuntimeExports.jsx(Send, { className: "h-4 w-4" })
+                  }
+                )
+              ]
+            }
+          ),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex items-center justify-between border-t border-slate-200 bg-white px-4 py-2.5 text-xs dark:border-slate-800 dark:bg-[#0F1629]", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  handleClose();
+                  navigate("/download");
+                },
+                className: "inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-indigo-600 transition hover:text-indigo-700 dark:text-indigo-400 dark:hover:text-indigo-300",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Télécharger l'app" : "Download the app" })
+                ]
+              }
+            ),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "button",
+              {
+                type: "button",
+                onClick: () => {
+                  handleClose();
+                  navigate("/contact");
+                },
+                className: "inline-flex min-h-[36px] items-center gap-1.5 font-semibold text-slate-600 transition hover:text-slate-900 dark:text-slate-300 dark:hover:text-white",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(Mail, { className: "h-3.5 w-3.5" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: isFr ? "Contact" : "Contact" })
+                ]
+              }
+            )
+          ] })
+        ]
+      }
+    ) })
+  ] });
+};
 const ApkUnavailableModal = ({ open, onClose }) => {
   const { state, navigate } = useMindora();
   const isFr = state.language === AppLanguage.FR;
@@ -348,15 +844,15 @@ const PublicNavbar = ({ heroOverlay = false }) => {
   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
     "header",
     {
-      className: `sticky top-0 z-40 w-full transition-colors duration-200 ${isTransparent ? "border-b border-white/10 bg-indigo-950/30 text-white backdrop-blur-md" : "border-b border-slate-200 bg-white/95 text-slate-900 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 dark:text-slate-100"}`,
+      className: `sticky top-0 z-40 w-full transition-colors duration-200 ${isTransparent ? "border-b border-white/10 bg-[#0B1020]/55 text-white backdrop-blur-md" : "border-b border-slate-200/90 bg-white/92 text-slate-900 backdrop-blur-md dark:border-slate-800/90 dark:bg-[#0B1020]/92 dark:text-slate-100"}`,
       children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
               type: "button",
               onClick: () => handleNav("/"),
-              className: "flex shrink-0 items-center gap-2.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg",
+              className: "flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500",
               "aria-label": "MINDORA Home",
               children: /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraLogo, { size: "sm", lightText: isTransparent })
             }
@@ -365,15 +861,16 @@ const PublicNavbar = ({ heroOverlay = false }) => {
             "nav",
             {
               "aria-label": "Primary",
-              className: "hidden items-center gap-7 lg:flex",
+              className: "hidden items-center gap-5 lg:flex xl:gap-6",
               children: navLinks.map((link) => {
                 const active = currentPath.split("?")[0] === link.path;
                 return /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "button",
                   {
                     type: "button",
+                    "aria-current": active ? "page" : void 0,
                     onClick: () => handleNav(link.path),
-                    className: `whitespace-nowrap shrink-0 text-sm font-medium transition-colors hover:underline underline-offset-4 ${isTransparent ? active ? "text-white underline" : "text-indigo-100 hover:text-white" : active ? "text-indigo-600 underline dark:text-indigo-400" : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"}`,
+                    className: `relative inline-flex h-16 shrink-0 items-center whitespace-nowrap text-[13.5px] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:transition-opacity ${isTransparent ? active ? "text-white after:bg-white after:opacity-100" : "text-slate-300 hover:text-white after:bg-white after:opacity-0 hover:after:opacity-35" : active ? "text-indigo-600 after:bg-indigo-600 after:opacity-100 dark:text-indigo-400 dark:after:bg-indigo-400" : "text-slate-600 hover:text-slate-950 after:bg-slate-400 after:opacity-0 hover:after:opacity-40 dark:text-slate-300 dark:hover:text-white"}`,
                     children: link.label
                   },
                   link.path
@@ -381,14 +878,14 @@ const PublicNavbar = ({ heroOverlay = false }) => {
               })
             }
           ),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-2.5", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex shrink-0 items-center gap-2", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "button",
               {
                 type: "button",
                 onClick: () => setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN),
                 "aria-label": state.language === AppLanguage.FR ? "Switch to English" : "Passer en français",
-                className: `inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition ${isTransparent ? "border-white/25 bg-white/10 text-white hover:bg-white/20" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"}`,
+                className: `inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold transition ${isTransparent ? "border-white/20 bg-white/8 text-white hover:bg-white/15" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"}`,
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Globe, { className: "h-3.5 w-3.5" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: state.language === AppLanguage.FR ? "FR" : "EN" })
@@ -400,7 +897,7 @@ const PublicNavbar = ({ heroOverlay = false }) => {
               {
                 type: "button",
                 onClick: () => handleNav("/admin"),
-                className: `hidden h-10 items-center px-3 text-xs font-semibold whitespace-nowrap shrink-0 sm:inline-flex ${isTransparent ? "text-indigo-100 hover:text-white" : "text-slate-700 hover:text-indigo-600 dark:text-slate-200"}`,
+                className: `hidden h-9 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium opacity-75 transition hover:opacity-100 sm:inline-flex ${isTransparent ? "text-slate-200 hover:text-white" : "text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"}`,
                 children: "Admin"
               }
             ),
@@ -409,7 +906,7 @@ const PublicNavbar = ({ heroOverlay = false }) => {
               {
                 type: "button",
                 onClick: () => handleNav("/download"),
-                className: `hidden h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap shrink-0 transition sm:inline-flex ${isTransparent ? "bg-white text-indigo-700 hover:bg-indigo-50" : "bg-[#4F46E5] text-white hover:bg-[#4338CA]"}`,
+                className: `hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-xs font-semibold shadow-xs transition sm:inline-flex ${isTransparent ? "bg-white text-slate-950 hover:bg-slate-100" : "bg-[#4F46E5] text-white hover:bg-[#4338CA]"}`,
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-3.5 w-3.5" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.nav.download })
@@ -423,7 +920,7 @@ const PublicNavbar = ({ heroOverlay = false }) => {
                 onClick: () => setMobileOpen((v) => !v),
                 "aria-label": mobileOpen ? copy.nav.closeMenu : copy.nav.openMenu,
                 "aria-expanded": mobileOpen,
-                className: "inline-flex h-10 w-10 items-center justify-center rounded-xl border border-current/15 lg:hidden",
+                className: `inline-flex h-9 w-9 items-center justify-center rounded-lg border transition lg:hidden ${isTransparent ? "border-white/20 text-white hover:bg-white/10" : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"}`,
                 children: mobileOpen ? /* @__PURE__ */ jsxRuntimeExports.jsx(X, { className: "h-5 w-5" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Menu, { className: "h-5 w-5" })
               }
             )
@@ -436,25 +933,29 @@ const PublicNavbar = ({ heroOverlay = false }) => {
             animate: { opacity: 1, y: 0 },
             exit: { opacity: 0, y: -8 },
             transition: { duration: 0.16 },
-            className: "border-t border-slate-200 bg-white px-4 py-4 text-slate-900 shadow-lg dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 lg:hidden",
+            className: "border-t border-slate-200 bg-white px-4 py-4 text-slate-900 shadow-lg dark:border-slate-800 dark:bg-[#0B1020] dark:text-slate-100 lg:hidden",
             children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col gap-1", children: [
-              navLinks.map((link) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-                "button",
-                {
-                  type: "button",
-                  onClick: () => handleNav(link.path),
-                  className: "flex h-11 items-center rounded-xl px-3 text-left text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-900",
-                  children: link.label
-                },
-                link.path
-              )),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 dark:border-slate-800", children: [
+              navLinks.map((link) => {
+                const active = currentPath.split("?")[0] === link.path;
+                return /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    "aria-current": active ? "page" : void 0,
+                    onClick: () => handleNav(link.path),
+                    className: `flex h-11 items-center rounded-xl px-3.5 text-left text-sm font-semibold transition ${active ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300" : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"}`,
+                    children: link.label
+                  },
+                  link.path
+                );
+              }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mt-3 grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-3 dark:border-slate-800", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "button",
                   {
                     type: "button",
                     onClick: () => handleNav("/admin"),
-                    className: "h-11 rounded-xl border border-slate-300 text-xs font-semibold dark:border-slate-700",
+                    className: "h-11 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900",
                     children: "Admin"
                   }
                 ),
@@ -463,7 +964,7 @@ const PublicNavbar = ({ heroOverlay = false }) => {
                   {
                     type: "button",
                     onClick: () => handleNav("/download"),
-                    className: "flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#4F46E5] text-xs font-semibold text-white",
+                    className: "flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#4F46E5] text-xs font-semibold text-white hover:bg-[#4338CA]",
                     children: [
                       /* @__PURE__ */ jsxRuntimeExports.jsx(Download, { className: "h-3.5 w-3.5" }),
                       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: copy.nav.download })
@@ -479,7 +980,7 @@ const PublicNavbar = ({ heroOverlay = false }) => {
   );
 };
 const PublicFooter = () => {
-  var _a;
+  var _a, _b, _c, _d, _e;
   const { state, navigate, setLanguage, subscribeNewsletter } = useMindora();
   const showcase = usePublicShowcase(state.language, false);
   const copy = siteStrings(state.language);
@@ -546,9 +1047,9 @@ const PublicFooter = () => {
       svg: /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { viewBox: "0 0 24 24", className: "h-4 w-4 fill-current", "aria-hidden": "true", children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" }) })
     }
   ];
-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: "border-t border-slate-800 bg-slate-950 text-slate-300", children: [
+  return /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: "border-t border-slate-800/80 bg-[#0B1020] text-slate-300", children: [
     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col justify-between gap-8 border-b border-slate-800 pb-12 lg:flex-row lg:items-center", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "flex flex-col justify-between gap-8 border-b border-slate-800/80 pb-12 lg:flex-row lg:items-center", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "max-w-md space-y-3", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(MindoraLogo, { size: "md", lightText: true }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-sm leading-relaxed text-slate-400", children: copy.footer.tagline })
@@ -560,26 +1061,26 @@ const PublicFooter = () => {
             target: "_blank",
             rel: "noopener noreferrer",
             "aria-label": item.name,
-            className: `inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400 transition ${item.hoverClass}`,
+            className: `inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 text-slate-400 transition ${item.hoverClass}`,
             children: item.svg
           },
           item.name
         )) })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-6", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 lg:col-span-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-semibold text-white", children: copy.footer.columns.product }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-2.5 text-sm text-slate-400", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/features"), className: "hover:text-white", children: copy.footer.links.features }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/pricing"), className: "hover:text-white", children: copy.footer.links.pricing }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/download"), className: "hover:text-white", children: copy.footer.links.download }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/how-it-works"), className: "hover:text-white", children: copy.nav.howItWorks }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about"), className: "hover:text-white", children: copy.footer.links.roadmap }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about?section=roadmap"), className: "hover:text-white", children: copy.footer.links.roadmap }) }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/news"), className: "hover:text-white", children: isFr ? "Actualités" : "News" }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about"), className: "hover:text-white", children: copy.footer.links.changelog }) })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about?section=changelog"), className: "hover:text-white", children: copy.footer.links.changelog }) })
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 lg:col-span-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-semibold text-white", children: copy.footer.columns.resources }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-2.5 text-sm text-slate-400", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/help"), className: "hover:text-white", children: copy.footer.links.help }) }),
@@ -588,7 +1089,7 @@ const PublicFooter = () => {
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/login"), className: "hover:text-white", children: copy.nav.signIn }) })
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 lg:col-span-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-semibold text-white", children: copy.footer.columns.legal }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-2.5 text-sm text-slate-400", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/privacy"), className: "hover:text-white", children: copy.footer.links.privacy }) }),
@@ -597,7 +1098,7 @@ const PublicFooter = () => {
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/about"), className: "hover:text-white", children: copy.footer.links.legalNotice }) })
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-3 lg:col-span-2", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-semibold text-white", children: copy.footer.columns.contact }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("ul", { className: "space-y-2.5 text-sm text-slate-400", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => navigate("/contact"), className: "hover:text-white", children: copy.footer.links.contactPage }) }),
@@ -618,7 +1119,7 @@ const PublicFooter = () => {
               "a",
               {
                 href: `mailto:${(primaryContact == null ? void 0 : primaryContact.email) || "support@mindora.cm"}`,
-                className: "hover:text-white",
+                className: "break-all hover:text-white",
                 children: (primaryContact == null ? void 0 : primaryContact.email) || "support@mindora.cm"
               }
             ) }),
@@ -626,13 +1127,13 @@ const PublicFooter = () => {
               "a",
               {
                 href: `tel:${((primaryContact == null ? void 0 : primaryContact.phone) || "+237655001122").replace(/\s+/g, "")}`,
-                className: "hover:text-white",
+                className: "font-mono text-xs tabular-nums hover:text-white",
                 children: (primaryContact == null ? void 0 : primaryContact.phone) || "+237 655 00 11 22"
               }
             ) })
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 sm:col-span-2", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "space-y-4 sm:col-span-2 lg:col-span-4", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("h3", { className: "font-display text-sm font-semibold text-white", children: copy.footer.newsletterTitle }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs leading-relaxed text-slate-400", children: copy.footer.newsletterDesc }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { onSubmit: handleNewsletter, className: "flex flex-col gap-2 sm:flex-row", children: [
@@ -645,7 +1146,7 @@ const PublicFooter = () => {
                 onChange: (e) => setEmail(e.target.value),
                 placeholder: copy.footer.newsletterPlaceholder,
                 "aria-label": copy.footer.newsletterPlaceholder,
-                className: "h-11 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"
+                className: "h-11 flex-1 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"
               }
             ),
             /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -653,7 +1154,7 @@ const PublicFooter = () => {
               {
                 type: "submit",
                 disabled: submitting,
-                className: "h-11 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-[#4338CA] disabled:opacity-60",
+                className: "h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white transition hover:bg-[#4338CA] disabled:opacity-60",
                 children: copy.footer.newsletterSubmit
               }
             )
@@ -664,27 +1165,53 @@ const PublicFooter = () => {
           ] }),
           statusErr && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "text-xs text-rose-400", children: statusErr }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "grid grid-cols-2 gap-2.5 pt-1", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            ((_c = (_b = showcase.settings) == null ? void 0 : _b.playStoreUrl) == null ? void 0 : _c.trim()) ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "a",
+              {
+                href: showcase.settings.playStoreUrl.trim(),
+                target: "_blank",
+                rel: "noopener noreferrer",
+                onClick: () => trackEvent("apk_download_click", { store: "google_play", source: "footer" }),
+                className: "min-h-[52px] rounded-xl border border-slate-700/80 bg-slate-900 px-3.5 py-2.5 text-left transition hover:border-indigo-400/70 hover:bg-slate-800/90",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-white", children: copy.footer.storePlayLabel }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[10px] text-emerald-300", children: isFr ? "Disponible" : "Live on Store" })
+                ]
+              }
+            ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "button",
               {
                 type: "button",
                 onClick: () => navigate("/download"),
-                className: "rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-left transition hover:border-indigo-500/60",
+                className: "min-h-[52px] rounded-xl border border-slate-700/80 bg-slate-900 px-3.5 py-2.5 text-left transition hover:border-indigo-400/70 hover:bg-slate-800/90",
                 children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-white", children: copy.footer.storePlayLabel }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[10px] text-slate-400", children: copy.footer.storePlaySub })
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[10px] text-slate-300", children: copy.footer.storePlaySub })
                 ]
               }
             ),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            ((_e = (_d = showcase.settings) == null ? void 0 : _d.appStoreUrl) == null ? void 0 : _e.trim()) ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+              "a",
+              {
+                href: showcase.settings.appStoreUrl.trim(),
+                target: "_blank",
+                rel: "noopener noreferrer",
+                onClick: () => trackEvent("apk_download_click", { store: "app_store", source: "footer" }),
+                className: "min-h-[52px] rounded-xl border border-slate-700/80 bg-slate-900 px-3.5 py-2.5 text-left transition hover:border-indigo-400/70 hover:bg-slate-800/90",
+                children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-white", children: copy.footer.storeIosLabel }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[10px] text-emerald-300", children: isFr ? "Disponible" : "Live on Store" })
+                ]
+              }
+            ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(
               "button",
               {
                 type: "button",
                 onClick: () => navigate("/download"),
-                className: "rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-left opacity-80 transition hover:border-slate-600",
+                className: "min-h-[52px] rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2.5 text-left transition hover:border-slate-600 hover:bg-slate-800/80",
                 children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-slate-200", children: copy.footer.storeIosLabel }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[10px] text-slate-400", children: copy.footer.storeIosSub })
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[11px] font-semibold text-slate-100", children: copy.footer.storeIosLabel }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "block text-[10px] text-slate-300", children: copy.footer.storeIosSub })
                 ]
               }
             )
@@ -707,6 +1234,7 @@ const PublicFooter = () => {
         )
       ] })
     ] }),
+    /* @__PURE__ */ jsxRuntimeExports.jsx(ShowcaseAssistantWidget, {}),
     /* @__PURE__ */ jsxRuntimeExports.jsx(CookieConsentBanner, {})
   ] });
 };

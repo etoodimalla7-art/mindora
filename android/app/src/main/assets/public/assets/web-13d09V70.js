@@ -1,4 +1,4 @@
-import { W as WebPlugin } from "./index-RU-5t2Nq.js";
+import { a0 as WebPlugin } from "./index-C-KhVX2a.js";
 class ShareWeb extends WebPlugin {
   async canShare() {
     if (typeof navigator === "undefined" || !navigator.share) {

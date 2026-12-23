@@ -23,6 +23,7 @@ import {
   trackEvent,
 } from "../utils/analytics";
 import { usePublicShowcase } from "./usePublicShowcase";
+import { ShowcaseAssistantWidget } from "./ShowcaseAssistantWidget";
 
 export const ApkUnavailableModal: React.FC<{
   open: boolean;
@@ -119,25 +120,25 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
     <header
       className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
         isTransparent
-          ? "border-b border-white/10 bg-indigo-950/30 text-white backdrop-blur-md"
-          : "border-b border-slate-200 bg-white/95 text-slate-900 backdrop-blur-md dark:border-slate-800 dark:bg-slate-950/95 dark:text-slate-100"
+          ? "border-b border-white/10 bg-[#0B1020]/55 text-white backdrop-blur-md"
+          : "border-b border-slate-200/90 bg-white/92 text-slate-900 backdrop-blur-md dark:border-slate-800/90 dark:bg-[#0B1020]/92 dark:text-slate-100"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-8 px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
         {/* Zone 1: Brand wordmark only */}
         <button
           type="button"
           onClick={() => handleNav("/")}
-          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg"
+          className="flex shrink-0 items-center gap-2.5 whitespace-nowrap rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           aria-label="MINDORA Home"
         >
           <MindoraLogo size="sm" lightText={isTransparent} />
         </button>
 
-        {/* Zone 2: 5 concise single-line nav links */}
+        {/* Zone 2: Concise single-line nav links with crisp active bar */}
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-7 lg:flex"
+          className="hidden items-center gap-5 lg:flex xl:gap-6"
         >
           {navLinks.map((link) => {
             const active = currentPath.split("?")[0] === link.path;
@@ -145,15 +146,16 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
               <button
                 key={link.path}
                 type="button"
+                aria-current={active ? "page" : undefined}
                 onClick={() => handleNav(link.path)}
-                className={`whitespace-nowrap shrink-0 text-sm font-medium transition-colors hover:underline underline-offset-4 ${
+                className={`relative inline-flex h-16 shrink-0 items-center whitespace-nowrap text-[13.5px] font-medium transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:rounded-full after:transition-opacity ${
                   isTransparent
                     ? active
-                      ? "text-white underline"
-                      : "text-indigo-100 hover:text-white"
+                      ? "text-white after:bg-white after:opacity-100"
+                      : "text-slate-300 hover:text-white after:bg-white after:opacity-0 hover:after:opacity-35"
                     : active
-                      ? "text-indigo-600 underline dark:text-indigo-400"
-                      : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
+                      ? "text-indigo-600 after:bg-indigo-600 after:opacity-100 dark:text-indigo-400 dark:after:bg-indigo-400"
+                      : "text-slate-600 hover:text-slate-950 after:bg-slate-400 after:opacity-0 hover:after:opacity-40 dark:text-slate-300 dark:hover:text-white"
                 }`}
               >
                 {link.label}
@@ -162,18 +164,18 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
           })}
         </nav>
 
-        {/* Zone 3: Language toggle + Primary Download CTA */}
-        <div className="flex shrink-0 items-center gap-2.5">
+        {/* Zone 3: Language toggle + subtle Admin + Primary Download CTA */}
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={() =>
               setLanguage(state.language === AppLanguage.EN ? AppLanguage.FR : AppLanguage.EN)
             }
             aria-label={state.language === AppLanguage.FR ? "Switch to English" : "Passer en français"}
-            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-semibold whitespace-nowrap shrink-0 transition ${
+            className={`inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-xs font-semibold transition ${
               isTransparent
-                ? "border-white/25 bg-white/10 text-white hover:bg-white/20"
-                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                ? "border-white/20 bg-white/8 text-white hover:bg-white/15"
+                : "border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
             }`}
           >
             <Globe className="h-3.5 w-3.5" />
@@ -183,10 +185,10 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
           <button
             type="button"
             onClick={() => handleNav("/admin")}
-            className={`hidden h-10 items-center px-3 text-xs font-semibold whitespace-nowrap shrink-0 sm:inline-flex ${
+            className={`hidden h-9 shrink-0 items-center whitespace-nowrap rounded-lg px-2.5 text-xs font-medium opacity-75 transition hover:opacity-100 sm:inline-flex ${
               isTransparent
-                ? "text-indigo-100 hover:text-white"
-                : "text-slate-700 hover:text-indigo-600 dark:text-slate-200"
+                ? "text-slate-200 hover:text-white"
+                : "text-slate-600 hover:text-slate-950 dark:text-slate-300 dark:hover:text-white"
             }`}
           >
             Admin
@@ -195,9 +197,9 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
           <button
             type="button"
             onClick={() => handleNav("/download")}
-            className={`hidden h-10 items-center gap-1.5 rounded-xl px-4 text-xs font-semibold whitespace-nowrap shrink-0 transition sm:inline-flex ${
+            className={`hidden h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-4 text-xs font-semibold shadow-xs transition sm:inline-flex ${
               isTransparent
-                ? "bg-white text-indigo-700 hover:bg-indigo-50"
+                ? "bg-white text-slate-950 hover:bg-slate-100"
                 : "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
             }`}
           >
@@ -210,7 +212,11 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
             onClick={() => setMobileOpen((v) => !v)}
             aria-label={mobileOpen ? copy.nav.closeMenu : copy.nav.openMenu}
             aria-expanded={mobileOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-current/15 lg:hidden"
+            className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition lg:hidden ${
+              isTransparent
+                ? "border-white/20 text-white hover:bg-white/10"
+                : "border-slate-200 text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+            }`}
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
@@ -225,31 +231,39 @@ export const PublicNavbar: React.FC<{ heroOverlay?: boolean }> = ({ heroOverlay 
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.16 }}
-            className="border-t border-slate-200 bg-white px-4 py-4 text-slate-900 shadow-lg dark:border-slate-800 dark:bg-slate-950 dark:text-slate-100 lg:hidden"
+            className="border-t border-slate-200 bg-white px-4 py-4 text-slate-900 shadow-lg dark:border-slate-800 dark:bg-[#0B1020] dark:text-slate-100 lg:hidden"
           >
             <div className="flex flex-col gap-1">
-              {navLinks.map((link) => (
-                <button
-                  key={link.path}
-                  type="button"
-                  onClick={() => handleNav(link.path)}
-                  className="flex h-11 items-center rounded-xl px-3 text-left text-sm font-semibold hover:bg-slate-100 dark:hover:bg-slate-900"
-                >
-                  {link.label}
-                </button>
-              ))}
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+              {navLinks.map((link) => {
+                const active = currentPath.split("?")[0] === link.path;
+                return (
+                  <button
+                    key={link.path}
+                    type="button"
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => handleNav(link.path)}
+                    className={`flex h-11 items-center rounded-xl px-3.5 text-left text-sm font-semibold transition ${
+                      active
+                        ? "bg-indigo-50 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
+                    }`}
+                  >
+                    {link.label}
+                  </button>
+                );
+              })}
+              <div className="mt-3 grid grid-cols-2 gap-2.5 border-t border-slate-200 pt-3 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => handleNav("/admin")}
-                  className="h-11 rounded-xl border border-slate-300 text-xs font-semibold dark:border-slate-700"
+                  className="h-11 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-900"
                 >
                   Admin
                 </button>
                 <button
                   type="button"
                   onClick={() => handleNav("/download")}
-                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#4F46E5] text-xs font-semibold text-white"
+                  className="flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[#4F46E5] text-xs font-semibold text-white hover:bg-[#4338CA]"
                 >
                   <Download className="h-3.5 w-3.5" />
                   <span>{copy.nav.download}</span>
@@ -363,10 +377,10 @@ export const PublicFooter: React.FC = () => {
   ];
 
   return (
-    <footer className="border-t border-slate-800 bg-slate-950 text-slate-300">
+    <footer className="border-t border-slate-800/80 bg-[#0B1020] text-slate-300">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
         {/* Top row: Brand + Tagline + Social Icons */}
-        <div className="flex flex-col justify-between gap-8 border-b border-slate-800 pb-12 lg:flex-row lg:items-center">
+        <div className="flex flex-col justify-between gap-8 border-b border-slate-800/80 pb-12 lg:flex-row lg:items-center">
           <div className="max-w-md space-y-3">
             <MindoraLogo size="md" lightText />
             <p className="text-sm leading-relaxed text-slate-400">{copy.footer.tagline}</p>
@@ -380,7 +394,7 @@ export const PublicFooter: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={item.name}
-                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900 text-slate-400 transition ${item.hoverClass}`}
+                className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 text-slate-400 transition ${item.hoverClass}`}
               >
                 {item.svg}
               </a>
@@ -388,10 +402,10 @@ export const PublicFooter: React.FC = () => {
           </div>
         </div>
 
-        {/* Middle row: 4 columns + Newsletter */}
-        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-6">
+        {/* Middle row: 4 balanced link columns + Newsletter */}
+        <div className="grid gap-10 py-12 sm:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           {/* Col 1: Product */}
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-span-2">
             <h3 className="font-display text-sm font-semibold text-white">
               {copy.footer.columns.product}
             </h3>
@@ -417,7 +431,7 @@ export const PublicFooter: React.FC = () => {
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => navigate("/about")} className="hover:text-white">
+                <button type="button" onClick={() => navigate("/about?section=roadmap")} className="hover:text-white">
                   {copy.footer.links.roadmap}
                 </button>
               </li>
@@ -427,7 +441,7 @@ export const PublicFooter: React.FC = () => {
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => navigate("/about")} className="hover:text-white">
+                <button type="button" onClick={() => navigate("/about?section=changelog")} className="hover:text-white">
                   {copy.footer.links.changelog}
                 </button>
               </li>
@@ -435,7 +449,7 @@ export const PublicFooter: React.FC = () => {
           </div>
 
           {/* Col 2: Resources */}
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-span-2">
             <h3 className="font-display text-sm font-semibold text-white">
               {copy.footer.columns.resources}
             </h3>
@@ -464,7 +478,7 @@ export const PublicFooter: React.FC = () => {
           </div>
 
           {/* Col 3: Legal */}
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-span-2">
             <h3 className="font-display text-sm font-semibold text-white">
               {copy.footer.columns.legal}
             </h3>
@@ -493,7 +507,7 @@ export const PublicFooter: React.FC = () => {
           </div>
 
           {/* Col 4: Contact */}
-          <div className="space-y-3">
+          <div className="space-y-3 lg:col-span-2">
             <h3 className="font-display text-sm font-semibold text-white">
               {copy.footer.columns.contact}
             </h3>
@@ -517,7 +531,7 @@ export const PublicFooter: React.FC = () => {
               <li>
                 <a
                   href={`mailto:${primaryContact?.email || "support@mindora.cm"}`}
-                  className="hover:text-white"
+                  className="break-all hover:text-white"
                 >
                   {primaryContact?.email || "support@mindora.cm"}
                 </a>
@@ -525,7 +539,7 @@ export const PublicFooter: React.FC = () => {
               <li>
                 <a
                   href={`tel:${(primaryContact?.phone || "+237655001122").replace(/\s+/g, "")}`}
-                  className="hover:text-white"
+                  className="font-mono text-xs tabular-nums hover:text-white"
                 >
                   {primaryContact?.phone || "+237 655 00 11 22"}
                 </a>
@@ -533,8 +547,8 @@ export const PublicFooter: React.FC = () => {
             </ul>
           </div>
 
-          {/* Cols 5-6: Newsletter + Store Badges */}
-          <div className="space-y-4 sm:col-span-2">
+          {/* Cols 9-12: Newsletter + Store Badges */}
+          <div className="space-y-4 sm:col-span-2 lg:col-span-4">
             <h3 className="font-display text-sm font-semibold text-white">
               {copy.footer.newsletterTitle}
             </h3>
@@ -547,12 +561,12 @@ export const PublicFooter: React.FC = () => {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={copy.footer.newsletterPlaceholder}
                 aria-label={copy.footer.newsletterPlaceholder}
-                className="h-11 flex-1 rounded-xl border border-slate-700 bg-slate-900 px-3.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"
+                className="h-11 flex-1 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 text-sm text-white placeholder-slate-500 outline-none focus:border-indigo-500"
               />
               <button
                 type="submit"
                 disabled={submitting}
-                className="h-11 rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white whitespace-nowrap shrink-0 transition hover:bg-[#4338CA] disabled:opacity-60"
+                className="h-11 shrink-0 whitespace-nowrap rounded-xl bg-[#4F46E5] px-4 text-xs font-semibold text-white transition hover:bg-[#4338CA] disabled:opacity-60"
               >
                 {copy.footer.newsletterSubmit}
               </button>
@@ -566,26 +580,60 @@ export const PublicFooter: React.FC = () => {
             {statusErr && <p className="text-xs text-rose-400">{statusErr}</p>}
 
             <div className="grid grid-cols-2 gap-2.5 pt-1">
-              <button
-                type="button"
-                onClick={() => navigate("/download")}
-                className="rounded-xl border border-slate-800 bg-slate-900 px-3 py-2 text-left transition hover:border-indigo-500/60"
-              >
-                <span className="block text-[11px] font-semibold text-white">
-                  {copy.footer.storePlayLabel}
-                </span>
-                <span className="block text-[10px] text-slate-400">{copy.footer.storePlaySub}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/download")}
-                className="rounded-xl border border-slate-800 bg-slate-900/50 px-3 py-2 text-left opacity-80 transition hover:border-slate-600"
-              >
-                <span className="block text-[11px] font-semibold text-slate-200">
-                  {copy.footer.storeIosLabel}
-                </span>
-                <span className="block text-[10px] text-slate-400">{copy.footer.storeIosSub}</span>
-              </button>
+              {showcase.settings?.playStoreUrl?.trim() ? (
+                <a
+                  href={showcase.settings.playStoreUrl.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent("apk_download_click", { store: "google_play", source: "footer" })}
+                  className="min-h-[52px] rounded-xl border border-slate-700/80 bg-slate-900 px-3.5 py-2.5 text-left transition hover:border-indigo-400/70 hover:bg-slate-800/90"
+                >
+                  <span className="block text-[11px] font-semibold text-white">
+                    {copy.footer.storePlayLabel}
+                  </span>
+                  <span className="block text-[10px] text-emerald-300">
+                    {isFr ? "Disponible" : "Live on Store"}
+                  </span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate("/download")}
+                  className="min-h-[52px] rounded-xl border border-slate-700/80 bg-slate-900 px-3.5 py-2.5 text-left transition hover:border-indigo-400/70 hover:bg-slate-800/90"
+                >
+                  <span className="block text-[11px] font-semibold text-white">
+                    {copy.footer.storePlayLabel}
+                  </span>
+                  <span className="block text-[10px] text-slate-300">{copy.footer.storePlaySub}</span>
+                </button>
+              )}
+              {showcase.settings?.appStoreUrl?.trim() ? (
+                <a
+                  href={showcase.settings.appStoreUrl.trim()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackEvent("apk_download_click", { store: "app_store", source: "footer" })}
+                  className="min-h-[52px] rounded-xl border border-slate-700/80 bg-slate-900 px-3.5 py-2.5 text-left transition hover:border-indigo-400/70 hover:bg-slate-800/90"
+                >
+                  <span className="block text-[11px] font-semibold text-white">
+                    {copy.footer.storeIosLabel}
+                  </span>
+                  <span className="block text-[10px] text-emerald-300">
+                    {isFr ? "Disponible" : "Live on Store"}
+                  </span>
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate("/download")}
+                  className="min-h-[52px] rounded-xl border border-slate-800 bg-slate-900/80 px-3.5 py-2.5 text-left transition hover:border-slate-600 hover:bg-slate-800/80"
+                >
+                  <span className="block text-[11px] font-semibold text-slate-100">
+                    {copy.footer.storeIosLabel}
+                  </span>
+                  <span className="block text-[10px] text-slate-300">{copy.footer.storeIosSub}</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
@@ -606,6 +654,7 @@ export const PublicFooter: React.FC = () => {
         </div>
       </div>
 
+      <ShowcaseAssistantWidget />
       <CookieConsentBanner />
     </footer>
   );

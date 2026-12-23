@@ -25,14 +25,21 @@ export const PhoneFrame: React.FC<{
   return (
     <div
       className={`relative mx-auto w-full ${
-        compact ? "max-w-[270px]" : "max-w-[310px]"
-      } rounded-[42px] border-[7px] border-slate-900 bg-slate-900 p-2 shadow-2xl ring-1 ring-white/15 ${className}`}
+        compact ? "max-w-[276px]" : "max-w-[318px]"
+      } rounded-[40px] bg-slate-950 p-[9px] shadow-[0_28px_64px_-20px_rgba(15,23,42,0.28)] ring-1 ring-slate-900/20 dark:bg-slate-900 dark:shadow-[0_28px_64px_-18px_rgba(0,0,0,0.7)] dark:ring-white/15 ${className}`}
     >
-      {/* Dynamic Island / Speaker */}
-      <div className="mx-auto mb-2 flex h-5 w-24 items-center justify-center rounded-full bg-slate-950">
-        <span className="h-1.5 w-8 rounded-full bg-slate-800" />
-      </div>
-      <div className="overflow-hidden rounded-[30px] bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <div className="overflow-hidden rounded-[31px] bg-white text-slate-900 ring-1 ring-white/10">
+        {/* Status bar + Dynamic Island */}
+        <div className="flex items-center justify-between bg-white px-5 pb-1.5 pt-2.5 text-[10px] font-semibold text-slate-900">
+          <span className="font-mono tabular-nums">9:41</span>
+          <div className="flex h-[18px] w-[72px] items-center justify-center rounded-full bg-slate-950">
+            <span className="h-1.5 w-6 rounded-full bg-slate-800" />
+          </div>
+          <span className="flex items-center gap-1 text-[9px] text-slate-500">
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            5G
+          </span>
+        </div>
         {children}
       </div>
     </div>
@@ -141,7 +148,7 @@ export const FeaturePhoneMockup: React.FC<{
 }> = ({ type, isFr }) => {
   return (
     <PhoneFrame compact>
-      <div className="min-h-[300px] bg-white p-4 text-slate-900">
+      <div className="min-h-[316px] bg-white p-4 text-slate-900">
         {type === "ai_tutor" && (
           <div className="space-y-3">
             <div className="flex items-center justify-between border-b border-slate-100 pb-2">

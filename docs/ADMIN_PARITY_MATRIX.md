@@ -17,6 +17,7 @@ Légende : **Oui** = CRUD/contrôle complet dans la console Admin · **Partiel**
 | Paramètres vitrine (titre/SEO, liens stores, APK, réseaux, thème) | Toutes pages vitrine | `GET /api/showcase/public` | **Oui** | `/admin/showcase/settings` | `src/screens/AdminShowcaseViews.tsx`, `src/site/usePublicShowcase.ts` |
 | Grille tarifaire (plans officiels) | `/pricing`, `/` | `GET /api/plans/public` | **Oui** | `/admin/subscriptions` | `src/screens/AdminContentAndBillingViews.tsx` |
 | Lien APK binaire signé / version | `/download` | `GET /api/app/version` + `showcaseSettings.apkDownloadUrl` | **Partiel** (URL custom en admin ; compilation binaire via CI) | `/admin/showcase/settings` | `src/site/PublicPages.tsx` |
+| Assistant Vitrine (Q/R prédéfinies, arbre, recherche mots-clés, clics RGPD) | Toutes pages vitrine | `GET /api/showcase/assistant`, `GET /api/showcase/assistant/search` | **Oui** | `/admin/assistant` | `src/screens/AdminAssistantView.tsx`, `src/site/ShowcaseAssistantWidget.tsx`, `server/assistantCatalog.ts` |
 
 ## 2. App mobile (`src/screens/`) & Backend (`server.ts`)
 

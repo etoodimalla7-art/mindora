@@ -18,6 +18,8 @@ import {
   STUDY_GOALS,
   SUBJECT_TOPICS,
   SUBSCRIPTION_PLANS_CATALOG,
+  SHOWCASE_QA_CATEGORIES,
+  analyzeShowcaseQaGraph,
   buildFallbackBattleQuestions,
   CAMEROON_CITIES,
 } from "./server/catalog";
@@ -127,6 +129,8 @@ import {
   isAdminRole,
   type AboutMetadata,
   type NewsArticle,
+  type ShowcaseQaCategory,
+  type ShowcaseQaEntry,
   type ShowcaseSettings,
   type TestimonialEntry,
   type AdminPermission,
@@ -323,6 +327,16 @@ const rateLimitPaymentsEndpoint = createRateLimiter({
   name: "payments_requests",
   windowMs: 10 * 60 * 1000,
   max: 15,
+});
+const rateLimitAssistantSearch = createRateLimiter({
+  name: "showcase_assistant_search",
+  windowMs: 60 * 1000,
+  max: 45,
+});
+const rateLimitAssistantTrack = createRateLimiter({
+  name: "showcase_assistant_track",
+  windowMs: 60 * 1000,
+  max: 60,
 });
 
 function isSafeExternalUrl(rawUrl: string): boolean {
@@ -8035,8 +8049,14 @@ async function startServer() {
         apkSha256 = null;
       }
     }
-    const playStoreUrl = (process.env.PLAY_STORE_URL || "").trim() || null;
-    const appStoreUrl = (process.env.APP_STORE_URL || "").trim() || null;
+    const playStoreUrl =
+      (process.env.PLAY_STORE_URL || "").trim() ||
+      (db.showcaseSettings?.playStoreUrl || "").trim() ||
+      null;
+    const appStoreUrl =
+      (process.env.APP_STORE_URL || "").trim() ||
+      (db.showcaseSettings?.appStoreUrl || "").trim() ||
+      null;
     res.json({
       clientVersion,
       latestVersion,
@@ -8768,6 +8788,329 @@ async function startServer() {
     });
     saveDb();
     res.json({ settings: db.showcaseSettings });
+  });
+
+  // =========================================================
+  // SHOWCASE ASSISTANT (Deterministic Q/R Tree — NOT an LLM)
+  // =========================================================
+  const ALLOWED_QA_CATEGORIES = new Set<ShowcaseQaCategory>(SHOWCASE_QA_CATEGORIES);
+
+  const normalizeQaSearchText = (raw: string): string =>
+    String(raw || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-z0-9\s'-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+  const sanitizeQaNextIds = (raw: unknown, selfId?: string): string[] => {
+    if (!Array.isArray(raw)) return [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of raw) {
+      if (typeof item !== "string") continue;
+      const clean = item.trim().slice(0, 80);
+      if (!clean || clean === selfId || seen.has(clean)) continue;
+      seen.add(clean);
+      out.push(clean);
+      if (out.length >= 6) break;
+    }
+    return out;
+  };
+
+  // Public: active Q/R catalog + root IDs
+  app.get("/api/showcase/assistant", (_req: Request, res: Response) => {
+    const db = getDb();
+    const active = [...db.showcaseQaEntries]
+      .filter((e) => e.isActive)
+      .sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+    const activeIds = new Set(active.map((e) => e.id));
+    const sanitized = active.map((e) => ({
+      id: e.id,
+      questionFr: e.questionFr,
+      questionEn: e.questionEn,
+      answerFr: e.answerFr,
+      answerEn: e.answerEn,
+      category: e.category,
+      nextQuestionIds: (e.nextQuestionIds || []).filter((nid) => nid !== e.id && activeIds.has(nid)),
+      order: e.order,
+      isRoot: e.isRoot,
+      updatedAt: e.updatedAt,
+    }));
+    const rootIds = sanitized.filter((e) => e.isRoot).map((e) => e.id);
+    const updatedAt = sanitized.reduce((max, e) => (e.updatedAt > max ? e.updatedAt : max), "");
+    res.json({
+      rootIds,
+      entries: sanitized,
+      categories: SHOWCASE_QA_CATEGORIES,
+      updatedAt: updatedAt || todayIsoDate(),
+    });
+  });
+
+  // Public: deterministic keyword search (no regex from user input, no LLM)
+  app.get("/api/showcase/assistant/search", rateLimitAssistantSearch, (req: Request, res: Response) => {
+    const rawQuery = stripHtmlBrackets(String(req.query.q || "")).trim().slice(0, 120);
+    const db = getDb();
+    const active = [...db.showcaseQaEntries]
+      .filter((e) => e.isActive)
+      .sort((a, b) => a.order - b.order);
+    const activeIds = new Set(active.map((e) => e.id));
+    const fallbackRootIds = active.filter((e) => e.isRoot).map((e) => e.id);
+
+    const normalizedQuery = normalizeQaSearchText(rawQuery);
+    if (!normalizedQuery || normalizedQuery.length < 2) {
+      res.json({ query: rawQuery, matches: [], fallbackRootIds });
+      return;
+    }
+
+    const tokens = normalizedQuery
+      .split(" ")
+      .filter((t) => t.length >= 2)
+      .slice(0, 8);
+
+    const scored: Array<{ entry: ShowcaseQaEntry; score: number }> = [];
+    for (const entry of active) {
+      const qFr = normalizeQaSearchText(entry.questionFr);
+      const qEn = normalizeQaSearchText(entry.questionEn);
+      const aFr = normalizeQaSearchText(entry.answerFr);
+      const aEn = normalizeQaSearchText(entry.answerEn);
+      const cat = normalizeQaSearchText(entry.category);
+
+      let score = 0;
+      if (qFr.includes(normalizedQuery) || qEn.includes(normalizedQuery)) score += 12;
+      if (aFr.includes(normalizedQuery) || aEn.includes(normalizedQuery)) score += 5;
+
+      for (const tok of tokens) {
+        if (qFr.includes(tok) || qEn.includes(tok)) score += 4;
+        if (cat.includes(tok)) score += 3;
+        if (aFr.includes(tok) || aEn.includes(tok)) score += 1;
+      }
+
+      if (score >= 3) {
+        scored.push({ entry, score });
+      }
+    }
+
+    scored.sort((a, b) => b.score - a.score || a.entry.order - b.entry.order);
+    const matches = scored.slice(0, 6).map(({ entry }) => ({
+      id: entry.id,
+      questionFr: entry.questionFr,
+      questionEn: entry.questionEn,
+      answerFr: entry.answerFr,
+      answerEn: entry.answerEn,
+      category: entry.category,
+      nextQuestionIds: (entry.nextQuestionIds || []).filter((nid) => nid !== entry.id && activeIds.has(nid)),
+      order: entry.order,
+      isRoot: entry.isRoot,
+      updatedAt: entry.updatedAt,
+    }));
+
+    res.json({ query: rawQuery, matches, fallbackRootIds });
+  });
+
+  // Public: anonymous view counter (GDPR consent required)
+  app.post("/api/showcase/assistant/track", rateLimitAssistantTrack, (req: Request, res: Response) => {
+    const body = (req.body || {}) as { id?: unknown; consent?: unknown };
+    if (body.consent !== true) {
+      res.status(200).json({ ok: true, tracked: false });
+      return;
+    }
+    const id = typeof body.id === "string" ? body.id.trim().slice(0, 80) : "";
+    if (!id) {
+      res.status(400).json({ error: "Invalid question id." });
+      return;
+    }
+    const db = getDb();
+    const entry = db.showcaseQaEntries.find((e) => e.id === id && e.isActive);
+    if (!entry) {
+      res.status(404).json({ error: "Question not found." });
+      return;
+    }
+    entry.viewCount = (Number(entry.viewCount) || 0) + 1;
+    saveDb();
+    res.json({ ok: true, tracked: true });
+  });
+
+  // Admin: list + graph diagnostics
+  app.get("/api/admin/assistant", requireAuth, requireAdminPermission("content.manage"), (_req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const entries = [...db.showcaseQaEntries].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
+    res.json({
+      entries,
+      diagnostics: analyzeShowcaseQaGraph(entries),
+      categories: SHOWCASE_QA_CATEGORIES,
+    });
+  });
+
+  // Admin: create Q/R entry
+  app.post("/api/admin/assistant", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as Partial<ShowcaseQaEntry>;
+    const questionFr = stripHtmlBrackets(String(body.questionFr || "")).trim().slice(0, 220);
+    const questionEn = stripHtmlBrackets(String(body.questionEn || "")).trim().slice(0, 220);
+    const answerFr = stripHtmlBrackets(String(body.answerFr || "")).trim().slice(0, 2500);
+    const answerEn = stripHtmlBrackets(String(body.answerEn || "")).trim().slice(0, 2500);
+
+    if ((!questionFr && !questionEn) || (!answerFr && !answerEn)) {
+      res.status(400).json({ error: "Question and answer (FR or EN) are required." });
+      return;
+    }
+
+    const category = ALLOWED_QA_CATEGORIES.has(body.category as ShowcaseQaCategory)
+      ? (body.category as ShowcaseQaCategory)
+      : "Fonctionnalités";
+
+    const rawId = `qa-${crypto.randomUUID().slice(0, 8)}`;
+    const today = todayIsoDate();
+    const orderNum = Number(body.order);
+    const entry: ShowcaseQaEntry = {
+      id: rawId,
+      questionFr: questionFr || questionEn,
+      questionEn: questionEn || questionFr,
+      answerFr: answerFr || answerEn,
+      answerEn: answerEn || answerFr,
+      category,
+      nextQuestionIds: sanitizeQaNextIds(body.nextQuestionIds, rawId),
+      order: Number.isFinite(orderNum) && orderNum >= 0 ? Math.round(orderNum) : db.showcaseQaEntries.length + 1,
+      isRoot: Boolean(body.isRoot),
+      isActive: body.isActive !== false,
+      viewCount: 0,
+      createdAt: today,
+      updatedAt: today,
+    };
+
+    db.showcaseQaEntries.push(entry);
+    logAuditEvent(req, {
+      event: "ADMIN_ASSISTANT_QA_CREATE",
+      category: "admin",
+      targetType: "showcase_qa",
+      targetId: entry.id,
+      targetLabel: entry.questionFr,
+    });
+    saveDb();
+    res.status(201).json({
+      entry,
+      diagnostics: analyzeShowcaseQaGraph(db.showcaseQaEntries),
+    });
+  });
+
+  // Admin: reorder Q/R entries
+  app.post("/api/admin/assistant/reorder", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const body = (req.body || {}) as { orderedIds?: unknown };
+    if (!Array.isArray(body.orderedIds)) {
+      res.status(400).json({ error: "orderedIds array is required." });
+      return;
+    }
+    const orderMap = new Map<string, number>();
+    let idx = 1;
+    for (const rawId of body.orderedIds) {
+      if (typeof rawId === "string" && rawId.trim() && !orderMap.has(rawId.trim())) {
+        orderMap.set(rawId.trim(), idx++);
+      }
+    }
+    for (const entry of db.showcaseQaEntries) {
+      const assigned = orderMap.get(entry.id);
+      if (assigned !== undefined) {
+        entry.order = assigned;
+      } else {
+        entry.order = idx++;
+      }
+    }
+    db.showcaseQaEntries.sort((a, b) => a.order - b.order);
+    logAuditEvent(req, {
+      event: "ADMIN_ASSISTANT_QA_REORDER",
+      category: "admin",
+      targetType: "showcase_qa",
+      targetLabel: `${orderMap.size} entries`,
+    });
+    saveDb();
+    res.json({
+      entries: db.showcaseQaEntries,
+      diagnostics: analyzeShowcaseQaGraph(db.showcaseQaEntries),
+    });
+  });
+
+  // Admin: update Q/R entry
+  app.patch("/api/admin/assistant/:id", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const entry = db.showcaseQaEntries.find((e) => e.id === req.params.id);
+    if (!entry) {
+      res.status(404).json({ error: "Q&A entry not found." });
+      return;
+    }
+    const body = (req.body || {}) as Partial<ShowcaseQaEntry>;
+    if (typeof body.questionFr === "string") {
+      const clean = stripHtmlBrackets(body.questionFr).trim().slice(0, 220);
+      if (clean) entry.questionFr = clean;
+    }
+    if (typeof body.questionEn === "string") {
+      const clean = stripHtmlBrackets(body.questionEn).trim().slice(0, 220);
+      if (clean) entry.questionEn = clean;
+    }
+    if (typeof body.answerFr === "string") {
+      const clean = stripHtmlBrackets(body.answerFr).trim().slice(0, 2500);
+      if (clean) entry.answerFr = clean;
+    }
+    if (typeof body.answerEn === "string") {
+      const clean = stripHtmlBrackets(body.answerEn).trim().slice(0, 2500);
+      if (clean) entry.answerEn = clean;
+    }
+    if (body.category !== undefined && ALLOWED_QA_CATEGORIES.has(body.category as ShowcaseQaCategory)) {
+      entry.category = body.category as ShowcaseQaCategory;
+    }
+    if (Array.isArray(body.nextQuestionIds)) {
+      entry.nextQuestionIds = sanitizeQaNextIds(body.nextQuestionIds, entry.id);
+    }
+    if (body.order !== undefined && Number.isFinite(Number(body.order)) && Number(body.order) >= 0) {
+      entry.order = Math.round(Number(body.order));
+    }
+    if (typeof body.isRoot === "boolean") entry.isRoot = body.isRoot;
+    if (typeof body.isActive === "boolean") entry.isActive = body.isActive;
+    entry.updatedAt = todayIsoDate();
+
+    logAuditEvent(req, {
+      event: "ADMIN_ASSISTANT_QA_UPDATE",
+      category: "admin",
+      targetType: "showcase_qa",
+      targetId: entry.id,
+      targetLabel: entry.questionFr,
+    });
+    saveDb();
+    res.json({
+      entry,
+      diagnostics: analyzeShowcaseQaGraph(db.showcaseQaEntries),
+    });
+  });
+
+  // Admin: delete Q/R entry + clean dangling references
+  app.delete("/api/admin/assistant/:id", requireAuth, requireAdminPermission("content.manage"), (req: AuthedRequest, res: Response) => {
+    const db = getDb();
+    const idx = db.showcaseQaEntries.findIndex((e) => e.id === req.params.id);
+    if (idx === -1) {
+      res.status(404).json({ error: "Q&A entry not found." });
+      return;
+    }
+    const [removed] = db.showcaseQaEntries.splice(idx, 1);
+    for (const item of db.showcaseQaEntries) {
+      if (Array.isArray(item.nextQuestionIds) && item.nextQuestionIds.includes(removed.id)) {
+        item.nextQuestionIds = item.nextQuestionIds.filter((nid) => nid !== removed.id);
+      }
+    }
+    logAuditEvent(req, {
+      event: "ADMIN_ASSISTANT_QA_DELETE",
+      category: "admin",
+      targetType: "showcase_qa",
+      targetId: removed.id,
+      targetLabel: removed.questionFr,
+    });
+    saveDb();
+    res.json({
+      ok: true,
+      id: removed.id,
+      diagnostics: analyzeShowcaseQaGraph(db.showcaseQaEntries),
+    });
   });
 
   app.get("/api/admin/audit-logs", requireAuth, requireAdminPermission("audit.read"), (req: AuthedRequest, res: Response) => {

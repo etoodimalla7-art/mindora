@@ -63,6 +63,7 @@ import {
   type PublicProfilePayload,
   type PublicReviewRecord,
   type NewsArticle,
+  type ShowcaseQaEntry,
   type ShowcaseSettings,
   type TestimonialEntry,
   type PublicUserProfile,
@@ -96,6 +97,7 @@ import {
   DEFAULT_OFFICIAL_DECKS,
   DEFAULT_OFFICIAL_MOCK_EXAMS,
   DEFAULT_QUOTA_CONFIG,
+  DEFAULT_SHOWCASE_QA_ENTRIES,
   DEFAULT_SUPPORT_CONTACTS,
   OFFICIAL_PAST_PAPERS_CATALOG,
 } from "./catalog";
@@ -413,6 +415,7 @@ export interface MindoraDatabase {
   reviews: PublicReviewRecord[];
   testimonials: TestimonialEntry[];
   newsArticles: NewsArticle[];
+  showcaseQaEntries: ShowcaseQaEntry[];
   showcaseSettings: ShowcaseSettings;
   contactMessages: ContactSubmission[];
   newsletterSubscribers: NewsletterSubscriber[];
@@ -459,6 +462,7 @@ const DEFAULT_DB: MindoraDatabase = {
   reviews: [],
   testimonials: [],
   newsArticles: [],
+  showcaseQaEntries: structuredClone(DEFAULT_SHOWCASE_QA_ENTRIES),
   showcaseSettings: {
     siteTitleFr: "MINDORA — Tuteur IA & Révisions GCE / Bac",
     siteTitleEn: "MINDORA — AI Tutor & GCE / Bac Prep",
@@ -532,6 +536,9 @@ function readDb(): MindoraDatabase {
     if (!Array.isArray(merged.reviews)) merged.reviews = [];
     if (!Array.isArray(merged.testimonials)) merged.testimonials = [];
     if (!Array.isArray(merged.newsArticles)) merged.newsArticles = [];
+    if (!Array.isArray(merged.showcaseQaEntries) || merged.showcaseQaEntries.length === 0) {
+      merged.showcaseQaEntries = structuredClone(DEFAULT_SHOWCASE_QA_ENTRIES);
+    }
     if (!merged.showcaseSettings || typeof merged.showcaseSettings !== "object") {
       merged.showcaseSettings = structuredClone(DEFAULT_DB.showcaseSettings);
     }
@@ -685,6 +692,9 @@ export async function hydrateDbFromPostgres(): Promise<void> {
     ...structuredClone(DEFAULT_DB),
     ...(pgPayload as Partial<MindoraDatabase>),
   };
+  if (!Array.isArray(dbCache.showcaseQaEntries) || dbCache.showcaseQaEntries.length === 0) {
+    dbCache.showcaseQaEntries = structuredClone(DEFAULT_SHOWCASE_QA_ENTRIES);
+  }
   saveDbLocalOnly();
 }
 

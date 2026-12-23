@@ -45,7 +45,7 @@ import { usePublicShowcase } from "./usePublicShowcase";
 
 const PublicShell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <MotionConfig reducedMotion="user">
-    <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-50">
+    <div className="flex min-h-screen flex-col bg-white text-slate-900 dark:bg-[#0B1020] dark:text-slate-50">
       <PublicNavbar />
       <main className="flex-1">{children}</main>
       <PublicFooter />
@@ -213,8 +213,8 @@ export const FeaturesPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="py-16 lg:py-24">
-        <div className="mx-auto max-w-7xl space-y-20 px-4 sm:px-6 lg:px-8">
+      <section className="py-12 lg:py-16">
+        <div className="mx-auto max-w-7xl divide-y divide-slate-200/80 px-4 sm:px-6 lg:px-8 dark:divide-slate-800/80">
           {copy.features.items.map((item, idx) => {
             const reverse = idx % 2 === 1;
             return (
@@ -224,16 +224,16 @@ export const FeaturesPage: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.4 }}
-                className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
+                className="grid items-center gap-10 py-14 lg:grid-cols-12 lg:gap-16 lg:py-20"
               >
                 <div className={`space-y-4 lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}>
                   <span className="font-mono text-xs font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400">
-                    {String(idx + 1).padStart(2, "0")}
+                    {String(idx + 1).padStart(2, "0")} / {String(copy.features.items.length).padStart(2, "0")}
                   </span>
-                  <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+                  <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-slate-900 dark:text-white sm:text-3xl">
                     {item.title}
                   </h2>
-                  <p className="text-base leading-relaxed text-slate-600 dark:text-slate-400">
+                  <p className="max-w-[52ch] text-base leading-relaxed text-slate-600 dark:text-slate-400">
                     {item.longDesc}
                   </p>
                   <ul className="space-y-2.5 pt-2 text-sm text-slate-700 dark:text-slate-300">
@@ -247,14 +247,17 @@ export const FeaturesPage: React.FC = () => {
                 </div>
 
                 <div className={`lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
-                  <AppScreenshot
-                    src={FEATURE_SCREENSHOT_MAP[item.mockupType].src}
-                    alt={
-                      isFr
-                        ? FEATURE_SCREENSHOT_MAP[item.mockupType].altFr
-                        : FEATURE_SCREENSHOT_MAP[item.mockupType].altEn
-                    }
-                  />
+                  <div className="rounded-3xl border border-slate-200/80 bg-slate-50/90 px-6 py-10 sm:px-10 dark:border-slate-800 dark:bg-slate-900/60">
+                    <AppScreenshot
+                      src={FEATURE_SCREENSHOT_MAP[item.mockupType].src}
+                      alt={
+                        isFr
+                          ? FEATURE_SCREENSHOT_MAP[item.mockupType].altFr
+                          : FEATURE_SCREENSHOT_MAP[item.mockupType].altEn
+                      }
+                      className="max-w-[270px] sm:max-w-[285px]"
+                    />
+                  </div>
                 </div>
               </motion.div>
             );
@@ -392,16 +395,33 @@ export const DownloadPage: React.FC = () => {
   return (
     <PublicShell>
       {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] py-16 text-white lg:py-24">
-        <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
+      <section className="relative overflow-hidden bg-[#0B1020] py-16 text-white lg:py-24">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage:
+              "radial-gradient(58% 60% at 78% 36%, rgba(99, 102, 241, 0.24) 0%, transparent 74%)",
+          }}
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-[0.06]"
+          style={{
+            backgroundImage:
+              "linear-gradient(to right, rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.6) 1px, transparent 1px)",
+            backgroundSize: "56px 56px",
+          }}
+        />
+        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <div className="space-y-6 lg:col-span-7">
-            <p className="text-xs font-semibold uppercase tracking-widest text-indigo-100">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-indigo-300">
               {isFr ? "Android 8+ · iOS 15+ · Web App" : "Android 8+ · iOS 15+ · Web App"}
             </p>
-            <h1 className="font-display text-4xl font-extrabold tracking-tight text-white sm:text-5xl text-balance">
+            <h1 className="font-display text-4xl font-extrabold tracking-[-0.03em] text-white sm:text-5xl text-balance">
               {copy.download.pageTitle}
             </h1>
-            <p className="max-w-2xl text-base leading-relaxed text-indigo-100 sm:text-lg">
+            <p className="max-w-[56ch] text-base leading-relaxed text-slate-300 sm:text-lg">
               {copy.download.pageSubtitle}
             </p>
 
@@ -546,7 +566,8 @@ export const DownloadPage: React.FC = () => {
               src="/screenshots/screenshot-01-dashboard.webp"
               alt={isFr ? "Capture réelle de MINDORA sur Android" : "Real MINDORA Android screenshot"}
               priority
-              className="max-w-[290px]"
+              variant="dark"
+              className="max-w-[285px]"
             />
           </div>
         </div>
@@ -590,15 +611,19 @@ export const DownloadPage: React.FC = () => {
               {copy.download.screenshotsSubtitle}
             </p>
           </div>
-          <div className="mt-12 grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
+          <div className="mt-12 grid grid-cols-2 gap-4 sm:grid-cols-3 sm:gap-5 lg:grid-cols-6">
             {screenshots.map((shot) => (
-              <AppScreenshot
+              <div
                 key={shot.src}
-                src={shot.src}
-                alt={shot.alt}
-                caption={shot.label}
-                className="max-w-[200px]"
-              />
+                className="rounded-2xl border border-slate-200/80 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-900/50"
+              >
+                <AppScreenshot
+                  src={shot.src}
+                  alt={shot.alt}
+                  caption={shot.label}
+                  className="max-w-[190px]"
+                />
+              </div>
             ))}
           </div>
         </div>
@@ -653,19 +678,16 @@ export const DownloadPage: React.FC = () => {
           <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
             {copy.download.faqTitle}
           </h2>
-          <div className="mt-8 space-y-3">
+          <div className="mt-8 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/80">
             {copy.download.faqItems.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div
-                  key={item.question}
-                  className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-                >
+                <div key={item.question}>
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex min-h-[52px] w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-slate-900 dark:text-white"
+                    className="flex min-h-[54px] w-full items-center justify-between gap-4 px-6 py-4 text-left text-sm font-semibold text-slate-900 transition hover:bg-slate-50/70 dark:text-white dark:hover:bg-slate-800/40"
                   >
                     <span>{item.question}</span>
                     <ChevronDown
@@ -675,7 +697,7 @@ export const DownloadPage: React.FC = () => {
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-slate-100 px-5 pb-5 pt-3 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                    <div className="px-6 pb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                       {item.answer}
                     </div>
                   )}
@@ -734,8 +756,8 @@ export const HowItWorksPage: React.FC = () => {
         </div>
       </section>
 
-      <section className="py-16 lg:py-24">
-        <div className="mx-auto max-w-6xl space-y-20 px-4 sm:px-6 lg:px-8">
+      <section className="py-12 lg:py-16">
+        <div className="mx-auto max-w-6xl divide-y divide-slate-200/80 px-4 sm:px-6 lg:px-8 dark:divide-slate-800/80">
           {copy.howItWorks.fullSteps.map((step, idx) => {
             const reverse = idx % 2 === 1;
             return (
@@ -745,24 +767,31 @@ export const HowItWorksPage: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.2 }}
                 transition={{ duration: 0.4 }}
-                className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
+                className="grid items-center gap-10 py-14 lg:grid-cols-12 lg:gap-16 lg:py-20"
               >
                 <div className={`space-y-4 lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}>
-                  <span className="font-mono text-sm font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400">
-                    {step.number}
+                  <span className="font-mono text-xs font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400">
+                    {step.number} / {String(copy.howItWorks.fullSteps.length).padStart(2, "0")}
                   </span>
-                  <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
+                  <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-slate-900 dark:text-white sm:text-3xl">
                     {step.title}
                   </h2>
-                  <p className="text-base leading-relaxed text-slate-700 dark:text-slate-300">
+                  <p className="max-w-[52ch] text-base leading-relaxed text-slate-700 dark:text-slate-300">
                     {step.description}
                   </p>
-                  <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  <p className="max-w-[52ch] text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                     {step.detail}
                   </p>
                 </div>
                 <div className={`lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`}>
-                  <AppScreenshot src={step.screenshot} alt={step.alt} priority={idx === 0} />
+                  <div className="rounded-3xl border border-slate-200/80 bg-slate-50/90 px-6 py-10 sm:px-10 dark:border-slate-800 dark:bg-slate-900/60">
+                    <AppScreenshot
+                      src={step.screenshot}
+                      alt={step.alt}
+                      priority={idx === 0}
+                      className="max-w-[270px] sm:max-w-[285px]"
+                    />
+                  </div>
                 </div>
               </motion.div>
             );
@@ -841,36 +870,62 @@ export const PricingPage: React.FC = () => {
             return (
               <div
                 key={plan.id}
-                className={`flex flex-col justify-between rounded-2xl border bg-white p-7 dark:bg-slate-900 ${
-                  isPopular ? "border-[#4F46E5] shadow-md" : "border-slate-200 dark:border-slate-800"
+                className={`flex flex-col justify-between rounded-2xl border p-7 ${
+                  isPopular
+                    ? "border-slate-950 bg-slate-950 text-white shadow-xl dark:border-indigo-500/80 dark:bg-indigo-950/35"
+                    : "border-slate-200/90 bg-white dark:border-slate-800 dark:bg-slate-900/80"
                 }`}
               >
                 <div>
-                  <div className="flex items-center justify-between">
-                    <h2 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2
+                      className={`font-display text-xl font-bold ${
+                        isPopular ? "text-white" : "text-slate-900 dark:text-white"
+                      }`}
+                    >
                       {isFr ? plan.nameFr : plan.name}
                     </h2>
                     {isPopular && (
-                      <span className="text-xs font-bold text-[#4F46E5] dark:text-indigo-400">
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
                         {copy.pricing.popularLabel}
                       </span>
                     )}
                   </div>
                   <div className="mt-4 flex items-baseline gap-1.5">
-                    <span className="font-display text-3xl font-extrabold tabular-nums">
+                    <span
+                      className={`font-display text-3xl font-extrabold tabular-nums ${
+                        isPopular ? "text-white" : "text-slate-900 dark:text-white"
+                      }`}
+                    >
                       {priceDisplay}
                     </span>
                     {plan.priceMonthlyXaf > 0 && (
-                      <span className="text-sm text-slate-500">{copy.pricing.perMonth}</span>
+                      <span className={`text-sm ${isPopular ? "text-slate-300" : "text-slate-500"}`}>
+                        {copy.pricing.perMonth}
+                      </span>
                     )}
                   </div>
-                  <p className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
+                  <p
+                    className={`mt-1 font-mono text-xs tabular-nums ${
+                      isPopular ? "text-slate-300" : "text-slate-500"
+                    }`}
+                  >
                     {plan.creditsMonthly} {copy.pricing.creditsLabel}
                   </p>
-                  <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm dark:border-slate-800">
+                  <ul
+                    className={`mt-6 space-y-3 border-t pt-6 text-sm ${
+                      isPopular
+                        ? "border-white/15 text-slate-200"
+                        : "border-slate-100 text-slate-700 dark:border-slate-800 dark:text-slate-300"
+                    }`}
+                  >
                     {featList.map((f) => (
                       <li key={f} className="flex items-start gap-2.5">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                        <Check
+                          className={`mt-0.5 h-4 w-4 shrink-0 ${
+                            isPopular ? "text-emerald-400" : "text-emerald-500"
+                          }`}
+                        />
                         <span>{f}</span>
                       </li>
                     ))}
@@ -881,8 +936,8 @@ export const PricingPage: React.FC = () => {
                   onClick={() => navigate("/download")}
                   className={`mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${
                     isPopular
-                      ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
-                      : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                      ? "bg-white text-slate-950 hover:bg-slate-100"
+                      : "border border-slate-300 text-slate-800 hover:border-[#4F46E5] hover:text-[#4F46E5] dark:border-slate-700 dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:text-indigo-300"
                   }`}
                 >
                   {copy.nav.download}
@@ -903,7 +958,9 @@ export const PricingPage: React.FC = () => {
             <table className="w-full min-w-[600px] border-collapse text-left text-sm">
               <thead className="bg-slate-50 text-xs font-semibold text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                 <tr>
-                  <th className="p-4">{isFr ? "Fonctionnalité" : "Feature"}</th>
+                  <th className="sticky left-0 bg-slate-50 p-4 dark:bg-slate-900">
+                    {isFr ? "Fonctionnalité" : "Feature"}
+                  </th>
                   <th className="p-4">{isFr ? "Découverte" : "Starter"}</th>
                   <th className="p-4 text-[#4F46E5] dark:text-indigo-400">Scholar Plus</th>
                   <th className="p-4">{isFr ? "Mention Pro" : "Distinction Pro"}</th>
@@ -911,8 +968,10 @@ export const PricingPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {copy.pricing.compareRows.map((row) => (
-                  <tr key={row.feature} className="bg-white dark:bg-slate-950">
-                    <td className="p-4 font-medium text-slate-900 dark:text-white">{row.feature}</td>
+                  <tr key={row.feature} className="bg-white dark:bg-[#0B1020]">
+                    <td className="sticky left-0 bg-white p-4 font-medium text-slate-900 dark:bg-[#0B1020] dark:text-white">
+                      {row.feature}
+                    </td>
                     <td className="p-4 text-slate-600 dark:text-slate-400">{row.starter}</td>
                     <td className="p-4 font-medium text-slate-900 dark:text-slate-200">{row.scholar}</td>
                     <td className="p-4 text-slate-600 dark:text-slate-400">{row.pro}</td>
@@ -930,19 +989,16 @@ export const PricingPage: React.FC = () => {
           <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white sm:text-3xl">
             {copy.pricing.faqTitle}
           </h2>
-          <div className="mt-8 space-y-3">
+          <div className="mt-8 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/80">
             {copy.pricing.faqItems.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
-                <div
-                  key={item.question}
-                  className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-                >
+                <div key={item.question}>
                   <button
                     type="button"
                     aria-expanded={isOpen}
                     onClick={() => setOpenFaq(isOpen ? null : idx)}
-                    className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-slate-900 dark:text-white"
+                    className="flex min-h-[54px] w-full items-center justify-between gap-4 px-6 py-4 text-left text-sm font-semibold text-slate-900 transition hover:bg-slate-50/70 dark:text-white dark:hover:bg-slate-800/40"
                   >
                     <span>{item.question}</span>
                     <ChevronDown
@@ -952,7 +1008,7 @@ export const PricingPage: React.FC = () => {
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-slate-100 px-5 pb-5 pt-3 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
+                    <div className="px-6 pb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                       {item.answer}
                     </div>
                   )}
@@ -1096,45 +1152,44 @@ export const PublicHelpPage: React.FC = () => {
       </section>
 
       <section className="py-16">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-12">
-          <div className="space-y-3 lg:col-span-7">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 sm:px-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
             {faqs.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-10 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900/70">
                 {copy.help.emptyFaq}
               </div>
             ) : (
-              faqs.map((faq) => {
-                const isOpen = openId === faq.id;
-                return (
-                  <div
-                    key={faq.id}
-                    className="rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900"
-                  >
-                    <button
-                      type="button"
-                      aria-expanded={isOpen}
-                      onClick={() => setOpenId(isOpen ? null : faq.id)}
-                      className="flex w-full items-center justify-between gap-4 p-5 text-left text-sm font-semibold text-slate-900 dark:text-white"
-                    >
-                      <span>{isFr ? faq.questionFr : faq.questionEn}</span>
-                      <ChevronDown
-                        className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
-                          isOpen ? "rotate-180" : ""
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="border-t border-slate-100 px-5 pb-5 pt-3 text-sm leading-relaxed text-slate-600 dark:border-slate-800 dark:text-slate-400">
-                        {isFr ? faq.answerFr : faq.answerEn}
-                      </div>
-                    )}
-                  </div>
-                );
-              })
+              <div className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/80">
+                {faqs.map((faq) => {
+                  const isOpen = openId === faq.id;
+                  return (
+                    <div key={faq.id}>
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => setOpenId(isOpen ? null : faq.id)}
+                        className="flex min-h-[56px] w-full items-center justify-between gap-4 px-6 py-4 text-left text-sm font-semibold text-slate-900 transition hover:bg-slate-50/70 dark:text-white dark:hover:bg-slate-800/40"
+                      >
+                        <span>{isFr ? faq.questionFr : faq.questionEn}</span>
+                        <ChevronDown
+                          className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${
+                            isOpen ? "rotate-180" : ""
+                          }`}
+                        />
+                      </button>
+                      {isOpen && (
+                        <div className="px-6 pb-5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                          {isFr ? faq.answerFr : faq.answerEn}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
 
-          <div className="space-y-6 lg:col-span-5">
+          <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-5">
             <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
               <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {copy.help.directContactsTitle}
@@ -1199,7 +1254,7 @@ export const PublicHelpPage: React.FC = () => {
 };
 
 export const PublicAboutPage: React.FC = () => {
-  const { state, refreshPublicSiteData } = useMindora();
+  const { state, currentPath, refreshPublicSiteData } = useMindora();
   const isFr = state.language === AppLanguage.FR;
   const copy = siteStrings(state.language);
   const showcase = usePublicShowcase(state.language, false);
@@ -1216,6 +1271,18 @@ export const PublicAboutPage: React.FC = () => {
     trackEvent("pageview", { page: "about", lang: state.language });
     refreshPublicSiteData();
   }, [refreshPublicSiteData, state.language]);
+
+  useEffect(() => {
+    const query = currentPath.split("?")[1] || "";
+    const section = new URLSearchParams(query).get("section");
+    if (section === "roadmap" || section === "changelog") {
+      const timer = window.setTimeout(() => {
+        document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [currentPath, about]);
 
   return (
     <PublicShell>
@@ -1306,49 +1373,51 @@ export const PublicAboutPage: React.FC = () => {
             </div>
           )}
 
-          <div>
-            <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+          <div id="roadmap" className="scroll-mt-24">
+            <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-slate-900 dark:text-white">
               {copy.about.roadmapTitle}
             </h2>
-            <div className="mt-6 space-y-4">
+            <ol className="relative mt-6 space-y-5 pl-6 before:absolute before:bottom-3 before:left-[7px] before:top-3 before:w-px before:bg-slate-200 dark:before:bg-slate-800">
               {copy.about.roadmap.map((item) => (
-                <div
+                <li
                   key={item.phase}
-                  className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-6 sm:flex-row sm:items-center dark:border-slate-800 dark:bg-slate-900"
+                  className="relative rounded-2xl border border-slate-200/90 bg-white p-6 dark:border-slate-800 dark:bg-slate-900/80"
                 >
-                  <div>
-                    <p className="font-mono text-xs font-semibold text-[#4F46E5] dark:text-indigo-400">
-                      {item.phase} · {item.status}
-                    </p>
-                    <h3 className="mt-1 font-display text-base font-bold text-slate-900 dark:text-white">
-                      {item.title}
-                    </h3>
-                    <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-[22px] top-7 h-3 w-3 rounded-full border-2 border-white bg-[#4F46E5] ring-1 ring-indigo-200 dark:border-[#0B1020] dark:ring-indigo-900"
+                  />
+                  <p className="font-mono text-xs font-semibold text-[#4F46E5] dark:text-indigo-400">
+                    {item.phase} · {item.status}
+                  </p>
+                  <h3 className="mt-1.5 font-display text-base font-bold text-slate-900 dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    {item.description}
+                  </p>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
 
           {about && about.changelog.length > 0 && (
-            <div>
-              <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white">
+            <div id="changelog" className="scroll-mt-24">
+              <h2 className="font-display text-2xl font-bold tracking-[-0.02em] text-slate-900 dark:text-white">
                 {copy.about.changelogTitle}
               </h2>
-              <div className="mt-6 space-y-4">
+              <div className="mt-6 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900/80">
                 {about.changelog.map((rel) => (
-                  <div
-                    key={rel.version}
-                    className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"
-                  >
+                  <div key={rel.version} className="p-6">
                     <p className="font-mono text-xs font-bold text-[#4F46E5] tabular-nums dark:text-indigo-400">
                       v{rel.version} · {rel.date}
                     </p>
-                    <ul className="mt-3 space-y-1.5 text-sm text-slate-600 dark:text-slate-400">
+                    <ul className="mt-3 space-y-1.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                       {(isFr ? rel.notesFr : rel.notesEn).map((note) => (
-                        <li key={note}>• {note}</li>
+                        <li key={note} className="flex items-start gap-2">
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                          <span>{note}</span>
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -1393,13 +1462,13 @@ export const ContactPage: React.FC = () => {
       </section>
 
       <section className="py-16">
-        <div className="mx-auto grid max-w-6xl gap-10 px-4 sm:px-6 lg:grid-cols-12">
+        <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 sm:px-6 lg:grid-cols-12">
           <div className="lg:col-span-7">
             <ContactFormCard />
           </div>
 
-          <div className="space-y-6 lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+          <div className="space-y-6 lg:sticky lg:top-24 lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900/80">
               <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {copy.contact.directTitle}
               </h2>
@@ -1426,10 +1495,10 @@ export const ContactPage: React.FC = () => {
                       {c.email && (
                         <a
                           href={`mailto:${c.email}`}
-                          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+                          className="inline-flex min-h-[36px] max-w-full items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
                         >
-                          <Mail className="h-3.5 w-3.5" />
-                          <span>{c.email}</span>
+                          <Mail className="h-3.5 w-3.5 shrink-0" />
+                          <span className="break-all">{c.email}</span>
                         </a>
                       )}
                     </div>
@@ -1709,11 +1778,11 @@ export const ReviewsPage: React.FC = () => {
           </div>
 
           {reviews.length === 0 ? (
-            <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-10 text-center dark:border-slate-700 dark:bg-slate-900">
+            <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/80 px-6 py-12 text-center dark:border-slate-800 dark:bg-slate-900/70">
               <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {copy.reviews.emptyTitle}
               </p>
-              <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-400">
+              <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {copy.reviews.emptyDescription}
               </p>
               <button
@@ -1730,7 +1799,7 @@ export const ReviewsPage: React.FC = () => {
               {reviews.map((rev) => (
                 <article
                   key={rev.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 dark:border-slate-800 dark:bg-slate-900/80"
                 >
                   <div>
                     <p className="font-mono text-xs font-bold text-amber-500 tabular-nums">
@@ -1740,14 +1809,14 @@ export const ReviewsPage: React.FC = () => {
                       “{rev.comment}”
                     </p>
                   </div>
-                  <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
-                    <div>
-                      <p className="font-bold text-slate-900 dark:text-white">{rev.userName}</p>
-                      <p className="text-[11px] text-slate-500">
+                  <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-slate-900 dark:text-white">{rev.userName}</p>
+                      <p className="truncate text-[11px] text-slate-500">
                         {[rev.school, rev.city].filter(Boolean).join(" · ") || rev.level}
                       </p>
                     </div>
-                    <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                    <span className="shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
                       {rev.createdAt}
                     </span>
                   </div>
@@ -1791,10 +1860,10 @@ export const NotFoundPage: React.FC = () => {
   return (
     <PublicShell>
       <div className="mx-auto flex max-w-xl flex-col items-center px-4 py-24 text-center">
-        <svg viewBox="0 0 180 120" className="h-28 w-44" aria-hidden="true">
-          <rect x="14" y="18" width="152" height="84" rx="18" fill="#EEF2FF" />
-          <path d="M52 72 L72 44 L92 72" stroke="#4F46E5" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-          <circle cx="118" cy="58" r="14" stroke="#7C3AED" strokeWidth="6" fill="none" />
+        <svg viewBox="0 0 180 120" className="h-28 w-44 text-indigo-50 dark:text-slate-900" aria-hidden="true">
+          <rect x="14" y="18" width="152" height="84" rx="18" fill="currentColor" stroke="rgba(99,102,241,0.22)" strokeWidth="1.5" />
+          <path d="M52 72 L72 44 L92 72" stroke="#6366F1" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <circle cx="118" cy="58" r="14" stroke="#818CF8" strokeWidth="6" fill="none" />
         </svg>
         <p className="mt-4 font-mono text-sm font-bold text-[#4F46E5] tabular-nums">
           {copy.notFound.code}
@@ -1904,11 +1973,11 @@ export const NewsListPage: React.FC = () => {
           </div>
 
           {filtered.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
+            <div className="rounded-2xl border border-slate-200 bg-slate-50/80 px-6 py-12 text-center dark:border-slate-800 dark:bg-slate-900/70">
               <p className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {isFr ? "Aucun article publié pour le moment" : "No published articles yet"}
               </p>
-              <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+              <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                 {isFr
                   ? "Les annonces et conseils publiés depuis la console Admin apparaîtront ici automatiquement."
                   : "Updates published from the Admin Showcase console will appear here automatically."}
@@ -1921,19 +1990,20 @@ export const NewsListPage: React.FC = () => {
                   key={article.id}
                   type="button"
                   onClick={() => navigate(`/news/${article.slug}`)}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900"
+                  className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 text-left transition duration-200 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-slate-700"
                 >
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+                    <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                      <span className="font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                         {article.category}
                       </span>
-                      <span className="font-mono text-slate-400">{article.publishedAt}</span>
-                    </div>
-                    <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                      <span className="mx-2 text-slate-300 dark:text-slate-700">·</span>
+                      <span>{article.publishedAt}</span>
+                    </p>
+                    <h2 className="font-display text-lg font-bold leading-snug text-slate-900 dark:text-white">
                       {isFr ? article.titleFr : article.titleEn}
                     </h2>
-                    <p className="line-clamp-3 text-sm text-slate-600 dark:text-slate-400">
+                    <p className="line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                       {isFr ? article.excerptFr : article.excerptEn}
                     </p>
                   </div>
@@ -2005,7 +2075,7 @@ export const NewsDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
 
   return (
     <PublicShell>
-      <article className="mx-auto max-w-3xl space-y-6 px-4 py-14 sm:px-6 lg:py-20">
+      <article className="mx-auto max-w-[68ch] space-y-6 px-4 py-14 sm:px-6 lg:py-20">
         <button
           type="button"
           onClick={() => navigate("/news")}
@@ -2015,17 +2085,21 @@ export const NewsDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           <span>{isFr ? "Toutes les actualités" : "All news"}</span>
         </button>
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="rounded-md bg-indigo-50 px-2.5 py-1 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-xs tabular-nums text-slate-500 dark:text-slate-400">
+          <span className="font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
             {article.category}
           </span>
-          <span className="font-mono text-slate-500">{article.publishedAt}</span>
+          <span className="text-slate-300 dark:text-slate-700">·</span>
+          <span>{article.publishedAt}</span>
           {article.authorName && (
-            <span className="text-slate-500">· {article.authorName}</span>
+            <>
+              <span className="text-slate-300 dark:text-slate-700">·</span>
+              <span className="font-sans">{article.authorName}</span>
+            </>
           )}
-        </div>
+        </p>
 
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+        <h1 className="font-display text-3xl font-extrabold tracking-[-0.025em] text-slate-900 dark:text-white sm:text-4xl">
           {isFr ? article.titleFr : article.titleEn}
         </h1>
 
@@ -2035,8 +2109,8 @@ export const NewsDetailPage: React.FC<{ slug: string }> = ({ slug }) => {
           </p>
         )}
 
-        <div className="border-t border-slate-200 pt-6 dark:border-slate-800">
-          <p className="whitespace-pre-wrap text-base leading-8 text-slate-800 dark:text-slate-200">
+        <div className="border-t border-slate-200 pt-7 dark:border-slate-800">
+          <p className="whitespace-pre-wrap text-base leading-[1.85] text-slate-800 dark:text-slate-200">
             {isFr ? article.contentFr : article.contentEn}
           </p>
         </div>

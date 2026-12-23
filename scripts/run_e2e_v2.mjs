@@ -475,6 +475,8 @@ async function runAll() {
   const ansA = {};
   const ansB = {};
   for (const q of btlCreate.data.battle.questions) {
+    // Active battles intentionally omit correctAnswer (anti-cheat); submit distinct choices and verify scoring deterministically after finish.
+    assert.equal(q.correctAnswer, undefined, "Active battle must not leak correctAnswer");
     ansA[q.id] = q.options[0];
     ansB[q.id] = q.options[1];
   }
@@ -488,28 +490,72 @@ async function runAll() {
     json: { answers: ansB, finish: true },
   });
   assert.equal(subB.status, 200);
-  assert.equal(subB.data.battle.status, "finished");
-  assert.equal(subB.data.battle.winnerId, user1Id);
+  const finishedBattle = subB.data.battle;
+  assert.equal(finishedBattle.status, "finished");
+
+  const expectedChallengerScore = finishedBattle.questions.reduce(
+    (sum, q) =>
+      sum +
+      (String(ansA[q.id] || "").trim().toLowerCase() ===
+      String(q.correctAnswer || "").trim().toLowerCase()
+        ? q.marks
+        : 0),
+    0
+  );
+  const expectedOpponentScore = finishedBattle.questions.reduce(
+    (sum, q) =>
+      sum +
+      (String(ansB[q.id] || "").trim().toLowerCase() ===
+      String(q.correctAnswer || "").trim().toLowerCase()
+        ? q.marks
+        : 0),
+    0
+  );
+  assert.equal(finishedBattle.challengerScore, expectedChallengerScore);
+  assert.equal(finishedBattle.opponentScore, expectedOpponentScore);
+
+  const expectedWinnerId =
+    expectedChallengerScore > expectedOpponentScore
+      ? user1Id
+      : expectedOpponentScore > expectedChallengerScore
+        ? user2Id
+        : null;
+  assert.equal(finishedBattle.winnerId, expectedWinnerId);
+
   const wsBtlUpdate = await waitForWsEvent(btlWsA.events, "battle:updated");
   btlWsA.ws.close();
   btlWsB.ws.close();
   s4.steps.push({
     step: "Submit answers + WS battle:updated",
     status: subB.status,
-    detail: `winner=${subB.data.battle.winnerId}, score=${subB.data.battle.challengerScore}-${subB.data.battle.opponentScore}, ws=${wsBtlUpdate.event}`,
+    detail: `winner=${finishedBattle.winnerId}, score=${finishedBattle.challengerScore}-${finishedBattle.opponentScore} (matches revealed rubric), ws=${wsBtlUpdate.event}`,
   });
 
   const achRes = await u1.req("/api/users/me/achievements");
   assert.equal(achRes.status, 200);
   const unlockedIds = achRes.data.unlocked.map((u) => u.achievementId);
   assert.ok(
-    unlockedIds.includes("ach-battle-complete") && unlockedIds.includes("ach-battle-victor"),
-    `Expected battle achievement, got ${JSON.stringify(unlockedIds)}`
+    unlockedIds.includes("ach-battle-complete"),
+    `Expected ach-battle-complete on User 1, got ${JSON.stringify(unlockedIds)}`
   );
+  if (expectedWinnerId === user1Id) {
+    assert.ok(
+      unlockedIds.includes("ach-battle-victor"),
+      `Expected ach-battle-victor on User 1 winner, got ${JSON.stringify(unlockedIds)}`
+    );
+  } else if (expectedWinnerId === user2Id) {
+    const achRes2 = await u2.req("/api/users/me/achievements");
+    assert.equal(achRes2.status, 200);
+    const unlockedIds2 = achRes2.data.unlocked.map((u) => u.achievementId);
+    assert.ok(
+      unlockedIds2.includes("ach-battle-victor"),
+      `Expected ach-battle-victor on User 2 winner, got ${JSON.stringify(unlockedIds2)}`
+    );
+  }
   s4.steps.push({
     step: "GET /api/users/me/achievements",
     status: achRes.status,
-    detail: `Unlocked achievements: ${unlockedIds.join(", ")}`,
+    detail: `Unlocked achievements (u1): ${unlockedIds.join(", ")}`,
   });
   report.scenarios.scenario4 = s4;
 

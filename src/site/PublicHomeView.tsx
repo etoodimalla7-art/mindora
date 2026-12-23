@@ -111,6 +111,8 @@ export const PublicHomeView: React.FC = () => {
     typeof window !== "undefined"
       ? `${window.location.origin}${hasNativeApk ? "/app-release.apk" : "/download"}`
       : `https://mindora.dev${hasNativeApk ? "/app-release.apk" : "/download"}`;
+  const playStoreUrl = showcase.settings?.playStoreUrl?.trim() || null;
+  const appStoreUrl = showcase.settings?.appStoreUrl?.trim() || null;
 
   const scrollToFeatures = () => {
     const el = document.getElementById("home-features");
@@ -124,58 +126,46 @@ export const PublicHomeView: React.FC = () => {
         <PublicNavbar heroOverlay />
 
         {/* S1 — HERO SECTION */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] text-white">
-          {/* Subtle architectural grid overlay */}
+        <section className="relative overflow-hidden bg-[#0B1020] text-white">
+          {/* Restrained radial indigo glow & 56px hairline grid */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-15"
+            className="pointer-events-none absolute inset-0"
             style={{
               backgroundImage:
-                "linear-gradient(to right, rgba(255,255,255,0.22) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.22) 1px, transparent 1px)",
-              backgroundSize: "48px 48px",
+                "radial-gradient(62% 55% at 72% 40%, rgba(99, 102, 241, 0.24) 0%, rgba(79, 70, 229, 0.08) 45%, transparent 78%), radial-gradient(48% 44% at 15% 85%, rgba(99, 102, 241, 0.14) 0%, transparent 70%)",
             }}
           />
-
-          {/* Ambient animated blobs (compositor-only transform & opacity) */}
-          <motion.div
+          <div
             aria-hidden="true"
-            animate={{ x: [0, 24, 0], y: [0, -18, 0], scale: [1, 1.06, 1] }}
-            transition={{ duration: 11, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-indigo-400/30 blur-3xl"
-          />
-          <motion.div
-            aria-hidden="true"
-            animate={{ x: [0, -28, 0], y: [0, 22, 0], scale: [1, 1.08, 1] }}
-            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute -bottom-28 right-1/4 h-96 w-96 rounded-full bg-fuchsia-400/25 blur-3xl"
-          />
-          <motion.div
-            aria-hidden="true"
-            animate={{ y: [0, -16, 0], opacity: [0.22, 0.36, 0.22] }}
-            transition={{ duration: 9, repeat: Infinity, ease: "easeInOut" }}
-            className="pointer-events-none absolute top-16 right-8 h-64 w-64 rounded-full bg-amber-300/20 blur-3xl"
+            className="pointer-events-none absolute inset-0 opacity-[0.06]"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.6) 1px, transparent 1px)",
+              backgroundSize: "56px 56px",
+            }}
           />
 
           <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8 lg:py-24">
             {/* Hero Copy */}
             <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 18 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-6 lg:col-span-7"
             >
-              <p className="text-xs font-semibold tracking-widest text-indigo-100">
+              <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-indigo-300">
                 {copy.hero.kicker}
               </p>
 
               <h1
-                className="font-display font-extrabold tracking-tight text-white text-balance"
-                style={{ fontSize: "clamp(2.25rem, 4.2vw, 3.75rem)", lineHeight: 1.12 }}
+                className="font-display font-extrabold tracking-[-0.03em] text-white text-balance"
+                style={{ fontSize: "clamp(2.35rem, 4.4vw, 3.85rem)", lineHeight: 1.07 }}
               >
                 {copy.hero.title}
               </h1>
 
-              <p className="max-w-xl text-base leading-relaxed text-indigo-100 sm:text-lg">
+              <p className="max-w-[54ch] text-base leading-relaxed text-slate-300 sm:text-lg">
                 {copy.hero.subtitle}
               </p>
 
@@ -186,16 +176,16 @@ export const PublicHomeView: React.FC = () => {
                     trackEvent("apk_download_click", { source: "hero_download_page" });
                     navigate("/download");
                   }}
-                  className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 active:scale-[0.98] whitespace-nowrap shrink-0 sm:w-auto sm:min-w-[200px]"
+                  className="inline-flex h-12 w-full shrink-0 items-center justify-center gap-2.5 whitespace-nowrap rounded-xl bg-white px-6 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-slate-100 sm:w-auto sm:min-w-[196px]"
                 >
-                  <Smartphone className="h-4 w-4" />
+                  <Smartphone className="h-4 w-4 text-[#4F46E5]" />
                   <span>{copy.hero.ctaApk}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={scrollToFeatures}
-                  className="inline-flex h-14 items-center justify-center gap-2 rounded-2xl border border-white/35 bg-white/10 px-6 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20 active:scale-[0.98] whitespace-nowrap shrink-0"
+                  className="inline-flex h-12 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/20 bg-white/5 px-6 text-sm font-semibold text-white transition hover:border-white/35 hover:bg-white/10"
                 >
                   <span>{copy.hero.ctaFeatures}</span>
                   <ArrowRight className="h-4 w-4" />
@@ -206,7 +196,7 @@ export const PublicHomeView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate("/reviews")}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-100 underline underline-offset-4 hover:text-white"
+                  className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 transition hover:text-white"
                 >
                   <span>{isFr ? "Voir les avis d'étudiants" : "Read student reviews"}</span>
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -216,32 +206,31 @@ export const PublicHomeView: React.FC = () => {
 
             {/* Real App Screenshot Preview */}
             <motion.div
-              initial={{ opacity: 0, y: 28, scale: 0.95 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.55, delay: 0.08, ease: [0.16, 1, 0.3, 1] }}
               className="lg:col-span-5"
             >
-              <motion.div
-                animate={{ y: [0, -10, 0] }}
-                transition={{ duration: 5.5, repeat: Infinity, ease: "easeInOut" }}
-              >
-                <AppScreenshot
-                  src="/screenshots/screenshot-01-dashboard.webp"
-                  alt={
-                    isFr
-                      ? "Capture réelle du tableau de bord MINDORA sur mobile"
-                      : "Real MINDORA mobile dashboard screenshot"
-                  }
-                  priority
-                  className="max-w-[290px] sm:max-w-[310px]"
-                />
-              </motion.div>
+              <AppScreenshot
+                src="/screenshots/screenshot-01-dashboard.webp"
+                alt={
+                  isFr
+                    ? "Capture réelle du tableau de bord MINDORA sur mobile"
+                    : "Real MINDORA mobile dashboard screenshot"
+                }
+                priority
+                variant="dark"
+                className="max-w-[285px] sm:max-w-[305px]"
+              />
             </motion.div>
           </div>
         </section>
 
         {/* S2 — HOW IT WORKS (3 STEPS) */}
-        <section className="border-b border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/40 lg:py-28">
+        <section
+          id="how-it-works"
+          className="border-b border-slate-200/80 bg-slate-50/75 py-20 dark:border-slate-800/80 dark:bg-slate-900/35 lg:py-28"
+        >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <motion.div
               initial={{ opacity: 0, y: 16 }}
@@ -250,92 +239,81 @@ export const PublicHomeView: React.FC = () => {
               transition={{ duration: 0.4 }}
               className="mx-auto max-w-2xl text-center"
             >
-              <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
+              <h2 className="font-display text-3xl font-extrabold tracking-[-0.02em] text-slate-900 dark:text-white sm:text-4xl text-balance">
                 {copy.howItWorks.title}
               </h2>
-              <p className="mt-3 text-base text-slate-600 dark:text-slate-400">
+              <p className="mt-3 text-base leading-relaxed text-slate-600 dark:text-slate-400">
                 {copy.howItWorks.subtitle}
               </p>
             </motion.div>
 
-            <div className="mt-14 grid items-stretch gap-6 lg:grid-cols-3 lg:gap-8">
+            <div className="mt-14 grid items-stretch gap-6 lg:grid-cols-3">
               {copy.howItWorks.steps.map((step, idx) => {
                 const StepIcon = STEP_ICONS[idx] || Sparkles;
                 return (
                   <motion.div
                     key={step.number}
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 18 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 0.2 }}
-                    transition={{ duration: 0.45, delay: idx * 0.12 }}
-                    className="relative flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition duration-200 hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900"
+                    transition={{ duration: 0.4, delay: idx * 0.08 }}
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-7 transition duration-200 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-slate-700"
                   >
                     <div>
                       <div className="flex items-center justify-between">
                         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-400">
                           <StepIcon className="h-5 w-5" />
                         </div>
-                        <span className="font-mono text-sm font-bold text-slate-400 tabular-nums">
-                          {step.number}
+                        <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
+                          {step.number} / 03
                         </span>
                       </div>
 
-                      <h3 className="mt-5 font-display text-xl font-semibold text-slate-900 dark:text-white">
+                      <h3 className="mt-6 font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white">
                         {step.title}
                       </h3>
-                      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                      <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                         {step.description}
                       </p>
                     </div>
 
-                    {/* Step mini product preview */}
-                    <div className="mt-6 rounded-xl border border-slate-100 bg-slate-50 p-3.5 text-xs dark:border-slate-800 dark:bg-slate-950">
+                    {/* Clean hairline bottom strip instead of nested card */}
+                    <div className="mt-7 flex items-center justify-between border-t border-slate-100 pt-4 text-xs dark:border-slate-800">
                       {idx === 0 && (
-                        <div className="flex items-center justify-between">
+                        <>
                           <span className="font-medium text-slate-700 dark:text-slate-300">
                             {isFr ? "Système : Francophone · BAC C" : "Track: Anglophone · GCE A-Level"}
                           </span>
-                          <Check className="h-4 w-4 text-emerald-500" />
-                        </div>
+                          <Check className="h-4 w-4 shrink-0 text-emerald-500" />
+                        </>
                       )}
                       {idx === 1 && (
-                        <div className="flex items-center justify-between">
+                        <>
                           <span className="font-medium text-slate-700 dark:text-slate-300">
                             {isFr ? "Mode RAG Document + Fiches SM-2" : "Document RAG + SM-2 Cards"}
                           </span>
-                          <Sparkles className="h-4 w-4 text-[#4F46E5]" />
-                        </div>
+                          <Sparkles className="h-4 w-4 shrink-0 text-[#4F46E5] dark:text-indigo-400" />
+                        </>
                       )}
                       {idx === 2 && (
-                        <div className="flex items-center justify-between">
+                        <>
                           <span className="font-medium text-slate-700 dark:text-slate-300">
                             {isFr ? "Score Examen Blanc · Corrigé" : "Mock Exam Score · Rubric"}
                           </span>
-                          <Trophy className="h-4 w-4 text-amber-500" />
-                        </div>
+                          <Trophy className="h-4 w-4 shrink-0 text-amber-500" />
+                        </>
                       )}
                     </div>
-
-                    {idx < 2 && (
-                      <motion.div
-                        aria-hidden="true"
-                        animate={{ x: [0, 5, 0] }}
-                        transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-                        className="pointer-events-none absolute -right-6 top-1/2 z-10 hidden -translate-y-1/2 rounded-full border border-slate-200 bg-white p-1.5 text-[#4F46E5] shadow-xs dark:border-slate-700 dark:bg-slate-900 lg:flex"
-                      >
-                        <ArrowRight className="h-4 w-4" />
-                      </motion.div>
-                    )}
                   </motion.div>
                 );
               })}
             </div>
 
-            <div className="mt-10 text-center">
+            <div className="mt-12 text-center">
               <button
                 type="button"
                 onClick={() => navigate("/how-it-works")}
-                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#4F46E5] px-5 text-sm font-semibold text-[#4F46E5] transition hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-slate-300 bg-white px-5 text-sm font-semibold text-slate-800 transition hover:border-[#4F46E5] hover:text-[#4F46E5] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:text-indigo-300"
               >
                 <span>{copy.howItWorks.viewAllCta}</span>
                 <ArrowRight className="h-4 w-4" />
@@ -362,39 +340,35 @@ export const PublicHomeView: React.FC = () => {
               </p>
             </motion.div>
 
-            <div className="mt-16 space-y-20 lg:space-y-24">
+            <div className="mt-10 divide-y divide-slate-200/80 dark:divide-slate-800/80">
               {homeFeatures.map((feat, idx) => {
                 const Icon = FEATURE_ICONS[feat.mockupType] || Sparkles;
                 const reverse = idx % 2 === 1;
                 return (
                   <div
                     key={feat.id}
-                    className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14"
+                    className="grid items-center gap-10 py-14 lg:grid-cols-12 lg:gap-16 lg:py-20"
                   >
                     <motion.div
-                      initial={{ opacity: 0, x: reverse ? 24 : -24 }}
-                      whileInView={{ opacity: 1, x: 0 }}
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true, amount: 0.25 }}
-                      transition={{ duration: 0.45 }}
+                      transition={{ duration: 0.4 }}
                       className={`space-y-5 lg:col-span-6 ${reverse ? "lg:order-2" : "lg:order-1"}`}
                     >
                       <div className="flex items-center gap-3">
-                        <motion.div
-                          animate={{ scale: [1, 1.06, 1] }}
-                          transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
-                          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-50 text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-400"
-                        >
+                        <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-indigo-100 bg-indigo-50/80 text-[#4F46E5] dark:border-indigo-900/60 dark:bg-indigo-950/50 dark:text-indigo-400">
                           <Icon className="h-5 w-5" />
-                        </motion.div>
+                        </div>
                         <span className="font-mono text-xs font-semibold text-slate-400 tabular-nums">
-                          {String(idx + 1).padStart(2, "0")}
+                          {String(idx + 1).padStart(2, "0")} / 08
                         </span>
                       </div>
 
-                      <h3 className="font-display text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl">
+                      <h3 className="font-display text-2xl font-bold tracking-[-0.02em] text-slate-900 dark:text-white sm:text-3xl">
                         {feat.title}
                       </h3>
-                      <p className="text-base leading-relaxed text-slate-600 dark:text-slate-400">
+                      <p className="max-w-[52ch] text-base leading-relaxed text-slate-600 dark:text-slate-400">
                         {feat.shortDesc}
                       </p>
 
@@ -409,20 +383,23 @@ export const PublicHomeView: React.FC = () => {
                     </motion.div>
 
                     <motion.div
-                      initial={{ opacity: 0, x: reverse ? -24 : 24 }}
-                      whileInView={{ opacity: 1, x: 0 }}
+                      initial={{ opacity: 0, y: 18 }}
+                      whileInView={{ opacity: 1, y: 0 }}
                       viewport={{ once: true, amount: 0.25 }}
-                      transition={{ duration: 0.45 }}
+                      transition={{ duration: 0.4, delay: 0.06 }}
                       className={`lg:col-span-6 ${reverse ? "lg:order-1" : "lg:order-2"}`}
                     >
-                      <AppScreenshot
-                        src={FEATURE_SCREENSHOT_MAP[feat.mockupType].src}
-                        alt={
-                          isFr
-                            ? FEATURE_SCREENSHOT_MAP[feat.mockupType].altFr
-                            : FEATURE_SCREENSHOT_MAP[feat.mockupType].altEn
-                        }
-                      />
+                      <div className="rounded-3xl border border-slate-200/80 bg-slate-50/90 px-6 py-10 sm:px-10 dark:border-slate-800 dark:bg-slate-900/60">
+                        <AppScreenshot
+                          src={FEATURE_SCREENSHOT_MAP[feat.mockupType].src}
+                          alt={
+                            isFr
+                              ? FEATURE_SCREENSHOT_MAP[feat.mockupType].altFr
+                              : FEATURE_SCREENSHOT_MAP[feat.mockupType].altEn
+                          }
+                          className="max-w-[270px] sm:max-w-[285px]"
+                        />
+                      </div>
                     </motion.div>
                   </div>
                 );
@@ -443,7 +420,10 @@ export const PublicHomeView: React.FC = () => {
         </section>
 
         {/* S4 — TESTIMONIALS / REVIEWS (ZERO FABRICATED DATA) */}
-        <section className="border-y border-slate-200 bg-slate-50 py-20 dark:border-slate-800 dark:bg-slate-900/40 lg:py-28">
+        <section
+          id="reviews"
+          className="border-y border-slate-200/80 bg-slate-50/75 py-20 dark:border-slate-800/80 dark:bg-slate-900/35 lg:py-28"
+        >
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
               <div className="max-w-2xl">
@@ -529,14 +509,14 @@ export const PublicHomeView: React.FC = () => {
                         “{isFr ? t.quoteFr : t.quoteEn}”
                       </p>
                     </div>
-                    <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
-                      <div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white">{t.authorName}</p>
-                        <p className="text-[11px] text-slate-500">
+                    <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-bold text-slate-900 dark:text-white">{t.authorName}</p>
+                        <p className="truncate text-[11px] text-slate-500">
                           {[t.roleOrExam, t.school, t.city].filter(Boolean).join(" · ")}
                         </p>
                       </div>
-                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+                      <span className="shrink-0 font-mono text-[10px] font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                         {isFr ? "Sélection" : "Featured"}
                       </span>
                     </div>
@@ -546,21 +526,14 @@ export const PublicHomeView: React.FC = () => {
             )}
 
             {sortedReviews.length === 0 && showcase.testimonials.length === 0 ? (
-              <div className="mt-10 rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center dark:border-slate-700 dark:bg-slate-900">
-                <Star className="mx-auto h-8 w-8 text-amber-400" />
+              <div className="mt-10 rounded-2xl border border-slate-200/90 bg-white px-6 py-12 text-center shadow-xs dark:border-slate-800 dark:bg-slate-900/80">
+                <Star className="mx-auto h-7 w-7 text-amber-400" />
                 <h3 className="mt-4 font-display text-lg font-bold text-slate-900 dark:text-white">
                   {copy.reviews.emptyTitle}
                 </h3>
-                <p className="mx-auto mt-2 max-w-lg text-sm text-slate-600 dark:text-slate-400">
+                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                   {copy.reviews.emptyDescription}
                 </p>
-                <button
-                  type="button"
-                  onClick={() => setReviewModalOpen(true)}
-                  className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl border border-[#4F46E5] px-5 text-xs font-semibold text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
-                >
-                  <span>{copy.reviews.leaveReviewCta}</span>
-                </button>
               </div>
             ) : sortedReviews.length > 0 ? (
               <div className="mt-8 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -586,8 +559,8 @@ export const PublicHomeView: React.FC = () => {
                         “{rev.comment}”
                       </p>
                     </div>
-                    <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4 dark:border-slate-800">
-                      <div className="flex items-center gap-2.5">
+                    <div className="mt-6 flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-800">
+                      <div className="flex min-w-0 items-center gap-2.5">
                         {rev.userAvatarUrl ? (
                           <img
                             src={rev.userAvatarUrl}
@@ -597,23 +570,23 @@ export const PublicHomeView: React.FC = () => {
                             referrerPolicy="no-referrer"
                             loading="lazy"
                             decoding="async"
-                            className="h-9 w-9 rounded-full object-cover"
+                            className="h-9 w-9 shrink-0 rounded-full object-cover"
                           />
                         ) : (
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 font-display text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 font-display text-xs font-bold text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
                             {rev.userInitials}
                           </div>
                         )}
-                        <div>
-                          <p className="text-xs font-bold text-slate-900 dark:text-white">
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-slate-900 dark:text-white">
                             {rev.userName}
                           </p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="truncate text-[11px] text-slate-500">
                             {[rev.school, rev.city].filter(Boolean).join(" · ") || rev.level}
                           </p>
                         </div>
                       </div>
-                      <span className="font-mono text-[11px] text-slate-400 tabular-nums">
+                      <span className="shrink-0 font-mono text-[11px] text-slate-400 tabular-nums">
                         {rev.createdAt}
                       </span>
                     </div>
@@ -654,19 +627,20 @@ export const PublicHomeView: React.FC = () => {
                     key={article.id}
                     type="button"
                     onClick={() => navigate(`/news/${article.slug}`)}
-                    className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 text-left shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 dark:border-slate-800 dark:bg-slate-900"
+                    className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-6 text-left transition duration-200 hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-slate-700"
                   >
                     <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-bold text-[#4F46E5] dark:bg-indigo-950/60 dark:text-indigo-300">
+                      <p className="font-mono text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+                        <span className="font-semibold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
                           {article.category}
                         </span>
-                        <span className="font-mono text-slate-400">{article.publishedAt}</span>
-                      </div>
-                      <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                        <span className="mx-2 text-slate-300 dark:text-slate-700">·</span>
+                        <span>{article.publishedAt}</span>
+                      </p>
+                      <h3 className="font-display text-lg font-bold leading-snug text-slate-900 dark:text-white">
                         {isFr ? article.titleFr : article.titleEn}
                       </h3>
-                      <p className="line-clamp-3 text-sm text-slate-600 dark:text-slate-400">
+                      <p className="line-clamp-3 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
                         {isFr ? article.excerptFr : article.excerptEn}
                       </p>
                     </div>
@@ -682,7 +656,7 @@ export const PublicHomeView: React.FC = () => {
         )}
 
         {/* S5 — PRICING SECTION */}
-        <section className="py-20 lg:py-28">
+        <section id="pricing" className="py-20 lg:py-28">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-2xl text-center">
               <h2 className="font-display text-3xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-4xl text-balance">
@@ -708,41 +682,65 @@ export const PublicHomeView: React.FC = () => {
                 return (
                   <div
                     key={plan.id}
-                    className={`flex flex-col justify-between rounded-2xl border p-7 transition duration-200 hover:-translate-y-0.5 ${
+                    className={`flex flex-col justify-between rounded-2xl border p-7 transition duration-200 ${
                       isPopular
-                        ? "border-[#4F46E5] bg-white shadow-md dark:bg-slate-900"
-                        : "border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900"
+                        ? "border-slate-950 bg-slate-950 text-white shadow-xl dark:border-indigo-500/80 dark:bg-indigo-950/35"
+                        : "border-slate-200/90 bg-white hover:border-slate-300 hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80 dark:hover:border-slate-700"
                     }`}
                   >
                     <div>
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-display text-xl font-bold text-slate-900 dark:text-white">
+                      <div className="flex items-center justify-between gap-2">
+                        <h3
+                          className={`font-display text-xl font-bold ${
+                            isPopular ? "text-white" : "text-slate-900 dark:text-white"
+                          }`}
+                        >
                           {isFr ? plan.nameFr : plan.name}
                         </h3>
                         {isPopular && (
-                          <span className="text-xs font-bold text-[#4F46E5] dark:text-indigo-400">
+                          <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-indigo-300">
                             {copy.pricing.popularLabel}
                           </span>
                         )}
                       </div>
 
                       <div className="mt-5 flex items-baseline gap-1.5">
-                        <span className="font-display text-3xl font-extrabold text-slate-900 tabular-nums dark:text-white">
+                        <span
+                          className={`font-display text-3xl font-extrabold tabular-nums ${
+                            isPopular ? "text-white" : "text-slate-900 dark:text-white"
+                          }`}
+                        >
                           {priceDisplay}
                         </span>
                         {plan.priceMonthlyXaf > 0 && (
-                          <span className="text-sm text-slate-500">{copy.pricing.perMonth}</span>
+                          <span className={`text-sm ${isPopular ? "text-slate-300" : "text-slate-500"}`}>
+                            {copy.pricing.perMonth}
+                          </span>
                         )}
                       </div>
 
-                      <p className="mt-1 font-mono text-xs text-slate-500 tabular-nums">
+                      <p
+                        className={`mt-1 font-mono text-xs tabular-nums ${
+                          isPopular ? "text-slate-300" : "text-slate-500"
+                        }`}
+                      >
                         {plan.creditsMonthly} {copy.pricing.creditsLabel}
                       </p>
 
-                      <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6 text-sm text-slate-700 dark:border-slate-800 dark:text-slate-300">
+                      <ul
+                        className={`mt-6 space-y-3 border-t pt-6 text-sm ${
+                          isPopular
+                            ? "border-white/15 text-slate-200"
+                            : "border-slate-100 text-slate-700 dark:border-slate-800 dark:text-slate-300"
+                        }`}
+                      >
                         {featList.map((f) => (
                           <li key={f} className="flex items-start gap-2.5">
-                            <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
+                            <Check
+                              className={`mt-0.5 h-4 w-4 shrink-0 ${
+                                isPopular ? "text-emerald-400" : "text-emerald-500"
+                              }`}
+                            />
                             <span>{f}</span>
                           </li>
                         ))}
@@ -754,8 +752,8 @@ export const PublicHomeView: React.FC = () => {
                       onClick={() => navigate("/download")}
                       className={`mt-8 h-12 w-full rounded-xl text-sm font-semibold transition ${
                         isPopular
-                          ? "bg-[#4F46E5] text-white hover:bg-[#4338CA]"
-                          : "border border-[#4F46E5] text-[#4F46E5] hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                          ? "bg-white text-slate-950 hover:bg-slate-100"
+                          : "border border-slate-300 text-slate-800 hover:border-[#4F46E5] hover:text-[#4F46E5] dark:border-slate-700 dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:text-indigo-300"
                       }`}
                     >
                       {copy.nav.download}
@@ -768,82 +766,121 @@ export const PublicHomeView: React.FC = () => {
         </section>
 
         {/* S6 — DOWNLOAD CTA SECTION */}
-        <section className="relative overflow-hidden bg-gradient-to-br from-[#4F46E5] via-[#5B21B6] to-[#7C3AED] py-20 text-white lg:py-24">
-          <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
-            <div className="space-y-6 lg:col-span-7">
-              <h2 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl text-balance">
-                {copy.download.title}
-              </h2>
-              <p className="text-base text-indigo-100">{copy.download.subtitle}</p>
+        <section className="px-4 pb-20 pt-4 sm:px-6 lg:px-8 lg:pb-24">
+          <div className="relative mx-auto max-w-7xl overflow-hidden rounded-3xl border border-slate-800/80 bg-[#0B1020] px-6 py-14 text-white sm:px-10 lg:px-14 lg:py-16">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                backgroundImage:
+                  "radial-gradient(58% 68% at 85% 50%, rgba(99, 102, 241, 0.22) 0%, transparent 72%)",
+              }}
+            />
+            <div className="relative grid items-center gap-12 lg:grid-cols-12">
+              <div className="space-y-6 lg:col-span-7">
+                <h2 className="font-display text-3xl font-extrabold tracking-[-0.02em] text-white sm:text-4xl text-balance">
+                  {copy.download.title}
+                </h2>
+                <p className="max-w-[52ch] text-base leading-relaxed text-slate-300">
+                  {copy.download.subtitle}
+                </p>
 
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <a
-                  href="/app-release.apk"
-                  download="mindora-app-release.apk"
-                  onClick={(e) => {
-                    trackEvent("apk_download_click", { source: "download_section", hasNativeApk });
-                    if (!hasNativeApk) {
-                      e.preventDefault();
-                      setApkModalOpen(true);
-                    }
-                  }}
-                  className="inline-flex h-14 w-full items-center justify-center gap-2.5 rounded-2xl bg-white px-6 text-sm font-bold text-[#4F46E5] shadow-lg transition hover:scale-[1.02] hover:bg-indigo-50 sm:w-auto sm:min-w-[210px]"
-                >
-                  <Download className="h-4 w-4" />
-                  <span>{copy.download.androidCta}</span>
-                </a>
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  {playStoreUrl ? (
+                    <a
+                      href={playStoreUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackEvent("apk_download_click", { store: "google_play", source: "home_cta" })}
+                      className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-white px-6 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-slate-100 sm:w-auto sm:min-w-[200px]"
+                    >
+                      <Smartphone className="h-4 w-4 text-[#4F46E5]" />
+                      <span>{copy.download.playStoreLabel}</span>
+                    </a>
+                  ) : (
+                    <a
+                      href="/app-release.apk"
+                      download="mindora-app-release.apk"
+                      onClick={(e) => {
+                        trackEvent("apk_download_click", { source: "download_section", hasNativeApk });
+                        if (!hasNativeApk) {
+                          e.preventDefault();
+                          setApkModalOpen(true);
+                        }
+                      }}
+                      className="inline-flex h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-white px-6 text-sm font-bold text-slate-950 shadow-sm transition hover:bg-slate-100 sm:w-auto sm:min-w-[200px]"
+                    >
+                      <Download className="h-4 w-4 text-[#4F46E5]" />
+                      <span>{copy.download.androidCta}</span>
+                    </a>
+                  )}
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    disabled
-                    className="inline-flex h-14 cursor-not-allowed items-center justify-center gap-2 rounded-2xl border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white/70"
-                  >
-                    <Smartphone className="h-4 w-4" />
-                    <span>{copy.download.iosCta}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setIosModalOpen(true)}
-                    className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/40 bg-indigo-950/30 px-4 text-xs font-semibold text-white transition hover:bg-indigo-950/50 whitespace-nowrap"
-                  >
-                    {copy.download.iosNotifyCta}
-                  </button>
+                  {appStoreUrl ? (
+                    <a
+                      href={appStoreUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => trackEvent("apk_download_click", { store: "app_store", source: "home_cta" })}
+                      className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white transition hover:bg-white/15"
+                    >
+                      <Smartphone className="h-4 w-4" />
+                      <span>{copy.download.appStoreLabel}</span>
+                    </a>
+                  ) : (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled
+                        className="inline-flex h-12 cursor-not-allowed items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-5 text-sm font-semibold text-slate-300"
+                      >
+                        <Smartphone className="h-4 w-4" />
+                        <span>{copy.download.iosCta}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIosModalOpen(true)}
+                        className="inline-flex h-12 items-center justify-center whitespace-nowrap rounded-xl border border-white/25 bg-white/10 px-4 text-xs font-semibold text-white transition hover:bg-white/15"
+                      >
+                        {copy.download.iosNotifyCta}
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* QR Code card */}
+                <div className="inline-flex flex-col items-start gap-4 rounded-2xl border border-white/15 bg-white/[0.04] p-4 sm:flex-row sm:items-center">
+                  <div className="shrink-0 rounded-xl bg-white p-2">
+                    <QRCodeSVG value={qrTargetUrl} size={92} level="M" />
+                  </div>
+                  <div className="max-w-xs space-y-1">
+                    <p className="font-display text-sm font-bold text-white">
+                      {copy.download.qrTitle}
+                    </p>
+                    <p className="text-xs leading-relaxed text-slate-300">{copy.download.qrDesc}</p>
+                    <button
+                      type="button"
+                      onClick={() => navigate("/download")}
+                      className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-indigo-300 transition hover:text-white"
+                    >
+                      <span>{isFr ? "Voir la page /download" : "Open /download page"}</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
                 </div>
               </div>
 
-              {/* QR Code card */}
-              <div className="inline-flex items-center gap-4 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur-sm">
-                <div className="rounded-xl bg-white p-2">
-                  <QRCodeSVG value={qrTargetUrl} size={92} level="M" />
-                </div>
-                <div className="max-w-xs space-y-1">
-                  <p className="font-display text-sm font-bold text-white">
-                    {copy.download.qrTitle}
-                  </p>
-                  <p className="text-xs leading-relaxed text-indigo-100">{copy.download.qrDesc}</p>
-                  <button
-                    type="button"
-                    onClick={() => navigate("/download")}
-                    className="inline-flex items-center gap-1 pt-1 text-xs font-semibold text-white underline underline-offset-4 hover:text-indigo-100"
-                  >
-                    <span>{isFr ? "Voir la page /download" : "Open /download page"}</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+              <div className="lg:col-span-5">
+                <AppScreenshot
+                  src="/screenshots/screenshot-02-ai-tutor.webp"
+                  alt={
+                    isFr
+                      ? "Capture réelle du Tuteur IA MINDORA sur mobile"
+                      : "Real MINDORA AI Tutor mobile screenshot"
+                  }
+                  variant="dark"
+                  className="max-w-[270px]"
+                />
               </div>
-            </div>
-
-            <div className="lg:col-span-5">
-              <AppScreenshot
-                src="/screenshots/screenshot-02-ai-tutor.webp"
-                alt={
-                  isFr
-                    ? "Capture réelle du Tuteur IA MINDORA sur mobile"
-                    : "Real MINDORA AI Tutor mobile screenshot"
-                }
-                className="max-w-[280px]"
-              />
             </div>
           </div>
         </section>

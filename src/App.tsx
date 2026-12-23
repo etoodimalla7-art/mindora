@@ -145,6 +145,7 @@ import {
 import { AdminAuditLogsView, AdminRolesView } from "./screens/AdminAuditViews";
 import { AdminReviewsView } from "./screens/AdminReviewsView";
 import { AdminShowcaseView, type ShowcaseTab } from "./screens/AdminShowcaseViews";
+import { AdminAssistantView } from "./screens/AdminAssistantView";
 import { AppLanguage } from "./types/mindora";
 
 const PublicPageFallback: React.FC = () => (
@@ -548,6 +549,7 @@ const MindoraRouter: React.FC = () => {
         />
       );
     }
+    if (routePath === "/admin/assistant") return <AdminAssistantView />;
     if (routePath === "/admin/content") return <AdminOfficialContentView />;
     if (routePath === "/admin/subscriptions") return <AdminSubscriptionsView />;
     if (routePath === "/admin/operations") return <AdminOperationsView />;

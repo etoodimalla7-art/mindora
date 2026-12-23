@@ -3,8 +3,8 @@
 
 @layer base {
   :root {
-    --font-display: "Manrope", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-    --font-body: "Manrope", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    --font-body: "DM Sans", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
     --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
     /* 8px Spacing System */
@@ -258,7 +258,7 @@ h4 {
 
 .btn-interactive:not(:disabled):active,
 button:not(:disabled):active {
-  transform: scale(0.95);
+  transform: scale(0.98);
 }
 
 .btn-interactive:disabled {

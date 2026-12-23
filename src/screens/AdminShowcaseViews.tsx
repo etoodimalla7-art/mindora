@@ -906,6 +906,13 @@ export const AdminShowcaseView: React.FC<{ initialTab?: ShowcaseTab }> = ({
           <div className="flex items-center gap-2">
             <button
               type="button"
+              onClick={() => navigate("/admin/assistant")}
+              className="btn-interactive hidden min-h-[44px] items-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 text-xs font-semibold text-indigo-700 hover:bg-indigo-100 sm:inline-flex dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:text-[#818CF8]"
+            >
+              <span>{isFr ? "Assistant Q/R" : "Q&A Assistant"}</span>
+            </button>
+            <button
+              type="button"
               onClick={() => navigate("/reviews")}
               className="btn-interactive inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-[#2D3748] dark:bg-[#131824] dark:text-[#E2E8F0]"
             >

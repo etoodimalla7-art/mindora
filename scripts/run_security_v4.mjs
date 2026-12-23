@@ -172,8 +172,22 @@ async function runAudit() {
   };
   assert.ok(results.A07_AuthFailures.pass);
 
-  // A08 — Software & Data Integrity Failures (APK validator rejects unsigned fake ZIP, role escalation blocked on register/patch)
+  // A08 — Software & Data Integrity Failures (APK validator enforces signed binary or returns 503, role escalation blocked on patch)
   const apkHead = await req("/app-release.apk", { method: "HEAD" });
+  const appVersion = await req("/api/app/version");
+  const hasNativeBinary = Boolean(appVersion.data?.hasNativeBinary);
+  const apkContentType = apkHead.headers.get("content-type") || "";
+  const apkContentLength = Number(apkHead.headers.get("content-length") || 0);
+  const apkSha256 = String(appVersion.data?.apkSha256 || "");
+  const apkIntegrityOk = hasNativeBinary
+    ? apkHead.status === 200 &&
+      apkContentType.includes("application/vnd.android.package-archive") &&
+      apkHead.headers.get("x-content-type-options") === "nosniff" &&
+      apkContentLength >= 65536 &&
+      apkContentLength === Number(appVersion.data?.apkSizeBytes || 0) &&
+      /^[a-f0-9]{64}$/.test(apkSha256)
+    : apkHead.status === 503;
+
   const roleEscPatch = await req("/api/users/me", {
     method: "PATCH",
     headers: { Authorization: `Bearer ${studToken}` },
@@ -181,11 +195,17 @@ async function runAudit() {
   });
   const checkAfter = await req("/api/auth/me", { headers: { Authorization: `Bearer ${studToken}` } });
   results.A08_DataIntegrity = {
+    hasNativeBinary,
     apkIntegrityGuardStatus: apkHead.status,
+    apkContentType: apkContentType || null,
+    apkSizeBytes: hasNativeBinary ? apkContentLength : null,
+    apkSha256Present: /^[a-f0-9]{64}$/.test(apkSha256),
+    apkIntegrityOk,
     roleAfterPatch: checkAfter.data.user.role,
     creditsUnchanged: checkAfter.data.user.credits !== 999999,
     pass:
-      apkHead.status === 503 &&
+      appVersion.status === 200 &&
+      apkIntegrityOk &&
       roleEscPatch.status === 200 &&
       checkAfter.data.user.role === "student" &&
       checkAfter.data.user.credits !== 999999,

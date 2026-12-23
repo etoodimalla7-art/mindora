@@ -1487,3 +1487,10 @@ export const DEFAULT_OFFICIAL_MOCK_EXAMS: OfficialMockExam[] = [
     ],
   },
 ];
+
+export {
+  DEFAULT_SHOWCASE_QA_ENTRIES,
+  SHOWCASE_QA_CATEGORIES,
+  analyzeShowcaseQaGraph,
+} from "./assistantCatalog";
+

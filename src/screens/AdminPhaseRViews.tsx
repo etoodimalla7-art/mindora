@@ -187,6 +187,16 @@ export const AdminDashboardView: React.FC = () => {
       badge: isFr ? "Nouveau" : "New",
     },
     {
+      path: "/admin/assistant",
+      icon: MessageSquare,
+      perm: "content.manage",
+      title: isFr ? "Assistant Vitrine (Q/R)" : "Showcase Assistant (Q&A)",
+      desc: isFr
+        ? "Gérer le catalogue Q/R prédéfini, l'ordre et l'arbre de conversation sans LLM."
+        : "Manage the deterministic Q&A catalog, order, and conversation tree (no LLM).",
+      badge: isFr ? "Nouveau" : "New",
+    },
+    {
       path: "/admin/audit-logs",
       icon: FileSearch,
       perm: "audit.read",

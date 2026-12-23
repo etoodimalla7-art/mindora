@@ -63,9 +63,16 @@ export const AppScreenshot: React.FC<{
   priority?: boolean;
   className?: string;
   caption?: string;
-}> = ({ src, alt, priority = false, className = "", caption }) => (
-  <figure className={`mx-auto flex max-w-[300px] flex-col items-center ${className}`}>
-    <div className="overflow-hidden rounded-[28px] border border-slate-200/80 bg-slate-950 shadow-2xl ring-1 ring-white/15 dark:border-slate-800">
+  variant?: "default" | "dark";
+}> = ({ src, alt, priority = false, className = "", caption, variant = "default" }) => (
+  <figure className={`mx-auto flex w-full max-w-[300px] flex-col items-center ${className}`}>
+    <div
+      className={`w-full overflow-hidden rounded-[30px] p-[5px] ${
+        variant === "dark"
+          ? "border border-white/15 bg-slate-900/90 shadow-[0_32px_72px_-20px_rgba(0,0,0,0.75)] ring-1 ring-inset ring-white/10"
+          : "border border-slate-900/10 bg-slate-950 shadow-[0_28px_64px_-20px_rgba(15,23,42,0.28)] ring-1 ring-inset ring-white/10 dark:border-white/10 dark:shadow-[0_28px_64px_-18px_rgba(0,0,0,0.72)]"
+      }`}
+    >
       <img
         src={src}
         alt={alt}
@@ -74,11 +81,15 @@ export const AppScreenshot: React.FC<{
         loading={priority ? "eager" : "lazy"}
         decoding={priority ? "sync" : "async"}
         fetchPriority={priority ? "high" : undefined}
-        className="block h-auto w-full object-cover"
+        className="block aspect-[9/16] w-full rounded-[25px] object-cover object-top"
       />
     </div>
     {caption && (
-      <figcaption className="mt-3 text-center text-xs font-medium text-slate-600 dark:text-slate-400">
+      <figcaption
+        className={`mt-3 text-center text-xs font-medium tracking-tight ${
+          variant === "dark" ? "text-slate-300" : "text-slate-600 dark:text-slate-400"
+        }`}
+      >
         {caption}
       </figcaption>
     )}
